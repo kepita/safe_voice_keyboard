@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Auto-approve Todoist tool calls that stay inside one section.
 
-The owner's to-do list for this app lives in Todoist: project "Random lists",
+The owner's to-do list for this app lives in Todoist: project "Perso",
 section "Keyboard". Calls that only touch that section run without a
 permission prompt; everything else (other projects or sections, deleting,
 moving a task out of the section, anything this script can't verify) falls
@@ -19,8 +19,8 @@ import os
 import sys
 import tempfile
 
-PROJECT_ID = "6j4pM3j8Hp9PcJpX"  # Random lists
-SECTION_ID = "6j5gp662m84WP7G5"  # Keyboard
+PROJECT_ID = "6j4JP7846qrjjgj2"  # Perso
+SECTION_ID = "6j5j4865pPfXrh62"  # Keyboard
 KNOWN_IDS = os.path.join(tempfile.gettempdir(), "todoist-keyboard-section-task-ids.json")
 
 
@@ -106,7 +106,7 @@ def main():
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "allow",
-                "permissionDecisionReason": "Todoist call limited to Random lists > Keyboard",
+                "permissionDecisionReason": "Todoist call limited to Perso > Keyboard",
             }
         }))
     # Otherwise print nothing: the normal permission prompt decides.
