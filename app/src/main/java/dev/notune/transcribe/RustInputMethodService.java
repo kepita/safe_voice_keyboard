@@ -20,7 +20,9 @@ import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
 import android.content.res.ColorStateList;
 import android.view.ContextThemeWrapper;
+import android.os.SystemClock;
 import java.io.File;
+import java.util.Locale;
 
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.MaterialColors;
@@ -50,6 +52,18 @@ public class RustInputMethodService extends InputMethodService {
     private View inputView;
     private MicLevelView micLevelView;
     private View recordCircle;
+    // Discards the running recording; only visible while recording.
+    private View cancelButton;
+    // When the running recording started (elapsedRealtime), for the timer.
+    private long recordingStartedAt = 0;
+    // Updates the "● Recording 0:07" status once a second while recording.
+    private final Runnable recordingTimer = new Runnable() {
+        @Override
+        public void run() {
+            updateRecordingTime();
+            if (isRecording) mainHandler.postDelayed(this, 1000);
+        }
+    };
     private ModelChoiceToggle modelChoice;
     // Night flag the current input view was inflated with, so it can be rebuilt
     // if the theme preference changes while this process stays alive.
@@ -138,6 +152,8 @@ public class RustInputMethodService extends InputMethodService {
             micLevelView = view.findViewById(R.id.ime_mic_level);
             recordCircle = view.findViewById(R.id.ime_record_circle);
             hintView = view.findViewById(R.id.ime_hint);
+            cancelButton = view.findViewById(R.id.ime_cancel);
+            cancelButton.setOnClickListener(v -> cancelCapture());
             backspaceButton = view.findViewById(R.id.ime_backspace);
             spaceButton = view.findViewById(R.id.ime_space);
             enterButton = view.findViewById(R.id.ime_enter);
@@ -268,8 +284,13 @@ public class RustInputMethodService extends InputMethodService {
                 }
             });
 
-            tintRecordButton(false);
             updateUiState();
+            // A rebuilt view (theme change) during a recording keeps showing it.
+            if (isRecording) {
+                updateRecordButtonUI(true);
+            } else {
+                tintRecordButton(false);
+            }
             return view;
         } catch (Exception e) {
             Log.e(TAG, "Error in onCreateInputView", e);
@@ -566,6 +587,7 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private void updateRecordButtonUI(boolean recording) {
+        boolean wasRecording = isRecording;
         isRecording = recording;
         // Keep the screen awake while recording so it never sleeps mid-capture
         // and cuts the recording short. Cleared automatically once we stop.
@@ -573,9 +595,22 @@ public class RustInputMethodService extends InputMethodService {
             inputView.setKeepScreenOn(recording);
         }
         tintRecordButton(recording);
+        if (cancelButton != null) {
+            cancelButton.setVisibility(recording ? View.VISIBLE : View.GONE);
+        }
+        mainHandler.removeCallbacks(recordingTimer);
+        if (statusView != null) {
+            // Red status while recording, like the button; normal otherwise.
+            statusView.setTextColor(MaterialColors.getColor(statusView, recording
+                    ? com.google.android.material.R.attr.colorError
+                    : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        }
         if (recording) {
-            statusView.setText(R.string.ime_listening);
+            // Restoring the UI of a recording that kept running in the
+            // background must not restart its timer.
+            if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
             hintView.setText(R.string.ime_tap_to_stop);
+            recordingTimer.run();
         } else {
             // Capture is over (stopped, cancelled or failed): the mic no
             // longer needs keeping open, drop the notification.
@@ -586,26 +621,64 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** Tints the round record button + mic: idle = primary, recording = error. */
+    /**
+     * The round record button: idle = primary container with a mic ("tap to
+     * record"); recording = red (error color) with a stop square ("tap to
+     * stop"), and a red mic-level glow, so a running recording can't be
+     * mistaken for an idle keyboard.
+     */
     private void tintRecordButton(boolean recording) {
         int circleAttr = recording
-                ? com.google.android.material.R.attr.colorPrimary
+                ? com.google.android.material.R.attr.colorError
                 : com.google.android.material.R.attr.colorPrimaryContainer;
         int iconAttr = recording
-                ? com.google.android.material.R.attr.colorOnPrimary
+                ? com.google.android.material.R.attr.colorOnError
                 : com.google.android.material.R.attr.colorOnPrimaryContainer;
         if (recordCircle != null) {
             recordCircle.setBackgroundTintList(ColorStateList.valueOf(
                     MaterialColors.getColor(recordCircle, circleAttr)));
         }
         if (micIcon != null) {
+            micIcon.setImageResource(recording ? R.drawable.ic_stop : R.drawable.ic_mic);
             micIcon.setColorFilter(MaterialColors.getColor(micIcon, iconAttr));
         }
+        if (micLevelView != null) {
+            micLevelView.setColor(MaterialColors.getColor(micLevelView, recording
+                    ? com.google.android.material.R.attr.colorError
+                    : com.google.android.material.R.attr.colorPrimary));
+        }
+    }
+
+    /** "● Recording 0:07" in the status row while recording. */
+    private void updateRecordingTime() {
+        if (statusView == null || !isRecording) return;
+        long secs = Math.max(0, (SystemClock.elapsedRealtime() - recordingStartedAt) / 1000);
+        statusView.setText(getString(R.string.ime_recording_time,
+                String.format(Locale.ROOT, "%d:%02d", secs / 60, secs % 60)));
+    }
+
+    /**
+     * Discards the running recording: nothing is transcribed or inserted, and
+     * the keyboard is ready for the next one.
+     */
+    private void cancelCapture() {
+        if (!isRecording) return;
+        try {
+            cancelRecording();
+        } catch (Throwable t) {
+            Log.w(TAG, "cancelRecording failed", t);
+        }
+        releaseAudioFocus();
+        pendingSwitchBack = false;
+        updateRecordButtonUI(false);
+        if (statusView != null) statusView.setText(R.string.ime_recording_discarded);
+        if (hintView != null) hintView.setText(R.string.ime_tap_to_record);
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (mainHandler != null) mainHandler.removeCallbacks(recordingTimer);
         BackgroundRecordingService.stop(this);
         cleanupNative(this);
         releaseAudioFocus();
@@ -650,6 +723,8 @@ public class RustInputMethodService extends InputMethodService {
                 statusView.setText(lastStatus);
             } else if (isTranscribing || isWaiting) {
                 statusView.setText(R.string.voice_processing);
+            } else if (lastStatus.equals("Canceled")) {
+                statusView.setText(R.string.ime_recording_discarded);
             } else if (noModel) {
                 statusView.setText(R.string.no_model_title);
             } else {
