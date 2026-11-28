@@ -21,6 +21,7 @@ import android.widget.Toast;
 import android.content.pm.PackageManager;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.IntentCompat;
 
 import java.util.ArrayList;
 
@@ -214,8 +215,8 @@ public class RecognizeActivity extends AppCompatActivity {
 
         // Callers may ask for the results via a PendingIntent instead of the
         // activity result (part of the RecognizerIntent contract).
-        PendingIntent resultsIntent = request.getParcelableExtra(
-                RecognizerIntent.EXTRA_RESULTS_PENDINGINTENT);
+        PendingIntent resultsIntent = IntentCompat.getParcelableExtra(
+                request, RecognizerIntent.EXTRA_RESULTS_PENDINGINTENT, PendingIntent.class);
         if (resultsIntent != null) {
             Intent fillIn = new Intent();
             Bundle extra = request.getBundleExtra(

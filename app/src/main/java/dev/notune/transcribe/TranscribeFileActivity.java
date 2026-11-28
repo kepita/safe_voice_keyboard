@@ -14,6 +14,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.IntentCompat;
 
 public class TranscribeFileActivity extends AppCompatActivity {
 
@@ -104,7 +105,7 @@ public class TranscribeFileActivity extends AppCompatActivity {
 
         String action = intent.getAction();
         if (Intent.ACTION_SEND.equals(action)) {
-            return intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            return IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri.class);
         } else if (Intent.ACTION_VIEW.equals(action)) {
             return intent.getData();
         }

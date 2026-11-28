@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.storage.StorageManager;
 import android.provider.OpenableColumns;
 import android.text.format.Formatter;
 import android.util.Log;
@@ -17,6 +18,8 @@ import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.chip.Chip;
@@ -54,7 +57,6 @@ import java.util.Locale;
  */
 public class ModelsActivity extends AppCompatActivity {
     private static final String TAG = "ModelsActivity";
-    private static final int REQ_PICK_MODEL = 301;
     /** Keep this much free space beyond the model file itself. */
     private static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
 
@@ -128,7 +130,7 @@ public class ModelsActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("*/*");
-            startActivityForResult(intent, REQ_PICK_MODEL);
+            pickModel.launch(intent);
         });
 
         findViewById(R.id.btn_model_links).setOnClickListener(v -> showLinksDialog());
@@ -434,10 +436,13 @@ public class ModelsActivity extends AppCompatActivity {
 
     // --- Import ------------------------------------------------------------
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_PICK_MODEL || resultCode != RESULT_OK || data == null) return;
+    /** The system file picker for a .gguf model (see the import button). */
+    private final ActivityResultLauncher<Intent> pickModel = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> onModelPicked(result.getResultCode(), result.getData()));
+
+    private void onModelPicked(int resultCode, Intent data) {
+        if (resultCode != RESULT_OK || data == null) return;
         Uri uri = data.getData();
         if (uri == null) return;
 
@@ -455,7 +460,7 @@ public class ModelsActivity extends AppCompatActivity {
                     .show();
             return;
         }
-        if (size > 0 && getFilesDir().getUsableSpace() < size + FREE_SPACE_MARGIN) {
+        if (size > 0 && allocatableBytes() < size + FREE_SPACE_MARGIN) {
             snackbar(getString(R.string.models_import_no_space));
             return;
         }
@@ -528,6 +533,21 @@ public class ModelsActivity extends AppCompatActivity {
                 }
             });
         }, "model-import").start();
+    }
+
+    /**
+     * Bytes the app can still write to its private storage, including cache
+     * that Android would clear to make room. If that can't be determined, the
+     * check is skipped (a copy that runs out of space still fails cleanly).
+     */
+    private long allocatableBytes() {
+        try {
+            StorageManager sm = getSystemService(StorageManager.class);
+            return sm.getAllocatableBytes(sm.getUuidForPath(getFilesDir()));
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Failed to query free space", e);
+            return Long.MAX_VALUE;
+        }
     }
 
     /** The bare file name, or null if it is empty or a hidden/dot name. */

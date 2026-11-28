@@ -1,5 +1,6 @@
 package dev.notune.transcribe;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -30,6 +31,7 @@ import android.widget.TextView;
 import android.widget.LinearLayout;
 
 import androidx.annotation.RequiresApi;
+import androidx.core.content.IntentCompat;
 
 public class LiveSubtitleService extends Service {
     private static final String TAG = "LiveSubtitleService";
@@ -94,7 +96,7 @@ public class LiveSubtitleService extends Service {
             }
 
             int code = intent.getIntExtra("code", 0);
-            Intent data = intent.getParcelableExtra("data");
+            Intent data = IntentCompat.getParcelableExtra(intent, "data", Intent.class);
             
             Log.d(TAG, "Received start command. Code: " + code + ", Data: " + data);
             
@@ -163,6 +165,8 @@ public class LiveSubtitleService extends Service {
         cleanupNative();
     }
 
+    // InflateParams: an overlay window's view has no parent at inflate time.
+    @SuppressLint("InflateParams")
     private void setupOverlay() {
         mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
@@ -180,12 +184,7 @@ public class LiveSubtitleService extends Service {
             startService(stopIntent);
         });
         
-        int layoutFlag;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            layoutFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-        } else {
-            layoutFlag = WindowManager.LayoutParams.TYPE_PHONE;
-        }
+        int layoutFlag = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -215,6 +214,7 @@ public class LiveSubtitleService extends Service {
             private float downRawY;
             private int downParamsY;
 
+            @SuppressLint("ClickableViewAccessibility") // drag only, no click action
             @Override
             public boolean onTouch(View v, android.view.MotionEvent event) {
                 switch (event.getAction()) {
@@ -275,6 +275,14 @@ public class LiveSubtitleService extends Service {
                 .setSampleRate(sampleRate)
                 .setChannelMask(channelConfig)
                 .build();
+
+        // Capturing other apps' audio still needs the record permission.
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Log.e(TAG, "RECORD_AUDIO not granted; cannot capture audio for subtitles");
+            stopSubtitleSession();
+            return;
+        }
 
         try {
             mAudioRecord = new AudioRecord.Builder()
@@ -429,12 +437,10 @@ public class LiveSubtitleService extends Service {
     }
 
     private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Live Subtitles", NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) {
-                manager.createNotificationChannel(channel);
-            }
+        NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Live Subtitles", NotificationManager.IMPORTANCE_LOW);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) {
+            manager.createNotificationChannel(channel);
         }
     }
 
