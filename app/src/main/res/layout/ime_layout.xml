@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -64,6 +65,25 @@
             android:src="@drawable/ic_mic"
             android:layout_gravity="center"
             android:contentDescription="@string/section_ime"/>
+
+        <!-- Discard the running recording (nothing is transcribed). Only
+             visible while recording. android:tint, not app:tint: the
+             keyboard isn't inflated by AppCompat, which app:tint needs. -->
+        <ImageView
+            android:id="@+id/ime_cancel"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="start|center_vertical"
+            android:layout_marginStart="24dp"
+            android:src="@drawable/ic_close"
+            android:scaleType="centerInside"
+            android:background="@drawable/bg_ime_key"
+            android:tint="?attr/colorOnSurfaceVariant"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone"
+            android:contentDescription="@string/ime_cancel_recording"
+            tools:ignore="UseAppTint"/>
 
         <TextView
             android:id="@+id/ime_hint"

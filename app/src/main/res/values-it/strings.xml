@@ -137,7 +137,9 @@
     <string name="voice_need_mic">Serve il permesso del microfono.\nConcedilo nell\'app.</string>
     <string name="ime_tap_to_record">Tocca per registrare</string>
     <string name="ime_tap_to_stop">Tocca per fermare</string>
-    <string name="ime_listening">In ascolto…</string>
+    <string name="ime_recording_time">● Registrazione %1$s</string>
+    <string name="ime_cancel_recording">Annulla registrazione</string>
+    <string name="ime_recording_discarded">Registrazione scartata</string>
     <string name="ime_need_mic">Nessun permesso del microfono</string>
     <string name="ime_need_mic_hint">Apri l\'app per concederlo</string>
     <string name="ime_switch_keyboard">Cambia tastiera</string>
