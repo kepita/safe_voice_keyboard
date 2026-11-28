@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Голосовой ввод и субтитры</string>
     <string name="welcome_subtitle">Полностью офлайн, приватно и быстро.</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
@@ -17,10 +16,7 @@
     <string name="subs_advanced_copy">Скопировать команду</string>
     <string name="subs_advanced_copied">Команда скопирована</string>
 
-    <string name="status_label">Статус:</string>
     <string name="status_checking">Проверка данных…</string>
-    <string name="status_ready">Готово</string>
-    <string name="status_error">Ошибка</string>
 
     <string name="section_settings">Настройки</string>
     <string name="setting_auto_record">Автозапуск записи</string>
@@ -140,6 +136,7 @@
     <string name="ime_recording_time">● Запись %1$s</string>
     <string name="ime_cancel_recording">Отменить запись</string>
     <string name="ime_recording_discarded">Запись удалена</string>
+    <string name="ime_load_error">Ошибка загрузки клавиатуры: %1$s</string>
     <string name="ime_need_mic">Нет разрешения на микрофон</string>
     <string name="ime_need_mic_hint">Откройте приложение, чтобы выдать его</string>
     <string name="ime_switch_keyboard">Сменить клавиатуру</string>

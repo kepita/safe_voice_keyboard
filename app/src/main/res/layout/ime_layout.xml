@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The voice keyboard. The root paints colorSurface itself: an input
+     method window has no themed background to rely on (hence Overdraw is
+     ignored). Keys use android:tint, not app:tint: an IME isn't inflated by
+     AppCompat, which app:tint needs. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -6,7 +10,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="?attr/colorSurface"
-    android:padding="12dp">
+    android:padding="12dp"
+    tools:ignore="Overdraw">
 
     <!-- Status row -->
     <LinearLayout
@@ -24,7 +29,8 @@
             android:text="@string/ime_tap_to_record"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:paddingStart="4dp"/>
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"/>
 
         <!-- English / international model; changeable until recording stops -->
         <include layout="@layout/view_model_choice"/>
@@ -79,11 +85,11 @@
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
             android:tint="?attr/colorOnSurfaceVariant"
+            tools:ignore="UseAppTint"
             android:clickable="true"
             android:focusable="true"
             android:visibility="gone"
-            android:contentDescription="@string/ime_cancel_recording"
-            tools:ignore="UseAppTint"/>
+            android:contentDescription="@string/ime_cancel_recording"/>
 
         <TextView
             android:id="@+id/ime_hint"
@@ -112,6 +118,7 @@
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
             android:tint="?attr/colorOnSurfaceVariant"
+            tools:ignore="UseAppTint"
             android:clickable="true"
             android:focusable="true"
             android:layout_marginEnd="8dp"
@@ -126,6 +133,7 @@
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
             android:tint="?attr/colorOnSurfaceVariant"
+            tools:ignore="UseAppTint"
             android:clickable="true"
             android:focusable="true"
             android:layout_marginEnd="8dp"
@@ -139,6 +147,7 @@
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
             android:tint="?attr/colorOnSurfaceVariant"
+            tools:ignore="UseAppTint"
             android:clickable="true"
             android:focusable="true"
             android:layout_marginEnd="8dp"
@@ -152,6 +161,7 @@
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
             android:tint="?attr/colorOnSurfaceVariant"
+            tools:ignore="UseAppTint"
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="@string/ime_backspace"/>

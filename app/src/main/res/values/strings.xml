@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ultra Voice Keyboard</string>
-    <string name="welcome_title">Voice Input &amp; Subtitles</string>
+    <string name="app_name" translatable="false">Ultra Voice Keyboard</string>
     <string name="welcome_subtitle">Fully offline, private, and fast.</string>
     
     <string name="section_ime">Alternative: Voice keyboard</string>
@@ -18,10 +17,7 @@
     <string name="subs_advanced_copy">Copy command</string>
     <string name="subs_advanced_copied">Command copied</string>
     
-    <string name="status_label">Status:</string>
-    <string name="status_checking">Checking assets...</string>
-    <string name="status_ready">Ready</string>
-    <string name="status_error">Error</string>
+    <string name="status_checking">Checking assets…</string>
     
     <string name="section_settings">Settings</string>
     <string name="setting_auto_record">Auto-start recording</string>
@@ -45,14 +41,14 @@
     <string name="subtitle_lines_4">4 lines</string>
     <string name="subtitle_lines_all">All</string>
 
-    <string name="recognition_service_label">Ultra Voice Keyboard</string>
+    <string name="recognition_service_label" translatable="false">Ultra Voice Keyboard</string>
 
     <!-- Speech model management (transcribe.cpp GGUF backend) -->
     <string name="models_title">Speech models</string>
     <string name="models_section">Speech model</string>
     <string name="models_active_section">Speech models</string>
     <string name="models_desc">The built-in model works out of the box. You can also import any transcribe.cpp GGUF model you\'ve downloaded. The app stays fully offline; downloads happen in your browser.</string>
-    <string name="models_builtin">Parakeet TDT 0.6B v3</string>
+    <string name="models_builtin" translatable="false">Parakeet TDT 0.6B v3</string>
     <string name="models_builtin_sub">Included in the app · 25 European languages</string>
     <string name="models_loading">Loading model…</string>
     <string name="models_import">Import model file (.gguf)</string>
@@ -146,6 +142,7 @@
     <string name="ime_recording_time">● Recording %1$s</string>
     <string name="ime_cancel_recording">Cancel recording</string>
     <string name="ime_recording_discarded">Recording discarded</string>
+    <string name="ime_load_error">Error loading keyboard: %1$s</string>
     <string name="ime_need_mic">No microphone permission</string>
     <string name="ime_need_mic_hint">Open the app to grant it</string>
     <string name="ime_switch_keyboard">Switch keyboard</string>
@@ -170,6 +167,7 @@
     <string name="bg_recording_channel">Background recording</string>
     <string name="bg_recording_title">Voice keyboard is listening</string>
     <string name="bg_recording_text">Go back to the app you were typing in and tap to stop</string>
+    <string name="subs_placeholder" translatable="false">…</string>
     <string name="subs_stop">Stop</string>
     <string name="subs_grant_overlay">Please allow “Display over other apps”</string>
     <string name="subs_overlay_required">Live subtitles need the “Display over other apps” permission</string>

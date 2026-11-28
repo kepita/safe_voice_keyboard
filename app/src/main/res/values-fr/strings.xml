@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Saisie vocale &amp; sous-titres</string>
     <string name="welcome_subtitle">Entièrement hors ligne, privé et rapide.</string>
 
     <string name="section_ime">Alternative : clavier vocal</string>
@@ -17,10 +16,7 @@
     <string name="subs_advanced_copy">Copier la commande</string>
     <string name="subs_advanced_copied">Commande copiée</string>
 
-    <string name="status_label">État :</string>
     <string name="status_checking">Vérification des données…</string>
-    <string name="status_ready">Prêt</string>
-    <string name="status_error">Erreur</string>
 
     <string name="section_settings">Paramètres</string>
     <string name="setting_auto_record">Démarrage automatique de l\'enregistrement</string>
@@ -140,6 +136,7 @@
     <string name="ime_recording_time">● Enregistrement %1$s</string>
     <string name="ime_cancel_recording">Annuler l\'enregistrement</string>
     <string name="ime_recording_discarded">Enregistrement supprimé</string>
+    <string name="ime_load_error">Erreur de chargement du clavier : %1$s</string>
     <string name="ime_need_mic">Pas d\'autorisation du micro</string>
     <string name="ime_need_mic_hint">Ouvrez l\'application pour l\'accorder</string>
     <string name="ime_switch_keyboard">Changer de clavier</string>

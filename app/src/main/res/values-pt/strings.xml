@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_title">Entrada de voz e legendas</string>
     <string name="welcome_subtitle">Totalmente offline, privado e rápido.</string>
 
     <string name="section_ime">Alternativa: teclado de voz</string>
@@ -17,10 +16,7 @@
     <string name="subs_advanced_copy">Copiar comando</string>
     <string name="subs_advanced_copied">Comando copiado</string>
 
-    <string name="status_label">Status:</string>
     <string name="status_checking">Verificando dados…</string>
-    <string name="status_ready">Pronto</string>
-    <string name="status_error">Erro</string>
 
     <string name="section_settings">Configurações</string>
     <string name="setting_auto_record">Iniciar gravação automaticamente</string>
@@ -140,6 +136,7 @@
     <string name="ime_recording_time">● A gravar %1$s</string>
     <string name="ime_cancel_recording">Cancelar gravação</string>
     <string name="ime_recording_discarded">Gravação descartada</string>
+    <string name="ime_load_error">Erro ao carregar o teclado: %1$s</string>
     <string name="ime_need_mic">Sem permissão de microfone</string>
     <string name="ime_need_mic_hint">Abra o app para concedê-la</string>
     <string name="ime_switch_keyboard">Trocar teclado</string>

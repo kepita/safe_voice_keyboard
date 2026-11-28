@@ -16,6 +16,8 @@ import android.widget.ImageView;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
@@ -31,7 +33,6 @@ import java.util.ArrayList;
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
     private static final int PERM_REQ_CODE = 101;
-    private static final int REQ_VOICE_TEST = 202;
 
     static {
         try {
@@ -235,7 +236,7 @@ public class MainActivity extends AppCompatActivity {
         voiceStatusIcon.setImageResource(ready ? R.drawable.ic_check_circle : R.drawable.ic_error);
         int tint = ready
                 ? ContextCompat.getColor(this, R.color.status_ok)
-                : themeColor(com.google.android.material.R.attr.colorError);
+                : themeColor(androidx.appcompat.R.attr.colorError);
         ImageViewCompat.setImageTintList(voiceStatusIcon, ColorStateList.valueOf(tint));
         voiceStatusIcon.setContentDescription(message);
     }
@@ -257,17 +258,20 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         try {
-            startActivityForResult(intent, REQ_VOICE_TEST);
+            voiceTest.launch(intent);
         } catch (android.content.ActivityNotFoundException e) {
             Log.w(TAG, "No RECOGNIZE_SPEECH handler", e);
             snackbar(getString(R.string.voice_test_failed));
         }
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_VOICE_TEST && resultCode == RESULT_OK && data != null) {
+    /** Result of {@link #launchVoiceTest()}: shows what was heard. */
+    private final ActivityResultLauncher<Intent> voiceTest = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> onVoiceTestResult(result.getResultCode(), result.getData()));
+
+    private void onVoiceTestResult(int resultCode, Intent data) {
+        if (resultCode == RESULT_OK && data != null) {
             ArrayList<String> results =
                     data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             String heard = (results != null && !results.isEmpty()) ? results.get(0) : null;
@@ -346,6 +350,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == PERM_REQ_CODE) {
             updateVoiceInputStatus();
         }
@@ -353,12 +358,6 @@ public class MainActivity extends AppCompatActivity {
 
     // --- Benchmark ----------------------------------------------------------
 
-    /**
-     * Transcribes the bundled test clip through the active model and shows the
-     * speed as a real-time factor. The clip is a fixed English recording so
-     * results are comparable across models and devices; the run uses the
-     * current model settings (language hint, translate).
-     */
     /** Shows which build this is (versionName, see app/build.gradle.kts). */
     private void showVersion() {
         TextView view = findViewById(R.id.text_version);
@@ -370,6 +369,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Transcribes the bundled test clip through the active model and shows the
+     * speed as a real-time factor. The clip is a fixed English recording so
+     * results are comparable across models and devices; the run uses the
+     * current model settings (language hint, translate).
+     */
     private void runBenchmark() {
         benchRunning = true;
         benchButton.setEnabled(false);

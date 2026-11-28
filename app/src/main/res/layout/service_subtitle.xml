@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Live subtitles overlay window. The outer FrameLayout's padding is the
+     transparent margin around the floating card (hence UselessParent is
+     ignored). android:tint, not app:tint: a service window isn't inflated by
+     AppCompat. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:padding="12dp">
@@ -11,14 +16,15 @@
         android:background="@drawable/bg_card"
         android:backgroundTint="#CC000000"
         android:padding="12dp"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        tools:ignore="UselessParent">
 
         <TextView
             android:id="@+id/subs_text"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="..."
+            android:text="@string/subs_placeholder"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:breakStrategy="simple"
@@ -34,7 +40,9 @@
             android:src="@drawable/ic_close"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:tint="#FFFFFF"
-            android:padding="8dp"/>
+            android:padding="8dp"
+            android:contentDescription="@string/subs_stop"
+            tools:ignore="UseAppTint"/>
 
     </LinearLayout>
 </FrameLayout>

@@ -1,5 +1,7 @@
 package dev.notune.transcribe;
 
+import android.annotation.SuppressLint;
+import androidx.core.view.WindowInsetsCompat;
 import android.inputmethodservice.InputMethodService;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -116,6 +118,11 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
+    // InflateParams: an input view has no parent at inflate time.
+    // ClickableViewAccessibility: backspace/space handle touch for key repeat,
+    // and their click listeners already serve non-touch activation (TalkBack,
+    // Switch Access); calling performClick from touch would act twice.
+    @SuppressLint({"InflateParams", "ClickableViewAccessibility"})
     @Override
     public View onCreateInputView() {
         Log.d(TAG, "onCreateInputView");
@@ -137,7 +144,8 @@ public class RustInputMethodService extends InputMethodService {
             // keep that size, cutting off the bottom row; lay out again once the
             // padding changes so the window grows to fit it.
             view.setOnApplyWindowInsetsListener((v, insets) -> {
-                int paddingBottom = v.getPaddingTop() + insets.getSystemWindowInsetBottom();
+                int paddingBottom = v.getPaddingTop() + WindowInsetsCompat.toWindowInsetsCompat(insets, v)
+                        .getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
                 if (v.getPaddingBottom() != paddingBottom) {
                     v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), paddingBottom);
                     v.post(v::requestLayout);
@@ -295,7 +303,7 @@ public class RustInputMethodService extends InputMethodService {
         } catch (Exception e) {
             Log.e(TAG, "Error in onCreateInputView", e);
             TextView errorView = new TextView(this);
-            errorView.setText("Error loading keyboard: " + e.getMessage());
+            errorView.setText(getString(R.string.ime_load_error, String.valueOf(e.getMessage())));
             return errorView;
         }
     }
@@ -602,7 +610,7 @@ public class RustInputMethodService extends InputMethodService {
         if (statusView != null) {
             // Red status while recording, like the button; normal otherwise.
             statusView.setTextColor(MaterialColors.getColor(statusView, recording
-                    ? com.google.android.material.R.attr.colorError
+                    ? androidx.appcompat.R.attr.colorError
                     : com.google.android.material.R.attr.colorOnSurfaceVariant));
         }
         if (recording) {
@@ -629,7 +637,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void tintRecordButton(boolean recording) {
         int circleAttr = recording
-                ? com.google.android.material.R.attr.colorError
+                ? androidx.appcompat.R.attr.colorError
                 : com.google.android.material.R.attr.colorPrimaryContainer;
         int iconAttr = recording
                 ? com.google.android.material.R.attr.colorOnError
@@ -644,8 +652,8 @@ public class RustInputMethodService extends InputMethodService {
         }
         if (micLevelView != null) {
             micLevelView.setColor(MaterialColors.getColor(micLevelView, recording
-                    ? com.google.android.material.R.attr.colorError
-                    : com.google.android.material.R.attr.colorPrimary));
+                    ? androidx.appcompat.R.attr.colorError
+                    : androidx.appcompat.R.attr.colorPrimary));
         }
     }
 

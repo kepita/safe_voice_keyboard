@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // get "-dev.<commits since the tag>+<commit>" so test builds can't pass for a
 // release. Without git or a fork tag (e.g. a shallow clone), the fallback is
 // used: keep it at the latest release.
-val fallbackVersion = "0.2.3-ultra.11"
+val fallbackVersion = "0.2.3-ultra.12"
 
 fun gitDescribe(): String? = try {
     val out = providers.exec {
@@ -51,6 +51,12 @@ val appVersionCode: Int = run {
         throw GradleException("Version '$appVersionName': minor, patch and N must be at most 99")
     }
     ((major * 100 + minor) * 100 + patch) * 100 + n
+}
+
+// Show every javac deprecation/unchecked warning instead of a summary note,
+// so new ones get noticed.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
 }
 
 // For CI: ./gradlew -q printVersionName / printVersionCode
@@ -119,8 +125,9 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        // Java 17 language level; D8 desugars it for minSdk 26.
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     // Source sets — the Rust-built .so files land in jniLibs via cargo-ndk
@@ -160,17 +167,11 @@ if (!isBundle) {
 
 dependencies {
     // Material Components (Material 3 / Material You). Pulls in AppCompat.
-    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.google.android.material:material:1.14.0")
 
-    // Material/AppCompat transitively pull the legacy kotlin-stdlib-jdk7/jdk8:1.6.21
-    // (via kotlinx-coroutines-android), whose classes were folded into
-    // kotlin-stdlib in Kotlin 1.8 — causing duplicate-class build failures.
-    // Align them with the resolved kotlin-stdlib (1.8.22), where they are empty
-    // stubs. See https://kotlinlang.org/docs/whatsnew18.html#kotlin-stdlib
-    constraints {
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22")
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22")
-    }
+    // kotlin-stdlib-jdk7/jdk8 (pulled in via kotlinx-coroutines-android) are
+    // aligned by kotlin-stdlib's own constraints to the resolved stdlib, so no
+    // duplicate-class workaround is needed.
 }
 
 // ---------------------------------------------------------------------------
