@@ -137,6 +137,13 @@
     <string name="ime_cancel_recording">Cancelar gravação</string>
     <string name="ime_recording_discarded">Gravação descartada</string>
     <string name="ime_load_error">Erro ao carregar o teclado: %1$s</string>
+    <string name="ime_clipboard">Área de transferência</string>
+    <string name="ime_paste">Colar</string>
+    <string name="ime_settings">Definições</string>
+    <string name="clipboard_clear_all">Limpar tudo</string>
+    <string name="clipboard_delete">Eliminar</string>
+    <string name="clipboard_empty">Ainda não há nada guardado. Copie um texto e abra este teclado: será adicionado aqui.</string>
+    <string name="ime_paste_empty">A área de transferência está vazia</string>
     <string name="ime_need_mic">Sem permissão de microfone</string>
     <string name="ime_need_mic_hint">Abra o app para concedê-la</string>
     <string name="ime_switch_keyboard">Trocar teclado</string>

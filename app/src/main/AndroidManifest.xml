@@ -31,6 +31,8 @@
         android:icon="@drawable/icon"
         android:theme="@style/AppTheme"
         android:supportsRtl="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:hasCode="true">
 
         <!-- Main Activity -->

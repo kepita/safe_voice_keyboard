@@ -137,6 +137,13 @@
     <string name="ime_cancel_recording">Cancelar grabación</string>
     <string name="ime_recording_discarded">Grabación descartada</string>
     <string name="ime_load_error">Error al cargar el teclado: %1$s</string>
+    <string name="ime_clipboard">Portapapeles</string>
+    <string name="ime_paste">Pegar</string>
+    <string name="ime_settings">Ajustes</string>
+    <string name="clipboard_clear_all">Borrar todo</string>
+    <string name="clipboard_delete">Eliminar</string>
+    <string name="clipboard_empty">Aún no hay nada guardado. Copia un texto y abre este teclado: se añadirá aquí.</string>
+    <string name="ime_paste_empty">El portapapeles está vacío</string>
     <string name="ime_need_mic">Sin permiso de micrófono</string>
     <string name="ime_need_mic_hint">Abre la app para concederlo</string>
     <string name="ime_switch_keyboard">Cambiar teclado</string>

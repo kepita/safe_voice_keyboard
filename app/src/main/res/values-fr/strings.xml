@@ -137,6 +137,13 @@
     <string name="ime_cancel_recording">Annuler l\'enregistrement</string>
     <string name="ime_recording_discarded">Enregistrement supprimé</string>
     <string name="ime_load_error">Erreur de chargement du clavier : %1$s</string>
+    <string name="ime_clipboard">Presse-papiers</string>
+    <string name="ime_paste">Coller</string>
+    <string name="ime_settings">Paramètres</string>
+    <string name="clipboard_clear_all">Tout effacer</string>
+    <string name="clipboard_delete">Supprimer</string>
+    <string name="clipboard_empty">Rien d\'enregistré pour l\'instant. Copiez un texte, puis ouvrez ce clavier : il sera ajouté ici.</string>
+    <string name="ime_paste_empty">Le presse-papiers est vide</string>
     <string name="ime_need_mic">Pas d\'autorisation du micro</string>
     <string name="ime_need_mic_hint">Ouvrez l\'application pour l\'accorder</string>
     <string name="ime_switch_keyboard">Changer de clavier</string>

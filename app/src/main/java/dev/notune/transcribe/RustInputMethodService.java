@@ -56,6 +56,14 @@ public class RustInputMethodService extends InputMethodService {
     private View recordCircle;
     // Discards the running recording; only visible while recording.
     private View cancelButton;
+    // Clipboard list panel (shown in place of the record area).
+    private View clipboardPanel;
+    private LinearLayout clipboardList;
+    private View clipboardEmpty;
+    private View clipboardScroll;
+    // Adds whatever is copied while this keyboard is active to the list.
+    private final android.content.ClipboardManager.OnPrimaryClipChangedListener clipListener =
+            this::captureClipboard;
     // When the running recording started (elapsedRealtime), for the timer.
     private long recordingStartedAt = 0;
     // Updates the "● Recording 0:07" status once a second while recording.
@@ -110,6 +118,8 @@ public class RustInputMethodService extends InputMethodService {
         super.onCreate();
         mainHandler = new Handler(Looper.getMainLooper());
         Log.d(TAG, "Service onCreate");
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        if (cm != null) cm.addPrimaryClipChangedListener(clipListener);
         try {
             initNative(this, ModelStore.startWithEnglish(this));
         } catch (Throwable t) {
@@ -162,6 +172,20 @@ public class RustInputMethodService extends InputMethodService {
             hintView = view.findViewById(R.id.ime_hint);
             cancelButton = view.findViewById(R.id.ime_cancel);
             cancelButton.setOnClickListener(v -> cancelCapture());
+            clipboardPanel = view.findViewById(R.id.ime_clipboard_panel);
+            clipboardList = view.findViewById(R.id.ime_clipboard_list);
+            clipboardEmpty = view.findViewById(R.id.ime_clipboard_empty);
+            clipboardScroll = view.findViewById(R.id.ime_clipboard_scroll);
+            view.findViewById(R.id.ime_clipboard).setOnClickListener(v ->
+                    showClipboardPanel(clipboardPanel.getVisibility() != View.VISIBLE));
+            view.findViewById(R.id.ime_clipboard_close).setOnClickListener(v ->
+                    showClipboardPanel(false));
+            view.findViewById(R.id.ime_clipboard_clear).setOnClickListener(v -> {
+                ClipboardHistory.clear(this);
+                refreshClipboardList();
+            });
+            view.findViewById(R.id.ime_paste).setOnClickListener(v -> pasteClipboard());
+            view.findViewById(R.id.ime_settings).setOnClickListener(v -> openSettings());
             backspaceButton = view.findViewById(R.id.ime_backspace);
             spaceButton = view.findViewById(R.id.ime_space);
             enterButton = view.findViewById(R.id.ime_enter);
@@ -528,6 +552,7 @@ public class RustInputMethodService extends InputMethodService {
     public void onWindowHidden() {
         super.onWindowHidden();
         windowVisible = false;
+        showClipboardPanel(false);
         if (isRecording) {
             if (isStopOnHideEnabled()) {
                 // Opt-in behavior: discard the recording when the keyboard hides.
@@ -586,6 +611,9 @@ public class RustInputMethodService extends InputMethodService {
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
         flushPendingText();
+        // Whatever was copied while another keyboard was in use is only
+        // readable now that this one is active: add it to the list.
+        captureClipboard();
     }
 
     @Override
@@ -614,6 +642,8 @@ public class RustInputMethodService extends InputMethodService {
                     : com.google.android.material.R.attr.colorOnSurfaceVariant));
         }
         if (recording) {
+            // The record area (with its stop button) must be visible.
+            showClipboardPanel(false);
             // Restoring the UI of a recording that kept running in the
             // background must not restart its timer.
             if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
@@ -665,6 +695,93 @@ public class RustInputMethodService extends InputMethodService {
                 String.format(Locale.ROOT, "%d:%02d", secs / 60, secs % 60)));
     }
 
+    // --- Clipboard, paste, settings -----------------------------------------
+
+    /**
+     * Adds the current clipboard text to the clipboard list (sensitive clips
+     * such as passwords are skipped). Only the active keyboard may read the
+     * clipboard, so this runs when the keyboard starts input and on every
+     * change while it is active.
+     */
+    private void captureClipboard() {
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        if (cm == null) return;
+        try {
+            if (ClipboardHistory.add(this, cm.getPrimaryClip())
+                    && clipboardPanel != null && clipboardPanel.getVisibility() == View.VISIBLE) {
+                refreshClipboardList();
+            }
+        } catch (RuntimeException e) {
+            // Clipboard access denied (not the active keyboard) or a bad clip.
+            Log.w(TAG, "Could not read the clipboard", e);
+        }
+    }
+
+    /** Pastes the clipboard through the editor's own paste action. */
+    private void pasteClipboard() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        if (cm == null || !cm.hasPrimaryClip()) {
+            if (statusView != null && !isRecording) statusView.setText(R.string.ime_paste_empty);
+            return;
+        }
+        if (!ic.performContextMenuAction(android.R.id.paste)) {
+            // Editors without a paste action: insert the text directly.
+            try {
+                android.content.ClipData clip = cm.getPrimaryClip();
+                if (clip != null && clip.getItemCount() > 0) {
+                    CharSequence text = clip.getItemAt(0).coerceToText(this);
+                    if (text != null) ic.commitText(text, 1);
+                }
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Paste failed", e);
+            }
+        }
+    }
+
+    private void openSettings() {
+        try {
+            startActivity(new android.content.Intent(this, MainActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not open the app", e);
+        }
+    }
+
+    /** Shows the clipboard list instead of the record area, or back. */
+    private void showClipboardPanel(boolean show) {
+        if (clipboardPanel == null || recordContainer == null) return;
+        if (show && isRecording) return; // keep the stop button reachable
+        if (show) refreshClipboardList();
+        clipboardPanel.setVisibility(show ? View.VISIBLE : View.GONE);
+        recordContainer.setVisibility(show ? View.GONE : View.VISIBLE);
+    }
+
+    private void refreshClipboardList() {
+        if (clipboardList == null) return;
+        clipboardList.removeAllViews();
+        java.util.List<String> items = ClipboardHistory.load(this);
+        clipboardEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        clipboardScroll.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+        LayoutInflater inflater = LayoutInflater.from(clipboardList.getContext());
+        for (String item : items) {
+            View row = inflater.inflate(R.layout.item_clipboard, clipboardList, false);
+            TextView text = row.findViewById(R.id.clip_text);
+            text.setText(item);
+            text.setOnClickListener(v -> {
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null) ic.commitText(item, 1);
+                showClipboardPanel(false);
+            });
+            row.findViewById(R.id.clip_delete).setOnClickListener(v -> {
+                ClipboardHistory.remove(this, item);
+                refreshClipboardList();
+            });
+            clipboardList.addView(row);
+        }
+    }
+
     /**
      * Discards the running recording: nothing is transcribed or inserted, and
      * the keyboard is ready for the next one.
@@ -687,6 +804,8 @@ public class RustInputMethodService extends InputMethodService {
     public void onDestroy() {
         super.onDestroy();
         if (mainHandler != null) mainHandler.removeCallbacks(recordingTimer);
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        if (cm != null) cm.removePrimaryClipChangedListener(clipListener);
         BackgroundRecordingService.stop(this);
         cleanupNative(this);
         releaseAudioFocus();
