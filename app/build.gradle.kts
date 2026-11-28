@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // get "-dev.<commits since the tag>+<commit>" so test builds can't pass for a
 // release. Without git or a fork tag (e.g. a shallow clone), the fallback is
 // used: keep it at the latest release.
-val fallbackVersion = "0.2.3-ultra.12"
+val fallbackVersion = "0.2.3-ultra.13"
 
 fun gitDescribe(): String? = try {
     val out = providers.exec {
@@ -94,10 +94,16 @@ android {
         }
     }
 
+    // Release signing key: release.keystore in the project root (CI decodes it
+    // from the KEYSTORE_BASE64 secret, see README "Signing"). Without it, or
+    // with an empty file, release builds come out unsigned instead of failing.
+    val releaseKeystore = rootProject.file("release.keystore")
+    val hasReleaseKeystore = releaseKeystore.isFile && releaseKeystore.length() > 0
+
     signingConfigs {
         create("release") {
-            val ksFile = rootProject.file("release.keystore")
-            if (ksFile.exists()) {
+            val ksFile = releaseKeystore
+            if (hasReleaseKeystore) {
                 storeFile = ksFile
                 // No password fallback: a missing STORE_PASS/KEY_PASS fails
                 // release signing with a clear error instead of trying a
@@ -116,7 +122,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseKeystore) signingConfigs.getByName("release") else null
         }
         debug {
             // A test build can never be mistaken for a release.
