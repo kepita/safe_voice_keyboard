@@ -225,6 +225,7 @@ Clean-up time once loaded: %8$s s
 %9$s</string>
     <!-- Debug builds only (LlmActivity), not translated -->
     <string name="llm_auto_note_debug" translatable="false">Debug build: dictations are not cleaned up automatically. Use the ✨ key next to the keyboard\'s record button to clean up the selection or the whole field.</string>
+    <string name="llm_error_details" translatable="false">%1$s\n\n%2$s</string>
     <string name="llm_prompt_title" translatable="false">Clean-up instructions (debug)</string>
     <string name="llm_prompt_desc" translatable="false">Only shown in debug builds. Sent to the model before the text; Reset restores the built-in instructions.</string>
     <string name="llm_prompt_hint" translatable="false">Instructions</string>

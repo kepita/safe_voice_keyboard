@@ -889,6 +889,7 @@ dependencies = [
  "android_logger",
  "jni",
  "llama-cpp-2",
+ "llama-cpp-sys-2",
  "log",
  "once_cell",
 ]

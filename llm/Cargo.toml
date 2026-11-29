@@ -13,6 +13,8 @@ crate-type = ["cdylib", "rlib"]  # rlib: for examples/cleanup.rs
 # No OpenMP (ggml's own thread pool is used, as in the speech engine) and the
 # NDK's shared libc++ the app already ships.
 llama-cpp-2 = { version = "=0.1.161", default-features = false, features = ["android-shared-stdcxx"] }
+# Direct access for llama_print_system_info (same version as llama-cpp-2's).
+llama-cpp-sys-2 = { version = "=0.1.161", default-features = false }
 jni = "0.21"
 log = "0.4"
 android_logger = "0.13"
