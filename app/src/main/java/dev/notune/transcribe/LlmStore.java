@@ -84,9 +84,13 @@ final class LlmStore {
         return new File(dir(ctx), name).delete();
     }
 
-    /** Dictations are cleaned up whenever a language model is selected. */
+    /**
+     * Release builds clean up every dictation while a language model is
+     * selected. Debug builds don't: there the keyboard's clean-up key does
+     * it on demand, so the raw and the cleaned text can be compared.
+     */
     static boolean isCleanupEnabled(Context ctx) {
-        return hasModel(ctx);
+        return hasModel(ctx) && !LlmEngine.isDebugBuild(ctx);
     }
 
     /** Custom clean-up instructions, or "" for the built-in ones. */

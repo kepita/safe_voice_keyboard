@@ -132,7 +132,10 @@ public class LlmActivity extends AppCompatActivity {
             row.findViewById(R.id.llm_delete).setOnClickListener(v -> confirmDelete(name));
             list.addView(row);
         }
-        findViewById(R.id.text_llm_auto).setVisibility(hasModel ? View.VISIBLE : View.GONE);
+        TextView autoNote = findViewById(R.id.text_llm_auto);
+        autoNote.setVisibility(hasModel ? View.VISIBLE : View.GONE);
+        autoNote.setText(LlmEngine.isDebugBuild(this)
+                ? R.string.llm_auto_note_debug : R.string.llm_auto_note);
         testButton.setEnabled(hasModel && !testRunning);
         benchButton.setEnabled(hasModel && !testRunning);
     }
