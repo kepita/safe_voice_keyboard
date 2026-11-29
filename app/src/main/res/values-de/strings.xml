@@ -149,6 +149,11 @@
     <string name="ime_paste">Einfügen</string>
     <string name="ime_settings">Einstellungen</string>
     <string name="clipboard_clear_all">Alle löschen</string>
+    <plurals name="clipboard_clear_confirm">
+        <item quantity="one">%d Eintrag löschen?</item>
+        <item quantity="other">Alle %d Einträge löschen?</item>
+    </plurals>
+    <string name="clipboard_confirm_delete">Löschen</string>
     <string name="clipboard_delete">Löschen</string>
     <string name="clipboard_empty">Noch nichts gespeichert. Kopiere einen Text und öffne dann diese Tastatur – er wird hier hinzugefügt.</string>
     <string name="ime_paste_empty">Die Zwischenablage ist leer</string>

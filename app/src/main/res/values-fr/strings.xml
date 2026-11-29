@@ -149,6 +149,12 @@
     <string name="ime_paste">Coller</string>
     <string name="ime_settings">Paramètres</string>
     <string name="clipboard_clear_all">Tout effacer</string>
+    <plurals name="clipboard_clear_confirm">
+        <item quantity="one">Supprimer %d élément ?</item>
+        <item quantity="many">Supprimer les %d d\'éléments ?</item>
+        <item quantity="other">Supprimer les %d éléments ?</item>
+    </plurals>
+    <string name="clipboard_confirm_delete">Supprimer</string>
     <string name="clipboard_delete">Supprimer</string>
     <string name="clipboard_empty">Rien d\'enregistré pour l\'instant. Copiez un texte, puis ouvrez ce clavier : il sera ajouté ici.</string>
     <string name="ime_paste_empty">Le presse-papiers est vide</string>
