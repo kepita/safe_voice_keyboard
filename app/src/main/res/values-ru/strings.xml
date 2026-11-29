@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Полностью офлайн, приватно и быстро.</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
@@ -58,6 +58,10 @@
     <string name="models_import">Импортировать файл модели (.gguf)</string>
     <string name="models_importing">Импорт %1$s…</string>
     <string name="models_import_done">%1$s импортирован</string>
+    <string name="models_import_verified">%1$s импортирован (контрольная сумма совпадает)</string>
+    <string name="models_checksum_bad_title">Файл не совпадает</string>
+    <string name="models_checksum_bad_body">%1$s не совпадает с опубликованным файлом (контрольная сумма отличается): скорее всего, загрузка неполная или повреждена. Удалите его и скачайте заново.</string>
+    <string name="models_checksum_keep">Всё равно оставить</string>
     <string name="models_import_failed">Сбой импорта: не удалось скопировать файл.</string>
     <string name="models_import_no_space">Недостаточно свободной памяти для импорта этой модели.</string>
     <string name="models_import_bad_title">Это не модель GGUF</string>
@@ -177,4 +181,42 @@
     <string name="subs_grant_overlay">Разрешите «Поверх других приложений»</string>
     <string name="subs_overlay_required">Для живых субтитров нужно разрешение «Поверх других приложений»</string>
     <string name="subs_capture_denied">Запись экрана запрещена</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Языковая модель</string>
+    <string name="llm_desc">Необязательно: небольшая языковая модель (файл GGUF), которая очищает ваши диктовки офлайн на телефоне. Gemma 4 E4B даёт лучшие результаты на телефонах с 12 ГБ памяти, Gemma 4 E2B — на телефонах с 6–8 ГБ.</string>
+    <string name="llm_none">Языковой модели пока нет. Скачайте её в браузере, затем импортируйте файл здесь.</string>
+    <string name="llm_btn_links">Скачать языковую модель</string>
+    <string name="llm_btn_import">Импортировать языковую модель (.gguf)</string>
+    <string name="llm_links_title">Языковые модели для загрузки (в браузере)</string>
+    <string name="llm_desc_gemma4_e4b">Лучшее качество, много языков, включая нидерландский и французский; для телефонов с 12 ГБ памяти</string>
+    <string name="llm_desc_gemma4_e2b">Хорошее качество, много языков; для телефонов с 6–8 ГБ памяти</string>
+    <string name="llm_desc_qwen35_2b">Маленькая и быстрая; чуть слабее в нидерландском и французском</string>
+    <string name="llm_import_bad_body">Выберите файл языковой модели .gguf. Нажмите «Скачать языковую модель», чтобы увидеть ссылки.</string>
+    <string name="llm_auto_note">Пока выбрана модель, каждая диктовка с клавиатуры и из окна голосового ввода очищается перед вставкой (кроме поисковых запросов). Удалите модель, чтобы это прекратить.</string>
+    <string name="llm_test_title">Проверка</string>
+    <string name="llm_test_hint">Текст для очистки</string>
+    <string name="llm_test_sample" tools:ignore="Typos">эм ну я думал что э мы могли бы мы могли бы встретиться завтра где-то в три тебе удобно</string>
+    <string name="llm_test_btn">Очистить</string>
+    <string name="llm_test_running">Очистка… В первый раз сначала загружается модель.</string>
+    <string name="llm_test_stats">Модель загружена за %1$s с · прочитано %2$d токенов за %3$s с · написано %4$d токенов за %5$s с (%6$s токенов/с)</string>
+    <string name="llm_test_error">Не удалось очистить: %1$s</string>
+    <string name="voice_cleaning">Очистка…</string>
+    <string name="llm_card_desc">Необязательно: очищает ваши диктовки офлайн (пунктуация, слова-паразиты).</string>
+    <string name="btn_llm_manage">Управление языковой моделью</string>
+    <string name="ime_cleanup">Очистить текст языковой моделью</string>
+    <string name="ime_cleanup_nothing">Нечего очищать</string>
+    <string name="ime_cleanup_too_long">Слишком много текста за раз; выделите часть</string>
+    <string name="ime_cleanup_failed">Не удалось очистить текст</string>
+    <string name="ime_cleanup_changed">Текст за это время изменился, поэтому он оставлен как есть</string>
+    <string name="llm_bench_title">Тест скорости</string>
+    <string name="llm_bench_desc">Загружает модель с нуля, затем очищает типичную 30-секундную диктовку (на английском, чтобы сравнивать модели и телефоны).</string>
+    <string name="llm_bench_btn">Запустить тест</string>
+    <string name="llm_bench_running">Выполняется… сначала загружается модель</string>
+    <string name="llm_bench_result">Загрузка модели: %1$s с
+Чтение диктовки: %2$d токенов за %3$s с (%4$s токенов/с)
+Запись результата: %5$d токенов за %6$s с (%7$s токенов/с)
+Время очистки после загрузки: %8$s с
+
+%9$s</string>
 </resources>

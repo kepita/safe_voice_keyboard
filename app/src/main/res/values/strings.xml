@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Ultra Voice Keyboard</string>
     <string name="welcome_subtitle">Fully offline, private, and fast.</string>
     
@@ -55,6 +55,10 @@
     <string name="models_import">Import model file (.gguf)</string>
     <string name="models_importing">Importing %1$s…</string>
     <string name="models_import_done">Imported %1$s</string>
+    <string name="models_import_verified">Imported %1$s (checksum verified)</string>
+    <string name="models_checksum_bad_title">File doesn\'t match</string>
+    <string name="models_checksum_bad_body">%1$s isn\'t identical to the published file (its checksum differs): the download is probably incomplete or damaged. Delete it and download it again.</string>
+    <string name="models_checksum_keep">Keep anyway</string>
     <string name="models_import_failed">Import failed: the file could not be copied.</string>
     <string name="models_import_no_space">Not enough free storage to import this model.</string>
     <string name="models_import_bad_title">Not a GGUF model</string>
@@ -185,4 +189,50 @@
     <string name="subs_grant_overlay">Please allow “Display over other apps”</string>
     <string name="subs_overlay_required">Live subtitles need the “Display over other apps” permission</string>
     <string name="subs_capture_denied">Screen capture was denied</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Language model</string>
+    <string name="llm_desc">Optional: a small language model (GGUF file) that cleans up your dictations, offline on your phone. Gemma 4 E4B gives the best results on phones with 12 GB of memory, Gemma 4 E2B on phones with 6–8 GB.</string>
+    <string name="llm_none">No language model yet. Download one in your browser, then import the file here.</string>
+    <string name="llm_btn_links">Download a language model</string>
+    <string name="llm_btn_import">Import language model file (.gguf)</string>
+    <string name="llm_links_title">Language model downloads (open in browser)</string>
+    <string name="llm_desc_gemma4_e4b">Best quality, many languages including Dutch and French; for phones with 12 GB of memory</string>
+    <string name="llm_desc_gemma4_e2b">Good quality, many languages; for phones with 6–8 GB of memory</string>
+    <string name="llm_desc_qwen35_2b">Small and fast; a bit weaker in Dutch and French</string>
+    <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
+    <string name="llm_auto_note">While a model is selected, every dictation from the keyboard and the voice input popup is cleaned up before it\'s inserted (search queries excepted). Delete the model to stop.</string>
+    <string name="llm_test_title">Test</string>
+    <string name="llm_test_hint">Text to clean up</string>
+    <string name="llm_test_sample" tools:ignore="Typos">um so I was thinking that uh we could we could meet tomorrow at like three o\'clock is that okay for you</string>
+    <string name="llm_test_btn">Clean up</string>
+    <string name="llm_test_running">Cleaning up… The first time, the model is loaded first.</string>
+    <string name="llm_test_stats" tools:ignore="PluralsCandidate">Model loaded in %1$s s · read %2$d tokens in %3$s s · wrote %4$d tokens in %5$s s (%6$s tokens/s)</string>
+    <string name="llm_test_error">Clean-up failed: %1$s</string>
+    <string name="voice_cleaning">Cleaning up…</string>
+    <string name="llm_card_desc">Optional: cleans up your dictations offline (punctuation, filler words).</string>
+    <string name="btn_llm_manage">Manage language model</string>
+    <string name="ime_cleanup">Clean up the text with the language model</string>
+    <string name="ime_cleanup_nothing">Nothing to clean up</string>
+    <string name="ime_cleanup_too_long">Too much text to clean up at once; select a part</string>
+    <string name="ime_cleanup_failed">Couldn\'t clean up the text</string>
+    <string name="ime_cleanup_changed">The text changed meanwhile, so it was left as it is</string>
+    <string name="llm_bench_title">Benchmark</string>
+    <string name="llm_bench_desc">Loads the model from scratch, then cleans up a typical 30-second dictation (in English, so results compare across models and phones).</string>
+    <string name="llm_bench_btn">Run benchmark</string>
+    <string name="llm_bench_running">Running… loading the model first</string>
+    <string name="llm_bench_result" tools:ignore="PluralsCandidate">Model load: %1$s s
+Reading the dictation: %2$d tokens in %3$s s (%4$s tokens/s)
+Writing the result: %5$d tokens in %6$s s (%7$s tokens/s)
+Clean-up time once loaded: %8$s s
+
+%9$s</string>
+    <!-- Debug builds only (LlmActivity), not translated -->
+    <string name="llm_auto_note_debug" translatable="false">Debug build: dictations are not cleaned up automatically. Use the ✨ key next to the keyboard\'s record button to clean up the selection or the whole field.</string>
+    <string name="llm_prompt_title" translatable="false">Clean-up instructions (debug)</string>
+    <string name="llm_prompt_desc" translatable="false">Only shown in debug builds. Sent to the model before the text; Reset restores the built-in instructions.</string>
+    <string name="llm_prompt_hint" translatable="false">Instructions</string>
+    <string name="llm_prompt_save" translatable="false">Save</string>
+    <string name="llm_prompt_reset" translatable="false">Reset</string>
+    <string name="llm_prompt_saved" translatable="false">Instructions saved</string>
 </resources>

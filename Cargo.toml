@@ -3,6 +3,10 @@ name = "android_transcribe_app"
 version = "0.1.0"
 edition = "2021"
 
+[workspace]
+# The on-device language model is its own library (see llm/Cargo.toml).
+members = [".", "llm"]
+
 [lib]
 crate-type = ["cdylib"]
 

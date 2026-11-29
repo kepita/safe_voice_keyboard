@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and older: back up the app's data except the keyboard's
-     clipboard list (copied texts such as one-time codes stay on the phone). -->
+     clipboard list (copied texts such as one-time codes stay on the phone)
+     and the language models (several GB; they can be downloaded again). -->
 <full-backup-content>
     <exclude domain="file" path="clipboard_history.json"/>
+    <exclude domain="file" path="llm/"/>
 </full-backup-content>

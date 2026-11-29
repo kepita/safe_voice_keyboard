@@ -33,6 +33,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -394,6 +396,7 @@ public class ModelsActivity extends AppCompatActivity {
                 ((TextView) row.findViewById(R.id.txt_link_name)).setText(link.name);
                 ((TextView) row.findViewById(R.id.txt_link_size)).setText(link.size);
                 ((TextView) row.findViewById(R.id.txt_link_desc)).setText(link.descRes);
+                ((TextView) row.findViewById(R.id.txt_link_host)).setText(Uri.parse(link.url).getHost());
                 return row;
             }
         };
@@ -473,44 +476,84 @@ public class ModelsActivity extends AppCompatActivity {
 
         new Thread(() -> {
             boolean ok = false;
+            String hash = null;
             try (InputStream in = getContentResolver().openInputStream(uri);
                  OutputStream out = new FileOutputStream(tmp)) {
+                // SHA-256 while copying, to check the file against the published one.
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 byte[] buf = new byte[1024 * 1024];
                 long copied = 0;
                 int read;
                 while (in != null && (read = in.read(buf)) != -1) {
                     out.write(buf, 0, read);
+                    digest.update(buf, 0, read);
                     copied += read;
                     if (size > 0) {
                         int pct = (int) (copied * 100 / size);
                         runOnUiThread(() -> importBar.setProgress(pct));
                     }
                 }
-                ok = true;
-            } catch (IOException e) {
+                ok = in != null;
+                hash = KnownModels.hex(digest.digest());
+            } catch (IOException | NoSuchAlgorithmException e) {
                 Log.e(TAG, "Model import failed", e);
             }
 
-            boolean success = ok && tmp.renameTo(dest);
-            if (!success) tmp.delete();
+            boolean copied = ok;
+            String sha256 = hash;
             runOnUiThread(() -> {
                 importButton.setEnabled(true);
                 importArea.setVisibility(View.GONE);
-                if (success) {
-                    snackbar(getString(R.string.models_import_done, name));
-                    String before = ModelStore.activeModel(this);
-                    refreshList();
-                    // Without a bundled model, the first import becomes active.
-                    if (!before.equals(ModelStore.activeModel(this))) {
-                        setStatus(getString(R.string.models_loading));
-                        reloadModelNative(this);
-                    }
-                    askRoleForImport(name);
-                } else {
+                if (!copied) {
+                    tmp.delete();
                     snackbar(getString(R.string.models_import_failed));
+                    return;
+                }
+                KnownModels.Known known = KnownModels.find(name);
+                if (known != null && !known.matches(tmp.length(), sha256)) {
+                    confirmChecksumMismatch(this, name,
+                            () -> installImport(tmp, dest, name, false),
+                            tmp::delete);
+                } else {
+                    installImport(tmp, dest, name, known != null);
                 }
             });
         }, "model-import").start();
+    }
+
+    /** Moves a finished import into place, then asks for its role. */
+    private void installImport(File tmp, File dest, String name, boolean verified) {
+        if (!tmp.renameTo(dest)) {
+            tmp.delete();
+            snackbar(getString(R.string.models_import_failed));
+            return;
+        }
+        snackbar(getString(verified ? R.string.models_import_verified
+                : R.string.models_import_done, name));
+        String before = ModelStore.activeModel(this);
+        refreshList();
+        // Without a bundled model, the first import becomes active.
+        if (!before.equals(ModelStore.activeModel(this))) {
+            setStatus(getString(R.string.models_loading));
+            reloadModelNative(this);
+        }
+        askRoleForImport(name);
+    }
+
+    /**
+     * An imported file named like a listed model isn't identical to the
+     * published one: most likely a download that broke off or got damaged.
+     * Deleting it is the default; it can be kept anyway.
+     */
+    static void confirmChecksumMismatch(android.app.Activity activity, String name,
+                                        Runnable keep, Runnable delete) {
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.models_checksum_bad_title)
+                .setMessage(activity.getString(R.string.models_checksum_bad_body, name))
+                .setPositiveButton(R.string.clipboard_delete, (d, w) -> delete.run())
+                .setNegativeButton(R.string.models_checksum_keep, (d, w) -> keep.run())
+                .setOnCancelListener(d -> delete.run())
+                .show();
     }
 
     /**

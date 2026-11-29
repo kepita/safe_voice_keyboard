@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: cloud backup and device transfer include the app's data
      except the keyboard's clipboard list (copied texts such as one-time codes
-     stay on the phone). -->
+     stay on the phone) and the language models (several GB; they can be
+     downloaded again). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="clipboard_history.json"/>
+        <exclude domain="file" path="llm/"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="clipboard_history.json"/>
+        <exclude domain="file" path="llm/"/>
     </device-transfer>
 </data-extraction-rules>

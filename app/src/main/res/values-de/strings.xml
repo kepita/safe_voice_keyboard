@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Vollständig offline, privat und schnell.</string>
 
     <string name="section_ime">Alternative: Sprach-Tastatur</string>
@@ -58,6 +58,10 @@
     <string name="models_import">Modelldatei importieren (.gguf)</string>
     <string name="models_importing">Importiere %1$s…</string>
     <string name="models_import_done">%1$s importiert</string>
+    <string name="models_import_verified">%1$s importiert (Prüfsumme bestätigt)</string>
+    <string name="models_checksum_bad_title">Datei stimmt nicht überein</string>
+    <string name="models_checksum_bad_body">%1$s ist nicht identisch mit der veröffentlichten Datei (die Prüfsumme weicht ab): Der Download ist wahrscheinlich unvollständig oder beschädigt. Lösche sie und lade sie erneut herunter.</string>
+    <string name="models_checksum_keep">Trotzdem behalten</string>
     <string name="models_import_failed">Import fehlgeschlagen: Die Datei konnte nicht kopiert werden.</string>
     <string name="models_import_no_space">Nicht genug freier Speicher, um dieses Modell zu importieren.</string>
     <string name="models_import_bad_title">Kein GGUF-Modell</string>
@@ -177,4 +181,42 @@
     <string name="subs_grant_overlay">Bitte erlaube „Über anderen Apps einblenden“</string>
     <string name="subs_overlay_required">Live-Untertitel benötigen die Berechtigung „Über anderen Apps einblenden“</string>
     <string name="subs_capture_denied">Bildschirmaufnahme wurde abgelehnt</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Sprachmodell</string>
+    <string name="llm_desc">Optional: ein kleines Sprachmodell (GGUF-Datei), das deine Diktate bereinigt, offline auf deinem Telefon. Gemma 4 E4B liefert die besten Ergebnisse auf Telefonen mit 12 GB Arbeitsspeicher, Gemma 4 E2B auf Telefonen mit 6–8 GB.</string>
+    <string name="llm_none">Noch kein Sprachmodell. Lade eins im Browser herunter und importiere die Datei hier.</string>
+    <string name="llm_btn_links">Sprachmodell herunterladen</string>
+    <string name="llm_btn_import">Sprachmodell-Datei importieren (.gguf)</string>
+    <string name="llm_links_title">Sprachmodelle zum Herunterladen (im Browser)</string>
+    <string name="llm_desc_gemma4_e4b">Beste Qualität, viele Sprachen inklusive Niederländisch und Französisch; für Telefone mit 12 GB Arbeitsspeicher</string>
+    <string name="llm_desc_gemma4_e2b">Gute Qualität, viele Sprachen; für Telefone mit 6–8 GB Arbeitsspeicher</string>
+    <string name="llm_desc_qwen35_2b">Klein und schnell; etwas schwächer in Niederländisch und Französisch</string>
+    <string name="llm_import_bad_body">Bitte wähle eine .gguf-Sprachmodelldatei. Tippe auf „Sprachmodell herunterladen“ für Links.</string>
+    <string name="llm_auto_note">Solange ein Modell ausgewählt ist, wird jedes Diktat aus Tastatur und Spracheingabe-Fenster vor dem Einfügen bereinigt (außer Suchanfragen). Lösche das Modell, um das zu beenden.</string>
+    <string name="llm_test_title">Test</string>
+    <string name="llm_test_hint">Zu bereinigender Text</string>
+    <string name="llm_test_sample" tools:ignore="Typos">ähm also ich dachte dass äh wir uns wir uns morgen so um drei Uhr treffen könnten passt dir das</string>
+    <string name="llm_test_btn">Bereinigen</string>
+    <string name="llm_test_running">Wird bereinigt… Beim ersten Mal wird zuerst das Modell geladen.</string>
+    <string name="llm_test_stats">Modell in %1$s s geladen · %2$d Tokens in %3$s s gelesen · %4$d Tokens in %5$s s geschrieben (%6$s Tokens/s)</string>
+    <string name="llm_test_error">Bereinigung fehlgeschlagen: %1$s</string>
+    <string name="voice_cleaning">Wird bereinigt…</string>
+    <string name="llm_card_desc">Optional: bereinigt deine Diktate offline (Satzzeichen, Füllwörter).</string>
+    <string name="btn_llm_manage">Sprachmodell verwalten</string>
+    <string name="ime_cleanup">Text mit dem Sprachmodell bereinigen</string>
+    <string name="ime_cleanup_nothing">Nichts zu bereinigen</string>
+    <string name="ime_cleanup_too_long">Zu viel Text auf einmal; markiere einen Teil</string>
+    <string name="ime_cleanup_failed">Der Text konnte nicht bereinigt werden</string>
+    <string name="ime_cleanup_changed">Der Text hat sich inzwischen geändert und bleibt daher, wie er ist</string>
+    <string name="llm_bench_title">Benchmark</string>
+    <string name="llm_bench_desc">Lädt das Modell neu und bereinigt dann ein typisches 30-Sekunden-Diktat (auf Englisch, damit sich Modelle und Telefone vergleichen lassen).</string>
+    <string name="llm_bench_btn">Benchmark starten</string>
+    <string name="llm_bench_running">Läuft… zuerst wird das Modell geladen</string>
+    <string name="llm_bench_result">Modell laden: %1$s s
+Diktat lesen: %2$d Tokens in %3$s s (%4$s Tokens/s)
+Ergebnis schreiben: %5$d Tokens in %6$s s (%7$s Tokens/s)
+Bereinigung, wenn geladen: %8$s s
+
+%9$s</string>
 </resources>
