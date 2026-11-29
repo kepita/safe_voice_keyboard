@@ -120,8 +120,9 @@
     <string name="section_voice">Voice input</string>
     <string name="voice_status_ready">Ready. In any app, tap the microphone on a supported keyboard and your speech is typed into the text field.</string>
     <string name="voice_status_need_mic">Microphone access is needed before voice input can work.</string>
-    <string name="voice_status_almost">Almost there. When you tap your keyboard\'s mic, pick “Ultra Voice Keyboard” and choose “Always”. Tap “Try voice input” below to set it now.</string>
+    <string name="voice_status_almost">Almost there. When you tap your keyboard\'s mic, pick “Ultra Voice Keyboard” and choose “Always”. Tap “Set as default voice input” below to set it now.</string>
     <string name="btn_voice_try">Try voice input</string>
+    <string name="btn_voice_set_default">Set as default voice input</string>
     <string name="btn_voice_grant">Grant microphone access</string>
     <string name="btn_voice_help">Setup help</string>
 

@@ -50,7 +50,8 @@
 
             <!-- 1. Voice input readiness card (primary flow: keyboard mic / web voice
                  search fire RECOGNIZE_SPEECH, which RecognizeActivity handles). The
-                 status text/icon and button visibility are set in MainActivity. -->
+                 status text/icon and button visibility are set in MainActivity;
+                 once everything is ready the card shrinks to its header. -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -63,6 +64,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+                        android:id="@+id/voice_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -120,12 +122,14 @@
                         android:visibility="gone"
                         android:layout_marginBottom="8dp"/>
 
-                    <!-- One-tap self-test: fires the real RECOGNIZE_SPEECH intent. -->
+                    <!-- Shown only while another app (or a chooser) handles voice input:
+                         fires RECOGNIZE_SPEECH so the user can pick us and "Always". -->
                     <Button
-                        android:id="@+id/btn_voice_try"
+                        android:id="@+id/btn_voice_default"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_try"/>
+                        android:text="@string/btn_voice_set_default"
+                        android:visibility="gone"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_voice_help"
@@ -196,6 +200,15 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/btn_models"/>
+
+                    <!-- One-tap self-test: fires the real RECOGNIZE_SPEECH intent. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_voice_try"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/btn_voice_try"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

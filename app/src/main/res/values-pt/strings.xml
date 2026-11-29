@@ -114,8 +114,9 @@
     <string name="section_voice">Entrada de voz</string>
     <string name="voice_status_ready">Pronto. Em qualquer app, toque no microfone de um teclado compatível e sua fala é digitada no campo de texto.</string>
     <string name="voice_status_need_mic">É necessário acesso ao microfone para a entrada de voz.</string>
-    <string name="voice_status_almost">Quase lá. Ao tocar no microfone do seu teclado, escolha «Ultra Voice Keyboard» e depois «Sempre». Toque em «Testar entrada de voz» abaixo para configurar agora.</string>
+    <string name="voice_status_almost">Quase lá. Ao tocar no microfone do seu teclado, escolha «Ultra Voice Keyboard» e depois «Sempre». Toque em «Definir como entrada de voz padrão» abaixo para configurar agora.</string>
     <string name="btn_voice_try">Testar entrada de voz</string>
+    <string name="btn_voice_set_default">Definir como entrada de voz padrão</string>
     <string name="btn_voice_grant">Conceder acesso ao microfone</string>
     <string name="btn_voice_help">Ajuda de configuração</string>
 

@@ -114,8 +114,9 @@
     <string name="section_voice">Spracheingabe</string>
     <string name="voice_status_ready">Bereit. Tippe in einer beliebigen App auf das Mikrofon einer unterstützten Tastatur, und deine Sprache wird ins Textfeld getippt.</string>
     <string name="voice_status_need_mic">Für die Spracheingabe wird Mikrofonzugriff benötigt.</string>
-    <string name="voice_status_almost">Fast geschafft. Wenn du auf das Mikrofon deiner Tastatur tippst, wähle „Ultra Voice Keyboard“ und dann „Immer“. Tippe unten auf „Spracheingabe testen“, um das jetzt einzurichten.</string>
+    <string name="voice_status_almost">Fast geschafft. Wenn du auf das Mikrofon deiner Tastatur tippst, wähle „Ultra Voice Keyboard“ und dann „Immer“. Tippe unten auf „Als Standard-Spracheingabe festlegen“, um das jetzt einzurichten.</string>
     <string name="btn_voice_try">Spracheingabe testen</string>
+    <string name="btn_voice_set_default">Als Standard-Spracheingabe festlegen</string>
     <string name="btn_voice_grant">Mikrofonzugriff erteilen</string>
     <string name="btn_voice_help">Einrichtungshilfe</string>
 

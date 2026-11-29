@@ -114,8 +114,9 @@
     <string name="section_voice">Saisie vocale</string>
     <string name="voice_status_ready">Prêt. Dans n\'importe quelle app, touchez le micro d\'un clavier pris en charge et votre parole est saisie dans le champ de texte.</string>
     <string name="voice_status_need_mic">L\'accès au microphone est nécessaire pour la saisie vocale.</string>
-    <string name="voice_status_almost">Presque terminé. Quand vous touchez le micro de votre clavier, choisissez « Ultra Voice Keyboard » puis « Toujours ». Touchez « Essayer la saisie vocale » ci-dessous pour le configurer maintenant.</string>
+    <string name="voice_status_almost">Presque terminé. Quand vous touchez le micro de votre clavier, choisissez « Ultra Voice Keyboard » puis « Toujours ». Touchez « Définir comme saisie vocale par défaut » ci-dessous pour le configurer maintenant.</string>
     <string name="btn_voice_try">Essayer la saisie vocale</string>
+    <string name="btn_voice_set_default">Définir comme saisie vocale par défaut</string>
     <string name="btn_voice_grant">Autoriser le microphone</string>
     <string name="btn_voice_help">Aide à la configuration</string>
 

@@ -114,8 +114,9 @@
     <string name="section_voice">Голосовой ввод</string>
     <string name="voice_status_ready">Готово. В любом приложении нажмите микрофон на поддерживаемой клавиатуре, и ваша речь будет введена в текстовое поле.</string>
     <string name="voice_status_need_mic">Для голосового ввода нужен доступ к микрофону.</string>
-    <string name="voice_status_almost">Почти готово. Когда вы нажмёте микрофон на клавиатуре, выберите «Ultra Voice Keyboard», затем «Всегда». Нажмите «Проверить голосовой ввод» ниже, чтобы настроить это сейчас.</string>
+    <string name="voice_status_almost">Почти готово. Когда вы нажмёте микрофон на клавиатуре, выберите «Ultra Voice Keyboard», затем «Всегда». Нажмите «Сделать голосовым вводом по умолчанию» ниже, чтобы настроить это сейчас.</string>
     <string name="btn_voice_try">Проверить голосовой ввод</string>
+    <string name="btn_voice_set_default">Сделать голосовым вводом по умолчанию</string>
     <string name="btn_voice_grant">Предоставить доступ к микрофону</string>
     <string name="btn_voice_help">Помощь по настройке</string>
 

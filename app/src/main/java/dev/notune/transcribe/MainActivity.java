@@ -10,6 +10,7 @@ import android.speech.RecognizerIntent;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
@@ -48,6 +49,9 @@ public class MainActivity extends AppCompatActivity {
     private Button voiceGrantButton;
     private Button voiceAddModelButton;
     private Button voiceTryButton;
+    private Button voiceDefaultButton;
+    private Button voiceHelpButton;
+    private View voiceHeader;
     private Button modelsButton;
     private TextView themeValueText;
 
@@ -62,13 +66,18 @@ public class MainActivity extends AppCompatActivity {
         voiceGrantButton = findViewById(R.id.btn_voice_grant);
         voiceAddModelButton = findViewById(R.id.btn_voice_add_model);
         voiceTryButton = findViewById(R.id.btn_voice_try);
+        voiceDefaultButton = findViewById(R.id.btn_voice_default);
+        voiceHelpButton = findViewById(R.id.btn_voice_help);
+        voiceHeader = findViewById(R.id.voice_header);
         Button imeSettingsButton = findViewById(R.id.btn_ime_settings);
-        Button voiceHelpButton = findViewById(R.id.btn_voice_help);
 
         voiceGrantButton.setOnClickListener(v -> checkAndRequestPermissions());
         voiceAddModelButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
+        // Both fire RECOGNIZE_SPEECH: from a chooser the user can pick us and
+        // "Always", which makes this app the default.
         voiceTryButton.setOnClickListener(v -> launchVoiceTest());
+        voiceDefaultButton.setOnClickListener(v -> launchVoiceTest());
         voiceHelpButton.setOnClickListener(v -> showHelpDialog());
 
         imeSettingsButton.setOnClickListener(v -> {
@@ -143,25 +152,32 @@ public class MainActivity extends AppCompatActivity {
                 == PackageManager.PERMISSION_GRANTED;
 
         boolean hasModel = ModelStore.hasAnyModel(this);
+        boolean isDefault = micGranted && hasModel && isOurAppDefaultRecognizer();
+
+        voiceGrantButton.setVisibility(micGranted ? View.GONE : View.VISIBLE);
         voiceAddModelButton.setVisibility(micGranted && !hasModel ? View.VISIBLE : View.GONE);
+        voiceDefaultButton.setVisibility(micGranted && hasModel && !isDefault
+                ? View.VISIBLE : View.GONE);
+        // The self-test lives in the speech model card.
+        voiceTryButton.setEnabled(micGranted && hasModel);
 
         if (!micGranted) {
             setVoiceStatus(false, getString(R.string.voice_status_need_mic));
-            voiceGrantButton.setVisibility(View.VISIBLE);
-            voiceTryButton.setEnabled(false);
-            return;
-        }
-
-        voiceGrantButton.setVisibility(View.GONE);
-        voiceTryButton.setEnabled(hasModel);
-
-        if (!hasModel) {
+        } else if (!hasModel) {
             setVoiceStatus(false, getString(R.string.voice_status_need_model));
-        } else if (isOurAppDefaultRecognizer()) {
+        } else if (isDefault) {
             setVoiceStatus(true, getString(R.string.voice_status_ready));
         } else {
             setVoiceStatus(false, getString(R.string.voice_status_almost));
         }
+
+        // Once ready, the card shrinks to its header (title + green tick).
+        voiceStatusText.setVisibility(isDefault ? View.GONE : View.VISIBLE);
+        voiceHelpButton.setVisibility(isDefault ? View.GONE : View.VISIBLE);
+        ViewGroup.MarginLayoutParams lp =
+                (ViewGroup.MarginLayoutParams) voiceHeader.getLayoutParams();
+        lp.bottomMargin = isDefault ? 0 : Math.round(8 * getResources().getDisplayMetrics().density);
+        voiceHeader.setLayoutParams(lp);
     }
 
     /** True if our RecognizeActivity is what RECOGNIZE_SPEECH resolves to. */
