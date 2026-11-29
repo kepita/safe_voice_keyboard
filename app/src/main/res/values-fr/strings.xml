@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modèle de langage</string>
-    <string name="llm_desc">Facultatif : un petit modèle de langage (fichier GGUF) qui nettoie vos dictées, hors ligne sur votre téléphone. Qwen3.5 2B est recommandé : le plus rapide, avec une bonne qualité. Gemma 4 E4B donne la meilleure qualité, mais prend environ 2,5 fois plus de temps et demande un téléphone avec 12 Go de mémoire.</string>
+    <string name="llm_desc">Facultatif : un petit modèle de langage (fichier GGUF) qui nettoie vos dictées, hors ligne sur votre téléphone. Gemma 4 E2B est recommandé : c\'est le plus précis. Qwen3.5 2B est un téléchargement plus léger. D\'autres modèles sont sur Hugging Face.</string>
     <string name="llm_none">Aucun modèle de langage pour l\'instant. Téléchargez-en un dans votre navigateur, puis importez le fichier ici.</string>
     <string name="llm_btn_links">Télécharger un modèle de langage</string>
     <string name="llm_btn_import">Importer un modèle de langage (.gguf)</string>
     <string name="llm_links_title">Modèles de langage à télécharger (dans le navigateur)</string>
-    <string name="llm_desc_gemma4_e4b">Meilleure qualité, mais environ 2,5× plus lent ; pour les téléphones avec 12 Go de mémoire</string>
-    <string name="llm_desc_gemma4_e2b">Entre les deux ; pour les téléphones avec 6 à 8 Go de mémoire</string>
-    <string name="llm_desc_qwen35_2b">Recommandé : le plus rapide, bonne qualité</string>
+    <string name="llm_desc_browse">Parcourir d\'autres modèles llama.cpp (GGUF) ; choisissez un fichier Q4_0 d\'un modèle de 1 à 4 B</string>
+    <string name="llm_desc_gemma4_e2b">Recommandé : le plus précis</string>
+    <string name="llm_desc_qwen35_2b">Téléchargement plus léger, mais plus d\'erreurs (mots de remplissage oubliés, nombres erronés)</string>
     <string name="llm_import_bad_body">Veuillez choisir un fichier de modèle de langage .gguf. Touchez « Télécharger un modèle de langage » pour les liens.</string>
     <string name="llm_auto_note">Tant qu\'un modèle est sélectionné, chaque dictée du clavier et de la fenêtre de saisie vocale est nettoyée avant d\'être insérée (sauf les recherches). Supprimez le modèle pour arrêter.</string>
     <string name="llm_test_title">Test</string>

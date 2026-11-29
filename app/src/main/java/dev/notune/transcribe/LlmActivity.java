@@ -65,15 +65,18 @@ public class LlmActivity extends AppCompatActivity {
     }
 
     // Q4_0: the 4-bit format llama.cpp runs fastest on Arm phone CPUs.
-    // (Qwen3.5 0.8B was tried and left out: it answered questions in the
-    // dictation instead of cleaning it up.)
+    // Gemma 4 E2B is recommended: on a Pixel 9 Pro it cleans up a 30-second
+    // dictation in about 7 s, with fewer mistakes than Qwen3.5 2B. Left out:
+    // Gemma 4 E4B (4.6 GB, about twice as slow) and Qwen3.5 0.8B (answered
+    // questions in the dictation instead of cleaning it up).
     private static final Link[] LINKS = {
-            new Link("Qwen3.5 2B", R.string.llm_desc_qwen35_2b, "1.2 GB",
-                    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"),
-            new Link("Gemma 4 E4B", R.string.llm_desc_gemma4_e4b, "4.6 GB",
-                    "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf"),
             new Link("Gemma 4 E2B", R.string.llm_desc_gemma4_e2b, "2.8 GB",
                     "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf"),
+            new Link("Qwen3.5 2B", R.string.llm_desc_qwen35_2b, "1.2 GB",
+                    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"),
+            // The llama.cpp team's GGUF models, where the Gemma file comes from.
+            new Link("huggingface.co/ggml-org", R.string.llm_desc_browse, "",
+                    "https://huggingface.co/ggml-org"),
     };
 
     private LinearLayout list;

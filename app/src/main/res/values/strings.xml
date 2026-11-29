@@ -192,14 +192,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Language model</string>
-    <string name="llm_desc">Optional: a small language model (GGUF file) that cleans up your dictations, offline on your phone. Qwen3.5 2B is recommended: it\'s the fastest, with good quality. Gemma 4 E4B gives the best quality, but takes about 2.5 times longer and needs a phone with 12 GB of memory.</string>
+    <string name="llm_desc">Optional: a small language model (GGUF file) that cleans up your dictations, offline on your phone. Gemma 4 E2B is recommended: it\'s the most accurate. Qwen3.5 2B is a smaller download. More models are on Hugging Face.</string>
     <string name="llm_none">No language model yet. Download one in your browser, then import the file here.</string>
     <string name="llm_btn_links">Download a language model</string>
     <string name="llm_btn_import">Import language model file (.gguf)</string>
     <string name="llm_links_title">Language model downloads (open in browser)</string>
-    <string name="llm_desc_gemma4_e4b">Best quality, but about 2.5× slower; for phones with 12 GB of memory</string>
-    <string name="llm_desc_gemma4_e2b">Between the two; for phones with 6–8 GB of memory</string>
-    <string name="llm_desc_qwen35_2b">Recommended: fastest, good quality</string>
+    <string name="llm_desc_browse">Browse more llama.cpp (GGUF) models; pick a Q4_0 file of a 1–4B model</string>
+    <string name="llm_desc_gemma4_e2b">Recommended: the most accurate</string>
+    <string name="llm_desc_qwen35_2b">Smaller download, but makes more mistakes (leftover filler words, wrong numbers)</string>
     <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
     <string name="llm_auto_note">While a model is selected, every dictation from the keyboard and the voice input popup is cleaned up before it\'s inserted (search queries excepted). Delete the model to stop.</string>
     <string name="llm_test_title">Test</string>

@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modelo de lenguaje</string>
-    <string name="llm_desc">Opcional: un pequeño modelo de lenguaje (archivo GGUF) que limpia tus dictados, sin conexión en tu teléfono. Se recomienda Qwen3.5 2B: el más rápido, con buena calidad. Gemma 4 E4B da la mejor calidad, pero tarda unas 2,5 veces más y necesita un teléfono con 12 GB de memoria.</string>
+    <string name="llm_desc">Opcional: un pequeño modelo de lenguaje (archivo GGUF) que limpia tus dictados, sin conexión en tu teléfono. Se recomienda Gemma 4 E2B: es el más preciso. Qwen3.5 2B es una descarga más pequeña. Hay más modelos en Hugging Face.</string>
     <string name="llm_none">Aún no hay modelo de lenguaje. Descarga uno en tu navegador y luego importa el archivo aquí.</string>
     <string name="llm_btn_links">Descargar un modelo de lenguaje</string>
     <string name="llm_btn_import">Importar modelo de lenguaje (.gguf)</string>
     <string name="llm_links_title">Modelos de lenguaje para descargar (en el navegador)</string>
-    <string name="llm_desc_gemma4_e4b">La mejor calidad, pero unas 2,5× más lento; para teléfonos con 12 GB de memoria</string>
-    <string name="llm_desc_gemma4_e2b">Entre los dos; para teléfonos con 6–8 GB de memoria</string>
-    <string name="llm_desc_qwen35_2b">Recomendado: el más rápido, buena calidad</string>
+    <string name="llm_desc_browse">Explorar más modelos de llama.cpp (GGUF); elige un archivo Q4_0 de un modelo de 1–4B</string>
+    <string name="llm_desc_gemma4_e2b">Recomendado: el más preciso</string>
+    <string name="llm_desc_qwen35_2b">Descarga más pequeña, pero con más errores (muletillas que quedan, números erróneos)</string>
     <string name="llm_import_bad_body">Selecciona un archivo de modelo de lenguaje .gguf. Toca «Descargar un modelo de lenguaje» para ver enlaces.</string>
     <string name="llm_auto_note">Mientras haya un modelo seleccionado, cada dictado del teclado y de la ventana de entrada de voz se limpia antes de insertarlo (salvo las búsquedas). Borra el modelo para dejar de hacerlo.</string>
     <string name="llm_test_title">Prueba</string>
