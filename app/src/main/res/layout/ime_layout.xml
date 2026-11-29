@@ -178,6 +178,7 @@
         android:visibility="gone">
 
         <LinearLayout
+            android:id="@+id/ime_clipboard_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
@@ -206,6 +207,55 @@
                 android:text="@string/clipboard_clear_all"
                 android:textAppearance="?attr/textAppearanceLabelLarge"
                 android:textColor="?attr/colorPrimary"/>
+        </LinearLayout>
+
+        <!-- Shown in place of the header after "Clear all": asks before
+             deleting every saved item. -->
+        <LinearLayout
+            android:id="@+id/ime_clipboard_confirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/ime_clipboard_confirm_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnSurface"/>
+
+            <TextView
+                android:id="@+id/ime_clipboard_confirm_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@android:string/cancel"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorPrimary"/>
+
+            <TextView
+                android:id="@+id/ime_clipboard_confirm_delete"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/clipboard_confirm_delete"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorError"/>
         </LinearLayout>
 
         <TextView

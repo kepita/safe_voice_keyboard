@@ -149,6 +149,13 @@
     <string name="ime_paste">Вставить</string>
     <string name="ime_settings">Настройки</string>
     <string name="clipboard_clear_all">Очистить всё</string>
+    <plurals name="clipboard_clear_confirm">
+        <item quantity="one">Удалить %d элемент?</item>
+        <item quantity="few">Удалить все %d элемента?</item>
+        <item quantity="many">Удалить все %d элементов?</item>
+        <item quantity="other">Удалить все %d элемента?</item>
+    </plurals>
+    <string name="clipboard_confirm_delete">Удалить</string>
     <string name="clipboard_delete">Удалить</string>
     <string name="clipboard_empty">Пока ничего не сохранено. Скопируйте текст и откройте эту клавиатуру — он появится здесь.</string>
     <string name="ime_paste_empty">Буфер обмена пуст</string>

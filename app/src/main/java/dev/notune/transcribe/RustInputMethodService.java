@@ -182,9 +182,15 @@ public class RustInputMethodService extends InputMethodService {
             clipboardScroll = view.findViewById(R.id.ime_clipboard_scroll);
             view.findViewById(R.id.ime_clipboard).setOnClickListener(v ->
                     showClipboardPanel(clipboardPanel.getVisibility() != View.VISIBLE));
-            view.findViewById(R.id.ime_clipboard_clear).setOnClickListener(v -> {
+            // "Clear all" asks first, in place of the panel's header.
+            view.findViewById(R.id.ime_clipboard_clear).setOnClickListener(v ->
+                    showClearConfirm(true));
+            view.findViewById(R.id.ime_clipboard_confirm_cancel).setOnClickListener(v ->
+                    showClearConfirm(false));
+            view.findViewById(R.id.ime_clipboard_confirm_delete).setOnClickListener(v -> {
                 ClipboardHistory.clear(this);
                 refreshClipboardList();
+                showClearConfirm(false);
             });
             view.findViewById(R.id.ime_paste).setOnClickListener(v -> pasteClipboard());
             view.findViewById(R.id.ime_settings).setOnClickListener(v -> openSettings());
@@ -760,8 +766,29 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** Shows the clipboard list instead of the record area, or back. */
+    /**
+     * Swaps the clipboard panel's header for the "Delete all N items?"
+     * question (Cancel / Delete), or back. Nothing to ask with an empty list.
+     */
+    private void showClearConfirm(boolean ask) {
+        if (inputView == null) return;
+        View header = inputView.findViewById(R.id.ime_clipboard_header);
+        View confirm = inputView.findViewById(R.id.ime_clipboard_confirm);
+        if (header == null || confirm == null) return;
+        int count = ClipboardHistory.load(this).size();
+        if (ask && count == 0) ask = false;
+        if (ask) {
+            ((TextView) inputView.findViewById(R.id.ime_clipboard_confirm_text)).setText(
+                    getResources().getQuantityString(R.plurals.clipboard_clear_confirm, count, count));
+        }
+        header.setVisibility(ask ? View.GONE : View.VISIBLE);
+        confirm.setVisibility(ask ? View.VISIBLE : View.GONE);
+    }
+
     private void showClipboardPanel(boolean show) {
         if (clipboardPanel == null || recordContainer == null) return;
+        // Opening or closing the panel never keeps a pending "Delete all?".
+        showClearConfirm(false);
         if (show && isRecording) return; // keep the stop button reachable
         if (show) refreshClipboardList();
         clipboardPanel.setVisibility(show ? View.VISIBLE : View.GONE);
