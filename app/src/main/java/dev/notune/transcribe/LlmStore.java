@@ -16,13 +16,16 @@ import java.util.List;
  *   - GGUF files imported into {@code filesDir/llm/} (excluded from backups:
  *     they are several GB and can be downloaded again);
  *   - {@code llm_model}: the selected file's name;
- *   - {@code llm_cleanup}: present while dictations are cleaned up.
+ *   - {@code llm_cleanup}: present while dictations are cleaned up;
+ *   - {@code llm_prompt}: custom clean-up instructions (debug builds only).
  */
 final class LlmStore {
     private static final String TAG = "LlmStore";
     private static final String DIR = "llm";
     private static final String SELECTED_FILE = "llm_model";
     private static final String CLEANUP_FILE = "llm_cleanup";
+    /** Custom clean-up instructions (debug builds only; see LlmEngine.prompt). */
+    private static final String PROMPT_FILE = "llm_prompt";
 
     private LlmStore() {}
 
@@ -104,6 +107,24 @@ final class LlmStore {
     /** The stored switch value, whether or not a model is there. */
     static boolean cleanupSwitch(Context ctx) {
         return new File(ctx.getFilesDir(), CLEANUP_FILE).exists();
+    }
+
+    /** Custom clean-up instructions, or "" for the built-in ones. */
+    static String customPrompt(Context ctx) {
+        return read(new File(ctx.getFilesDir(), PROMPT_FILE));
+    }
+
+    static void setCustomPrompt(Context ctx, String prompt) {
+        File f = new File(ctx.getFilesDir(), PROMPT_FILE);
+        if (prompt == null || prompt.trim().isEmpty()) {
+            f.delete();
+            return;
+        }
+        try {
+            Files.write(f.toPath(), prompt.trim().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to write " + PROMPT_FILE, e);
+        }
     }
 
     private static String read(File f) {

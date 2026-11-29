@@ -59,6 +59,8 @@ public class LlmActivity extends AppCompatActivity {
     }
 
     // Q4_0: the 4-bit format llama.cpp runs fastest on Arm phone CPUs.
+    // (Qwen3.5 0.8B was tried and left out: it answered questions in the
+    // dictation instead of cleaning it up.)
     private static final Link[] LINKS = {
             new Link("Gemma 4 E4B", R.string.llm_desc_gemma4_e4b, "4.6 GB",
                     "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf"),
@@ -66,8 +68,6 @@ public class LlmActivity extends AppCompatActivity {
                     "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf"),
             new Link("Qwen3.5 2B", R.string.llm_desc_qwen35_2b, "1.2 GB",
                     "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"),
-            new Link("Qwen3.5 0.8B", R.string.llm_desc_qwen35_08b, "510 MB",
-                    "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf"),
     };
 
     private LinearLayout list;
@@ -80,6 +80,8 @@ public class LlmActivity extends AppCompatActivity {
     private Button testButton;
     private TextView resultText;
     private TextView statsText;
+    private Button benchButton;
+    private TextView benchText;
     private boolean testRunning;
 
     @Override
@@ -109,6 +111,10 @@ public class LlmActivity extends AppCompatActivity {
         cleanupSwitch.setOnCheckedChangeListener((b, checked) ->
                 LlmStore.setCleanupEnabled(this, checked));
         testButton.setOnClickListener(v -> runTest());
+        benchButton = findViewById(R.id.btn_llm_bench);
+        benchText = findViewById(R.id.text_llm_bench);
+        benchButton.setOnClickListener(v -> runBenchmark());
+        setupDebugPrompt();
 
         refresh();
     }
@@ -136,6 +142,7 @@ public class LlmActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.text_llm_cleanup_desc)).setText(
                 hasModel ? R.string.llm_cleanup_desc : R.string.llm_cleanup_needs_model);
         testButton.setEnabled(hasModel && !testRunning);
+        benchButton.setEnabled(hasModel && !testRunning);
     }
 
     private void confirmDelete(String name) {
@@ -159,6 +166,7 @@ public class LlmActivity extends AppCompatActivity {
         if (text.isEmpty()) return;
         testRunning = true;
         testButton.setEnabled(false);
+        benchButton.setEnabled(false);
         resultText.setVisibility(View.GONE);
         statsText.setVisibility(View.VISIBLE);
         statsText.setText(R.string.llm_test_running);
@@ -166,6 +174,7 @@ public class LlmActivity extends AppCompatActivity {
             testRunning = false;
             if (isFinishing() || isDestroyed()) return;
             testButton.setEnabled(LlmStore.hasModel(this));
+            benchButton.setEnabled(LlmStore.hasModel(this));
             if (error != null) {
                 statsText.setText(getString(R.string.llm_test_error, error.getMessage()));
                 return;
@@ -176,6 +185,55 @@ public class LlmActivity extends AppCompatActivity {
             statsText.setText(getString(R.string.llm_test_stats,
                     fmt(result.loadSecs), result.promptTokens, fmt(result.promptSecs),
                     result.answerTokens, fmt(result.answerSecs), fmt(tps)));
+        });
+    }
+
+    /** Times the main use case from a cold start; see {@link LlmEngine#benchmark}. */
+    private void runBenchmark() {
+        testRunning = true;
+        testButton.setEnabled(false);
+        benchButton.setEnabled(false);
+        benchText.setVisibility(View.VISIBLE);
+        benchText.setText(R.string.llm_bench_running);
+        LlmEngine.benchmark(this, (result, error) -> {
+            testRunning = false;
+            if (isFinishing() || isDestroyed()) return;
+            testButton.setEnabled(LlmStore.hasModel(this));
+            benchButton.setEnabled(LlmStore.hasModel(this));
+            if (error != null) {
+                benchText.setText(getString(R.string.llm_test_error, error.getMessage()));
+                return;
+            }
+            double readTps = result.promptSecs > 0 ? result.promptTokens / result.promptSecs : 0;
+            double writeTps = result.answerSecs > 0 ? result.answerTokens / result.answerSecs : 0;
+            benchText.setText(getString(R.string.llm_bench_result,
+                    fmt(result.loadSecs),
+                    result.promptTokens, fmt(result.promptSecs), fmt(readTps),
+                    result.answerTokens, fmt(result.answerSecs), fmt(writeTps),
+                    fmt(result.promptSecs + result.answerSecs), result.text));
+        });
+    }
+
+    // --- Debug: clean-up instructions -------------------------------------------
+
+    /** Debug builds only: edit the instructions the clean-up sends to the model. */
+    private void setupDebugPrompt() {
+        if (!LlmEngine.isDebugBuild(this)) return;
+        findViewById(R.id.card_llm_debug).setVisibility(View.VISIBLE);
+        TextView edit = findViewById(R.id.edit_llm_prompt);
+        edit.setText(LlmEngine.prompt(this));
+        findViewById(R.id.btn_llm_prompt_save).setOnClickListener(v -> {
+            CharSequence text = edit.getText();
+            String value = text == null ? "" : text.toString().trim();
+            // Saving the built-in text unchanged keeps following future updates of it.
+            LlmStore.setCustomPrompt(this,
+                    value.equals(LlmEngine.DEFAULT_PROMPT) ? "" : value);
+            snackbar(getString(R.string.llm_prompt_saved));
+        });
+        findViewById(R.id.btn_llm_prompt_reset).setOnClickListener(v -> {
+            LlmStore.setCustomPrompt(this, "");
+            edit.setText(LlmEngine.DEFAULT_PROMPT);
+            snackbar(getString(R.string.llm_prompt_saved));
         });
     }
 

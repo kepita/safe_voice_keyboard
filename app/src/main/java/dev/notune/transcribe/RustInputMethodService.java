@@ -56,6 +56,8 @@ public class RustInputMethodService extends InputMethodService {
     private View recordCircle;
     // Discards the running recording; only visible while recording.
     private View cancelButton;
+    private View cleanupButton;
+    private boolean cleanupRunning = false;
     // Clipboard list panel (shown in place of the record area).
     private View clipboardPanel;
     private LinearLayout clipboardList;
@@ -172,6 +174,8 @@ public class RustInputMethodService extends InputMethodService {
             hintView = view.findViewById(R.id.ime_hint);
             cancelButton = view.findViewById(R.id.ime_cancel);
             cancelButton.setOnClickListener(v -> cancelCapture());
+            cleanupButton = view.findViewById(R.id.ime_cleanup);
+            cleanupButton.setOnClickListener(v -> cleanUpField());
             clipboardPanel = view.findViewById(R.id.ime_clipboard_panel);
             clipboardList = view.findViewById(R.id.ime_clipboard_list);
             clipboardEmpty = view.findViewById(R.id.ime_clipboard_empty);
@@ -594,6 +598,8 @@ public class RustInputMethodService extends InputMethodService {
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         inputActive = true;
+        // A language model may have been imported since the keyboard was built.
+        updateCleanupKey();
         // Rebuild the keyboard if the theme preference changed while this
         // (long-lived) keyboard service stayed alive, so it matches the app
         // setting.
@@ -634,6 +640,7 @@ public class RustInputMethodService extends InputMethodService {
         if (cancelButton != null) {
             cancelButton.setVisibility(recording ? View.VISIBLE : View.GONE);
         }
+        updateCleanupKey();
         mainHandler.removeCallbacks(recordingTimer);
         if (statusView != null) {
             // Red status while recording, like the button; normal otherwise.
@@ -909,6 +916,85 @@ public class RustInputMethodService extends InputMethodService {
                 deliverDictation(text);
             }
         });
+    }
+
+    // --- Clean-up key ---------------------------------------------------------
+
+    /** Longest text the clean-up key sends to the language model at once. */
+    private static final int CLEANUP_MAX_CHARS = 6000;
+
+    /** Shown while a language model is imported and nothing is recording. */
+    private void updateCleanupKey() {
+        if (cleanupButton == null) return;
+        cleanupButton.setVisibility(!isRecording && LlmStore.hasModel(this)
+                ? View.VISIBLE : View.GONE);
+        cleanupButton.setEnabled(!cleanupRunning);
+        cleanupButton.setAlpha(cleanupRunning ? 0.4f : 1f);
+    }
+
+    /**
+     * Cleans up the selected text, or the whole text of the field when
+     * nothing is selected, and puts the result in its place. If the text
+     * changed while the model worked, it is left as it is.
+     */
+    private void cleanUpField() {
+        if (cleanupRunning) return;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence selected = ic.getSelectedText(0);
+        final boolean selection = selected != null && selected.length() > 0;
+        final String original;
+        if (selection) {
+            original = selected.toString();
+        } else {
+            android.view.inputmethod.ExtractedText et = ic.getExtractedText(
+                    new android.view.inputmethod.ExtractedTextRequest(), 0);
+            original = et != null && et.text != null ? et.text.toString() : "";
+        }
+        if (original.trim().isEmpty()) {
+            if (statusView != null) statusView.setText(R.string.ime_cleanup_nothing);
+            return;
+        }
+        if (original.length() > CLEANUP_MAX_CHARS) {
+            if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
+            return;
+        }
+        cleanupRunning = true;
+        updateCleanupKey();
+        if (statusView != null) statusView.setText(R.string.voice_cleaning);
+        LlmEngine.cleanUp(this, original, (result, error) -> {
+            cleanupRunning = false;
+            updateCleanupKey();
+            String cleaned = result != null ? result.text : null;
+            if (error != null || !LlmEngine.isPlausible(original, cleaned)) {
+                if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);
+                return;
+            }
+            InputConnection now = getCurrentInputConnection();
+            if (now == null || !replaceIfUnchanged(now, selection, original, cleaned.trim())) {
+                if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
+                return;
+            }
+            if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+        });
+    }
+
+    /** Puts {@code cleaned} in place of {@code original} if it is still there unchanged. */
+    private boolean replaceIfUnchanged(InputConnection ic, boolean selection,
+                                       String original, String cleaned) {
+        if (selection) {
+            CharSequence selected = ic.getSelectedText(0);
+            if (selected == null || !original.contentEquals(selected)) return false;
+            return ic.commitText(cleaned, 1);
+        }
+        android.view.inputmethod.ExtractedText et = ic.getExtractedText(
+                new android.view.inputmethod.ExtractedTextRequest(), 0);
+        if (et == null || et.text == null || !original.contentEquals(et.text)) return false;
+        ic.beginBatchEdit();
+        ic.setSelection(0, et.text.length());
+        boolean ok = ic.commitText(cleaned, 1);
+        ic.endBatchEdit();
+        return ok;
     }
 
     /** Inserts a finished dictation (after the optional clean-up), on the main thread. */

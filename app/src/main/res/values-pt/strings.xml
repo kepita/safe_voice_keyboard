@@ -188,7 +188,6 @@
     <string name="llm_desc_gemma4_e4b">Melhor qualidade, muitos idiomas incluindo holandês e francês; para celulares com 12 GB de memória</string>
     <string name="llm_desc_gemma4_e2b">Boa qualidade, muitos idiomas; para celulares com 6–8 GB de memória</string>
     <string name="llm_desc_qwen35_2b">Pequeno e rápido; um pouco mais fraco em holandês e francês</string>
-    <string name="llm_desc_qwen35_08b">Minúsculo e muito rápido; só limpeza leve</string>
     <string name="llm_import_bad_body">Selecione um arquivo de modelo de linguagem .gguf. Toque em “Baixar um modelo de linguagem” para ver links.</string>
     <string name="llm_cleanup_title">Limpar ditados</string>
     <string name="llm_cleanup_desc">O teclado e a janela de entrada de voz deixam o modelo de linguagem corrigir a pontuação, tirar palavras de preenchimento e erros óbvios antes de inserir o texto. Leva alguns segundos a mais.</string>
@@ -203,4 +202,19 @@
     <string name="voice_cleaning">Limpando…</string>
     <string name="llm_card_desc">Opcional: limpa seus ditados offline (pontuação, palavras de preenchimento).</string>
     <string name="btn_llm_manage">Gerenciar modelo de linguagem</string>
+    <string name="ime_cleanup">Limpar o texto com o modelo de linguagem</string>
+    <string name="ime_cleanup_nothing">Nada para limpar</string>
+    <string name="ime_cleanup_too_long">Texto demais para limpar de uma vez; selecione uma parte</string>
+    <string name="ime_cleanup_failed">Não foi possível limpar o texto</string>
+    <string name="ime_cleanup_changed">O texto mudou nesse meio-tempo, então ficou como estava</string>
+    <string name="llm_bench_title">Benchmark</string>
+    <string name="llm_bench_desc">Carrega o modelo do zero e depois limpa um ditado típico de 30 segundos (em inglês, para comparar modelos e celulares).</string>
+    <string name="llm_bench_btn">Executar benchmark</string>
+    <string name="llm_bench_running">Em andamento… carregando o modelo primeiro</string>
+    <string name="llm_bench_result">Carregamento do modelo: %1$s s
+Leitura do ditado: %2$d tokens em %3$s s (%4$s tokens/s)
+Escrita do resultado: %5$d tokens em %6$s s (%7$s tokens/s)
+Tempo de limpeza já carregado: %8$s s
+
+%9$s</string>
 </resources>

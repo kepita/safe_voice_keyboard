@@ -188,7 +188,6 @@
     <string name="llm_desc_gemma4_e4b">Лучшее качество, много языков, включая нидерландский и французский; для телефонов с 12 ГБ памяти</string>
     <string name="llm_desc_gemma4_e2b">Хорошее качество, много языков; для телефонов с 6–8 ГБ памяти</string>
     <string name="llm_desc_qwen35_2b">Маленькая и быстрая; чуть слабее в нидерландском и французском</string>
-    <string name="llm_desc_qwen35_08b">Крошечная и очень быстрая; только лёгкая очистка</string>
     <string name="llm_import_bad_body">Выберите файл языковой модели .gguf. Нажмите «Скачать языковую модель», чтобы увидеть ссылки.</string>
     <string name="llm_cleanup_title">Очищать диктовки</string>
     <string name="llm_cleanup_desc">Клавиатура и окно голосового ввода просят языковую модель исправить пунктуацию, убрать слова-паразиты и явные ошибки перед вставкой текста. Занимает на несколько секунд больше.</string>
@@ -203,4 +202,19 @@
     <string name="voice_cleaning">Очистка…</string>
     <string name="llm_card_desc">Необязательно: очищает ваши диктовки офлайн (пунктуация, слова-паразиты).</string>
     <string name="btn_llm_manage">Управление языковой моделью</string>
+    <string name="ime_cleanup">Очистить текст языковой моделью</string>
+    <string name="ime_cleanup_nothing">Нечего очищать</string>
+    <string name="ime_cleanup_too_long">Слишком много текста за раз; выделите часть</string>
+    <string name="ime_cleanup_failed">Не удалось очистить текст</string>
+    <string name="ime_cleanup_changed">Текст за это время изменился, поэтому он оставлен как есть</string>
+    <string name="llm_bench_title">Тест скорости</string>
+    <string name="llm_bench_desc">Загружает модель с нуля, затем очищает типичную 30-секундную диктовку (на английском, чтобы сравнивать модели и телефоны).</string>
+    <string name="llm_bench_btn">Запустить тест</string>
+    <string name="llm_bench_running">Выполняется… сначала загружается модель</string>
+    <string name="llm_bench_result">Загрузка модели: %1$s с
+Чтение диктовки: %2$d токенов за %3$s с (%4$s токенов/с)
+Запись результата: %5$d токенов за %6$s с (%7$s токенов/с)
+Время очистки после загрузки: %8$s с
+
+%9$s</string>
 </resources>

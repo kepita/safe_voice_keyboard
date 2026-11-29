@@ -122,6 +122,24 @@
             android:visibility="gone"
             android:contentDescription="@string/ime_cancel_recording"/>
 
+        <!-- Clean up the field's text (or the selection) with the language
+             model. Shown while one is imported and nothing is recording. -->
+        <ImageView
+            android:id="@+id/ime_cleanup"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="24dp"
+            android:src="@drawable/ic_llm"
+            android:scaleType="centerInside"
+            android:background="@drawable/bg_ime_key"
+            android:tint="?attr/colorOnSurfaceVariant"
+            tools:ignore="UseAppTint"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone"
+            android:contentDescription="@string/ime_cleanup"/>
+
         <!-- Settings: same key as switch-keyboard, directly above it -->
         <ImageView
             android:id="@+id/ime_settings"

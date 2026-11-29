@@ -188,7 +188,6 @@
     <string name="llm_desc_gemma4_e4b">La mejor calidad, muchos idiomas incluidos neerlandés y francés; para teléfonos con 12 GB de memoria</string>
     <string name="llm_desc_gemma4_e2b">Buena calidad, muchos idiomas; para teléfonos con 6–8 GB de memoria</string>
     <string name="llm_desc_qwen35_2b">Pequeño y rápido; algo más flojo en neerlandés y francés</string>
-    <string name="llm_desc_qwen35_08b">Diminuto y muy rápido; solo limpieza ligera</string>
     <string name="llm_import_bad_body">Selecciona un archivo de modelo de lenguaje .gguf. Toca «Descargar un modelo de lenguaje» para ver enlaces.</string>
     <string name="llm_cleanup_title">Limpiar dictados</string>
     <string name="llm_cleanup_desc">El teclado y la ventana de entrada de voz dejan que el modelo de lenguaje corrija la puntuación, quite muletillas y errores evidentes antes de insertar el texto. Tarda unos segundos más.</string>
@@ -203,4 +202,19 @@
     <string name="voice_cleaning">Limpiando…</string>
     <string name="llm_card_desc">Opcional: limpia tus dictados sin conexión (puntuación, muletillas).</string>
     <string name="btn_llm_manage">Gestionar modelo de lenguaje</string>
+    <string name="ime_cleanup">Limpiar el texto con el modelo de lenguaje</string>
+    <string name="ime_cleanup_nothing">No hay nada que limpiar</string>
+    <string name="ime_cleanup_too_long">Demasiado texto para limpiar de una vez; selecciona una parte</string>
+    <string name="ime_cleanup_failed">No se pudo limpiar el texto</string>
+    <string name="ime_cleanup_changed">El texto cambió mientras tanto, así que se dejó como estaba</string>
+    <string name="llm_bench_title">Benchmark</string>
+    <string name="llm_bench_desc">Carga el modelo desde cero y luego limpia un dictado típico de 30 segundos (en inglés, para comparar modelos y teléfonos).</string>
+    <string name="llm_bench_btn">Ejecutar benchmark</string>
+    <string name="llm_bench_running">En curso… primero se carga el modelo</string>
+    <string name="llm_bench_result">Carga del modelo: %1$s s
+Lectura del dictado: %2$d tokens en %3$s s (%4$s tokens/s)
+Escritura del resultado: %5$d tokens en %6$s s (%7$s tokens/s)
+Tiempo de limpieza ya cargado: %8$s s
+
+%9$s</string>
 </resources>

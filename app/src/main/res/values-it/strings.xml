@@ -188,7 +188,6 @@
     <string name="llm_desc_gemma4_e4b">Qualità migliore, molte lingue tra cui olandese e francese; per telefoni con 12 GB di memoria</string>
     <string name="llm_desc_gemma4_e2b">Buona qualità, molte lingue; per telefoni con 6–8 GB di memoria</string>
     <string name="llm_desc_qwen35_2b">Piccolo e veloce; un po\' più debole in olandese e francese</string>
-    <string name="llm_desc_qwen35_08b">Minuscolo e molto veloce; solo pulizia leggera</string>
     <string name="llm_import_bad_body">Seleziona un file di modello linguistico .gguf. Tocca «Scarica un modello linguistico» per i link.</string>
     <string name="llm_cleanup_title">Ripulisci i dettati</string>
     <string name="llm_cleanup_desc">La tastiera e la finestra di immissione vocale fanno correggere al modello linguistico punteggiatura, intercalari ed errori evidenti prima di inserire il testo. Richiede qualche secondo in più.</string>
@@ -203,4 +202,19 @@
     <string name="voice_cleaning">Pulizia in corso…</string>
     <string name="llm_card_desc">Facoltativo: ripulisce i tuoi dettati offline (punteggiatura, intercalari).</string>
     <string name="btn_llm_manage">Gestisci modello linguistico</string>
+    <string name="ime_cleanup">Ripulisci il testo con il modello linguistico</string>
+    <string name="ime_cleanup_nothing">Niente da ripulire</string>
+    <string name="ime_cleanup_too_long">Troppo testo da ripulire in una volta; selezionane una parte</string>
+    <string name="ime_cleanup_failed">Impossibile ripulire il testo</string>
+    <string name="ime_cleanup_changed">Il testo è cambiato nel frattempo, quindi è stato lasciato com\'era</string>
+    <string name="llm_bench_title">Benchmark</string>
+    <string name="llm_bench_desc">Carica il modello da zero, poi ripulisce un tipico dettato di 30 secondi (in inglese, per confrontare modelli e telefoni).</string>
+    <string name="llm_bench_btn">Avvia benchmark</string>
+    <string name="llm_bench_running">In corso… prima viene caricato il modello</string>
+    <string name="llm_bench_result">Caricamento del modello: %1$s s
+Lettura del dettato: %2$d token in %3$s s (%4$s token/s)
+Scrittura del risultato: %5$d token in %6$s s (%7$s token/s)
+Tempo di pulizia a modello caricato: %8$s s
+
+%9$s</string>
 </resources>

@@ -188,7 +188,6 @@
     <string name="llm_desc_gemma4_e4b">Beste Qualität, viele Sprachen inklusive Niederländisch und Französisch; für Telefone mit 12 GB Arbeitsspeicher</string>
     <string name="llm_desc_gemma4_e2b">Gute Qualität, viele Sprachen; für Telefone mit 6–8 GB Arbeitsspeicher</string>
     <string name="llm_desc_qwen35_2b">Klein und schnell; etwas schwächer in Niederländisch und Französisch</string>
-    <string name="llm_desc_qwen35_08b">Winzig und sehr schnell; nur leichte Bereinigung</string>
     <string name="llm_import_bad_body">Bitte wähle eine .gguf-Sprachmodelldatei. Tippe auf „Sprachmodell herunterladen“ für Links.</string>
     <string name="llm_cleanup_title">Diktate bereinigen</string>
     <string name="llm_cleanup_desc">Tastatur und Spracheingabe-Fenster lassen das Sprachmodell vor dem Einfügen Satzzeichen korrigieren, Füllwörter entfernen und offensichtliche Fehler beheben. Dauert ein paar Sekunden länger.</string>
@@ -203,4 +202,19 @@
     <string name="voice_cleaning">Wird bereinigt…</string>
     <string name="llm_card_desc">Optional: bereinigt deine Diktate offline (Satzzeichen, Füllwörter).</string>
     <string name="btn_llm_manage">Sprachmodell verwalten</string>
+    <string name="ime_cleanup">Text mit dem Sprachmodell bereinigen</string>
+    <string name="ime_cleanup_nothing">Nichts zu bereinigen</string>
+    <string name="ime_cleanup_too_long">Zu viel Text auf einmal; markiere einen Teil</string>
+    <string name="ime_cleanup_failed">Der Text konnte nicht bereinigt werden</string>
+    <string name="ime_cleanup_changed">Der Text hat sich inzwischen geändert und bleibt daher, wie er ist</string>
+    <string name="llm_bench_title">Benchmark</string>
+    <string name="llm_bench_desc">Lädt das Modell neu und bereinigt dann ein typisches 30-Sekunden-Diktat (auf Englisch, damit sich Modelle und Telefone vergleichen lassen).</string>
+    <string name="llm_bench_btn">Benchmark starten</string>
+    <string name="llm_bench_running">Läuft… zuerst wird das Modell geladen</string>
+    <string name="llm_bench_result">Modell laden: %1$s s
+Diktat lesen: %2$d Tokens in %3$s s (%4$s Tokens/s)
+Ergebnis schreiben: %5$d Tokens in %6$s s (%7$s Tokens/s)
+Bereinigung, wenn geladen: %8$s s
+
+%9$s</string>
 </resources>

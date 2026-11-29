@@ -188,7 +188,6 @@
     <string name="llm_desc_gemma4_e4b">Meilleure qualité, de nombreuses langues dont le néerlandais et le français ; pour les téléphones avec 12 Go de mémoire</string>
     <string name="llm_desc_gemma4_e2b">Bonne qualité, de nombreuses langues ; pour les téléphones avec 6 à 8 Go de mémoire</string>
     <string name="llm_desc_qwen35_2b">Petit et rapide ; un peu moins bon en néerlandais et en français</string>
-    <string name="llm_desc_qwen35_08b">Minuscule et très rapide ; nettoyage léger seulement</string>
     <string name="llm_import_bad_body">Veuillez choisir un fichier de modèle de langage .gguf. Touchez « Télécharger un modèle de langage » pour les liens.</string>
     <string name="llm_cleanup_title">Nettoyer les dictées</string>
     <string name="llm_cleanup_desc">Le clavier et la fenêtre de saisie vocale laissent le modèle de langage corriger la ponctuation, retirer les mots de remplissage et les erreurs évidentes avant d\'insérer le texte. Prend quelques secondes de plus.</string>
@@ -203,4 +202,19 @@
     <string name="voice_cleaning">Nettoyage…</string>
     <string name="llm_card_desc">Facultatif : nettoie vos dictées hors ligne (ponctuation, mots de remplissage).</string>
     <string name="btn_llm_manage">Gérer le modèle de langage</string>
+    <string name="ime_cleanup">Nettoyer le texte avec le modèle de langage</string>
+    <string name="ime_cleanup_nothing">Rien à nettoyer</string>
+    <string name="ime_cleanup_too_long">Trop de texte à nettoyer d\'un coup ; sélectionnez-en une partie</string>
+    <string name="ime_cleanup_failed">Impossible de nettoyer le texte</string>
+    <string name="ime_cleanup_changed">Le texte a changé entre-temps, il a donc été laissé tel quel</string>
+    <string name="llm_bench_title">Benchmark</string>
+    <string name="llm_bench_desc">Charge le modèle depuis zéro, puis nettoie une dictée typique de 30 secondes (en anglais, pour comparer les modèles et les téléphones).</string>
+    <string name="llm_bench_btn">Lancer le benchmark</string>
+    <string name="llm_bench_running">En cours… chargement du modèle d\'abord</string>
+    <string name="llm_bench_result">Chargement du modèle : %1$s s
+Lecture de la dictée : %2$d jetons en %3$s s (%4$s jetons/s)
+Écriture du résultat : %5$d jetons en %6$s s (%7$s jetons/s)
+Durée du nettoyage une fois chargé : %8$s s
+
+%9$s</string>
 </resources>
