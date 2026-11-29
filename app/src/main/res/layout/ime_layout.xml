@@ -30,10 +30,41 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:paddingStart="4dp"
-            android:paddingEnd="4dp"/>
+            android:paddingEnd="4dp"
+            android:maxLines="1"
+            android:ellipsize="end"/>
 
         <!-- English / international model; changeable until recording stops -->
         <include layout="@layout/view_model_choice"/>
+
+        <!-- Clipboard list and paste: keys styled like the switch-keyboard key -->
+        <ImageView
+            android:id="@+id/ime_clipboard"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:src="@drawable/ic_clipboard_history"
+            android:scaleType="centerInside"
+            android:background="@drawable/bg_ime_key"
+            android:tint="?attr/colorOnSurfaceVariant"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/ime_clipboard"
+            tools:ignore="UseAppTint"/>
+
+        <ImageView
+            android:id="@+id/ime_paste"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:src="@drawable/ic_paste"
+            android:scaleType="centerInside"
+            android:background="@drawable/bg_ime_key"
+            android:tint="?attr/colorOnSurfaceVariant"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/ime_paste"
+            tools:ignore="UseAppTint"/>
 
         <ProgressBar
             android:id="@+id/ime_progress"
@@ -91,6 +122,21 @@
             android:visibility="gone"
             android:contentDescription="@string/ime_cancel_recording"/>
 
+        <!-- Settings: same key as switch-keyboard, directly above it -->
+        <ImageView
+            android:id="@+id/ime_settings"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:layout_gravity="start|bottom"
+            android:src="@drawable/ic_settings"
+            android:scaleType="centerInside"
+            android:background="@drawable/bg_ime_key"
+            android:tint="?attr/colorOnSurfaceVariant"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/ime_settings"
+            tools:ignore="UseAppTint"/>
+
         <TextView
             android:id="@+id/ime_hint"
             android:layout_width="wrap_content"
@@ -101,6 +147,84 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textAppearance="?attr/textAppearanceBodySmall"/>
     </FrameLayout>
+
+    <!-- Clipboard list: shown in place of the record area (same height) -->
+    <LinearLayout
+        android:id="@+id/ime_clipboard_panel"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/ime_clipboard"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnSurface"/>
+
+            <TextView
+                android:id="@+id/ime_clipboard_clear"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/clipboard_clear_all"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorPrimary"/>
+
+            <ImageView
+                android:id="@+id/ime_clipboard_close"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@drawable/ic_close"
+                android:scaleType="centerInside"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:tint="?attr/colorOnSurfaceVariant"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/action_close"
+                tools:ignore="UseAppTint"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ime_clipboard_empty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:padding="16dp"
+            android:text="@string/clipboard_empty"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone"/>
+
+        <ScrollView
+            android:id="@+id/ime_clipboard_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/ime_clipboard_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"/>
+        </ScrollView>
+    </LinearLayout>
 
     <!-- Bottom key row -->
     <LinearLayout

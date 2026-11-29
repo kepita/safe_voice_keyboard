@@ -137,6 +137,13 @@
     <string name="ime_cancel_recording">Отменить запись</string>
     <string name="ime_recording_discarded">Запись удалена</string>
     <string name="ime_load_error">Ошибка загрузки клавиатуры: %1$s</string>
+    <string name="ime_clipboard">Буфер обмена</string>
+    <string name="ime_paste">Вставить</string>
+    <string name="ime_settings">Настройки</string>
+    <string name="clipboard_clear_all">Очистить всё</string>
+    <string name="clipboard_delete">Удалить</string>
+    <string name="clipboard_empty">Пока ничего не сохранено. Скопируйте текст и откройте эту клавиатуру — он появится здесь.</string>
+    <string name="ime_paste_empty">Буфер обмена пуст</string>
     <string name="ime_need_mic">Нет разрешения на микрофон</string>
     <string name="ime_need_mic_hint">Откройте приложение, чтобы выдать его</string>
     <string name="ime_switch_keyboard">Сменить клавиатуру</string>

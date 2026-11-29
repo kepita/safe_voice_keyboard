@@ -137,6 +137,13 @@
     <string name="ime_cancel_recording">Aufnahme abbrechen</string>
     <string name="ime_recording_discarded">Aufnahme verworfen</string>
     <string name="ime_load_error">Fehler beim Laden der Tastatur: %1$s</string>
+    <string name="ime_clipboard">Zwischenablage</string>
+    <string name="ime_paste">Einfügen</string>
+    <string name="ime_settings">Einstellungen</string>
+    <string name="clipboard_clear_all">Alle löschen</string>
+    <string name="clipboard_delete">Löschen</string>
+    <string name="clipboard_empty">Noch nichts gespeichert. Kopiere einen Text und öffne dann diese Tastatur – er wird hier hinzugefügt.</string>
+    <string name="ime_paste_empty">Die Zwischenablage ist leer</string>
     <string name="ime_need_mic">Keine Mikrofonberechtigung</string>
     <string name="ime_need_mic_hint">Öffne die App, um sie zu erteilen</string>
     <string name="ime_switch_keyboard">Tastatur wechseln</string>
