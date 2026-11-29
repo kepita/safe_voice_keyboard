@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Sprachmodell</string>
-    <string name="llm_desc">Optional: ein kleines Sprachmodell (GGUF-Datei), das deine Diktate bereinigt, offline auf deinem Telefon. Gemma 4 E4B liefert die besten Ergebnisse auf Telefonen mit 12 GB Arbeitsspeicher, Gemma 4 E2B auf Telefonen mit 6–8 GB.</string>
+    <string name="llm_desc">Optional: ein kleines Sprachmodell (GGUF-Datei), das deine Diktate bereinigt, offline auf deinem Telefon. Empfohlen ist Gemma 4 E2B: am genauesten. Qwen3.5 2B braucht weniger Arbeitsspeicher. Weitere Modelle gibt es auf Hugging Face.</string>
     <string name="llm_none">Noch kein Sprachmodell. Lade eins im Browser herunter und importiere die Datei hier.</string>
     <string name="llm_btn_links">Sprachmodell herunterladen</string>
     <string name="llm_btn_import">Sprachmodell-Datei importieren (.gguf)</string>
     <string name="llm_links_title">Sprachmodelle zum Herunterladen (im Browser)</string>
-    <string name="llm_desc_gemma4_e4b">Beste Qualität, viele Sprachen inklusive Niederländisch und Französisch; für Telefone mit 12 GB Arbeitsspeicher</string>
-    <string name="llm_desc_gemma4_e2b">Gute Qualität, viele Sprachen; für Telefone mit 6–8 GB Arbeitsspeicher</string>
-    <string name="llm_desc_qwen35_2b">Klein und schnell; etwas schwächer in Niederländisch und Französisch</string>
+    <string name="llm_desc_browse">Weitere llama.cpp-Modelle (GGUF) durchstöbern; wähle eine Q4_0-Datei eines 1–4B-Modells</string>
+    <string name="llm_desc_gemma4_e2b">Empfohlen: am genauesten</string>
+    <string name="llm_desc_qwen35_2b">Braucht weniger Arbeitsspeicher, aber mehr Fehler (übrig gebliebene Füllwörter, falsche Zahlen)</string>
     <string name="llm_import_bad_body">Bitte wähle eine .gguf-Sprachmodelldatei. Tippe auf „Sprachmodell herunterladen“ für Links.</string>
     <string name="llm_auto_note">Solange ein Modell ausgewählt ist, wird jedes Diktat aus Tastatur und Spracheingabe-Fenster vor dem Einfügen bereinigt (außer Suchanfragen). Lösche das Modell, um das zu beenden.</string>
     <string name="llm_test_title">Test</string>
@@ -210,13 +210,11 @@
     <string name="ime_cleanup_failed">Der Text konnte nicht bereinigt werden</string>
     <string name="ime_cleanup_changed">Der Text hat sich inzwischen geändert und bleibt daher, wie er ist</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Lädt das Modell neu und bereinigt dann ein typisches 30-Sekunden-Diktat (auf Englisch, damit sich Modelle und Telefone vergleichen lassen).</string>
+    <string name="llm_bench_desc">Lädt das Modell neu und bereinigt dann sechs typische Diktate auf Englisch und Französisch (kurz, 30 s, 60 s). Teile die Ergebnisse, um Modelle und Telefone zu vergleichen.</string>
+    <string name="llm_bench_progress">Benchmark %1$d/%2$d: %3$s…</string>
+    <string name="llm_bench_share">Ergebnisse teilen</string>
+    <string name="llm_bench_copy">Kopieren</string>
+    <string name="llm_bench_copied">Ergebnisse kopiert</string>
     <string name="llm_bench_btn">Benchmark starten</string>
     <string name="llm_bench_running">Läuft… zuerst wird das Modell geladen</string>
-    <string name="llm_bench_result">Modell laden: %1$s s
-Diktat lesen: %2$d Tokens in %3$s s (%4$s Tokens/s)
-Ergebnis schreiben: %5$d Tokens in %6$s s (%7$s Tokens/s)
-Bereinigung, wenn geladen: %8$s s
-
-%9$s</string>
 </resources>

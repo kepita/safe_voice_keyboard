@@ -51,7 +51,8 @@ final class KnownModels {
                 "9b9c8811bbcc82a7766f0fb0925614bdacb0923b2cc630daeac17108b655b860");
         add("whisper-large-v3-turbo-Q8_0.gguf", 886381728L,
                 "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220");
-        // Language models (llama.cpp)
+        // Language models (llama.cpp). Gemma 4 E4B is no longer listed, but
+        // an earlier download of it still gets a checked import.
         add("gemma-4-E4B-it-Q4_0.gguf", 4590807392L,
                 "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2");
         add("gemma-4-E2B-it-Q4_0.gguf", 2841481184L,

@@ -192,14 +192,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Language model</string>
-    <string name="llm_desc">Optional: a small language model (GGUF file) that cleans up your dictations, offline on your phone. Gemma 4 E4B gives the best results on phones with 12 GB of memory, Gemma 4 E2B on phones with 6–8 GB.</string>
+    <string name="llm_desc">Optional: a small language model (GGUF file) that cleans up your dictations, offline on your phone. Gemma 4 E2B is recommended: it\'s the most accurate. Qwen3.5 2B needs less memory. More models are on Hugging Face.</string>
     <string name="llm_none">No language model yet. Download one in your browser, then import the file here.</string>
     <string name="llm_btn_links">Download a language model</string>
     <string name="llm_btn_import">Import language model file (.gguf)</string>
     <string name="llm_links_title">Language model downloads (open in browser)</string>
-    <string name="llm_desc_gemma4_e4b">Best quality, many languages including Dutch and French; for phones with 12 GB of memory</string>
-    <string name="llm_desc_gemma4_e2b">Good quality, many languages; for phones with 6–8 GB of memory</string>
-    <string name="llm_desc_qwen35_2b">Small and fast; a bit weaker in Dutch and French</string>
+    <string name="llm_desc_browse">Browse more llama.cpp (GGUF) models; pick a Q4_0 file of a 1–4B model</string>
+    <string name="llm_desc_gemma4_e2b">Recommended: the most accurate</string>
+    <string name="llm_desc_qwen35_2b">Needs less memory, but makes more mistakes (leftover filler words, wrong numbers)</string>
     <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
     <string name="llm_auto_note">While a model is selected, every dictation from the keyboard and the voice input popup is cleaned up before it\'s inserted (search queries excepted). Delete the model to stop.</string>
     <string name="llm_test_title">Test</string>
@@ -218,17 +218,17 @@
     <string name="ime_cleanup_failed">Couldn\'t clean up the text</string>
     <string name="ime_cleanup_changed">The text changed meanwhile, so it was left as it is</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Loads the model from scratch, then cleans up a typical 30-second dictation (in English, so results compare across models and phones).</string>
+    <string name="llm_bench_desc">Loads the model from scratch, then cleans up six typical dictations in English and French (short, 30 s, 60 s). Share the results to compare models and phones.</string>
+    <string name="llm_bench_progress">Benchmark %1$d/%2$d: %3$s…</string>
+    <string name="llm_bench_share">Share results</string>
+    <string name="llm_bench_copy">Copy</string>
+    <string name="llm_bench_copied">Results copied</string>
     <string name="llm_bench_btn">Run benchmark</string>
     <string name="llm_bench_running">Running… loading the model first</string>
-    <string name="llm_bench_result" tools:ignore="PluralsCandidate">Model load: %1$s s
-Reading the dictation: %2$d tokens in %3$s s (%4$s tokens/s)
-Writing the result: %5$d tokens in %6$s s (%7$s tokens/s)
-Clean-up time once loaded: %8$s s
-
-%9$s</string>
     <!-- Debug builds only (LlmActivity), not translated -->
     <string name="llm_auto_note_debug" translatable="false">Debug build: dictations are not cleaned up automatically. Use the ✨ key next to the keyboard\'s record button to clean up the selection or the whole field.</string>
+    <string name="llm_lookup_title" translatable="false">Guessing (debug)</string>
+    <string name="llm_lookup_desc" translatable="false">Prompt lookup: the engine guesses the next tokens from the dictation and checks them in one step. Same text, faster writing. Compare settings with the benchmark.</string>
     <string name="llm_prompt_title" translatable="false">Clean-up instructions (debug)</string>
     <string name="llm_prompt_desc" translatable="false">Only shown in debug builds. Sent to the model before the text; Reset restores the built-in instructions.</string>
     <string name="llm_prompt_hint" translatable="false">Instructions</string>

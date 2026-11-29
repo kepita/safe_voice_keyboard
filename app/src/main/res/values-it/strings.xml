@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modello linguistico</string>
-    <string name="llm_desc">Facoltativo: un piccolo modello linguistico (file GGUF) che ripulisce i tuoi dettati, offline sul telefono. Gemma 4 E4B dà i risultati migliori sui telefoni con 12 GB di memoria, Gemma 4 E2B su quelli con 6–8 GB.</string>
+    <string name="llm_desc">Facoltativo: un piccolo modello linguistico (file GGUF) che ripulisce i tuoi dettati, offline sul telefono. Consigliato Gemma 4 E2B: il più preciso. Qwen3.5 2B richiede meno memoria. Altri modelli sono su Hugging Face.</string>
     <string name="llm_none">Nessun modello linguistico per ora. Scaricane uno nel browser, poi importa il file qui.</string>
     <string name="llm_btn_links">Scarica un modello linguistico</string>
     <string name="llm_btn_import">Importa modello linguistico (.gguf)</string>
     <string name="llm_links_title">Modelli linguistici da scaricare (nel browser)</string>
-    <string name="llm_desc_gemma4_e4b">Qualità migliore, molte lingue tra cui olandese e francese; per telefoni con 12 GB di memoria</string>
-    <string name="llm_desc_gemma4_e2b">Buona qualità, molte lingue; per telefoni con 6–8 GB di memoria</string>
-    <string name="llm_desc_qwen35_2b">Piccolo e veloce; un po\' più debole in olandese e francese</string>
+    <string name="llm_desc_browse">Sfoglia altri modelli llama.cpp (GGUF); scegli un file Q4_0 di un modello da 1–4B</string>
+    <string name="llm_desc_gemma4_e2b">Consigliato: il più preciso</string>
+    <string name="llm_desc_qwen35_2b">Richiede meno memoria, ma fa più errori (intercalari rimasti, numeri sbagliati)</string>
     <string name="llm_import_bad_body">Seleziona un file di modello linguistico .gguf. Tocca «Scarica un modello linguistico» per i link.</string>
     <string name="llm_auto_note">Finché è selezionato un modello, ogni dettato dalla tastiera e dalla finestra di immissione vocale viene ripulito prima di essere inserito (tranne le ricerche). Elimina il modello per smettere.</string>
     <string name="llm_test_title">Prova</string>
@@ -210,13 +210,11 @@
     <string name="ime_cleanup_failed">Impossibile ripulire il testo</string>
     <string name="ime_cleanup_changed">Il testo è cambiato nel frattempo, quindi è stato lasciato com\'era</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Carica il modello da zero, poi ripulisce un tipico dettato di 30 secondi (in inglese, per confrontare modelli e telefoni).</string>
+    <string name="llm_bench_desc">Carica il modello da zero, poi ripulisce sei dettati tipici in inglese e francese (breve, 30 s, 60 s). Condividi i risultati per confrontare modelli e telefoni.</string>
+    <string name="llm_bench_progress">Benchmark %1$d/%2$d: %3$s…</string>
+    <string name="llm_bench_share">Condividi risultati</string>
+    <string name="llm_bench_copy">Copia</string>
+    <string name="llm_bench_copied">Risultati copiati</string>
     <string name="llm_bench_btn">Avvia benchmark</string>
     <string name="llm_bench_running">In corso… prima viene caricato il modello</string>
-    <string name="llm_bench_result">Caricamento del modello: %1$s s
-Lettura del dettato: %2$d token in %3$s s (%4$s token/s)
-Scrittura del risultato: %5$d token in %6$s s (%7$s token/s)
-Tempo di pulizia a modello caricato: %8$s s
-
-%9$s</string>
 </resources>

@@ -1,8 +1,11 @@
 package dev.notune.transcribe;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.storage.StorageManager;
 import android.provider.OpenableColumns;
@@ -13,6 +16,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
@@ -30,6 +34,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -60,15 +65,18 @@ public class LlmActivity extends AppCompatActivity {
     }
 
     // Q4_0: the 4-bit format llama.cpp runs fastest on Arm phone CPUs.
-    // (Qwen3.5 0.8B was tried and left out: it answered questions in the
-    // dictation instead of cleaning it up.)
+    // Gemma 4 E2B is recommended: on a Pixel 9 Pro it cleans up a 30-second
+    // dictation in about 7 s, with fewer mistakes than Qwen3.5 2B. Left out:
+    // Gemma 4 E4B (4.6 GB, about twice as slow) and Qwen3.5 0.8B (answered
+    // questions in the dictation instead of cleaning it up).
     private static final Link[] LINKS = {
-            new Link("Gemma 4 E4B", R.string.llm_desc_gemma4_e4b, "4.6 GB",
-                    "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf"),
             new Link("Gemma 4 E2B", R.string.llm_desc_gemma4_e2b, "2.8 GB",
                     "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf"),
             new Link("Qwen3.5 2B", R.string.llm_desc_qwen35_2b, "1.2 GB",
                     "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"),
+            // The llama.cpp team's GGUF models, where the Gemma file comes from.
+            new Link("huggingface.co/ggml-org", R.string.llm_desc_browse, "",
+                    "https://huggingface.co/ggml-org"),
     };
 
     private LinearLayout list;
@@ -82,6 +90,10 @@ public class LlmActivity extends AppCompatActivity {
     private TextView statsText;
     private Button benchButton;
     private TextView benchText;
+    private View benchActions;
+    private String benchReport;
+    /** Set if the app went to the background during a benchmark: Android then slows it down. */
+    private boolean benchBackgrounded;
     private boolean testRunning;
 
     @Override
@@ -110,6 +122,9 @@ public class LlmActivity extends AppCompatActivity {
         benchButton = findViewById(R.id.btn_llm_bench);
         benchText = findViewById(R.id.text_llm_bench);
         benchButton.setOnClickListener(v -> runBenchmark());
+        benchActions = findViewById(R.id.llm_bench_actions);
+        findViewById(R.id.btn_llm_bench_share).setOnClickListener(v -> shareBenchmark());
+        findViewById(R.id.btn_llm_bench_copy).setOnClickListener(v -> copyBenchmark());
         setupDebugPrompt();
 
         refresh();
@@ -190,25 +205,126 @@ public class LlmActivity extends AppCompatActivity {
         testRunning = true;
         testButton.setEnabled(false);
         benchButton.setEnabled(false);
+        benchActions.setVisibility(View.GONE);
         benchText.setVisibility(View.VISIBLE);
         benchText.setText(R.string.llm_bench_running);
-        LlmEngine.benchmark(this, (result, error) -> {
-            testRunning = false;
-            if (isFinishing() || isDestroyed()) return;
-            testButton.setEnabled(LlmStore.hasModel(this));
-            benchButton.setEnabled(LlmStore.hasModel(this));
-            if (error != null) {
-                benchText.setText(getString(R.string.llm_test_error, error.getMessage()));
-                return;
+        // Android slows down apps in the background: keep the screen on and
+        // note it in the report if the app was left anyway.
+        benchBackgrounded = false;
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        LlmEngine.benchmark(this, new LlmEngine.BenchListener() {
+            @Override
+            public void onProgress(int index) {
+                if (isFinishing() || isDestroyed()) return;
+                benchText.setText(getString(R.string.llm_bench_progress, index + 1,
+                        LlmEngine.BENCH_CASES.length, LlmEngine.BENCH_CASES[index].label));
             }
-            double readTps = result.promptSecs > 0 ? result.promptTokens / result.promptSecs : 0;
-            double writeTps = result.answerSecs > 0 ? result.answerTokens / result.answerSecs : 0;
-            benchText.setText(getString(R.string.llm_bench_result,
-                    fmt(result.loadSecs),
-                    result.promptTokens, fmt(result.promptSecs), fmt(readTps),
-                    result.answerTokens, fmt(result.answerSecs), fmt(writeTps),
-                    fmt(result.promptSecs + result.answerSecs), result.text));
+
+            @Override
+            public void onDone(List<LlmEngine.Result> results, Exception error) {
+                testRunning = false;
+                getWindow().clearFlags(
+                        android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                if (isFinishing() || isDestroyed()) return;
+                testButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
+                benchButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
+                benchReport = benchmarkReport(results, error);
+                benchText.setText(benchReport);
+                benchActions.setVisibility(View.VISIBLE);
+            }
         });
+    }
+
+    /**
+     * The benchmark as plain text, the same in every language, to share as is:
+     * app version, phone, model, a summary, then each dictation's timings and
+     * cleaned text.
+     */
+    private String benchmarkReport(List<LlmEngine.Result> results, Exception error) {
+        StringBuilder sb = new StringBuilder();
+        String version;
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            version = "?";
+        }
+        File model = LlmStore.selectedFile(this);
+        sb.append("Ultra Voice Keyboard ").append(version).append(" - language model benchmark\n");
+        sb.append("Phone: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(", Android ").append(Build.VERSION.RELEASE)
+                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
+        if (model != null) {
+            sb.append(String.format(Locale.ROOT, "Model: %s (%,d bytes), %d threads%n",
+                    model.getName(), model.length(), LlmEngine.threads()));
+        }
+        int[] lookup = LlmEngine.lookup(this);
+        sb.append(lookup[0] > 0
+                ? String.format(Locale.ROOT, "Guessing: up to %d tokens after a %d-token match%n",
+                        lookup[0], lookup[1])
+                : "Guessing: off\n");
+        if (benchBackgrounded) {
+            sb.append("WARNING: the app was in the background during this run, so Android "
+                    + "slowed it down; timings are not representative\n");
+        }
+        int readTokens = 0;
+        int writeTokens = 0;
+        int kept = 0;
+        int made = 0;
+        double readSecs = 0;
+        double writeSecs = 0;
+        for (LlmEngine.Result r : results) {
+            readTokens += r.promptTokens;
+            readSecs += r.promptSecs;
+            writeTokens += r.answerTokens;
+            writeSecs += r.answerSecs;
+            kept += r.guessesKept;
+            made += r.guessesMade;
+        }
+        if (!results.isEmpty()) {
+            sb.append(String.format(Locale.ROOT, "Load: %.1f s%n", results.get(0).loadSecs));
+            sb.append(String.format(Locale.ROOT,
+                    "Total: read %d tokens in %.1f s (%.1f tok/s), wrote %d tokens in %.1f s "
+                            + "(%.1f tok/s), clean-up %.1f s%n",
+                    readTokens, readSecs, rate(readTokens, readSecs),
+                    writeTokens, writeSecs, rate(writeTokens, writeSecs), readSecs + writeSecs));
+            if (made > 0) {
+                sb.append(String.format(Locale.ROOT, "Guesses kept: %d/%d%n", kept, made));
+            }
+        }
+        if (error != null) sb.append("Error: ").append(error.getMessage()).append('\n');
+        for (int i = 0; i < results.size(); i++) {
+            LlmEngine.Result r = results.get(i);
+            sb.append(String.format(Locale.ROOT,
+                    "%n[%s] %.1f s: read %d tok in %.1f s (%.1f tok/s), wrote %d tok in %.1f s "
+                            + "(%.1f tok/s), guesses %d/%d%n",
+                    LlmEngine.BENCH_CASES[i].label, r.promptSecs + r.answerSecs,
+                    r.promptTokens, r.promptSecs, rate(r.promptTokens, r.promptSecs),
+                    r.answerTokens, r.answerSecs, rate(r.answerTokens, r.answerSecs),
+                    r.guessesKept, r.guessesMade));
+            sb.append(r.text).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    private static double rate(int tokens, double secs) {
+        return secs > 0 ? tokens / secs : 0;
+    }
+
+    private void shareBenchmark() {
+        if (benchReport == null) return;
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Ultra Voice Keyboard - language model benchmark")
+                .putExtra(Intent.EXTRA_TEXT, benchReport);
+        startActivity(Intent.createChooser(send, getString(R.string.llm_bench_share)));
+    }
+
+    private void copyBenchmark() {
+        if (benchReport == null) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("benchmark", benchReport));
+        // Android 13+ confirms copies itself.
+        if (Build.VERSION.SDK_INT < 33) snackbar(getString(R.string.llm_bench_copied));
     }
 
     // --- Debug: clean-up instructions -------------------------------------------
@@ -217,6 +333,7 @@ public class LlmActivity extends AppCompatActivity {
     private void setupDebugPrompt() {
         if (!LlmEngine.isDebugBuild(this)) return;
         findViewById(R.id.card_llm_debug).setVisibility(View.VISIBLE);
+        setupDebugLookup();
         TextView edit = findViewById(R.id.edit_llm_prompt);
         edit.setText(LlmEngine.prompt(this));
         findViewById(R.id.btn_llm_prompt_save).setOnClickListener(v -> {
@@ -232,6 +349,44 @@ public class LlmActivity extends AppCompatActivity {
             edit.setText(LlmEngine.DEFAULT_PROMPT);
             snackbar(getString(R.string.llm_prompt_saved));
         });
+    }
+
+    /** Debug builds only: how many tokens the engine guesses per step. */
+    private void setupDebugLookup() {
+        Spinner spinner = findViewById(R.id.spinner_llm_lookup);
+        int[][] choices = LlmEngine.LOOKUP_CHOICES;
+        List<String> labels = new ArrayList<>();
+        int selected = 0;
+        int[] current = LlmEngine.lookup(this);
+        for (int i = 0; i < choices.length; i++) {
+            labels.add(choices[i][0] == 0 ? "Off"
+                    : String.format(Locale.ROOT, "Up to %d after a %d-token match%s",
+                    choices[i][0], choices[i][1], i == 0 ? " (default)" : ""));
+            if (choices[i][0] == current[0] && choices[i][1] == current[1]) selected = i;
+        }
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setSelection(selected, false);
+        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                LlmStore.setLookup(LlmActivity.this, position == 0 ? ""
+                        : choices[position][0] + "," + choices[position][1]);
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (testRunning) benchBackgrounded = true;
     }
 
     private static String fmt(double value) {

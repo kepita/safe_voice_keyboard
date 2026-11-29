@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modèle de langage</string>
-    <string name="llm_desc">Facultatif : un petit modèle de langage (fichier GGUF) qui nettoie vos dictées, hors ligne sur votre téléphone. Gemma 4 E4B donne les meilleurs résultats sur les téléphones avec 12 Go de mémoire, Gemma 4 E2B sur ceux avec 6 à 8 Go.</string>
+    <string name="llm_desc">Facultatif : un petit modèle de langage (fichier GGUF) qui nettoie vos dictées, hors ligne sur votre téléphone. Gemma 4 E2B est recommandé : c\'est le plus précis. Qwen3.5 2B demande moins de mémoire. D\'autres modèles sont sur Hugging Face.</string>
     <string name="llm_none">Aucun modèle de langage pour l\'instant. Téléchargez-en un dans votre navigateur, puis importez le fichier ici.</string>
     <string name="llm_btn_links">Télécharger un modèle de langage</string>
     <string name="llm_btn_import">Importer un modèle de langage (.gguf)</string>
     <string name="llm_links_title">Modèles de langage à télécharger (dans le navigateur)</string>
-    <string name="llm_desc_gemma4_e4b">Meilleure qualité, de nombreuses langues dont le néerlandais et le français ; pour les téléphones avec 12 Go de mémoire</string>
-    <string name="llm_desc_gemma4_e2b">Bonne qualité, de nombreuses langues ; pour les téléphones avec 6 à 8 Go de mémoire</string>
-    <string name="llm_desc_qwen35_2b">Petit et rapide ; un peu moins bon en néerlandais et en français</string>
+    <string name="llm_desc_browse">Parcourir d\'autres modèles llama.cpp (GGUF) ; choisissez un fichier Q4_0 d\'un modèle de 1 à 4 B</string>
+    <string name="llm_desc_gemma4_e2b">Recommandé : le plus précis</string>
+    <string name="llm_desc_qwen35_2b">Demande moins de mémoire, mais fait plus d\'erreurs (mots de remplissage oubliés, nombres erronés)</string>
     <string name="llm_import_bad_body">Veuillez choisir un fichier de modèle de langage .gguf. Touchez « Télécharger un modèle de langage » pour les liens.</string>
     <string name="llm_auto_note">Tant qu\'un modèle est sélectionné, chaque dictée du clavier et de la fenêtre de saisie vocale est nettoyée avant d\'être insérée (sauf les recherches). Supprimez le modèle pour arrêter.</string>
     <string name="llm_test_title">Test</string>
@@ -210,13 +210,11 @@
     <string name="ime_cleanup_failed">Impossible de nettoyer le texte</string>
     <string name="ime_cleanup_changed">Le texte a changé entre-temps, il a donc été laissé tel quel</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Charge le modèle depuis zéro, puis nettoie une dictée typique de 30 secondes (en anglais, pour comparer les modèles et les téléphones).</string>
+    <string name="llm_bench_desc">Charge le modèle depuis zéro, puis nettoie six dictées typiques en anglais et en français (courte, 30 s, 60 s). Partagez les résultats pour comparer modèles et téléphones.</string>
+    <string name="llm_bench_progress">Benchmark %1$d/%2$d : %3$s…</string>
+    <string name="llm_bench_share">Partager les résultats</string>
+    <string name="llm_bench_copy">Copier</string>
+    <string name="llm_bench_copied">Résultats copiés</string>
     <string name="llm_bench_btn">Lancer le benchmark</string>
     <string name="llm_bench_running">En cours… chargement du modèle d\'abord</string>
-    <string name="llm_bench_result">Chargement du modèle : %1$s s
-Lecture de la dictée : %2$d jetons en %3$s s (%4$s jetons/s)
-Écriture du résultat : %5$d jetons en %6$s s (%7$s jetons/s)
-Durée du nettoyage une fois chargé : %8$s s
-
-%9$s</string>
 </resources>
