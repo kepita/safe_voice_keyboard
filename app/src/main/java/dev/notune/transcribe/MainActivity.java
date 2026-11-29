@@ -56,6 +56,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private TextView statusText;
+    /** True while the engine's last status is an error (shown under the model card). */
+    private boolean statusError;
     private TextView voiceStatusText;
     private ImageView voiceStatusIcon;
     private Button voiceGrantButton;
@@ -151,7 +153,8 @@ public class MainActivity extends AppCompatActivity {
     private void updateModelState() {
         boolean hasModel = ModelStore.hasAnyModel(this);
         findViewById(R.id.text_no_model).setVisibility(hasModel ? View.GONE : View.VISIBLE);
-        statusText.setVisibility(hasModel ? View.VISIBLE : View.GONE);
+        // Only errors are shown; "Ready" and loading need no line of their own.
+        statusText.setVisibility(hasModel && statusError ? View.VISIBLE : View.GONE);
         modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
         setStatusIcon(findViewById(R.id.img_model_status), hasModel,
                 getString(hasModel ? R.string.models_section : R.string.no_model_short));
@@ -439,7 +442,6 @@ public class MainActivity extends AppCompatActivity {
                 if (value.equals(readConfig("model_threads"))) return;
                 writeConfig("model_threads", value);
                 if (ModelStore.hasAnyModel(MainActivity.this)) {
-                    statusText.setText(R.string.models_loading);
                     reloadModelNative(MainActivity.this);
                 }
             }
@@ -475,7 +477,12 @@ public class MainActivity extends AppCompatActivity {
 
     // Called from Rust
     public void onStatusUpdate(String status) {
-        runOnUiThread(() -> statusText.setText(ModelStore.displayStatus(this, status)));
+        runOnUiThread(() -> {
+            // No model at all is explained by its own text in the card.
+            statusError = status.startsWith("Error") && !ModelStore.NO_MODEL_STATUS.equals(status);
+            statusText.setText(ModelStore.displayStatus(this, status));
+            statusText.setVisibility(statusError ? View.VISIBLE : View.GONE);
+        });
     }
 
     private native void initNative(MainActivity activity);

@@ -97,6 +97,8 @@ public class RecognizeActivity extends AppCompatActivity {
         }
 
         initNative(this, ModelStore.startWithEnglish(this));
+        // The clean-up runs right after the transcription: load its model now.
+        LlmEngine.warmUp(this);
         modelChoice = ModelChoiceToggle.bind(this, findViewById(R.id.root), english -> {
             // Only matters until the recording stops; then the choice is final.
             if (isRecording) setModelChoice(english);
