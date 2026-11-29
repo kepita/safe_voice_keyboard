@@ -37,7 +37,9 @@
         <!-- English / international model; changeable until recording stops -->
         <include layout="@layout/view_model_choice"/>
 
-        <!-- Clipboard list and paste: keys styled like the switch-keyboard key -->
+        <!-- Clipboard list and paste: keys styled like the switch-keyboard key.
+             The clipboard key shows as selected while its list is open; tap
+             it again to close the list. -->
         <ImageView
             android:id="@+id/ime_clipboard"
             android:layout_width="52dp"
@@ -45,8 +47,8 @@
             android:layout_marginStart="8dp"
             android:src="@drawable/ic_clipboard_history"
             android:scaleType="centerInside"
-            android:background="@drawable/bg_ime_key"
-            android:tint="?attr/colorOnSurfaceVariant"
+            android:background="@drawable/bg_ime_key_toggle"
+            android:tint="@color/ime_key_toggle_icon"
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="@string/ime_clipboard"
@@ -204,19 +206,6 @@
                 android:text="@string/clipboard_clear_all"
                 android:textAppearance="?attr/textAppearanceLabelLarge"
                 android:textColor="?attr/colorPrimary"/>
-
-            <ImageView
-                android:id="@+id/ime_clipboard_close"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:src="@drawable/ic_close"
-                android:scaleType="centerInside"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:tint="?attr/colorOnSurfaceVariant"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="@string/action_close"
-                tools:ignore="UseAppTint"/>
         </LinearLayout>
 
         <TextView

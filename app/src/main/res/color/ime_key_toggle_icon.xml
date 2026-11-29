@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon color of a toggle key (see bg_ime_key_toggle): on its container
+     color while selected, the usual key icon color otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="?attr/colorOnPrimaryContainer"/>
+    <item android:color="?attr/colorOnSurfaceVariant"/>
+</selector>

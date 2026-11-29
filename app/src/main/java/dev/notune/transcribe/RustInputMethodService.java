@@ -182,8 +182,6 @@ public class RustInputMethodService extends InputMethodService {
             clipboardScroll = view.findViewById(R.id.ime_clipboard_scroll);
             view.findViewById(R.id.ime_clipboard).setOnClickListener(v ->
                     showClipboardPanel(clipboardPanel.getVisibility() != View.VISIBLE));
-            view.findViewById(R.id.ime_clipboard_close).setOnClickListener(v ->
-                    showClipboardPanel(false));
             view.findViewById(R.id.ime_clipboard_clear).setOnClickListener(v -> {
                 ClipboardHistory.clear(this);
                 refreshClipboardList();
@@ -768,6 +766,11 @@ public class RustInputMethodService extends InputMethodService {
         if (show) refreshClipboardList();
         clipboardPanel.setVisibility(show ? View.VISIBLE : View.GONE);
         recordContainer.setVisibility(show ? View.GONE : View.VISIBLE);
+        // The clipboard key shows as switched on while its list is open.
+        if (inputView != null) {
+            View key = inputView.findViewById(R.id.ime_clipboard);
+            if (key != null) key.setSelected(show);
+        }
     }
 
     private void refreshClipboardList() {
