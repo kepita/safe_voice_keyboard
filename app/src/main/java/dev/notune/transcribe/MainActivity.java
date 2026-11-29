@@ -149,6 +149,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.text_no_model).setVisibility(hasModel ? View.GONE : View.VISIBLE);
         statusText.setVisibility(hasModel ? View.VISIBLE : View.GONE);
         modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
+        setStatusIcon(findViewById(R.id.img_model_status), hasModel,
+                getString(hasModel ? R.string.models_section : R.string.no_model_short));
     }
 
     /**

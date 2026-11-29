@@ -216,17 +216,38 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Section header: icon + title in one view -->
-                    <TextView
+                    <!-- Header with a green tick once the international (main)
+                         model is available, a red mark otherwise. -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
+                        android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        app:drawableStartCompat="@drawable/ic_model"
-                        android:drawablePadding="12dp"
-                        app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/models_section"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+                        android:layout_marginBottom="8dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_model"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorPrimary"
+                            android:layout_marginEnd="12dp"/>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/models_section"
+                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
+
+                        <ImageView
+                            android:id="@+id/img_model_status"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:src="@drawable/ic_error"
+                            android:contentDescription="@string/models_section"
+                            app:tint="?attr/colorError"/>
+                    </LinearLayout>
 
                     <!-- Shown instead of the engine state while no model is
                          available (F-Droid builds start without one). -->
