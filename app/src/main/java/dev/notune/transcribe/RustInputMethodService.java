@@ -923,11 +923,14 @@ public class RustInputMethodService extends InputMethodService {
     /** Longest text the clean-up key sends to the language model at once. */
     private static final int CLEANUP_MAX_CHARS = 6000;
 
-    /** Shown while a language model is imported and nothing is recording. */
+    /**
+     * Debug builds only (dictations are cleaned up on their own): shown while
+     * a language model is imported and nothing is recording.
+     */
     private void updateCleanupKey() {
         if (cleanupButton == null) return;
-        cleanupButton.setVisibility(!isRecording && LlmStore.hasModel(this)
-                ? View.VISIBLE : View.GONE);
+        cleanupButton.setVisibility(LlmEngine.isDebugBuild(this) && !isRecording
+                && LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
         cleanupButton.setEnabled(!cleanupRunning);
         cleanupButton.setAlpha(cleanupRunning ? 0.4f : 1f);
     }

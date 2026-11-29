@@ -16,14 +16,12 @@ import java.util.List;
  *   - GGUF files imported into {@code filesDir/llm/} (excluded from backups:
  *     they are several GB and can be downloaded again);
  *   - {@code llm_model}: the selected file's name;
- *   - {@code llm_cleanup}: present while dictations are cleaned up;
  *   - {@code llm_prompt}: custom clean-up instructions (debug builds only).
  */
 final class LlmStore {
     private static final String TAG = "LlmStore";
     private static final String DIR = "llm";
     private static final String SELECTED_FILE = "llm_model";
-    private static final String CLEANUP_FILE = "llm_cleanup";
     /** Custom clean-up instructions (debug builds only; see LlmEngine.prompt). */
     private static final String PROMPT_FILE = "llm_prompt";
 
@@ -86,27 +84,9 @@ final class LlmStore {
         return new File(dir(ctx), name).delete();
     }
 
-    /** True while dictations are cleaned up by the language model (needs a model). */
+    /** Dictations are cleaned up whenever a language model is selected. */
     static boolean isCleanupEnabled(Context ctx) {
-        return new File(ctx.getFilesDir(), CLEANUP_FILE).exists() && hasModel(ctx);
-    }
-
-    static void setCleanupEnabled(Context ctx, boolean enabled) {
-        File f = new File(ctx.getFilesDir(), CLEANUP_FILE);
-        if (!enabled) {
-            f.delete();
-            return;
-        }
-        try {
-            f.createNewFile();
-        } catch (IOException e) {
-            Log.e(TAG, "Failed to create " + CLEANUP_FILE, e);
-        }
-    }
-
-    /** The stored switch value, whether or not a model is there. */
-    static boolean cleanupSwitch(Context ctx) {
-        return new File(ctx.getFilesDir(), CLEANUP_FILE).exists();
+        return hasModel(ctx);
     }
 
     /** Custom clean-up instructions, or "" for the built-in ones. */

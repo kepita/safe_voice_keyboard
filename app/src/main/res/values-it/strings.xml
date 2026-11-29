@@ -189,9 +189,7 @@
     <string name="llm_desc_gemma4_e2b">Buona qualità, molte lingue; per telefoni con 6–8 GB di memoria</string>
     <string name="llm_desc_qwen35_2b">Piccolo e veloce; un po\' più debole in olandese e francese</string>
     <string name="llm_import_bad_body">Seleziona un file di modello linguistico .gguf. Tocca «Scarica un modello linguistico» per i link.</string>
-    <string name="llm_cleanup_title">Ripulisci i dettati</string>
-    <string name="llm_cleanup_desc">La tastiera e la finestra di immissione vocale fanno correggere al modello linguistico punteggiatura, intercalari ed errori evidenti prima di inserire il testo. Richiede qualche secondo in più.</string>
-    <string name="llm_cleanup_needs_model">Importa prima un modello linguistico.</string>
+    <string name="llm_auto_note">Finché è selezionato un modello, ogni dettato dalla tastiera e dalla finestra di immissione vocale viene ripulito prima di essere inserito (tranne le ricerche). Elimina il modello per smettere.</string>
     <string name="llm_test_title">Prova</string>
     <string name="llm_test_hint">Testo da ripulire</string>
     <string name="llm_test_sample" tools:ignore="Typos">ehm allora pensavo che eh potremmo potremmo vederci domani tipo alle tre ti va bene</string>

@@ -197,9 +197,7 @@
     <string name="llm_desc_gemma4_e2b">Good quality, many languages; for phones with 6–8 GB of memory</string>
     <string name="llm_desc_qwen35_2b">Small and fast; a bit weaker in Dutch and French</string>
     <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
-    <string name="llm_cleanup_title">Clean up dictations</string>
-    <string name="llm_cleanup_desc">The keyboard and the voice input popup let the language model fix punctuation, remove filler words and correct obvious mistakes before the text is inserted. Takes a few extra seconds.</string>
-    <string name="llm_cleanup_needs_model">Import a language model first.</string>
+    <string name="llm_auto_note">While a model is selected, every dictation from the keyboard and the voice input popup is cleaned up before it\'s inserted (search queries excepted). Delete the model to stop.</string>
     <string name="llm_test_title">Test</string>
     <string name="llm_test_hint">Text to clean up</string>
     <string name="llm_test_sample" tools:ignore="Typos">um so I was thinking that uh we could we could meet tomorrow at like three o\'clock is that okay for you</string>

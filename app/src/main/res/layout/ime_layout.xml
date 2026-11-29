@@ -122,8 +122,9 @@
             android:visibility="gone"
             android:contentDescription="@string/ime_cancel_recording"/>
 
-        <!-- Clean up the field's text (or the selection) with the language
-             model. Shown while one is imported and nothing is recording. -->
+        <!-- Debug builds: clean up the field's text (or the selection) with
+             the language model. Shown while one is imported and nothing is
+             recording. -->
         <ImageView
             android:id="@+id/ime_cleanup"
             android:layout_width="48dp"

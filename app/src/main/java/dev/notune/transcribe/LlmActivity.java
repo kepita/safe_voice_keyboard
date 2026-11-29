@@ -21,7 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
@@ -33,8 +32,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The on-device language model: pick or import a GGUF model, turn on the
- * clean-up of dictations, and test it on a sample text with its speed.
+ * The on-device language model: pick or import a GGUF model (while one is
+ * selected, every dictation is cleaned up), test it and time it.
  * Like the speech models, files are downloaded in the browser and imported
  * through the system file picker, so the app needs no internet permission.
  */
@@ -76,7 +75,6 @@ public class LlmActivity extends AppCompatActivity {
     private ProgressBar importBar;
     private TextView importText;
     private Button importButton;
-    private MaterialSwitch cleanupSwitch;
     private Button testButton;
     private TextView resultText;
     private TextView statsText;
@@ -95,7 +93,6 @@ public class LlmActivity extends AppCompatActivity {
         importBar = findViewById(R.id.llm_import_progress);
         importText = findViewById(R.id.text_llm_import);
         importButton = findViewById(R.id.btn_llm_import);
-        cleanupSwitch = findViewById(R.id.switch_llm_cleanup);
         testButton = findViewById(R.id.btn_llm_test);
         resultText = findViewById(R.id.text_llm_result);
         statsText = findViewById(R.id.text_llm_stats);
@@ -107,9 +104,6 @@ public class LlmActivity extends AppCompatActivity {
             intent.setType("*/*");
             pickModel.launch(intent);
         });
-        cleanupSwitch.setChecked(LlmStore.cleanupSwitch(this));
-        cleanupSwitch.setOnCheckedChangeListener((b, checked) ->
-                LlmStore.setCleanupEnabled(this, checked));
         testButton.setOnClickListener(v -> runTest());
         benchButton = findViewById(R.id.btn_llm_bench);
         benchText = findViewById(R.id.text_llm_bench);
@@ -138,9 +132,7 @@ public class LlmActivity extends AppCompatActivity {
             row.findViewById(R.id.llm_delete).setOnClickListener(v -> confirmDelete(name));
             list.addView(row);
         }
-        cleanupSwitch.setEnabled(hasModel);
-        ((TextView) findViewById(R.id.text_llm_cleanup_desc)).setText(
-                hasModel ? R.string.llm_cleanup_desc : R.string.llm_cleanup_needs_model);
+        findViewById(R.id.text_llm_auto).setVisibility(hasModel ? View.VISIBLE : View.GONE);
         testButton.setEnabled(hasModel && !testRunning);
         benchButton.setEnabled(hasModel && !testRunning);
     }

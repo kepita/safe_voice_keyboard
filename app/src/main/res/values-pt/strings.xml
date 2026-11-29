@@ -189,9 +189,7 @@
     <string name="llm_desc_gemma4_e2b">Boa qualidade, muitos idiomas; para celulares com 6–8 GB de memória</string>
     <string name="llm_desc_qwen35_2b">Pequeno e rápido; um pouco mais fraco em holandês e francês</string>
     <string name="llm_import_bad_body">Selecione um arquivo de modelo de linguagem .gguf. Toque em “Baixar um modelo de linguagem” para ver links.</string>
-    <string name="llm_cleanup_title">Limpar ditados</string>
-    <string name="llm_cleanup_desc">O teclado e a janela de entrada de voz deixam o modelo de linguagem corrigir a pontuação, tirar palavras de preenchimento e erros óbvios antes de inserir o texto. Leva alguns segundos a mais.</string>
-    <string name="llm_cleanup_needs_model">Importe primeiro um modelo de linguagem.</string>
+    <string name="llm_auto_note">Enquanto um modelo estiver selecionado, cada ditado do teclado e da janela de entrada de voz é limpo antes de ser inserido (exceto pesquisas). Exclua o modelo para parar.</string>
     <string name="llm_test_title">Teste</string>
     <string name="llm_test_hint">Texto para limpar</string>
     <string name="llm_test_sample" tools:ignore="Typos">é então eu estava pensando que hã a gente podia a gente podia se ver amanhã tipo às três tudo bem pra você</string>
