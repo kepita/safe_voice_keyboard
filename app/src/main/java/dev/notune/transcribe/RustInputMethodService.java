@@ -955,7 +955,7 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private boolean isPauseAudioEnabled() {
-        return new File(getFilesDir(), "pause_audio").exists();
+        return !new File(getFilesDir(), SettingsMigration.PAUSE_AUDIO_OFF).exists();
     }
 
     /** "Record in background" is default ON; the marker file is the opt-out. */
