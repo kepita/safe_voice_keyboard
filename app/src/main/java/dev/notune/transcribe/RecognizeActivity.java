@@ -273,7 +273,7 @@ public class RecognizeActivity extends AppCompatActivity {
     }
 
     private boolean isPauseAudioEnabled() {
-        return new java.io.File(getFilesDir(), "pause_audio").exists();
+        return !new java.io.File(getFilesDir(), SettingsMigration.PAUSE_AUDIO_OFF).exists();
     }
 
     /** Opt-in via the "Auto-stop after silence" setting (default off). */

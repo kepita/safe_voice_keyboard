@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Entièrement hors ligne, privé et rapide.</string>
 
     <string name="section_ime">Alternative : clavier vocal</string>
+    <string name="section_ime_enable">Activer le clavier</string>
     <string name="desc_ime">Vous préférez un clavier dédié ? Activez le clavier Ultra Voice Keyboard, puis passez-y depuis le sélecteur de clavier quand vous voulez la saisie vocale comme clavier à part entière.</string>
     <string name="btn_ime_settings">Ouvrir les paramètres du clavier</string>
 
@@ -11,6 +12,8 @@
     <string name="subs_unsupported">Les sous-titres en direct nécessitent Android 10 ou plus récent : les versions antérieures ne permettent pas de capturer le son des autres applications.</string>
     <string name="btn_subs_start">Démarrer les sous-titres en direct</string>
     <string name="btn_subs_advanced">Ignorer la boîte de dialogue d\'autorisation (avancé)</string>
+    <string name="subs_link_desc">Sous-titres pour l\'audio lu sur votre appareil, et leurs réglages</string>
+    <string name="btn_subs_open">Ouvrir les sous-titres en direct</string>
     <string name="subs_advanced_title">Ignorer la boîte de dialogue de capture d\'écran</string>
     <string name="subs_advanced_body">Android affiche normalement une boîte de dialogue « Démarrer l\'enregistrement ou la diffusion ? » à chaque démarrage des sous-titres. Les utilisateurs avancés peuvent l\'approuver une fois pour toutes via adb ; ensuite les sous-titres démarrent instantanément :\n\n1. Activez les options pour développeurs et le débogage USB, puis connectez votre appareil à un ordinateur avec adb.\n\n2. Exécutez :\n\n%1$s\n\nC\'est tout : le réglage survit aux redémarrages, et le débogage USB peut ensuite être désactivé. L\'application ne change pas : Android accorde simplement la boîte de dialogue automatiquement.\n\nPour annuler :\n\n%2$s\n\nRemarque : ceci repose sur un comportement non documenté d\'Android (l\'app-op PROJECT_MEDIA). Sur certains appareils (p. ex. certaines versions Xiaomi/Samsung), cela peut ne pas fonctionner ou être réinitialisé par le système ; la boîte de dialogue normale reste toujours le repli.</string>
     <string name="subs_advanced_copy">Copier la commande</string>
@@ -22,8 +25,6 @@
     <string name="setting_auto_record">Démarrage automatique de l\'enregistrement</string>
     <string name="setting_auto_record_desc">Commencer automatiquement l\'enregistrement à l\'ouverture du clavier</string>
 
-    <string name="setting_select_transcription">Sélectionner la transcription</string>
-    <string name="setting_select_transcription_desc">Surligner le texte transcrit pour pouvoir le supprimer d\'un seul retour arrière</string>
 
     <string name="setting_pause_audio">Mettre l\'audio en pause</string>
     <string name="setting_pause_audio_desc">Mettre l\'audio en pause pendant l\'enregistrement</string>
@@ -98,7 +99,10 @@
     <string name="voice_no_model">Aucun modèle vocal installé pour l\'instant. Touchez ici pour en ajouter un.</string>
     <string name="ime_no_model_hint">Ouvrez l\'application pour en ajouter un</string>
 
-    <string name="section_benchmark">Test de performance</string>
+    <string name="state_expanded">Développé</string>
+    <string name="state_collapsed">Réduit</string>
+    <string name="section_advanced">Avancé</string>
+    <string name="section_test_bench">Tester et mesurer</string>
     <string name="desc_benchmark">Mesure la vitesse de transcription du modèle actif sur cet appareil à l\'aide d\'un enregistrement de test en anglais intégré (11 s).</string>
     <string name="btn_benchmark">Lancer le test</string>
     <string name="app_version">Version %1$s</string>
@@ -111,11 +115,12 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
 
-    <string name="section_voice">Saisie vocale</string>
+    <string name="section_voice">Activer la saisie vocale</string>
     <string name="voice_status_ready">Prêt. Dans n\'importe quelle app, touchez le micro d\'un clavier pris en charge et votre parole est saisie dans le champ de texte.</string>
     <string name="voice_status_need_mic">L\'accès au microphone est nécessaire pour la saisie vocale.</string>
-    <string name="voice_status_almost">Presque terminé. Quand vous touchez le micro de votre clavier, choisissez « Ultra Voice Keyboard » puis « Toujours ». Touchez « Essayer la saisie vocale » ci-dessous pour le configurer maintenant.</string>
+    <string name="voice_status_almost">Presque terminé. Quand vous touchez le micro de votre clavier, choisissez « Ultra Voice Keyboard » puis « Toujours ». Touchez « Définir comme saisie vocale par défaut » ci-dessous pour le configurer maintenant.</string>
     <string name="btn_voice_try">Essayer la saisie vocale</string>
+    <string name="btn_voice_set_default">Définir comme saisie vocale par défaut</string>
     <string name="btn_voice_grant">Autoriser le microphone</string>
     <string name="btn_voice_help">Aide à la configuration</string>
 

@@ -1,11 +1,13 @@
 package dev.notune.transcribe;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.storage.StorageManager;
 import android.provider.OpenableColumns;
+import android.speech.RecognizerIntent;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.View;
@@ -112,6 +114,11 @@ public class ModelsActivity extends AppCompatActivity {
     private TextView importText;
     private Button importButton;
     private Spinner languageSpinner;
+    private Button benchButton;
+    private Button testButton;
+    private ModelChoiceToggle modelChoice;
+    private TextView benchResultText;
+    private boolean benchRunning;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -141,7 +148,6 @@ public class ModelsActivity extends AppCompatActivity {
         }
 
         setupLanguageSpinner();
-        setupThreadsSpinner();
 
         com.google.android.material.materialswitch.MaterialSwitch translateSwitch =
                 findViewById(R.id.switch_translate);
@@ -151,6 +157,16 @@ public class ModelsActivity extends AppCompatActivity {
             setStatus(getString(R.string.models_loading));
             reloadModelNative(this);
         });
+
+        benchButton = findViewById(R.id.btn_benchmark);
+        benchResultText = findViewById(R.id.text_bench_result);
+        benchButton.setOnClickListener(v -> runBenchmark());
+        testButton = findViewById(R.id.btn_voice_try);
+        testButton.setOnClickListener(v -> launchVoiceTest());
+        // Which model the test and benchmark use. It's voice input's own
+        // choice, so the test popup opens with it.
+        modelChoice = ModelChoiceToggle.bind(this, findViewById(android.R.id.content),
+                english -> benchResultText.setVisibility(View.GONE));
 
         refreshList();
     }
@@ -209,50 +225,6 @@ public class ModelsActivity extends AppCompatActivity {
         });
     }
 
-    // --- Inference threads --------------------------------------------------
-
-    /**
-     * CPU thread count for inference, stored in {@code model_threads}. Empty =
-     * automatic (the engine derives it from the CPU topology). Offered values
-     * cover the realistic range on phones; the engine treats anything invalid
-     * as automatic.
-     */
-    private void setupThreadsSpinner() {
-        Spinner spinner = findViewById(R.id.spinner_threads);
-        String stored = readConfig("model_threads");
-
-        List<String> values = new ArrayList<>(
-                Arrays.asList("", "1", "2", "3", "4", "5", "6", "8"));
-        if (!stored.isEmpty() && !values.contains(stored)) {
-            values.add(stored);
-        }
-
-        List<String> labels = new ArrayList<>(values.size());
-        for (String v : values) {
-            labels.add(v.isEmpty() ? getString(R.string.models_threads_auto) : v);
-        }
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        spinner.setSelection(Math.max(0, values.indexOf(stored)), false);
-        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String value = values.get(position);
-                if (value.equals(readConfig("model_threads"))) return;
-                writeConfig("model_threads", value);
-                setStatus(getString(R.string.models_loading));
-                reloadModelNative(ModelsActivity.this);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-    }
-
     // --- Model list -------------------------------------------------------
 
     private String readConfig(String name) {
@@ -301,6 +273,12 @@ public class ModelsActivity extends AppCompatActivity {
                     this, new File(ModelStore.modelsDir(this), name).length());
             addModelRow(name, size, name, name.equals(active), name.equals(english));
         }
+        boolean hasModel = builtin || !names.isEmpty();
+        benchButton.setEnabled(hasModel && !benchRunning);
+        testButton.setEnabled(hasModel && checkSelfPermission(
+                android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
+        // The English role may have changed: re-check whether to offer the switch.
+        if (modelChoice != null) modelChoice.refresh();
     }
 
     /**
@@ -582,6 +560,124 @@ public class ModelsActivity extends AppCompatActivity {
         return -1;
     }
 
+    // --- Test & benchmark ---------------------------------------------------
+
+    /**
+     * Opens this app's voice input popup directly (not through the system
+     * chooser), with the model picked in the switch, and shows what was heard.
+     */
+    private void launchVoiceTest() {
+        Intent intent = new Intent(this, RecognizeActivity.class)
+                .setAction(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        voiceTest.launch(intent);
+    }
+
+    private final ActivityResultLauncher<Intent> voiceTest = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                ArrayList<String> results = result.getData()
+                        .getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                String heard = (results != null && !results.isEmpty()) ? results.get(0) : null;
+                snackbar(heard != null && !heard.trim().isEmpty()
+                        ? getString(R.string.voice_test_ok, heard)
+                        : getString(R.string.voice_test_empty));
+            });
+
+    /** Prefixes the result with the model ("English: …") while both models are offered. */
+    private String withBenchModel(String result) {
+        if (!ModelStore.hasEnglishModel(this)) return result;
+        return getString(R.string.bench_result_model, getString(ModelStore.startWithEnglish(this)
+                ? R.string.model_choice_english : R.string.model_choice_international), result);
+    }
+
+
+    /**
+     * Transcribes the bundled test clip through the active model and shows the
+     * speed as a real-time factor. The clip is a fixed English recording so
+     * results are comparable across models and devices; the run uses the
+     * current model settings (language hint, translate).
+     */
+    private void runBenchmark() {
+        benchRunning = true;
+        benchButton.setEnabled(false);
+        benchResultText.setVisibility(View.VISIBLE);
+        benchResultText.setText(R.string.bench_running);
+
+        new Thread(() -> {
+            float[] samples;
+            try {
+                samples = readWavAsset("bench.wav");
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to read benchmark clip", e);
+                runOnUiThread(() -> {
+                    benchResultText.setText(getString(R.string.bench_error, e.getMessage()));
+                    benchRunning = false;
+                    benchButton.setEnabled(true);
+                });
+                return;
+            }
+            benchmarkNative(this, samples, samples.length, ModelStore.startWithEnglish(this));
+        }, "benchmark-load").start();
+    }
+
+    // Called from Rust when the benchmark run finishes.
+    public void onBenchmarkResult(float audioSecs, float computeSecs, String error) {
+        runOnUiThread(() -> {
+            benchRunning = false;
+            benchButton.setEnabled(true);
+            benchResultText.setVisibility(View.VISIBLE);
+            if (error != null && !error.isEmpty()) {
+                benchResultText.setText(getString(R.string.bench_error, error));
+            } else {
+                benchResultText.setText(withBenchModel(getString(R.string.bench_result,
+                        String.format(java.util.Locale.getDefault(), "%.1f", audioSecs),
+                        String.format(java.util.Locale.getDefault(), "%.1f", computeSecs),
+                        String.format(java.util.Locale.getDefault(), "%.1f",
+                                computeSecs > 0 ? audioSecs / computeSecs : 0))));
+            }
+        });
+    }
+
+    /**
+     * Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. Only
+     * handles the format the bundled clip is stored in; no general WAV support.
+     */
+    private float[] readWavAsset(String name) throws IOException {
+        byte[] bytes;
+        try (java.io.InputStream in = getAssets().open(name);
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buf)) != -1) {
+                out.write(buf, 0, read);
+            }
+            bytes = out.toByteArray();
+        }
+
+        // Find the "data" chunk instead of assuming a 44-byte header.
+        int offset = 12;
+        while (offset + 8 <= bytes.length) {
+            int chunkSize = (bytes[offset + 4] & 0xff) | ((bytes[offset + 5] & 0xff) << 8)
+                    | ((bytes[offset + 6] & 0xff) << 16) | ((bytes[offset + 7] & 0xff) << 24);
+            if (bytes[offset] == 'd' && bytes[offset + 1] == 'a'
+                    && bytes[offset + 2] == 't' && bytes[offset + 3] == 'a') {
+                int start = offset + 8;
+                int count = Math.min(chunkSize, bytes.length - start) / 2;
+                float[] samples = new float[count];
+                for (int i = 0; i < count; i++) {
+                    int lo = bytes[start + 2 * i] & 0xff;
+                    int hi = bytes[start + 2 * i + 1];
+                    samples[i] = ((hi << 8) | lo) / 32768.0f;
+                }
+                return samples;
+            }
+            offset += 8 + chunkSize + (chunkSize & 1);
+        }
+        throw new IOException("no data chunk in " + name);
+    }
+
     private void snackbar(String message) {
         Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG).show();
     }
@@ -599,4 +695,7 @@ public class ModelsActivity extends AppCompatActivity {
     }
 
     private native void reloadModelNative(ModelsActivity activity);
+
+    private native void benchmarkNative(ModelsActivity activity, float[] samples, int length,
+                                        boolean useEnglish);
 }

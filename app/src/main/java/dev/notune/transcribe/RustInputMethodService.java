@@ -923,8 +923,7 @@ public class RustInputMethodService extends InputMethodService {
         });
     }
 
-    // Commits transcribed text into the active input connection, optionally
-    // selecting it afterwards (select_transcription setting).
+    // Commits transcribed text into the active input connection.
     private void commitTranscribedText(InputConnection ic, String committed) {
         // Keep the dictation apart from a word right before the cursor
         // ("hello wor" + "Weather" must not become "hello worWeather").
@@ -934,18 +933,6 @@ public class RustInputMethodService extends InputMethodService {
             committed = " " + committed;
         }
         ic.commitText(committed, 1);
-
-        if (!pendingSwitchBack && new File(getFilesDir(), "select_transcription").exists()) {
-            android.view.inputmethod.ExtractedText et = ic.getExtractedText(
-                new android.view.inputmethod.ExtractedTextRequest(), 0);
-            if (et != null) {
-                int end = et.startOffset + et.selectionStart;
-                int start = end - committed.length();
-                if (start >= 0) {
-                    ic.setSelection(start, end);
-                }
-            }
-        }
     }
 
     // Commits text that finished transcribing while no field was focused. Called
@@ -968,7 +955,7 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private boolean isPauseAudioEnabled() {
-        return new File(getFilesDir(), "pause_audio").exists();
+        return !new File(getFilesDir(), SettingsMigration.PAUSE_AUDIO_OFF).exists();
     }
 
     /** "Record in background" is default ON; the marker file is the opt-out. */

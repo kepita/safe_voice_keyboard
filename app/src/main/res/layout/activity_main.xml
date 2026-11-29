@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The home/settings screen. It is long by design (TooManyViews ignored);
-     splitting it into pages would be a separate redesign. -->
+<!-- The home/settings screen (TooManyViews ignored: it is long by design).
+     Live subtitles have their own page (activity_subtitles.xml), opened from
+     the last card. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -49,7 +50,8 @@
 
             <!-- 1. Voice input readiness card (primary flow: keyboard mic / web voice
                  search fire RECOGNIZE_SPEECH, which RecognizeActivity handles). The
-                 status text/icon and button visibility are set in MainActivity. -->
+                 status text/icon and button visibility are set in MainActivity;
+                 once everything is ready the card shrinks to its header. -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -62,6 +64,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+                        android:id="@+id/voice_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -119,12 +122,14 @@
                         android:visibility="gone"
                         android:layout_marginBottom="8dp"/>
 
-                    <!-- One-tap self-test: fires the real RECOGNIZE_SPEECH intent. -->
+                    <!-- Shown only while another app (or a chooser) handles voice input:
+                         fires RECOGNIZE_SPEECH so the user can pick us and "Always". -->
                     <Button
-                        android:id="@+id/btn_voice_try"
+                        android:id="@+id/btn_voice_default"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_try"/>
+                        android:text="@string/btn_voice_set_default"
+                        android:visibility="gone"/>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_voice_help"
@@ -135,7 +140,9 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 2. Subtitles Card -->
+            <!-- 2. Voice keyboard (IME): enable it in the system settings. Like the
+                 voice input card, it shrinks to its header with a green tick once
+                 the keyboard is enabled (set in MainActivity). -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -147,39 +154,53 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Section header: icon + title in one view -->
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/ime_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
+                        android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        app:drawableStartCompat="@drawable/ic_subtitles"
-                        android:drawablePadding="12dp"
-                        app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/section_subs"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+                        android:layout_marginBottom="8dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_keyboard_switch"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorPrimary"
+                            android:layout_marginEnd="12dp"/>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/section_ime_enable"
+                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
+
+                        <ImageView
+                            android:id="@+id/img_ime_status"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:src="@drawable/ic_error"
+                            android:contentDescription="@string/section_ime_enable"
+                            app:tint="?attr/colorError"/>
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/text_subs_desc"
+                        android:id="@+id/text_ime_desc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/desc_subs"
+                        android:text="@string/desc_ime"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:layout_marginBottom="16dp"/>
 
-                    <Button
-                        android:id="@+id/btn_subs_start"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ime_settings"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/btn_subs_start"/>
-
-                    <Button
-                        android:id="@+id/btn_subs_advanced"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_subs_advanced"/>
+                        android:text="@string/btn_ime_settings"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -195,26 +216,38 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Section header: icon + title in one view -->
-                    <TextView
+                    <!-- Header with a green tick once the international (main)
+                         model is available, a red mark otherwise. -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
+                        android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        app:drawableStartCompat="@drawable/ic_model"
-                        android:drawablePadding="12dp"
-                        app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/models_section"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+                        android:layout_marginBottom="8dp">
 
-                    <TextView
-                        android:id="@+id/text_models_desc"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/models_desc"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="8dp"/>
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_model"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorPrimary"
+                            android:layout_marginEnd="12dp"/>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/models_section"
+                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
+
+                        <ImageView
+                            android:id="@+id/img_model_status"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:src="@drawable/ic_error"
+                            android:contentDescription="@string/models_section"
+                            app:tint="?attr/colorError"/>
+                    </LinearLayout>
 
                     <!-- Shown instead of the engine state while no model is
                          available (F-Droid builds start without one). -->
@@ -246,106 +279,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 4. Appearance Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:contentPadding="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <!-- Section header: icon + title in one view -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:gravity="center_vertical"
-                        app:drawableStartCompat="@drawable/ic_palette"
-                        android:drawablePadding="12dp"
-                        app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/section_appearance"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
-
-                    <RadioGroup
-                        android:id="@+id/rg_theme"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                        <com.google.android.material.radiobutton.MaterialRadioButton
-                            android:id="@+id/rb_theme_system"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/theme_system"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:paddingVertical="6dp"/>
-
-                        <com.google.android.material.radiobutton.MaterialRadioButton
-                            android:id="@+id/rb_theme_light"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/theme_light"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:paddingVertical="6dp"/>
-
-                        <com.google.android.material.radiobutton.MaterialRadioButton
-                            android:id="@+id/rb_theme_dark"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/theme_dark"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:paddingVertical="6dp"/>
-                    </RadioGroup>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 5. Dedicated Voice keyboard (IME): an optional way to use voice
-                 input, kept above the settings so it stays easy to find. -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:contentPadding="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <!-- Section header: icon + title in one view -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:gravity="center_vertical"
-                        app:drawableStartCompat="@drawable/ic_keyboard_switch"
-                        android:drawablePadding="12dp"
-                        app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/section_ime"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/desc_ime"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="16dp"/>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_ime_settings"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_ime_settings"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 6. Settings Card -->
+            <!-- 4. Settings Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -441,42 +375,6 @@
                             android:layout_height="wrap_content"/>
                     </LinearLayout>
 
-                    <!-- Select transcription -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="16dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:layout_marginEnd="16dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_select_transcription"
-                                android:textAppearance="?attr/textAppearanceBodyLarge"/>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_select_transcription_desc"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switch_select_transcription"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"/>
-                    </LinearLayout>
-
                     <!-- Record in background -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -549,60 +447,118 @@
                             android:layout_height="wrap_content"/>
                     </LinearLayout>
 
-                    <!-- Subtitle line count -->
+                    <!-- Theme: shows the current choice, tap opens a picker -->
                     <LinearLayout
+                        android:id="@+id/row_theme"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="16dp"
+                        android:minHeight="56dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_marginEnd="16dp"
+                            android:src="@drawable/ic_palette"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorPrimary"/>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginEnd="16dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/section_appearance"
+                                android:textAppearance="?attr/textAppearanceBodyLarge"/>
+
+                            <TextView
+                                android:id="@+id/text_theme_value"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/theme_system"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:layout_marginTop="2dp"/>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Advanced (collapsed by default; MainActivity.toggleAdvanced) -->
+                    <com.google.android.material.divider.MaterialDivider
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"/>
+
+                    <LinearLayout
+                        android:id="@+id/row_advanced"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="8dp"
+                        android:minHeight="48dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/section_advanced"
+                            android:textAppearance="?attr/textAppearanceTitleMedium"
+                            android:textColor="?attr/colorPrimary"/>
+
+                        <ImageView
+                            android:id="@+id/img_advanced_chevron"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_expand_more"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorOnSurfaceVariant"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/advanced_content"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:layout_marginTop="16dp">
+                        android:visibility="gone">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/setting_subtitle_lines"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/models_threads_section"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"/>
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/setting_subtitle_lines_desc"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:layout_marginTop="2dp"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/models_threads_desc"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:layout_marginTop="2dp"/>
 
-                        <RadioGroup
-                            android:id="@+id/rg_subtitle_lines"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:layout_marginTop="4dp">
-
-                            <RadioButton
-                                android:id="@+id/rb_subs_2"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/subtitle_lines_2"/>
-
-                            <RadioButton
-                                android:id="@+id/rb_subs_4"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:text="@string/subtitle_lines_4"/>
-
-                            <RadioButton
-                                android:id="@+id/rb_subs_all"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:text="@string/subtitle_lines_all"/>
-                        </RadioGroup>
+                    <Spinner
+                        android:id="@+id/spinner_threads"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"/>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 7. Benchmark card: measures the active model's speed on this
-                 device against a short bundled speech clip. -->
+            <!-- 5. Live subtitles: their own page (SubtitlesActivity) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -620,34 +576,26 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
                         android:gravity="center_vertical"
-                        app:drawableStartCompat="@drawable/ic_mic"
+                        app:drawableStartCompat="@drawable/ic_subtitles"
                         android:drawablePadding="12dp"
                         app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/section_benchmark"
+                        android:text="@string/section_subs"
                         android:textAppearance="?attr/textAppearanceTitleLarge"/>
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/desc_benchmark"
+                        android:text="@string/subs_link_desc"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:layout_marginBottom="16dp"/>
 
-                    <TextView
-                        android:id="@+id/text_bench_result"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textAppearance="?attr/textAppearanceBodyLarge"
-                        android:layout_marginBottom="8dp"
-                        android:visibility="gone"/>
-
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_benchmark"
+                        android:id="@+id/btn_subs_open"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/btn_benchmark"/>
+                        android:text="@string/btn_subs_open"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

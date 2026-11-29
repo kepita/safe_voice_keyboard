@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Vollständig offline, privat und schnell.</string>
 
     <string name="section_ime">Alternative: Sprach-Tastatur</string>
+    <string name="section_ime_enable">Tastatur aktivieren</string>
     <string name="desc_ime">Lieber eine eigene Tastatur? Aktiviere die Offline-Voice-Input-Tastatur und wechsle über den Tastaturumschalter zu ihr, wenn du Spracheingabe als eigene Tastatur nutzen möchtest.</string>
     <string name="btn_ime_settings">Tastatureinstellungen öffnen</string>
 
@@ -11,6 +12,8 @@
     <string name="subs_unsupported">Live-Untertitel benötigen Android 10 oder neuer: Ältere Versionen erlauben Apps nicht, den Ton anderer Apps aufzunehmen.</string>
     <string name="btn_subs_start">Live-Untertitel starten</string>
     <string name="btn_subs_advanced">Berechtigungsdialog überspringen (fortgeschritten)</string>
+    <string name="subs_link_desc">Untertitel für Audio, das auf deinem Gerät läuft, und ihre Einstellungen</string>
+    <string name="btn_subs_open">Live-Untertitel öffnen</string>
     <string name="subs_advanced_title">Bildschirmaufnahme-Dialog überspringen</string>
     <string name="subs_advanced_body">Android zeigt normalerweise bei jedem Start der Untertitel einen „Aufnahme oder Übertragung starten?“-Dialog. Fortgeschrittene Nutzer können ihn einmalig per adb vorab genehmigen, danach starten die Untertitel sofort:\n\n1. Aktiviere die Entwickleroptionen und USB-Debugging und verbinde dein Gerät mit einem Computer mit adb.\n\n2. Führe aus:\n\n%1$s\n\nDas war\'s: Die Einstellung übersteht Neustarts, und USB-Debugging kann danach wieder deaktiviert werden. Die App selbst ändert sich nicht: Android genehmigt den Dialog nur automatisch.\n\nRückgängig machen:\n\n%2$s\n\nHinweis: Dies beruht auf undokumentiertem Android-Verhalten (dem PROJECT_MEDIA-App-Op). Auf manchen Geräten (z. B. bestimmten Xiaomi-/Samsung-Versionen) funktioniert es evtl. nicht oder wird vom System zurückgesetzt; der normale Dialog bleibt immer der Fallback.</string>
     <string name="subs_advanced_copy">Befehl kopieren</string>
@@ -22,8 +25,6 @@
     <string name="setting_auto_record">Aufnahme automatisch starten</string>
     <string name="setting_auto_record_desc">Aufnahme automatisch beginnen, wenn die Tastatur geöffnet wird</string>
 
-    <string name="setting_select_transcription">Transkription markieren</string>
-    <string name="setting_select_transcription_desc">Transkribierten Text markieren, damit er mit einem einzigen Löschen entfernt werden kann</string>
 
     <string name="setting_pause_audio">Audio pausieren</string>
     <string name="setting_pause_audio_desc">Audio während der Aufnahme pausieren</string>
@@ -98,7 +99,10 @@
     <string name="voice_no_model">Noch kein Sprachmodell installiert. Tippe hier, um eines hinzuzufügen.</string>
     <string name="ime_no_model_hint">Öffne die App, um eines hinzuzufügen</string>
 
-    <string name="section_benchmark">Benchmark</string>
+    <string name="state_expanded">Ausgeklappt</string>
+    <string name="state_collapsed">Eingeklappt</string>
+    <string name="section_advanced">Erweitert</string>
+    <string name="section_test_bench">Testen &amp; Benchmark</string>
     <string name="desc_benchmark">Misst, wie schnell das aktive Modell auf diesem Gerät transkribiert, anhand einer integrierten englischen Testaufnahme (11 s).</string>
     <string name="btn_benchmark">Benchmark starten</string>
     <string name="app_version">Version %1$s</string>
@@ -111,11 +115,12 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
 
-    <string name="section_voice">Spracheingabe</string>
+    <string name="section_voice">Spracheingabe aktivieren</string>
     <string name="voice_status_ready">Bereit. Tippe in einer beliebigen App auf das Mikrofon einer unterstützten Tastatur, und deine Sprache wird ins Textfeld getippt.</string>
     <string name="voice_status_need_mic">Für die Spracheingabe wird Mikrofonzugriff benötigt.</string>
-    <string name="voice_status_almost">Fast geschafft. Wenn du auf das Mikrofon deiner Tastatur tippst, wähle „Ultra Voice Keyboard“ und dann „Immer“. Tippe unten auf „Spracheingabe testen“, um das jetzt einzurichten.</string>
+    <string name="voice_status_almost">Fast geschafft. Wenn du auf das Mikrofon deiner Tastatur tippst, wähle „Ultra Voice Keyboard“ und dann „Immer“. Tippe unten auf „Als Standard-Spracheingabe festlegen“, um das jetzt einzurichten.</string>
     <string name="btn_voice_try">Spracheingabe testen</string>
+    <string name="btn_voice_set_default">Als Standard-Spracheingabe festlegen</string>
     <string name="btn_voice_grant">Mikrofonzugriff erteilen</string>
     <string name="btn_voice_help">Einrichtungshilfe</string>
 

@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Totalmente sin conexión, privado y rápido.</string>
 
     <string name="section_ime">Alternativa: teclado de voz</string>
+    <string name="section_ime_enable">Activar teclado</string>
     <string name="desc_ime">¿Prefieres un teclado dedicado? Activa el teclado Ultra Voice Keyboard y cambia a él desde el selector de teclados cuando quieras la entrada de voz como teclado propio.</string>
     <string name="btn_ime_settings">Abrir ajustes del teclado</string>
 
@@ -11,6 +12,8 @@
     <string name="subs_unsupported">Los subtítulos en directo requieren Android 10 o posterior: las versiones anteriores no permiten a las apps capturar el audio de otras apps.</string>
     <string name="btn_subs_start">Iniciar subtítulos en directo</string>
     <string name="btn_subs_advanced">Omitir el cuadro de permiso (avanzado)</string>
+    <string name="subs_link_desc">Subtítulos para el audio que se reproduce en tu dispositivo y sus ajustes</string>
+    <string name="btn_subs_open">Abrir subtítulos en directo</string>
     <string name="subs_advanced_title">Omitir el cuadro de captura de pantalla</string>
     <string name="subs_advanced_body">Android suele mostrar un cuadro «¿Iniciar grabación o transmisión?» cada vez que inician los subtítulos. Los usuarios avanzados pueden aprobarlo una vez mediante adb; luego los subtítulos inician al instante:\n\n1. Activa las opciones de desarrollador y la depuración USB, y conecta tu dispositivo a un ordenador con adb.\n\n2. Ejecuta:\n\n%1$s\n\nEso es todo: el ajuste sobrevive a los reinicios, y la depuración USB puede desactivarse después. La app en sí no cambia: Android solo concede el cuadro automáticamente.\n\nPara deshacerlo:\n\n%2$s\n\nNota: esto depende de un comportamiento no documentado de Android (el app-op PROJECT_MEDIA). En algunos dispositivos (p. ej. ciertas versiones de Xiaomi/Samsung) puede que no funcione o que el sistema lo restablezca; el cuadro normal es siempre la alternativa.</string>
     <string name="subs_advanced_copy">Copiar comando</string>
@@ -22,8 +25,6 @@
     <string name="setting_auto_record">Iniciar grabación automáticamente</string>
     <string name="setting_auto_record_desc">Comenzar a grabar automáticamente cuando se abre el teclado</string>
 
-    <string name="setting_select_transcription">Seleccionar transcripción</string>
-    <string name="setting_select_transcription_desc">Resaltar el texto transcrito para poder borrarlo con un solo retroceso</string>
 
     <string name="setting_pause_audio">Pausar audio</string>
     <string name="setting_pause_audio_desc">Pausar el audio mientras se graba</string>
@@ -98,7 +99,10 @@
     <string name="voice_no_model">Aún no hay ningún modelo de voz instalado. Toca aquí para añadir uno.</string>
     <string name="ime_no_model_hint">Abre la app para añadir uno</string>
 
-    <string name="section_benchmark">Prueba de rendimiento</string>
+    <string name="state_expanded">Desplegado</string>
+    <string name="state_collapsed">Plegado</string>
+    <string name="section_advanced">Avanzado</string>
+    <string name="section_test_bench">Probar y medir</string>
     <string name="desc_benchmark">Mide la velocidad de transcripción del modelo activo en este dispositivo usando una grabación de prueba en inglés integrada (11 s).</string>
     <string name="btn_benchmark">Iniciar prueba</string>
     <string name="app_version">Versión %1$s</string>
@@ -111,11 +115,12 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
 
-    <string name="section_voice">Entrada de voz</string>
+    <string name="section_voice">Activar entrada de voz</string>
     <string name="voice_status_ready">Listo. En cualquier app, toca el micrófono de un teclado compatible y tu voz se escribe en el campo de texto.</string>
     <string name="voice_status_need_mic">Se necesita acceso al micrófono para la entrada de voz.</string>
-    <string name="voice_status_almost">Casi listo. Cuando toques el micrófono de tu teclado, elige «Ultra Voice Keyboard» y luego «Siempre». Toca «Probar entrada de voz» abajo para configurarlo ahora.</string>
+    <string name="voice_status_almost">Casi listo. Cuando toques el micrófono de tu teclado, elige «Ultra Voice Keyboard» y luego «Siempre». Toca «Establecer como entrada de voz predeterminada» abajo para configurarlo ahora.</string>
     <string name="btn_voice_try">Probar entrada de voz</string>
+    <string name="btn_voice_set_default">Establecer como entrada de voz predeterminada</string>
     <string name="btn_voice_grant">Conceder acceso al micrófono</string>
     <string name="btn_voice_help">Ayuda de configuración</string>
 

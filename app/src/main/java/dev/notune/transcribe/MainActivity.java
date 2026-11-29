@@ -10,10 +10,15 @@ import android.speech.RecognizerIntent;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
+import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -21,12 +26,19 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.List;
 import java.io.IOException;
 import java.util.ArrayList;
 
@@ -48,12 +60,12 @@ public class MainActivity extends AppCompatActivity {
     private ImageView voiceStatusIcon;
     private Button voiceGrantButton;
     private Button voiceAddModelButton;
-    private Button voiceTryButton;
-    private Button startSubsButton;
-    private Button benchButton;
-    private TextView benchResultText;
+    private Button voiceDefaultButton;
+    private Button voiceHelpButton;
+    private View voiceHeader;
+    private ImageView imeStatusIcon;
     private Button modelsButton;
-    private boolean benchRunning;
+    private TextView themeValueText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,15 +77,18 @@ public class MainActivity extends AppCompatActivity {
         voiceStatusIcon = findViewById(R.id.img_voice_status);
         voiceGrantButton = findViewById(R.id.btn_voice_grant);
         voiceAddModelButton = findViewById(R.id.btn_voice_add_model);
-        voiceTryButton = findViewById(R.id.btn_voice_try);
-        startSubsButton = findViewById(R.id.btn_subs_start);
+        voiceDefaultButton = findViewById(R.id.btn_voice_default);
+        voiceHelpButton = findViewById(R.id.btn_voice_help);
+        voiceHeader = findViewById(R.id.voice_header);
         Button imeSettingsButton = findViewById(R.id.btn_ime_settings);
-        Button voiceHelpButton = findViewById(R.id.btn_voice_help);
+        imeStatusIcon = findViewById(R.id.img_ime_status);
 
         voiceGrantButton.setOnClickListener(v -> checkAndRequestPermissions());
         voiceAddModelButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
-        voiceTryButton.setOnClickListener(v -> launchVoiceTest());
+        // Fires RECOGNIZE_SPEECH: from the chooser the user can pick us and
+        // "Always", which makes this app the default.
+        voiceDefaultButton.setOnClickListener(v -> launchVoiceTest());
         voiceHelpButton.setOnClickListener(v -> showHelpDialog());
 
         imeSettingsButton.setOnClickListener(v -> {
@@ -81,82 +96,33 @@ public class MainActivity extends AppCompatActivity {
              startActivity(intent);
         });
 
-        startSubsButton.setOnClickListener(v -> {
-            Intent intent = new Intent(this, LiveSubtitleActivity.class);
-            startActivity(intent);
-        });
-
-        findViewById(R.id.btn_subs_advanced).setOnClickListener(v -> showSubsAdvancedDialog());
-        if (!LiveSubtitleService.isSupported()) {
-            // Capturing other apps' audio needs Android 10.
-            startSubsButton.setEnabled(false);
-            findViewById(R.id.btn_subs_advanced).setVisibility(View.GONE);
-            ((TextView) findViewById(R.id.text_subs_desc)).setText(R.string.subs_unsupported);
-        }
+        // Live subtitles and their settings have their own page.
+        findViewById(R.id.btn_subs_open).setOnClickListener(v ->
+                startActivity(new Intent(this, SubtitlesActivity.class)));
 
         modelsButton = findViewById(R.id.btn_models);
         modelsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
-        if (!ModelStore.hasBuiltinModel(this)) {
-            ((TextView) findViewById(R.id.text_models_desc)).setText(R.string.models_desc_no_builtin);
-        }
-
-        benchButton = findViewById(R.id.btn_benchmark);
-        benchResultText = findViewById(R.id.text_bench_result);
-        benchButton.setOnClickListener(v -> runBenchmark());
 
         showVersion();
 
         // Settings stored as marker files in filesDir (readable from the
         // keyboard service and native code).
         bindMarkerSwitch(R.id.switch_auto_record, "auto_record", false);
-        bindMarkerSwitch(R.id.switch_select_transcription, "select_transcription", false);
-        bindMarkerSwitch(R.id.switch_pause_audio, "pause_audio", false);
-        // Record-in-background defaults to ON; its marker file is the opt-out.
+        // Pause audio and record-in-background default to ON; their marker
+        // files are the opt-outs.
+        bindMarkerSwitch(R.id.switch_pause_audio, SettingsMigration.PAUSE_AUDIO_OFF, true);
         bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
         bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
 
-        // Live subtitle line limit: 2 (default), 4, or 0 = unlimited.
-        RadioGroup subsLinesGroup = findViewById(R.id.rg_subtitle_lines);
-        int subsLines = SubtitlePrefs.getMaxLines(this);
-        if (subsLines == 4) {
-            subsLinesGroup.check(R.id.rb_subs_4);
-        } else if (subsLines == 0) {
-            subsLinesGroup.check(R.id.rb_subs_all);
-        } else {
-            subsLinesGroup.check(R.id.rb_subs_2);
-        }
-        subsLinesGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            int lines = checkedId == R.id.rb_subs_4 ? 4
-                    : checkedId == R.id.rb_subs_all ? 0 : 2;
-            SubtitlePrefs.setMaxLines(this, lines);
-        });
+        // Theme: one row showing the current choice; tapping it opens a picker.
+        themeValueText = findViewById(R.id.text_theme_value);
+        findViewById(R.id.row_theme).setOnClickListener(v -> showThemeDialog());
+        updateThemeRow();
 
-        RadioGroup themeGroup = findViewById(R.id.rg_theme);
-        switch (ThemePrefs.getMode(this)) {
-            case AppCompatDelegate.MODE_NIGHT_NO:
-                themeGroup.check(R.id.rb_theme_light);
-                break;
-            case AppCompatDelegate.MODE_NIGHT_YES:
-                themeGroup.check(R.id.rb_theme_dark);
-                break;
-            default:
-                themeGroup.check(R.id.rb_theme_system);
-                break;
-        }
-        themeGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            int newMode;
-            if (checkedId == R.id.rb_theme_light) {
-                newMode = AppCompatDelegate.MODE_NIGHT_NO;
-            } else if (checkedId == R.id.rb_theme_dark) {
-                newMode = AppCompatDelegate.MODE_NIGHT_YES;
-            } else {
-                newMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-            }
-            if (newMode != ThemePrefs.getMode(this)) {
-                ThemePrefs.setMode(this, newMode);
-            }
-        });
+        // Advanced (collapsed by default): CPU threads.
+        setupThreadsSpinner();
+        findViewById(R.id.row_advanced).setOnClickListener(v -> toggleAdvanced());
 
         // Initial check
         updateVoiceInputStatus();
@@ -167,6 +133,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         // Re-check on return from the keyboard chooser, settings, or a test run.
         updateVoiceInputStatus();
+        updateKeyboardStatus();
         updateModelState();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
@@ -182,8 +149,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.text_no_model).setVisibility(hasModel ? View.GONE : View.VISIBLE);
         statusText.setVisibility(hasModel ? View.VISIBLE : View.GONE);
         modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
-        benchButton.setEnabled(hasModel && !benchRunning);
-        startSubsButton.setEnabled(hasModel && LiveSubtitleService.isSupported());
+        setStatusIcon(findViewById(R.id.img_model_status), hasModel,
+                getString(hasModel ? R.string.models_section : R.string.no_model_short));
     }
 
     /**
@@ -201,25 +168,56 @@ public class MainActivity extends AppCompatActivity {
                 == PackageManager.PERMISSION_GRANTED;
 
         boolean hasModel = ModelStore.hasAnyModel(this);
+        boolean isDefault = micGranted && hasModel && isOurAppDefaultRecognizer();
+
+        voiceGrantButton.setVisibility(micGranted ? View.GONE : View.VISIBLE);
         voiceAddModelButton.setVisibility(micGranted && !hasModel ? View.VISIBLE : View.GONE);
+        voiceDefaultButton.setVisibility(micGranted && hasModel && !isDefault
+                ? View.VISIBLE : View.GONE);
 
         if (!micGranted) {
             setVoiceStatus(false, getString(R.string.voice_status_need_mic));
-            voiceGrantButton.setVisibility(View.VISIBLE);
-            voiceTryButton.setEnabled(false);
-            return;
-        }
-
-        voiceGrantButton.setVisibility(View.GONE);
-        voiceTryButton.setEnabled(hasModel);
-
-        if (!hasModel) {
+        } else if (!hasModel) {
             setVoiceStatus(false, getString(R.string.voice_status_need_model));
-        } else if (isOurAppDefaultRecognizer()) {
+        } else if (isDefault) {
             setVoiceStatus(true, getString(R.string.voice_status_ready));
         } else {
             setVoiceStatus(false, getString(R.string.voice_status_almost));
         }
+
+        // Once ready, the card shrinks to its header (title + green tick).
+        setCardCompact(isDefault, voiceHeader, voiceStatusText, voiceHelpButton);
+    }
+
+    /**
+     * Shows whether the voice keyboard is enabled in the system's keyboard
+     * settings; once it is, the card shrinks to its header with a green tick.
+     */
+    private void updateKeyboardStatus() {
+        boolean enabled = isOurKeyboardEnabled();
+        setStatusIcon(imeStatusIcon, enabled, getString(R.string.section_ime_enable));
+        setCardCompact(enabled, findViewById(R.id.ime_header),
+                findViewById(R.id.text_ime_desc), findViewById(R.id.btn_ime_settings));
+    }
+
+    /** True if this app's input method is enabled in the system settings. */
+    private boolean isOurKeyboardEnabled() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm == null) return false;
+        for (InputMethodInfo info : imm.getEnabledInputMethodList()) {
+            if (getPackageName().equals(info.getPackageName())) return true;
+        }
+        return false;
+    }
+
+    /** A done card shows only its header: hides the details and drops the header's gap. */
+    private void setCardCompact(boolean compact, View header, View... details) {
+        for (View v : details) {
+            v.setVisibility(compact ? View.GONE : View.VISIBLE);
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) header.getLayoutParams();
+        lp.bottomMargin = compact ? 0 : Math.round(8 * getResources().getDisplayMetrics().density);
+        header.setLayoutParams(lp);
     }
 
     /** True if our RecognizeActivity is what RECOGNIZE_SPEECH resolves to. */
@@ -233,12 +231,17 @@ public class MainActivity extends AppCompatActivity {
 
     private void setVoiceStatus(boolean ready, String message) {
         voiceStatusText.setText(message);
-        voiceStatusIcon.setImageResource(ready ? R.drawable.ic_check_circle : R.drawable.ic_error);
+        setStatusIcon(voiceStatusIcon, ready, message);
+    }
+
+    /** Green tick when done, red error mark otherwise. */
+    private void setStatusIcon(ImageView icon, boolean ready, String description) {
+        icon.setImageResource(ready ? R.drawable.ic_check_circle : R.drawable.ic_error);
         int tint = ready
                 ? ContextCompat.getColor(this, R.color.status_ok)
                 : themeColor(androidx.appcompat.R.attr.colorError);
-        ImageViewCompat.setImageTintList(voiceStatusIcon, ColorStateList.valueOf(tint));
-        voiceStatusIcon.setContentDescription(message);
+        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(tint));
+        icon.setContentDescription(description);
     }
 
     private int themeColor(int attrRes) {
@@ -283,28 +286,44 @@ public class MainActivity extends AppCompatActivity {
         updateVoiceInputStatus();
     }
 
-    /**
-     * Explains the adb escape hatch for the MediaProjection consent dialog:
-     * once the PROJECT_MEDIA app-op is set to allow, the system permission
-     * activity returns RESULT_OK immediately, so subtitles start without the
-     * "Start recording or casting?" sheet. No app code depends on this — the
-     * normal dialog flow is the untouched fallback.
-     */
-    private void showSubsAdvancedDialog() {
-        String allowCmd = "adb shell appops set --user 0 " + getPackageName()
-                + " PROJECT_MEDIA allow";
-        String resetCmd = "adb shell appops set --user 0 " + getPackageName()
-                + " PROJECT_MEDIA default";
+    /** Theme choices, in the order the picker lists them. */
+    private static final int[] THEME_MODES = {
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+            AppCompatDelegate.MODE_NIGHT_NO,
+            AppCompatDelegate.MODE_NIGHT_YES,
+    };
+    private static final int[] THEME_LABELS = {
+            R.string.theme_system, R.string.theme_light, R.string.theme_dark,
+    };
+
+    private int themeIndex() {
+        int mode = ThemePrefs.getMode(this);
+        for (int i = 0; i < THEME_MODES.length; i++) {
+            if (THEME_MODES[i] == mode) return i;
+        }
+        return 0;
+    }
+
+    private void updateThemeRow() {
+        themeValueText.setText(THEME_LABELS[themeIndex()]);
+    }
+
+    private void showThemeDialog() {
+        CharSequence[] labels = new CharSequence[THEME_LABELS.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = getString(THEME_LABELS[i]);
+        }
         new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.subs_advanced_title)
-                .setMessage(getString(R.string.subs_advanced_body, allowCmd, resetCmd))
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(R.string.subs_advanced_copy, (d, w) -> {
-                    android.content.ClipboardManager cm =
-                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", allowCmd));
-                    snackbar(getString(R.string.subs_advanced_copied));
+                .setTitle(R.string.section_appearance)
+                .setSingleChoiceItems(labels, themeIndex(), (dialog, which) -> {
+                    dialog.dismiss();
+                    if (THEME_MODES[which] != ThemePrefs.getMode(this)) {
+                        // Applies at once; AppCompat recreates this activity.
+                        ThemePrefs.setMode(this, THEME_MODES[which]);
+                    }
+                    updateThemeRow();
                 })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -356,8 +375,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // --- Benchmark ----------------------------------------------------------
-
     /** Shows which build this is (versionName, see app/build.gradle.kts). */
     private void showVersion() {
         TextView view = findViewById(R.id.text_version);
@@ -369,103 +386,94 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * Transcribes the bundled test clip through the active model and shows the
-     * speed as a real-time factor. The clip is a fixed English recording so
-     * results are comparable across models and devices; the run uses the
-     * current model settings (language hint, translate).
-     */
-    private void runBenchmark() {
-        benchRunning = true;
-        benchButton.setEnabled(false);
-        benchResultText.setVisibility(View.VISIBLE);
-        benchResultText.setText(R.string.bench_running);
+    // --- Advanced -----------------------------------------------------------
 
-        new Thread(() -> {
-            float[] samples;
-            try {
-                samples = readWavAsset("bench.wav");
-            } catch (IOException e) {
-                Log.e(TAG, "Failed to read benchmark clip", e);
-                runOnUiThread(() -> {
-                    benchResultText.setText(getString(R.string.bench_error, e.getMessage()));
-                    benchRunning = false;
-                    benchButton.setEnabled(true);
-                });
-                return;
-            }
-            benchmarkNative(this, samples, samples.length);
-        }, "benchmark-load").start();
+    /** Expands or collapses the Advanced part of the Settings card. */
+    private void toggleAdvanced() {
+        View content = findViewById(R.id.advanced_content);
+        boolean expand = content.getVisibility() != View.VISIBLE;
+        content.setVisibility(expand ? View.VISIBLE : View.GONE);
+        View chevron = findViewById(R.id.img_advanced_chevron);
+        chevron.animate().rotation(expand ? 180f : 0f).setDuration(150).start();
+        ViewCompat.setStateDescription(findViewById(R.id.row_advanced),
+                getString(expand ? R.string.state_expanded : R.string.state_collapsed));
     }
 
-    // Called from Rust when the benchmark run finishes.
-    public void onBenchmarkResult(float audioSecs, float computeSecs, String error) {
-        runOnUiThread(() -> {
-            benchRunning = false;
-            benchButton.setEnabled(true);
-            benchResultText.setVisibility(View.VISIBLE);
-            if (error != null && !error.isEmpty()) {
-                benchResultText.setText(getString(R.string.bench_error, error));
-            } else {
-                benchResultText.setText(getString(R.string.bench_result,
-                        String.format(java.util.Locale.getDefault(), "%.1f", audioSecs),
-                        String.format(java.util.Locale.getDefault(), "%.1f", computeSecs),
-                        String.format(java.util.Locale.getDefault(), "%.1f",
-                                computeSecs > 0 ? audioSecs / computeSecs : 0)));
+
+    /**
+     * CPU thread count for inference, stored in {@code model_threads}. Empty =
+     * automatic (the engine derives it from the CPU topology). Offered values
+     * cover the realistic range on phones; the engine treats anything invalid
+     * as automatic. A change reloads the model.
+     */
+    private void setupThreadsSpinner() {
+        Spinner spinner = findViewById(R.id.spinner_threads);
+        String stored = readConfig("model_threads");
+
+        List<String> values = new ArrayList<>(
+                Arrays.asList("", "1", "2", "3", "4", "5", "6", "8"));
+        if (!stored.isEmpty() && !values.contains(stored)) {
+            values.add(stored);
+        }
+
+        List<String> labels = new ArrayList<>(values.size());
+        for (String v : values) {
+            labels.add(v.isEmpty() ? getString(R.string.models_threads_auto) : v);
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setSelection(Math.max(0, values.indexOf(stored)), false);
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String value = values.get(position);
+                if (value.equals(readConfig("model_threads"))) return;
+                writeConfig("model_threads", value);
+                if (ModelStore.hasAnyModel(MainActivity.this)) {
+                    statusText.setText(R.string.models_loading);
+                    reloadModelNative(MainActivity.this);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
             }
         });
     }
 
-    /**
-     * Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. Only
-     * handles the format the bundled clip is stored in; no general WAV support.
-     */
-    private float[] readWavAsset(String name) throws IOException {
-        byte[] bytes;
-        try (java.io.InputStream in = getAssets().open(name);
-             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
-            byte[] buf = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buf)) != -1) {
-                out.write(buf, 0, read);
-            }
-            bytes = out.toByteArray();
+    private String readConfig(String name) {
+        File f = new File(getFilesDir(), name);
+        if (!f.exists()) return "";
+        try {
+            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            return "";
         }
+    }
 
-        // Find the "data" chunk instead of assuming a 44-byte header.
-        int offset = 12;
-        while (offset + 8 <= bytes.length) {
-            int chunkSize = (bytes[offset + 4] & 0xff) | ((bytes[offset + 5] & 0xff) << 8)
-                    | ((bytes[offset + 6] & 0xff) << 16) | ((bytes[offset + 7] & 0xff) << 24);
-            if (bytes[offset] == 'd' && bytes[offset + 1] == 'a'
-                    && bytes[offset + 2] == 't' && bytes[offset + 3] == 'a') {
-                int start = offset + 8;
-                int count = Math.min(chunkSize, bytes.length - start) / 2;
-                float[] samples = new float[count];
-                for (int i = 0; i < count; i++) {
-                    int lo = bytes[start + 2 * i] & 0xff;
-                    int hi = bytes[start + 2 * i + 1];
-                    samples[i] = ((hi << 8) | lo) / 32768.0f;
-                }
-                return samples;
-            }
-            offset += 8 + chunkSize + (chunkSize & 1);
+    private void writeConfig(String name, String value) {
+        File f = new File(getFilesDir(), name);
+        if (value == null || value.isEmpty()) {
+            f.delete();
+            return;
         }
-        throw new IOException("no data chunk in " + name);
+        try (OutputStream os = new FileOutputStream(f)) {
+            os.write(value.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to write " + name, e);
+        }
     }
 
     // Called from Rust
     public void onStatusUpdate(String status) {
-        runOnUiThread(() -> {
-            statusText.setText(ModelStore.displayStatus(this, status));
-            // "Ready" may carry a suffix, e.g. "Ready (this model can't translate)".
-            if (status.startsWith("Ready") && LiveSubtitleService.isSupported()) {
-                startSubsButton.setEnabled(true);
-            }
-        });
+        runOnUiThread(() -> statusText.setText(ModelStore.displayStatus(this, status)));
     }
 
     private native void initNative(MainActivity activity);
 
-    private native void benchmarkNative(MainActivity activity, float[] samples, int length);
+    private native void reloadModelNative(MainActivity activity);
+
 }

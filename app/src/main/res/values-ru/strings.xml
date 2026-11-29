@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Полностью офлайн, приватно и быстро.</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
+    <string name="section_ime_enable">Включить клавиатуру</string>
     <string name="desc_ime">Предпочитаете отдельную клавиатуру? Включите клавиатуру Ultra Voice Keyboard и переключайтесь на неё через переключатель клавиатур, когда хотите голосовой ввод как отдельную клавиатуру.</string>
     <string name="btn_ime_settings">Открыть настройки клавиатуры</string>
 
@@ -11,6 +12,8 @@
     <string name="subs_unsupported">Живым субтитрам нужен Android 10 или новее: более старые версии не позволяют приложениям записывать звук других приложений.</string>
     <string name="btn_subs_start">Запустить субтитры</string>
     <string name="btn_subs_advanced">Пропустить диалог разрешения (для опытных)</string>
+    <string name="subs_link_desc">Субтитры для звука, воспроизводимого на устройстве, и их настройки</string>
+    <string name="btn_subs_open">Открыть субтитры</string>
     <string name="subs_advanced_title">Пропустить диалог захвата экрана</string>
     <string name="subs_advanced_body">Android обычно показывает диалог «Начать запись или трансляцию?» при каждом запуске субтитров. Опытные пользователи могут заранее одобрить его один раз через adb; после этого субтитры запускаются мгновенно:\n\n1. Включите режим разработчика и отладку по USB, подключите устройство к компьютеру с adb.\n\n2. Выполните:\n\n%1$s\n\nВот и всё: настройка сохраняется после перезагрузок, а отладку по USB потом можно отключить. Само приложение не меняется: Android просто автоматически подтверждает диалог.\n\nЧтобы отменить:\n\n%2$s\n\nПримечание: это опирается на недокументированное поведение Android (app-op PROJECT_MEDIA). На некоторых устройствах (например, отдельных сборках Xiaomi/Samsung) это может не работать или сбрасываться системой; обычный диалог всегда остаётся запасным вариантом.</string>
     <string name="subs_advanced_copy">Скопировать команду</string>
@@ -22,8 +25,6 @@
     <string name="setting_auto_record">Автозапуск записи</string>
     <string name="setting_auto_record_desc">Автоматически начинать запись при открытии клавиатуры</string>
 
-    <string name="setting_select_transcription">Выделять транскрипцию</string>
-    <string name="setting_select_transcription_desc">Выделять расшифрованный текст, чтобы его можно было удалить одним нажатием Backspace</string>
 
     <string name="setting_pause_audio">Приостанавливать аудио</string>
     <string name="setting_pause_audio_desc">Приостанавливать аудио во время записи</string>
@@ -98,7 +99,10 @@
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Откройте приложение, чтобы добавить её</string>
 
-    <string name="section_benchmark">Тест скорости</string>
+    <string name="state_expanded">Развёрнуто</string>
+    <string name="state_collapsed">Свёрнуто</string>
+    <string name="section_advanced">Дополнительно</string>
+    <string name="section_test_bench">Проверка и тест скорости</string>
     <string name="desc_benchmark">Измеряет скорость распознавания активной модели на этом устройстве по встроенной тестовой записи на английском (11 с).</string>
     <string name="btn_benchmark">Запустить тест</string>
     <string name="app_version">Версия %1$s</string>
@@ -111,11 +115,12 @@
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
 
-    <string name="section_voice">Голосовой ввод</string>
+    <string name="section_voice">Включить голосовой ввод</string>
     <string name="voice_status_ready">Готово. В любом приложении нажмите микрофон на поддерживаемой клавиатуре, и ваша речь будет введена в текстовое поле.</string>
     <string name="voice_status_need_mic">Для голосового ввода нужен доступ к микрофону.</string>
-    <string name="voice_status_almost">Почти готово. Когда вы нажмёте микрофон на клавиатуре, выберите «Ultra Voice Keyboard», затем «Всегда». Нажмите «Проверить голосовой ввод» ниже, чтобы настроить это сейчас.</string>
+    <string name="voice_status_almost">Почти готово. Когда вы нажмёте микрофон на клавиатуре, выберите «Ultra Voice Keyboard», затем «Всегда». Нажмите «Сделать голосовым вводом по умолчанию» ниже, чтобы настроить это сейчас.</string>
     <string name="btn_voice_try">Проверить голосовой ввод</string>
+    <string name="btn_voice_set_default">Сделать голосовым вводом по умолчанию</string>
     <string name="btn_voice_grant">Предоставить доступ к микрофону</string>
     <string name="btn_voice_help">Помощь по настройке</string>
 
