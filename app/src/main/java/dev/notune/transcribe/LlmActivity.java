@@ -173,8 +173,7 @@ public class LlmActivity extends AppCompatActivity {
             testButton.setEnabled(LlmStore.hasModel(this));
             benchButton.setEnabled(LlmStore.hasModel(this));
             if (error != null) {
-                statsText.setText(getString(R.string.llm_error_details,
-                        getString(R.string.llm_test_error, error.getMessage()), modelFileInfo()));
+                statsText.setText(getString(R.string.llm_test_error, error.getMessage()));
                 return;
             }
             resultText.setVisibility(View.VISIBLE);
@@ -199,8 +198,7 @@ public class LlmActivity extends AppCompatActivity {
             testButton.setEnabled(LlmStore.hasModel(this));
             benchButton.setEnabled(LlmStore.hasModel(this));
             if (error != null) {
-                benchText.setText(getString(R.string.llm_error_details,
-                        getString(R.string.llm_test_error, error.getMessage()), modelFileInfo()));
+                benchText.setText(getString(R.string.llm_test_error, error.getMessage()));
                 return;
             }
             double readTps = result.promptSecs > 0 ? result.promptTokens / result.promptSecs : 0;
@@ -234,16 +232,6 @@ public class LlmActivity extends AppCompatActivity {
             edit.setText(LlmEngine.DEFAULT_PROMPT);
             snackbar(getString(R.string.llm_prompt_saved));
         });
-    }
-
-    /**
-     * For error reports: the selected file's exact size, to tell a file that
-     * didn't download or import completely from a problem in the engine.
-     */
-    private String modelFileInfo() {
-        File f = LlmStore.selectedFile(this);
-        if (f == null) return "";
-        return String.format(Locale.ROOT, "%s: %,d bytes", f.getName(), f.length());
     }
 
     private static String fmt(double value) {

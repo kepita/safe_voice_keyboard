@@ -193,18 +193,6 @@ pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Re
     }
     let prompt_secs = started.elapsed().as_secs_f64();
 
-    // A numeric breakdown shows up as NaN/inf logits right after the prompt;
-    // report it with the CPU features llama.cpp was built for.
-    let logits = ctx.get_logits_ith(batch.n_tokens() - 1);
-    let bad = logits.iter().filter(|v| !v.is_finite()).count();
-    if bad > 0 {
-        return Err(format!(
-            "The language model produced invalid numbers ({bad} of {} values). {}",
-            logits.len(),
-            system_info()
-        ));
-    }
-
     // Answer, greedily: clean-up must be deterministic, not creative.
     let gen_started = Instant::now();
     let vocab = model.vocab();
@@ -217,8 +205,8 @@ pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Re
         if vocab.is_eog(token) {
             break;
         }
-        // Greedy sampling lands on the padding token when the logits are
-        // NaN (a numeric breakdown): never hand that on as text.
+        // A padding token means the model broke down (e.g. a damaged model
+        // file): never hand that on as text.
         if token == vocab.pad() {
             return Err("The language model produced invalid output".into());
         }
@@ -250,18 +238,6 @@ pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Re
         gen_secs
     );
     Ok(clean_output(&String::from_utf8_lossy(&out)))
-}
-
-/// llama.cpp's build features (NEON, DOTPROD, FP16_VA, …), for diagnostics.
-pub fn system_info() -> String {
-    // SAFETY: returns a pointer to a static, NUL-terminated string.
-    unsafe {
-        let ptr = llama_cpp_sys_2::llama_print_system_info();
-        if ptr.is_null() {
-            return String::new();
-        }
-        std::ffi::CStr::from_ptr(ptr).to_string_lossy().trim().to_string()
-    }
 }
 
 fn throw(env: &mut JNIEnv, message: &str) {
