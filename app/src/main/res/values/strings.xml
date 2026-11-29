@@ -12,6 +12,7 @@
     <string name="subs_unsupported">Live subtitles need Android 10 or newer: older versions don\'t let apps capture the audio other apps play.</string>
     <string name="btn_subs_start">Start Live Subtitles</string>
     <string name="btn_subs_advanced">Skip the permission dialog (advanced)</string>
+    <string name="subs_link_desc">Subtitles for audio playing on your device, and their settings</string>
     <string name="subs_advanced_title">Skip the screen-capture dialog</string>
     <string name="subs_advanced_body">Android normally shows a “Start recording or casting?” dialog every time subtitles start. Advanced users can pre-approve it once via adb, so subtitles start instantly from then on:\n\n1. Enable Developer options and USB debugging, connect your device to a computer with adb installed.\n\n2. Run:\n\n%1$s\n\nThat\'s it: the setting survives reboots, and you can turn USB debugging back off afterwards. The app itself doesn\'t change: Android just auto-grants the dialog.\n\nTo undo it:\n\n%2$s\n\nNote: this relies on undocumented Android behavior (the PROJECT_MEDIA app-op). On some devices (e.g. certain Xiaomi/Samsung builds) it may not work or may get reset by the system; the normal dialog is always the fallback.</string>
     <string name="subs_advanced_copy">Copy command</string>
