@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Totalmente sin conexión, privado y rápido.</string>
 
     <string name="section_ime">Alternativa: teclado de voz</string>
@@ -177,4 +177,30 @@
     <string name="subs_grant_overlay">Permite «Mostrar sobre otras apps»</string>
     <string name="subs_overlay_required">Los subtítulos en directo necesitan el permiso «Mostrar sobre otras apps»</string>
     <string name="subs_capture_denied">Se denegó la captura de pantalla</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Modelo de lenguaje</string>
+    <string name="llm_desc">Opcional: un pequeño modelo de lenguaje (archivo GGUF) que limpia tus dictados, sin conexión en tu teléfono. Gemma 4 E4B da los mejores resultados en teléfonos con 12 GB de memoria, Gemma 4 E2B en los de 6–8 GB.</string>
+    <string name="llm_none">Aún no hay modelo de lenguaje. Descarga uno en tu navegador y luego importa el archivo aquí.</string>
+    <string name="llm_btn_links">Descargar un modelo de lenguaje</string>
+    <string name="llm_btn_import">Importar modelo de lenguaje (.gguf)</string>
+    <string name="llm_links_title">Modelos de lenguaje para descargar (en el navegador)</string>
+    <string name="llm_desc_gemma4_e4b">La mejor calidad, muchos idiomas incluidos neerlandés y francés; para teléfonos con 12 GB de memoria</string>
+    <string name="llm_desc_gemma4_e2b">Buena calidad, muchos idiomas; para teléfonos con 6–8 GB de memoria</string>
+    <string name="llm_desc_qwen35_2b">Pequeño y rápido; algo más flojo en neerlandés y francés</string>
+    <string name="llm_desc_qwen35_08b">Diminuto y muy rápido; solo limpieza ligera</string>
+    <string name="llm_import_bad_body">Selecciona un archivo de modelo de lenguaje .gguf. Toca «Descargar un modelo de lenguaje» para ver enlaces.</string>
+    <string name="llm_cleanup_title">Limpiar dictados</string>
+    <string name="llm_cleanup_desc">El teclado y la ventana de entrada de voz dejan que el modelo de lenguaje corrija la puntuación, quite muletillas y errores evidentes antes de insertar el texto. Tarda unos segundos más.</string>
+    <string name="llm_cleanup_needs_model">Importa primero un modelo de lenguaje.</string>
+    <string name="llm_test_title">Prueba</string>
+    <string name="llm_test_hint">Texto a limpiar</string>
+    <string name="llm_test_sample" tools:ignore="Typos">eh bueno estaba pensando que eh podríamos podríamos vernos mañana como a las tres te va bien</string>
+    <string name="llm_test_btn">Limpiar</string>
+    <string name="llm_test_running">Limpiando… La primera vez se carga antes el modelo.</string>
+    <string name="llm_test_stats">Modelo cargado en %1$s s · %2$d tokens leídos en %3$s s · %4$d tokens escritos en %5$s s (%6$s tokens/s)</string>
+    <string name="llm_test_error">Error al limpiar: %1$s</string>
+    <string name="voice_cleaning">Limpiando…</string>
+    <string name="llm_card_desc">Opcional: limpia tus dictados sin conexión (puntuación, muletillas).</string>
+    <string name="btn_llm_manage">Gestionar modelo de lenguaje</string>
 </resources>

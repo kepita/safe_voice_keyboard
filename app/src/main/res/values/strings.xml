@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Ultra Voice Keyboard</string>
     <string name="welcome_subtitle">Fully offline, private, and fast.</string>
     
@@ -185,4 +185,30 @@
     <string name="subs_grant_overlay">Please allow “Display over other apps”</string>
     <string name="subs_overlay_required">Live subtitles need the “Display over other apps” permission</string>
     <string name="subs_capture_denied">Screen capture was denied</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Language model</string>
+    <string name="llm_desc">Optional: a small language model (GGUF file) that cleans up your dictations, offline on your phone. Gemma 4 E4B gives the best results on phones with 12 GB of memory, Gemma 4 E2B on phones with 6–8 GB.</string>
+    <string name="llm_none">No language model yet. Download one in your browser, then import the file here.</string>
+    <string name="llm_btn_links">Download a language model</string>
+    <string name="llm_btn_import">Import language model file (.gguf)</string>
+    <string name="llm_links_title">Language model downloads (open in browser)</string>
+    <string name="llm_desc_gemma4_e4b">Best quality, many languages including Dutch and French; for phones with 12 GB of memory</string>
+    <string name="llm_desc_gemma4_e2b">Good quality, many languages; for phones with 6–8 GB of memory</string>
+    <string name="llm_desc_qwen35_2b">Small and fast; a bit weaker in Dutch and French</string>
+    <string name="llm_desc_qwen35_08b">Tiny and very fast; light clean-up only</string>
+    <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
+    <string name="llm_cleanup_title">Clean up dictations</string>
+    <string name="llm_cleanup_desc">The keyboard and the voice input popup let the language model fix punctuation, remove filler words and correct obvious mistakes before the text is inserted. Takes a few extra seconds.</string>
+    <string name="llm_cleanup_needs_model">Import a language model first.</string>
+    <string name="llm_test_title">Test</string>
+    <string name="llm_test_hint">Text to clean up</string>
+    <string name="llm_test_sample" tools:ignore="Typos">um so I was thinking that uh we could we could meet tomorrow at like three o\'clock is that okay for you</string>
+    <string name="llm_test_btn">Clean up</string>
+    <string name="llm_test_running">Cleaning up… The first time, the model is loaded first.</string>
+    <string name="llm_test_stats" tools:ignore="PluralsCandidate">Model loaded in %1$s s · read %2$d tokens in %3$s s · wrote %4$d tokens in %5$s s (%6$s tokens/s)</string>
+    <string name="llm_test_error">Clean-up failed: %1$s</string>
+    <string name="voice_cleaning">Cleaning up…</string>
+    <string name="llm_card_desc">Optional: cleans up your dictations offline (punctuation, filler words).</string>
+    <string name="btn_llm_manage">Manage language model</string>
 </resources>

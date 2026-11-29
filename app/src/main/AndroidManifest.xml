@@ -54,6 +54,13 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="false" />
 
+        <!-- On-device language model: pick, import, clean-up setting, test -->
+        <activity
+            android:name=".LlmActivity"
+            android:label="@string/llm_title"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:exported="false" />
+
         <!-- Live subtitles page: start them, and their settings -->
         <activity
             android:name=".SubtitlesActivity"

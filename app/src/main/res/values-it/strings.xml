@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Completamente offline, privato e veloce.</string>
 
     <string name="section_ime">Alternativa: tastiera vocale</string>
@@ -177,4 +177,30 @@
     <string name="subs_grant_overlay">Consenti «Mostra sopra altre app»</string>
     <string name="subs_overlay_required">I sottotitoli in tempo reale richiedono il permesso «Mostra sopra altre app»</string>
     <string name="subs_capture_denied">La cattura dello schermo è stata negata</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Modello linguistico</string>
+    <string name="llm_desc">Facoltativo: un piccolo modello linguistico (file GGUF) che ripulisce i tuoi dettati, offline sul telefono. Gemma 4 E4B dà i risultati migliori sui telefoni con 12 GB di memoria, Gemma 4 E2B su quelli con 6–8 GB.</string>
+    <string name="llm_none">Nessun modello linguistico per ora. Scaricane uno nel browser, poi importa il file qui.</string>
+    <string name="llm_btn_links">Scarica un modello linguistico</string>
+    <string name="llm_btn_import">Importa modello linguistico (.gguf)</string>
+    <string name="llm_links_title">Modelli linguistici da scaricare (nel browser)</string>
+    <string name="llm_desc_gemma4_e4b">Qualità migliore, molte lingue tra cui olandese e francese; per telefoni con 12 GB di memoria</string>
+    <string name="llm_desc_gemma4_e2b">Buona qualità, molte lingue; per telefoni con 6–8 GB di memoria</string>
+    <string name="llm_desc_qwen35_2b">Piccolo e veloce; un po\' più debole in olandese e francese</string>
+    <string name="llm_desc_qwen35_08b">Minuscolo e molto veloce; solo pulizia leggera</string>
+    <string name="llm_import_bad_body">Seleziona un file di modello linguistico .gguf. Tocca «Scarica un modello linguistico» per i link.</string>
+    <string name="llm_cleanup_title">Ripulisci i dettati</string>
+    <string name="llm_cleanup_desc">La tastiera e la finestra di immissione vocale fanno correggere al modello linguistico punteggiatura, intercalari ed errori evidenti prima di inserire il testo. Richiede qualche secondo in più.</string>
+    <string name="llm_cleanup_needs_model">Importa prima un modello linguistico.</string>
+    <string name="llm_test_title">Prova</string>
+    <string name="llm_test_hint">Testo da ripulire</string>
+    <string name="llm_test_sample" tools:ignore="Typos">ehm allora pensavo che eh potremmo potremmo vederci domani tipo alle tre ti va bene</string>
+    <string name="llm_test_btn">Ripulisci</string>
+    <string name="llm_test_running">Pulizia in corso… La prima volta viene prima caricato il modello.</string>
+    <string name="llm_test_stats">Modello caricato in %1$s s · %2$d token letti in %3$s s · %4$d token scritti in %5$s s (%6$s token/s)</string>
+    <string name="llm_test_error">Pulizia non riuscita: %1$s</string>
+    <string name="voice_cleaning">Pulizia in corso…</string>
+    <string name="llm_card_desc">Facoltativo: ripulisce i tuoi dettati offline (punteggiatura, intercalari).</string>
+    <string name="btn_llm_manage">Gestisci modello linguistico</string>
 </resources>

@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // get "-dev.<commits since the tag>+<commit>" so test builds can't pass for a
 // release. Without git or a fork tag (e.g. a shallow clone), the fallback is
 // used: keep it at the latest release.
-val fallbackVersion = "0.2.3-ultra.26"
+val fallbackVersion = "0.2.3-ultra.27"
 
 fun gitDescribe(): String? = try {
     val out = providers.exec {
@@ -208,13 +208,19 @@ val cargoNdkBuild by tasks.registering(Exec::class) {
     // error at load (see check_cpu_features in src/engine.rs) instead of
     // crashing mid-inference.
     environment("TRANSCRIBE_CMAKE_ARGS", "-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16")
+    // The same CPU level for llama.cpp's copy of ggml (llm/, the on-device
+    // language model), which reads it from this variable.
+    environment("GGML_CPU_ARM_ARCH", "armv8.2-a+dotprod+fp16")
 
     val jniLibsDir = project.file("src/main/jniLibs")
 
     commandLine(
         listOf("cargo", "ndk") +
             targetAbis.flatMap { listOf("-t", it) } +
-            listOf("-o", jniLibsDir.absolutePath, "build", "--release")
+            // The app's minSdk; llama.cpp needs at least API 23 (posix_madvise).
+            listOf("--platform", "26") +
+            // --workspace: also the language model library (llm/).
+            listOf("-o", jniLibsDir.absolutePath, "build", "--release", "--workspace")
     )
 
     // Copy libc++_shared.so from NDK (needed because Rust links against it

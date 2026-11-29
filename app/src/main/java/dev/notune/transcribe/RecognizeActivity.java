@@ -189,7 +189,18 @@ public class RecognizeActivity extends AppCompatActivity {
                 return;
             }
 
-            deliverResult(text.trim());
+            String heard = text.trim();
+            // Search queries stay as they are; sentences get the optional clean-up.
+            boolean search = RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH.equals(
+                    getIntent().getStringExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL));
+            if (!search && LlmStore.isCleanupEnabled(this)) {
+                status.setText(R.string.voice_cleaning);
+                LlmEngine.cleanUpDictation(this, heard, cleaned -> {
+                    if (!isFinishing() && !isDestroyed()) deliverResult(cleaned);
+                });
+            } else {
+                deliverResult(heard);
+            }
         });
     }
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Entièrement hors ligne, privé et rapide.</string>
 
     <string name="section_ime">Alternative : clavier vocal</string>
@@ -177,4 +177,30 @@
     <string name="subs_grant_overlay">Veuillez autoriser « Afficher par-dessus les autres applis »</string>
     <string name="subs_overlay_required">Les sous-titres en direct nécessitent l\'autorisation « Afficher par-dessus les autres applis »</string>
     <string name="subs_capture_denied">La capture d\'écran a été refusée</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Modèle de langage</string>
+    <string name="llm_desc">Facultatif : un petit modèle de langage (fichier GGUF) qui nettoie vos dictées, hors ligne sur votre téléphone. Gemma 4 E4B donne les meilleurs résultats sur les téléphones avec 12 Go de mémoire, Gemma 4 E2B sur ceux avec 6 à 8 Go.</string>
+    <string name="llm_none">Aucun modèle de langage pour l\'instant. Téléchargez-en un dans votre navigateur, puis importez le fichier ici.</string>
+    <string name="llm_btn_links">Télécharger un modèle de langage</string>
+    <string name="llm_btn_import">Importer un modèle de langage (.gguf)</string>
+    <string name="llm_links_title">Modèles de langage à télécharger (dans le navigateur)</string>
+    <string name="llm_desc_gemma4_e4b">Meilleure qualité, de nombreuses langues dont le néerlandais et le français ; pour les téléphones avec 12 Go de mémoire</string>
+    <string name="llm_desc_gemma4_e2b">Bonne qualité, de nombreuses langues ; pour les téléphones avec 6 à 8 Go de mémoire</string>
+    <string name="llm_desc_qwen35_2b">Petit et rapide ; un peu moins bon en néerlandais et en français</string>
+    <string name="llm_desc_qwen35_08b">Minuscule et très rapide ; nettoyage léger seulement</string>
+    <string name="llm_import_bad_body">Veuillez choisir un fichier de modèle de langage .gguf. Touchez « Télécharger un modèle de langage » pour les liens.</string>
+    <string name="llm_cleanup_title">Nettoyer les dictées</string>
+    <string name="llm_cleanup_desc">Le clavier et la fenêtre de saisie vocale laissent le modèle de langage corriger la ponctuation, retirer les mots de remplissage et les erreurs évidentes avant d\'insérer le texte. Prend quelques secondes de plus.</string>
+    <string name="llm_cleanup_needs_model">Importez d\'abord un modèle de langage.</string>
+    <string name="llm_test_title">Test</string>
+    <string name="llm_test_hint">Texte à nettoyer</string>
+    <string name="llm_test_sample" tools:ignore="Typos">euh alors je pensais que euh on pourrait on pourrait se voir demain vers genre trois heures est-ce que ça te va</string>
+    <string name="llm_test_btn">Nettoyer</string>
+    <string name="llm_test_running">Nettoyage… La première fois, le modèle est d\'abord chargé.</string>
+    <string name="llm_test_stats">Modèle chargé en %1$s s · %2$d jetons lus en %3$s s · %4$d jetons écrits en %5$s s (%6$s jetons/s)</string>
+    <string name="llm_test_error">Le nettoyage a échoué : %1$s</string>
+    <string name="voice_cleaning">Nettoyage…</string>
+    <string name="llm_card_desc">Facultatif : nettoie vos dictées hors ligne (ponctuation, mots de remplissage).</string>
+    <string name="btn_llm_manage">Gérer le modèle de langage</string>
 </resources>

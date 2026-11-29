@@ -900,27 +900,41 @@ public class RustInputMethodService extends InputMethodService {
                 }
                 return;
             }
-            String committed = text + " ";
-            InputConnection ic = getCurrentInputConnection();
-            if (inputActive && ic != null && isRecordingApp()) {
-                commitTranscribedText(ic, committed);
+            if (LlmStore.isCleanupEnabled(this)) {
+                // Let the language model clean the text up first; on failure
+                // or timeout it comes back unchanged.
+                if (statusView != null) statusView.setText(R.string.voice_cleaning);
+                LlmEngine.cleanUpDictation(this, text, this::deliverDictation);
             } else {
-                // No editor is focused right now (common on long transcribes where
-                // a web field in Firefox/Gemini dropped focus while we processed
-                // audio), or the focused field is in another app than the one
-                // the dictation was for. Defer the text until a field of that
-                // app is focused again instead of losing it or typing it into
-                // the wrong app.
-                pendingCommitText = committed;
-            }
-            releaseAudioFocus();
-            updateRecordButtonUI(false);
-            if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
-            if (pendingSwitchBack) {
-                pendingSwitchBack = false;
-                switchAwayFromVoiceKeyboard();
+                deliverDictation(text);
             }
         });
+    }
+
+    /** Inserts a finished dictation (after the optional clean-up), on the main thread. */
+    private void deliverDictation(String text) {
+        String committed = text + " ";
+        InputConnection ic = getCurrentInputConnection();
+        if (inputActive && ic != null && isRecordingApp()) {
+            commitTranscribedText(ic, committed);
+        } else {
+            // No editor is focused right now (common on long transcribes where
+            // a web field in Firefox/Gemini dropped focus while we processed
+            // audio), or the focused field is in another app than the one
+            // the dictation was for. Defer the text until a field of that
+            // app is focused again instead of losing it or typing it into
+            // the wrong app.
+            pendingCommitText = committed;
+        }
+        // A new recording may have started during the clean-up: leave its UI alone.
+        if (isRecording) return;
+        releaseAudioFocus();
+        updateRecordButtonUI(false);
+        if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+        if (pendingSwitchBack) {
+            pendingSwitchBack = false;
+            switchAwayFromVoiceKeyboard();
+        }
     }
 
     // Commits transcribed text into the active input connection.

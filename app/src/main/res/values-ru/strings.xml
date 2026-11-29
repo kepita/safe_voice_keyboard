@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Полностью офлайн, приватно и быстро.</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
@@ -177,4 +177,30 @@
     <string name="subs_grant_overlay">Разрешите «Поверх других приложений»</string>
     <string name="subs_overlay_required">Для живых субтитров нужно разрешение «Поверх других приложений»</string>
     <string name="subs_capture_denied">Запись экрана запрещена</string>
+
+    <!-- On-device language model (LlmActivity) -->
+    <string name="llm_title">Языковая модель</string>
+    <string name="llm_desc">Необязательно: небольшая языковая модель (файл GGUF), которая очищает ваши диктовки офлайн на телефоне. Gemma 4 E4B даёт лучшие результаты на телефонах с 12 ГБ памяти, Gemma 4 E2B — на телефонах с 6–8 ГБ.</string>
+    <string name="llm_none">Языковой модели пока нет. Скачайте её в браузере, затем импортируйте файл здесь.</string>
+    <string name="llm_btn_links">Скачать языковую модель</string>
+    <string name="llm_btn_import">Импортировать языковую модель (.gguf)</string>
+    <string name="llm_links_title">Языковые модели для загрузки (в браузере)</string>
+    <string name="llm_desc_gemma4_e4b">Лучшее качество, много языков, включая нидерландский и французский; для телефонов с 12 ГБ памяти</string>
+    <string name="llm_desc_gemma4_e2b">Хорошее качество, много языков; для телефонов с 6–8 ГБ памяти</string>
+    <string name="llm_desc_qwen35_2b">Маленькая и быстрая; чуть слабее в нидерландском и французском</string>
+    <string name="llm_desc_qwen35_08b">Крошечная и очень быстрая; только лёгкая очистка</string>
+    <string name="llm_import_bad_body">Выберите файл языковой модели .gguf. Нажмите «Скачать языковую модель», чтобы увидеть ссылки.</string>
+    <string name="llm_cleanup_title">Очищать диктовки</string>
+    <string name="llm_cleanup_desc">Клавиатура и окно голосового ввода просят языковую модель исправить пунктуацию, убрать слова-паразиты и явные ошибки перед вставкой текста. Занимает на несколько секунд больше.</string>
+    <string name="llm_cleanup_needs_model">Сначала импортируйте языковую модель.</string>
+    <string name="llm_test_title">Проверка</string>
+    <string name="llm_test_hint">Текст для очистки</string>
+    <string name="llm_test_sample" tools:ignore="Typos">эм ну я думал что э мы могли бы мы могли бы встретиться завтра где-то в три тебе удобно</string>
+    <string name="llm_test_btn">Очистить</string>
+    <string name="llm_test_running">Очистка… В первый раз сначала загружается модель.</string>
+    <string name="llm_test_stats">Модель загружена за %1$s с · прочитано %2$d токенов за %3$s с · написано %4$d токенов за %5$s с (%6$s токенов/с)</string>
+    <string name="llm_test_error">Не удалось очистить: %1$s</string>
+    <string name="voice_cleaning">Очистка…</string>
+    <string name="llm_card_desc">Необязательно: очищает ваши диктовки офлайн (пунктуация, слова-паразиты).</string>
+    <string name="btn_llm_manage">Управление языковой моделью</string>
 </resources>

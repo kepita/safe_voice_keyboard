@@ -85,6 +85,12 @@ The built-in Parakeet model works out of the box. (The F-Droid build has no buil
 
 Besides the main (international) model, you can pick an optional **English model** under *Manage speech models* — e.g. the English-only Parakeet TDT 0.6B v2 (the most accurate for English; listed under *Where to get models*), or the built-in model if your main model is another one. Each model in the list has **International** and **English** chips to set its role, and after importing a model the app asks which role it takes. With an English model set, the voice keyboard and the voice-input panel show an **International / English** switch. You can flip it any time until you stop the recording: the model selected at that moment transcribes, and the choice is remembered for the next recording. The other model starts loading as soon as you switch, so it's usually ready when you stop speaking. Live subtitles, shared files and the system speech service always use the international model. To save memory, only one model stays loaded: after each dictation the other one is unloaded (the international model stays while live subtitles run), so the first dictation after switching takes a moment longer.
 
+### Language model (optional): clean up dictations
+
+The main screen's **Language model** card opens a page for an optional, fully offline language model that cleans up dictations: punctuation, capitalization, filler words (*um*, *euh*, …), stutters and obvious transcription mistakes, keeping the original language and wording. Like the speech models, you download a GGUF file in your browser (the in-app list links Q4_0 files: Gemma 4 E4B, 4.6 GB, best for phones with 12 GB of memory; Gemma 4 E2B, 2.8 GB, for 6–8 GB; Qwen3.5 2B, 1.2 GB; Qwen3.5 0.8B, 510 MB) and import it. Turn on **Clean up dictations** and the voice keyboard and the voice-input popup run each dictation through the model before inserting it (search queries are left alone); if the model fails or takes longer than 30 s, the text is inserted unchanged. A **Test** box shows the result and the speed on a sample text. The model loads on first use (memory-mapped) and is freed after five minutes without use. It runs on [llama.cpp](https://github.com/ggml-org/llama.cpp) in its own native library (`llm/`, built with the app), separate from the speech engine; language model files are excluded from backups.
+
+To try models and prompts on a computer: `cargo run --release -p ultra_llm --example cleanup -- model.gguf "um so the text"`.
+
 ## Prerequisites
 
 | Dependency | Installation |
@@ -179,12 +185,12 @@ The built-in Parakeet TDT GGUF model (~485 MB) is automatically downloaded from 
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current fork version: 0.2.3-ultra.26.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
+**Current fork version: 0.2.3-ultra.27.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
 
 - A fork release is a tag `v<upstream version>-ultra.<N>`, e.g. `v0.2.3-ultra.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
 - A build of the tagged commit is version `0.2.3-ultra.1`. Commits after it build as `0.2.3-ultra.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-ultra.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.26 && git push origin v0.2.3-ultra.26`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
+- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.27 && git push origin v0.2.3-ultra.27`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
 - Without git or a fork tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 
@@ -198,8 +204,9 @@ Versions come from git tags; there's no version number to edit by hand.
 │       ├── res/                          # Resources (layouts, drawables, etc.)
 │       ├── assets/                       # Model files (downloaded at build time)
 │       └── jniLibs/                      # Native .so files (built by cargo-ndk)
-├── src/                                  # Rust source code (cdylib)
-├── Cargo.toml                            # Rust crate manifest
+├── src/                                  # Rust source code (cdylib): speech engine
+├── llm/                                  # Rust: on-device language model (llama.cpp, own cdylib)
+├── Cargo.toml                            # Rust workspace and speech engine manifest
 ├── build.gradle.kts                      # Root Gradle config
 ├── app/build.gradle.kts                  # App module config (AGP 8.13.2)
 ├── settings.gradle.kts
