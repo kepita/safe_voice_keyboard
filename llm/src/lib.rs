@@ -142,7 +142,7 @@ fn clean_output(raw: &str) -> String {
             }
         }
     }
-    for marker in ["<turn|>", "<|im_end|>", "<end_of_turn>", "<eos>", "</s>"] {
+    for marker in ["<turn|>", "<|im_end|>", "<end_of_turn>", "<eos>", "</s>", "<pad>"] {
         text = text.replace(marker, "");
     }
     text.trim().to_string()
@@ -204,6 +204,11 @@ pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Re
         let token = sampler.sample(&ctx, batch.n_tokens() - 1);
         if vocab.is_eog(token) {
             break;
+        }
+        // Greedy sampling lands on the padding token when the logits are
+        // NaN (a numeric breakdown): never hand that on as text.
+        if token == vocab.pad() {
+            return Err("The language model produced invalid output".into());
         }
         out.extend(vocab.token_to_piece(token, true, None));
         generated += 1;
@@ -331,5 +336,6 @@ mod tests {
         assert_eq!(clean_output("<|channel>thought x<channel|>Hi<turn|>"), "Hi");
         assert_eq!(clean_output("Text<|im_end|>"), "Text");
         assert_eq!(clean_output("<think>never closed"), "");
+        assert_eq!(clean_output("Done.<pad><pad>"), "Done.");
     }
 }
