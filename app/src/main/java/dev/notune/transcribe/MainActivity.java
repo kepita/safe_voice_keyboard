@@ -11,6 +11,8 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
@@ -52,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
     private Button voiceDefaultButton;
     private Button voiceHelpButton;
     private View voiceHeader;
+    private ImageView imeStatusIcon;
     private Button modelsButton;
     private TextView themeValueText;
 
@@ -70,6 +73,7 @@ public class MainActivity extends AppCompatActivity {
         voiceHelpButton = findViewById(R.id.btn_voice_help);
         voiceHeader = findViewById(R.id.voice_header);
         Button imeSettingsButton = findViewById(R.id.btn_ime_settings);
+        imeStatusIcon = findViewById(R.id.img_ime_status);
 
         voiceGrantButton.setOnClickListener(v -> checkAndRequestPermissions());
         voiceAddModelButton.setOnClickListener(v ->
@@ -121,6 +125,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         // Re-check on return from the keyboard chooser, settings, or a test run.
         updateVoiceInputStatus();
+        updateKeyboardStatus();
         updateModelState();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
@@ -173,12 +178,38 @@ public class MainActivity extends AppCompatActivity {
         }
 
         // Once ready, the card shrinks to its header (title + green tick).
-        voiceStatusText.setVisibility(isDefault ? View.GONE : View.VISIBLE);
-        voiceHelpButton.setVisibility(isDefault ? View.GONE : View.VISIBLE);
-        ViewGroup.MarginLayoutParams lp =
-                (ViewGroup.MarginLayoutParams) voiceHeader.getLayoutParams();
-        lp.bottomMargin = isDefault ? 0 : Math.round(8 * getResources().getDisplayMetrics().density);
-        voiceHeader.setLayoutParams(lp);
+        setCardCompact(isDefault, voiceHeader, voiceStatusText, voiceHelpButton);
+    }
+
+    /**
+     * Shows whether the voice keyboard is enabled in the system's keyboard
+     * settings; once it is, the card shrinks to its header with a green tick.
+     */
+    private void updateKeyboardStatus() {
+        boolean enabled = isOurKeyboardEnabled();
+        setStatusIcon(imeStatusIcon, enabled, getString(R.string.section_ime_enable));
+        setCardCompact(enabled, findViewById(R.id.ime_header),
+                findViewById(R.id.text_ime_desc), findViewById(R.id.btn_ime_settings));
+    }
+
+    /** True if this app's input method is enabled in the system settings. */
+    private boolean isOurKeyboardEnabled() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm == null) return false;
+        for (InputMethodInfo info : imm.getEnabledInputMethodList()) {
+            if (getPackageName().equals(info.getPackageName())) return true;
+        }
+        return false;
+    }
+
+    /** A done card shows only its header: hides the details and drops the header's gap. */
+    private void setCardCompact(boolean compact, View header, View... details) {
+        for (View v : details) {
+            v.setVisibility(compact ? View.GONE : View.VISIBLE);
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) header.getLayoutParams();
+        lp.bottomMargin = compact ? 0 : Math.round(8 * getResources().getDisplayMetrics().density);
+        header.setLayoutParams(lp);
     }
 
     /** True if our RecognizeActivity is what RECOGNIZE_SPEECH resolves to. */
@@ -192,12 +223,17 @@ public class MainActivity extends AppCompatActivity {
 
     private void setVoiceStatus(boolean ready, String message) {
         voiceStatusText.setText(message);
-        voiceStatusIcon.setImageResource(ready ? R.drawable.ic_check_circle : R.drawable.ic_error);
+        setStatusIcon(voiceStatusIcon, ready, message);
+    }
+
+    /** Green tick when done, red error mark otherwise. */
+    private void setStatusIcon(ImageView icon, boolean ready, String description) {
+        icon.setImageResource(ready ? R.drawable.ic_check_circle : R.drawable.ic_error);
         int tint = ready
                 ? ContextCompat.getColor(this, R.color.status_ok)
                 : themeColor(androidx.appcompat.R.attr.colorError);
-        ImageViewCompat.setImageTintList(voiceStatusIcon, ColorStateList.valueOf(tint));
-        voiceStatusIcon.setContentDescription(message);
+        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(tint));
+        icon.setContentDescription(description);
     }
 
     private int themeColor(int attrRes) {

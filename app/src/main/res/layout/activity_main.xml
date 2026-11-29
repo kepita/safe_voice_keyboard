@@ -212,8 +212,9 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 3. Dedicated Voice keyboard (IME): an optional way to use voice
-                 input, kept above the settings so it stays easy to find. -->
+            <!-- 3. Voice keyboard (IME): enable it in the system settings. Like the
+                 voice input card, it shrinks to its header with a green tick once
+                 the keyboard is enabled (set in MainActivity). -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -225,19 +226,40 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Section header: icon + title in one view -->
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/ime_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
+                        android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        app:drawableStartCompat="@drawable/ic_keyboard_switch"
-                        android:drawablePadding="12dp"
-                        app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/section_ime"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+                        android:layout_marginBottom="8dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_keyboard_switch"
+                            android:importantForAccessibility="no"
+                            app:tint="?attr/colorPrimary"
+                            android:layout_marginEnd="12dp"/>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/section_ime_enable"
+                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
+
+                        <ImageView
+                            android:id="@+id/img_ime_status"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:src="@drawable/ic_error"
+                            android:contentDescription="@string/section_ime_enable"
+                            app:tint="?attr/colorError"/>
+                    </LinearLayout>
 
                     <TextView
+                        android:id="@+id/text_ime_desc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/desc_ime"

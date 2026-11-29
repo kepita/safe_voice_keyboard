@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Entièrement hors ligne, privé et rapide.</string>
 
     <string name="section_ime">Alternative : clavier vocal</string>
+    <string name="section_ime_enable">Activer le clavier</string>
     <string name="desc_ime">Vous préférez un clavier dédié ? Activez le clavier Ultra Voice Keyboard, puis passez-y depuis le sélecteur de clavier quand vous voulez la saisie vocale comme clavier à part entière.</string>
     <string name="btn_ime_settings">Ouvrir les paramètres du clavier</string>
 

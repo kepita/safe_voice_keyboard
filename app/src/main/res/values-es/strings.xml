@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Totalmente sin conexión, privado y rápido.</string>
 
     <string name="section_ime">Alternativa: teclado de voz</string>
+    <string name="section_ime_enable">Activar teclado</string>
     <string name="desc_ime">¿Prefieres un teclado dedicado? Activa el teclado Ultra Voice Keyboard y cambia a él desde el selector de teclados cuando quieras la entrada de voz como teclado propio.</string>
     <string name="btn_ime_settings">Abrir ajustes del teclado</string>
 

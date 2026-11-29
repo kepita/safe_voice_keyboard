@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Vollständig offline, privat und schnell.</string>
 
     <string name="section_ime">Alternative: Sprach-Tastatur</string>
+    <string name="section_ime_enable">Tastatur aktivieren</string>
     <string name="desc_ime">Lieber eine eigene Tastatur? Aktiviere die Offline-Voice-Input-Tastatur und wechsle über den Tastaturumschalter zu ihr, wenn du Spracheingabe als eigene Tastatur nutzen möchtest.</string>
     <string name="btn_ime_settings">Tastatureinstellungen öffnen</string>
 

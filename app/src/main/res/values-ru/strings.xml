@@ -3,6 +3,7 @@
     <string name="welcome_subtitle">Полностью офлайн, приватно и быстро.</string>
 
     <string name="section_ime">Альтернатива: голосовая клавиатура</string>
+    <string name="section_ime_enable">Включить клавиатуру</string>
     <string name="desc_ime">Предпочитаете отдельную клавиатуру? Включите клавиатуру Ultra Voice Keyboard и переключайтесь на неё через переключатель клавиатур, когда хотите голосовой ввод как отдельную клавиатуру.</string>
     <string name="btn_ime_settings">Открыть настройки клавиатуры</string>
 

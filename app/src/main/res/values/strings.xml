@@ -4,6 +4,7 @@
     <string name="welcome_subtitle">Fully offline, private, and fast.</string>
     
     <string name="section_ime">Alternative: Voice keyboard</string>
+    <string name="section_ime_enable">Enable keyboard</string>
     <string name="desc_ime">Prefer a dedicated keyboard? Enable the Ultra Voice Keyboard keyboard, then switch to it from your keyboard switcher when you want voice input as its own keyboard.</string>
     <string name="btn_ime_settings">Open Keyboard Settings</string>
     
