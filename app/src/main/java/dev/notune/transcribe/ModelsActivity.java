@@ -112,6 +112,9 @@ public class ModelsActivity extends AppCompatActivity {
     private TextView importText;
     private Button importButton;
     private Spinner languageSpinner;
+    private Button benchButton;
+    private TextView benchResultText;
+    private boolean benchRunning;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -151,6 +154,10 @@ public class ModelsActivity extends AppCompatActivity {
             setStatus(getString(R.string.models_loading));
             reloadModelNative(this);
         });
+
+        benchButton = findViewById(R.id.btn_benchmark);
+        benchResultText = findViewById(R.id.text_bench_result);
+        benchButton.setOnClickListener(v -> runBenchmark());
 
         refreshList();
     }
@@ -301,6 +308,7 @@ public class ModelsActivity extends AppCompatActivity {
                     this, new File(ModelStore.modelsDir(this), name).length());
             addModelRow(name, size, name, name.equals(active), name.equals(english));
         }
+        benchButton.setEnabled((builtin || !names.isEmpty()) && !benchRunning);
     }
 
     /**
@@ -582,6 +590,93 @@ public class ModelsActivity extends AppCompatActivity {
         return -1;
     }
 
+    // --- Benchmark ----------------------------------------------------------
+
+    /**
+     * Transcribes the bundled test clip through the active model and shows the
+     * speed as a real-time factor. The clip is a fixed English recording so
+     * results are comparable across models and devices; the run uses the
+     * current model settings (language hint, translate).
+     */
+    private void runBenchmark() {
+        benchRunning = true;
+        benchButton.setEnabled(false);
+        benchResultText.setVisibility(View.VISIBLE);
+        benchResultText.setText(R.string.bench_running);
+
+        new Thread(() -> {
+            float[] samples;
+            try {
+                samples = readWavAsset("bench.wav");
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to read benchmark clip", e);
+                runOnUiThread(() -> {
+                    benchResultText.setText(getString(R.string.bench_error, e.getMessage()));
+                    benchRunning = false;
+                    benchButton.setEnabled(true);
+                });
+                return;
+            }
+            benchmarkNative(this, samples, samples.length);
+        }, "benchmark-load").start();
+    }
+
+    // Called from Rust when the benchmark run finishes.
+    public void onBenchmarkResult(float audioSecs, float computeSecs, String error) {
+        runOnUiThread(() -> {
+            benchRunning = false;
+            benchButton.setEnabled(true);
+            benchResultText.setVisibility(View.VISIBLE);
+            if (error != null && !error.isEmpty()) {
+                benchResultText.setText(getString(R.string.bench_error, error));
+            } else {
+                benchResultText.setText(getString(R.string.bench_result,
+                        String.format(java.util.Locale.getDefault(), "%.1f", audioSecs),
+                        String.format(java.util.Locale.getDefault(), "%.1f", computeSecs),
+                        String.format(java.util.Locale.getDefault(), "%.1f",
+                                computeSecs > 0 ? audioSecs / computeSecs : 0)));
+            }
+        });
+    }
+
+    /**
+     * Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. Only
+     * handles the format the bundled clip is stored in; no general WAV support.
+     */
+    private float[] readWavAsset(String name) throws IOException {
+        byte[] bytes;
+        try (java.io.InputStream in = getAssets().open(name);
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buf)) != -1) {
+                out.write(buf, 0, read);
+            }
+            bytes = out.toByteArray();
+        }
+
+        // Find the "data" chunk instead of assuming a 44-byte header.
+        int offset = 12;
+        while (offset + 8 <= bytes.length) {
+            int chunkSize = (bytes[offset + 4] & 0xff) | ((bytes[offset + 5] & 0xff) << 8)
+                    | ((bytes[offset + 6] & 0xff) << 16) | ((bytes[offset + 7] & 0xff) << 24);
+            if (bytes[offset] == 'd' && bytes[offset + 1] == 'a'
+                    && bytes[offset + 2] == 't' && bytes[offset + 3] == 'a') {
+                int start = offset + 8;
+                int count = Math.min(chunkSize, bytes.length - start) / 2;
+                float[] samples = new float[count];
+                for (int i = 0; i < count; i++) {
+                    int lo = bytes[start + 2 * i] & 0xff;
+                    int hi = bytes[start + 2 * i + 1];
+                    samples[i] = ((hi << 8) | lo) / 32768.0f;
+                }
+                return samples;
+            }
+            offset += 8 + chunkSize + (chunkSize & 1);
+        }
+        throw new IOException("no data chunk in " + name);
+    }
+
     private void snackbar(String message) {
         Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG).show();
     }
@@ -599,4 +694,6 @@ public class ModelsActivity extends AppCompatActivity {
     }
 
     private native void reloadModelNative(ModelsActivity activity);
+
+    private native void benchmarkNative(ModelsActivity activity, float[] samples, int length);
 }
