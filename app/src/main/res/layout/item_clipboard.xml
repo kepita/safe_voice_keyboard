@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One entry of the keyboard's clipboard list: tap the text to insert it,
-     ✕ to delete it. android:tint, not app:tint: the keyboard isn't inflated
-     by AppCompat. -->
+     ✕ to delete it. Each entry is its own rounded tile (the keys' surface)
+     with a gap below, so entries are easy to tell apart. android:tint, not
+     app:tint: the keyboard isn't inflated by AppCompat. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginBottom="6dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp"
     android:orientation="horizontal"
-    android:gravity="center_vertical">
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_ime_key">
 
     <TextView
         android:id="@+id/clip_text"
@@ -16,8 +21,10 @@
         android:layout_weight="1"
         android:minHeight="44dp"
         android:gravity="center_vertical"
-        android:paddingStart="8dp"
+        android:paddingStart="12dp"
         android:paddingEnd="8dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
         android:maxLines="2"
         android:ellipsize="end"
         android:background="?attr/selectableItemBackground"
