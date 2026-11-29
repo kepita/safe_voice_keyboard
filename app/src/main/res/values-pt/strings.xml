@@ -99,6 +99,8 @@
     <string name="voice_no_model">Ainda não há modelo de voz instalado. Toque aqui para adicionar um.</string>
     <string name="ime_no_model_hint">Abra o app para adicionar um</string>
 
+    <string name="state_expanded">Expandido</string>
+    <string name="state_collapsed">Recolhido</string>
     <string name="section_advanced">Avançado</string>
     <string name="section_benchmark">Teste de desempenho</string>
     <string name="desc_benchmark">Mede a velocidade de transcrição do modelo ativo neste aparelho usando uma gravação de teste em inglês integrada (11 s).</string>
@@ -113,7 +115,7 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
 
-    <string name="section_voice">Entrada de voz</string>
+    <string name="section_voice">Ativar entrada de voz</string>
     <string name="voice_status_ready">Pronto. Em qualquer app, toque no microfone de um teclado compatível e sua fala é digitada no campo de texto.</string>
     <string name="voice_status_need_mic">É necessário acesso ao microfone para a entrada de voz.</string>
     <string name="voice_status_almost">Quase lá. Ao tocar no microfone do seu teclado, escolha «Ultra Voice Keyboard» e depois «Sempre». Toque em «Definir como entrada de voz padrão» abaixo para configurar agora.</string>

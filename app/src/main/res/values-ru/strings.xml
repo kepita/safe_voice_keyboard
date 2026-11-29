@@ -99,6 +99,8 @@
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Откройте приложение, чтобы добавить её</string>
 
+    <string name="state_expanded">Развёрнуто</string>
+    <string name="state_collapsed">Свёрнуто</string>
     <string name="section_advanced">Дополнительно</string>
     <string name="section_benchmark">Тест скорости</string>
     <string name="desc_benchmark">Измеряет скорость распознавания активной модели на этом устройстве по встроенной тестовой записи на английском (11 с).</string>
@@ -113,7 +115,7 @@
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
 
-    <string name="section_voice">Голосовой ввод</string>
+    <string name="section_voice">Включить голосовой ввод</string>
     <string name="voice_status_ready">Готово. В любом приложении нажмите микрофон на поддерживаемой клавиатуре, и ваша речь будет введена в текстовое поле.</string>
     <string name="voice_status_need_mic">Для голосового ввода нужен доступ к микрофону.</string>
     <string name="voice_status_almost">Почти готово. Когда вы нажмёте микрофон на клавиатуре, выберите «Ultra Voice Keyboard», затем «Всегда». Нажмите «Сделать голосовым вводом по умолчанию» ниже, чтобы настроить это сейчас.</string>

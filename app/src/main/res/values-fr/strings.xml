@@ -99,6 +99,8 @@
     <string name="voice_no_model">Aucun modèle vocal installé pour l\'instant. Touchez ici pour en ajouter un.</string>
     <string name="ime_no_model_hint">Ouvrez l\'application pour en ajouter un</string>
 
+    <string name="state_expanded">Développé</string>
+    <string name="state_collapsed">Réduit</string>
     <string name="section_advanced">Avancé</string>
     <string name="section_benchmark">Test de performance</string>
     <string name="desc_benchmark">Mesure la vitesse de transcription du modèle actif sur cet appareil à l\'aide d\'un enregistrement de test en anglais intégré (11 s).</string>
@@ -113,7 +115,7 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
 
-    <string name="section_voice">Saisie vocale</string>
+    <string name="section_voice">Activer la saisie vocale</string>
     <string name="voice_status_ready">Prêt. Dans n\'importe quelle app, touchez le micro d\'un clavier pris en charge et votre parole est saisie dans le champ de texte.</string>
     <string name="voice_status_need_mic">L\'accès au microphone est nécessaire pour la saisie vocale.</string>
     <string name="voice_status_almost">Presque terminé. Quand vous touchez le micro de votre clavier, choisissez « Ultra Voice Keyboard » puis « Toujours ». Touchez « Définir comme saisie vocale par défaut » ci-dessous pour le configurer maintenant.</string>

@@ -99,6 +99,8 @@
     <string name="voice_no_model">Ancora nessun modello vocale installato. Tocca qui per aggiungerne uno.</string>
     <string name="ime_no_model_hint">Apri l\'app per aggiungerne uno</string>
 
+    <string name="state_expanded">Espanso</string>
+    <string name="state_collapsed">Compresso</string>
     <string name="section_advanced">Avanzate</string>
     <string name="section_benchmark">Benchmark</string>
     <string name="desc_benchmark">Misura la velocità di trascrizione del modello attivo su questo dispositivo usando una registrazione di prova in inglese integrata (11 s).</string>
@@ -113,7 +115,7 @@
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
 
-    <string name="section_voice">Immissione vocale</string>
+    <string name="section_voice">Attiva immissione vocale</string>
     <string name="voice_status_ready">Pronto. In qualsiasi app, tocca il microfono di una tastiera supportata e il tuo parlato viene digitato nel campo di testo.</string>
     <string name="voice_status_need_mic">Per l\'immissione vocale è necessario l\'accesso al microfono.</string>
     <string name="voice_status_almost">Ci sei quasi. Quando tocchi il microfono della tastiera, scegli «Ultra Voice Keyboard» e poi «Sempre». Tocca «Imposta come immissione vocale predefinita» qui sotto per configurarlo ora.</string>

@@ -99,6 +99,8 @@
     <string name="voice_no_model">Noch kein Sprachmodell installiert. Tippe hier, um eines hinzuzufügen.</string>
     <string name="ime_no_model_hint">Öffne die App, um eines hinzuzufügen</string>
 
+    <string name="state_expanded">Ausgeklappt</string>
+    <string name="state_collapsed">Eingeklappt</string>
     <string name="section_advanced">Erweitert</string>
     <string name="section_benchmark">Benchmark</string>
     <string name="desc_benchmark">Misst, wie schnell das aktive Modell auf diesem Gerät transkribiert, anhand einer integrierten englischen Testaufnahme (11 s).</string>
@@ -113,7 +115,7 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
 
-    <string name="section_voice">Spracheingabe</string>
+    <string name="section_voice">Spracheingabe aktivieren</string>
     <string name="voice_status_ready">Bereit. Tippe in einer beliebigen App auf das Mikrofon einer unterstützten Tastatur, und deine Sprache wird ins Textfeld getippt.</string>
     <string name="voice_status_need_mic">Für die Spracheingabe wird Mikrofonzugriff benötigt.</string>
     <string name="voice_status_almost">Fast geschafft. Wenn du auf das Mikrofon deiner Tastatur tippst, wähle „Ultra Voice Keyboard“ und dann „Immer“. Tippe unten auf „Als Standard-Spracheingabe festlegen“, um das jetzt einzurichten.</string>
