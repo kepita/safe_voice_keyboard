@@ -18,6 +18,7 @@ use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::params::LlamaModelParams;
 use llama_cpp_2::model::{LlamaChatMessage, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
+use llama_cpp_2::token::LlamaToken;
 use once_cell::sync::OnceCell;
 use std::num::NonZeroU32;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,6 +29,20 @@ use std::time::Instant;
 const N_BATCH: usize = 512;
 /// Upper bound for the context (prompt + answer); dictations are short.
 const MAX_CTX: usize = 4096;
+/// Most tokens guessed per step (prompt lookup decoding, see `draft`).
+const MAX_DRAFT: usize = 8;
+/// Tuning knobs for `draft` (max guesses, min n-gram length). The defaults,
+/// 3 guesses after a 2-token match, were the fastest on Qwen3.5 2B and
+/// Gemma 4 E2B; debug builds can change them (LlmEngine).
+static DRAFT_MAX: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(3);
+static DRAFT_MIN_N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(2);
+
+/// Sets the lookup knobs: at most `max_guesses` per step (0 turns guessing
+/// off) after a match of at least `min_ngram` tokens.
+pub fn set_lookup_params(max_guesses: usize, min_ngram: usize) {
+    DRAFT_MAX.store(max_guesses.min(MAX_DRAFT), Ordering::SeqCst);
+    DRAFT_MIN_N.store(min_ngram.clamp(1, 3), Ordering::SeqCst);
+}
 
 struct Loaded {
     path: String,
@@ -41,6 +56,8 @@ struct Stats {
     prompt_secs: f64,
     gen_tokens: f64,
     gen_secs: f64,
+    drafted: f64,
+    accepted: f64,
 }
 
 static BACKEND: OnceCell<LlamaBackend> = OnceCell::new();
@@ -51,6 +68,8 @@ static STATS: Mutex<Stats> = Mutex::new(Stats {
     prompt_secs: 0.0,
     gen_tokens: 0.0,
     gen_secs: 0.0,
+    drafted: 0.0,
+    accepted: 0.0,
 });
 static CANCEL: AtomicBool = AtomicBool::new(false);
 
@@ -131,6 +150,58 @@ fn build_prompt(model: &LlamaModel, system: &str, user: &str) -> String {
     }
 }
 
+enum Emit {
+    /// End of the answer.
+    End,
+    /// A piece of text, appended to `out`.
+    Text,
+}
+
+/// Appends a sampled token's text to `out`, or reports the end of the answer.
+fn emit(
+    vocab: &llama_cpp_2::vocab::LlamaVocab<'_>,
+    token: LlamaToken,
+    out: &mut Vec<u8>,
+) -> Result<Emit, String> {
+    if vocab.is_eog(token) {
+        return Ok(Emit::End);
+    }
+    // A padding token means the model broke down (e.g. a damaged model
+    // file): never hand that on as text.
+    if token == vocab.pad() {
+        return Err("The language model produced invalid output".into());
+    }
+    out.extend(vocab.token_to_piece(token, true, None));
+    Ok(Emit::Text)
+}
+
+/// Prompt lookup: guesses the next tokens by finding the most recent earlier
+/// occurrence of the last 3 (else 2, else 1) tokens in `history` (prompt +
+/// answer so far) and proposing what followed it. A clean-up mostly copies
+/// the dictation, so the guesses are often right; wrong ones only cost a bit
+/// of extra work, as every guess is checked against the model's own choice.
+fn draft(history: &[LlamaToken], max: usize, min_n: usize) -> Vec<LlamaToken> {
+    for n in (min_n.max(1)..=3).rev() {
+        if history.len() <= n {
+            continue;
+        }
+        let tail_start = history.len() - n;
+        let tail = &history[tail_start..];
+        // A single matching token is a weaker hint: guess less after it.
+        let limit = if n == 1 { max.min(3) } else { max };
+        for i in (0..tail_start).rev() {
+            if &history[i..i + n] == tail {
+                let start = i + n;
+                let stop = (start + limit).min(history.len());
+                if start < stop {
+                    return history[start..stop].to_vec();
+                }
+            }
+        }
+    }
+    Vec::new()
+}
+
 /// Drops thinking blocks and stray turn markers from the raw answer.
 fn clean_output(raw: &str) -> String {
     let mut text = raw.to_string();
@@ -148,7 +219,16 @@ fn clean_output(raw: &str) -> String {
     text.trim().to_string()
 }
 
-pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Result<String, String> {
+/// Cleans up `user` following `system`. With `lookup`, tokens are guessed
+/// from the text so far and checked several at a time (same answer, as
+/// sampling is greedy, but faster); without it, one token per step.
+pub fn generate(
+    system: &str,
+    user: &str,
+    max_tokens: usize,
+    threads: i32,
+    lookup: bool,
+) -> Result<String, String> {
     let backend = backend()?;
     let guard = MODEL.lock().map_err(|_| "model lock poisoned".to_string())?;
     let loaded = guard.as_ref().ok_or("No language model is loaded")?;
@@ -167,7 +247,10 @@ pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Re
         .with_n_ctx(NonZeroU32::new(n_ctx as u32))
         .with_n_batch(N_BATCH as u32)
         .with_n_threads(threads)
-        .with_n_threads_batch(threads);
+        .with_n_threads_batch(threads)
+        // Hybrid models (Qwen3.5: attention + recurrent layers) can only
+        // take back wrong guesses with per-token state snapshots.
+        .with_n_rs_seq(MAX_DRAFT as u32 + 1);
     let mut ctx = model
         .new_context(backend, ctx_params)
         .map_err(|e| format!("Couldn't create the model context: {e}"))?;
@@ -198,26 +281,107 @@ pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Re
     let vocab = model.vocab();
     let mut sampler = LlamaSampler::greedy();
     let mut out: Vec<u8> = Vec::new();
-    let mut n_cur = tokens.len();
+    let mut history: Vec<LlamaToken> = tokens.clone();
     let mut generated = 0usize;
-    while generated < max_tokens && n_cur < n_ctx {
-        let token = sampler.sample(&ctx, batch.n_tokens() - 1);
-        if vocab.is_eog(token) {
-            break;
+    let mut drafted = 0usize;
+    let mut accepted_total = 0usize;
+    let mut lookup = lookup;
+
+    // `pending`: the newest answer token, chosen but not yet decoded (its
+    // position is `n_cur`). Each step decodes it together with the guesses
+    // that follow it and keeps the guesses the model agrees with.
+    let mut pending = sampler.sample(&ctx, batch.n_tokens() - 1);
+    let mut n_cur = tokens.len();
+    let mut done = false;
+    match emit(&vocab, pending, &mut out)? {
+        Emit::End => done = true,
+        Emit::Text => {
+            generated += 1;
+            history.push(pending);
         }
-        // A padding token means the model broke down (e.g. a damaged model
-        // file): never hand that on as text.
-        if token == vocab.pad() {
-            return Err("The language model produced invalid output".into());
-        }
-        out.extend(vocab.token_to_piece(token, true, None));
-        generated += 1;
+    }
+
+    while !done && generated < max_tokens && n_cur + 1 < n_ctx {
+        let room = (max_tokens - generated).min(n_ctx - n_cur - 1);
+        let guesses = if lookup {
+            draft(
+                &history,
+                DRAFT_MAX.load(Ordering::SeqCst).min(room.saturating_sub(1)),
+                DRAFT_MIN_N.load(Ordering::SeqCst),
+            )
+        } else {
+            Vec::new()
+        };
         batch.clear();
         batch
-            .add(token, n_cur as i32, &[0], true)
+            .add(pending, n_cur as i32, &[0], true)
             .map_err(|e| format!("batch: {e}"))?;
-        n_cur += 1;
+        for (i, guess) in guesses.iter().enumerate() {
+            batch
+                .add(*guess, (n_cur + 1 + i) as i32, &[0], true)
+                .map_err(|e| format!("batch: {e}"))?;
+        }
         ctx.decode(&mut batch).map_err(|e| format!("decode: {e}"))?;
+        drafted += guesses.len();
+
+        // Check the guesses in order: each is kept while it is exactly the
+        // token the model picks; the first pick that differs (or the pick
+        // after the last guess) becomes the next pending token.
+        let mut accepted = 0usize;
+        let mut next = None;
+        for i in 0..=guesses.len() {
+            let token = sampler.sample(&ctx, i as i32);
+            match emit(&vocab, token, &mut out)? {
+                Emit::End => {
+                    done = true;
+                    break;
+                }
+                Emit::Text => {
+                    generated += 1;
+                    history.push(token);
+                }
+            }
+            if i < guesses.len() && token == guesses[i] && generated < max_tokens {
+                accepted += 1;
+            } else {
+                next = Some(token);
+                break;
+            }
+        }
+        accepted_total += accepted;
+
+        // Take back the decoded guesses that were not kept.
+        let kept_end = n_cur + 1 + accepted;
+        if done {
+            break;
+        }
+        if accepted < guesses.len() {
+            let rewound = ctx
+                .clear_kv_cache_seq(Some(0), Some(kept_end as u32), None)
+                .unwrap_or(false);
+            if !rewound {
+                // This model can't take tokens back: replay the text so far
+                // (at reading speed) and continue without guessing.
+                log::warn!("rewind failed; replaying {} tokens without lookup", kept_end);
+                lookup = false;
+                let _ = ctx.clear_kv_cache_seq(Some(0), None, None);
+                for (chunk_index, chunk) in history[..kept_end].chunks(N_BATCH).enumerate() {
+                    batch.clear();
+                    for (i, token) in chunk.iter().enumerate() {
+                        let pos = chunk_index * N_BATCH + i;
+                        batch
+                            .add(*token, pos as i32, &[0], false)
+                            .map_err(|e| format!("batch: {e}"))?;
+                    }
+                    ctx.decode(&mut batch).map_err(|e| format!("decode: {e}"))?;
+                }
+            }
+        }
+        n_cur = kept_end;
+        match next {
+            Some(token) => pending = token,
+            None => break,
+        }
         if CANCEL.load(Ordering::SeqCst) {
             return Err("Cancelled".into());
         }
@@ -229,15 +393,28 @@ pub fn generate(system: &str, user: &str, max_tokens: usize, threads: i32) -> Re
         s.prompt_secs = prompt_secs;
         s.gen_tokens = generated as f64;
         s.gen_secs = gen_secs;
+        s.drafted = drafted as f64;
+        s.accepted = accepted_total as f64;
     }
     log::info!(
-        "prompt {} tok in {:.2}s, answer {} tok in {:.2}s",
+        "prompt {} tok in {:.2}s, answer {} tok in {:.2}s, guesses {}/{} kept",
         tokens.len(),
         prompt_secs,
         generated,
-        gen_secs
+        gen_secs,
+        accepted_total,
+        drafted
     );
     Ok(clean_output(&String::from_utf8_lossy(&out)))
+}
+
+/// The last generation's writing: (tokens, seconds, guesses kept, guesses
+/// made). For examples/.
+pub fn last_answer_stats() -> (usize, f64, usize, usize) {
+    STATS
+        .lock()
+        .map(|s| (s.gen_tokens as usize, s.gen_secs, s.accepted as usize, s.drafted as usize))
+        .unwrap_or((0, 0.0, 0, 0))
 }
 
 fn throw(env: &mut JNIEnv, message: &str) {
@@ -279,7 +456,8 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeGenerate(
         return std::ptr::null_mut();
     };
     let result = std::panic::catch_unwind(|| {
-        generate(&system, &user, max_tokens.max(1) as usize, threads.max(1))
+        let lookup = DRAFT_MAX.load(Ordering::SeqCst) > 0;
+        generate(&system, &user, max_tokens.max(1) as usize, threads.max(1), lookup)
     })
     .unwrap_or_else(|_| Err("The language model crashed".into()));
     match result {
@@ -292,6 +470,18 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeGenerate(
             std::ptr::null_mut()
         }
     }
+}
+
+/// Lookup knobs: at most `max_guesses` per step (0 = off) after a match of
+/// at least `min_ngram` tokens.
+#[no_mangle]
+pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeSetLookup(
+    _env: JNIEnv,
+    _class: JClass,
+    max_guesses: jint,
+    min_ngram: jint,
+) {
+    set_lookup_params(max_guesses.max(0) as usize, min_ngram.max(1) as usize);
 }
 
 /// Stops a running generation as soon as possible (any thread).
@@ -308,15 +498,23 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeUnload(_env: J
     }
 }
 
-/// Timings of the last load and generation:
-/// [loadSecs, promptTokens, promptSecs, answerTokens, answerSecs].
+/// Timings of the last load and generation: [loadSecs, promptTokens,
+/// promptSecs, answerTokens, answerSecs, guessedTokens, acceptedGuesses].
 #[no_mangle]
 pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeStats(
     env: JNIEnv,
     _class: JClass,
 ) -> jdoubleArray {
     let s = STATS.lock().map(|s| *s).unwrap_or_default();
-    let values = [s.load_secs, s.prompt_tokens, s.prompt_secs, s.gen_tokens, s.gen_secs];
+    let values = [
+        s.load_secs,
+        s.prompt_tokens,
+        s.prompt_secs,
+        s.gen_tokens,
+        s.gen_secs,
+        s.drafted,
+        s.accepted,
+    ];
     match env.new_double_array(values.len() as i32) {
         Ok(array) => {
             let _ = env.set_double_array_region(&array, 0, &values);
@@ -328,7 +526,30 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeStats(
 
 #[cfg(test)]
 mod tests {
-    use super::clean_output;
+    use super::{clean_output, draft};
+    use llama_cpp_2::token::LlamaToken;
+
+    fn t(ids: &[i32]) -> Vec<LlamaToken> {
+        ids.iter().map(|&i| LlamaToken::new(i)).collect()
+    }
+
+    #[test]
+    fn draft_follows_the_latest_match() {
+        // "1 2 3 4 5 | 9 2 3" -> after "2 3" came "4 5 9 2 3" (capped at 4)
+        assert_eq!(draft(&t(&[1, 2, 3, 4, 5, 9, 2, 3]), 4, 2), t(&[4, 5, 9, 2]));
+        // the most recent earlier occurrence wins (a single token: at most 3)
+        assert_eq!(draft(&t(&[7, 1, 7, 2, 8, 9, 7]), 8, 1), t(&[2, 8, 9]));
+        // with a 2-token minimum, a single matching token isn't enough
+        assert!(draft(&t(&[7, 1, 7, 2, 8, 7]), 8, 2).is_empty());
+    }
+
+    #[test]
+    fn draft_prefers_longer_ngrams_and_handles_no_match() {
+        // "5 6" matches at the start; "6" alone also matches later on
+        assert_eq!(draft(&t(&[5, 6, 1, 6, 2, 5, 6]), 2, 1), t(&[1, 6]));
+        assert!(draft(&t(&[1, 2, 3]), 8, 1).is_empty());
+        assert!(draft(&t(&[1, 2, 1, 2]), 0, 1).is_empty());
+    }
 
     #[test]
     fn strips_thinking_and_markers() {

@@ -24,6 +24,8 @@ final class LlmStore {
     private static final String SELECTED_FILE = "llm_model";
     /** Custom clean-up instructions (debug builds only; see LlmEngine.prompt). */
     private static final String PROMPT_FILE = "llm_prompt";
+    /** Guessing setting, "max,minMatch" (debug builds only; see LlmEngine.lookup). */
+    private static final String LOOKUP_FILE = "llm_lookup";
 
     private LlmStore() {}
 
@@ -108,6 +110,24 @@ final class LlmStore {
             Files.write(f.toPath(), prompt.trim().getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             Log.e(TAG, "Failed to write " + PROMPT_FILE, e);
+        }
+    }
+
+    /** The stored guessing setting, or "" for the default. */
+    static String lookup(Context ctx) {
+        return read(new File(ctx.getFilesDir(), LOOKUP_FILE));
+    }
+
+    static void setLookup(Context ctx, String value) {
+        File f = new File(ctx.getFilesDir(), LOOKUP_FILE);
+        if (value == null || value.isEmpty()) {
+            f.delete();
+            return;
+        }
+        try {
+            Files.write(f.toPath(), value.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to write " + LOOKUP_FILE, e);
         }
     }
 

@@ -16,6 +16,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
@@ -33,6 +34,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -87,6 +89,8 @@ public class LlmActivity extends AppCompatActivity {
     private TextView benchText;
     private View benchActions;
     private String benchReport;
+    /** Set if the app went to the background during a benchmark: Android then slows it down. */
+    private boolean benchBackgrounded;
     private boolean testRunning;
 
     @Override
@@ -201,6 +205,10 @@ public class LlmActivity extends AppCompatActivity {
         benchActions.setVisibility(View.GONE);
         benchText.setVisibility(View.VISIBLE);
         benchText.setText(R.string.llm_bench_running);
+        // Android slows down apps in the background: keep the screen on and
+        // note it in the report if the app was left anyway.
+        benchBackgrounded = false;
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LlmEngine.benchmark(this, new LlmEngine.BenchListener() {
             @Override
             public void onProgress(int index) {
@@ -212,6 +220,8 @@ public class LlmActivity extends AppCompatActivity {
             @Override
             public void onDone(List<LlmEngine.Result> results, Exception error) {
                 testRunning = false;
+                getWindow().clearFlags(
+                        android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 if (isFinishing() || isDestroyed()) return;
                 testButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
                 benchButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
@@ -244,8 +254,19 @@ public class LlmActivity extends AppCompatActivity {
             sb.append(String.format(Locale.ROOT, "Model: %s (%,d bytes), %d threads%n",
                     model.getName(), model.length(), LlmEngine.threads()));
         }
+        int[] lookup = LlmEngine.lookup(this);
+        sb.append(lookup[0] > 0
+                ? String.format(Locale.ROOT, "Guessing: up to %d tokens after a %d-token match%n",
+                        lookup[0], lookup[1])
+                : "Guessing: off\n");
+        if (benchBackgrounded) {
+            sb.append("WARNING: the app was in the background during this run, so Android "
+                    + "slowed it down; timings are not representative\n");
+        }
         int readTokens = 0;
         int writeTokens = 0;
+        int kept = 0;
+        int made = 0;
         double readSecs = 0;
         double writeSecs = 0;
         for (LlmEngine.Result r : results) {
@@ -253,6 +274,8 @@ public class LlmActivity extends AppCompatActivity {
             readSecs += r.promptSecs;
             writeTokens += r.answerTokens;
             writeSecs += r.answerSecs;
+            kept += r.guessesKept;
+            made += r.guessesMade;
         }
         if (!results.isEmpty()) {
             sb.append(String.format(Locale.ROOT, "Load: %.1f s%n", results.get(0).loadSecs));
@@ -261,16 +284,20 @@ public class LlmActivity extends AppCompatActivity {
                             + "(%.1f tok/s), clean-up %.1f s%n",
                     readTokens, readSecs, rate(readTokens, readSecs),
                     writeTokens, writeSecs, rate(writeTokens, writeSecs), readSecs + writeSecs));
+            if (made > 0) {
+                sb.append(String.format(Locale.ROOT, "Guesses kept: %d/%d%n", kept, made));
+            }
         }
         if (error != null) sb.append("Error: ").append(error.getMessage()).append('\n');
         for (int i = 0; i < results.size(); i++) {
             LlmEngine.Result r = results.get(i);
             sb.append(String.format(Locale.ROOT,
                     "%n[%s] %.1f s: read %d tok in %.1f s (%.1f tok/s), wrote %d tok in %.1f s "
-                            + "(%.1f tok/s)%n",
+                            + "(%.1f tok/s), guesses %d/%d%n",
                     LlmEngine.BENCH_CASES[i].label, r.promptSecs + r.answerSecs,
                     r.promptTokens, r.promptSecs, rate(r.promptTokens, r.promptSecs),
-                    r.answerTokens, r.answerSecs, rate(r.answerTokens, r.answerSecs)));
+                    r.answerTokens, r.answerSecs, rate(r.answerTokens, r.answerSecs),
+                    r.guessesKept, r.guessesMade));
             sb.append(r.text).append('\n');
         }
         return sb.toString().trim();
@@ -303,6 +330,7 @@ public class LlmActivity extends AppCompatActivity {
     private void setupDebugPrompt() {
         if (!LlmEngine.isDebugBuild(this)) return;
         findViewById(R.id.card_llm_debug).setVisibility(View.VISIBLE);
+        setupDebugLookup();
         TextView edit = findViewById(R.id.edit_llm_prompt);
         edit.setText(LlmEngine.prompt(this));
         findViewById(R.id.btn_llm_prompt_save).setOnClickListener(v -> {
@@ -318,6 +346,44 @@ public class LlmActivity extends AppCompatActivity {
             edit.setText(LlmEngine.DEFAULT_PROMPT);
             snackbar(getString(R.string.llm_prompt_saved));
         });
+    }
+
+    /** Debug builds only: how many tokens the engine guesses per step. */
+    private void setupDebugLookup() {
+        Spinner spinner = findViewById(R.id.spinner_llm_lookup);
+        int[][] choices = LlmEngine.LOOKUP_CHOICES;
+        List<String> labels = new ArrayList<>();
+        int selected = 0;
+        int[] current = LlmEngine.lookup(this);
+        for (int i = 0; i < choices.length; i++) {
+            labels.add(choices[i][0] == 0 ? "Off"
+                    : String.format(Locale.ROOT, "Up to %d after a %d-token match%s",
+                    choices[i][0], choices[i][1], i == 0 ? " (default)" : ""));
+            if (choices[i][0] == current[0] && choices[i][1] == current[1]) selected = i;
+        }
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setSelection(selected, false);
+        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                LlmStore.setLookup(LlmActivity.this, position == 0 ? ""
+                        : choices[position][0] + "," + choices[position][1]);
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (testRunning) benchBackgrounded = true;
     }
 
     private static String fmt(double value) {

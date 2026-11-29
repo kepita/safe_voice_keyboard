@@ -114,6 +114,9 @@ final class LlmEngine {
         final double promptSecs;
         final int answerTokens;
         final double answerSecs;
+        /** Guessed tokens the model kept, and all guessed tokens. */
+        final int guessesKept;
+        final int guessesMade;
 
         Result(String text, double[] stats) {
             this.text = text;
@@ -122,6 +125,8 @@ final class LlmEngine {
             this.promptSecs = stats != null && stats.length > 2 ? stats[2] : 0;
             this.answerTokens = stats != null && stats.length > 3 ? (int) stats[3] : 0;
             this.answerSecs = stats != null && stats.length > 4 ? stats[4] : 0;
+            this.guessesMade = stats != null && stats.length > 5 ? (int) stats[5] : 0;
+            this.guessesKept = stats != null && stats.length > 6 ? (int) stats[6] : 0;
         }
     }
 
@@ -281,10 +286,33 @@ final class LlmEngine {
         File model = LlmStore.selectedFile(context);
         if (model == null) throw new IllegalStateException("No language model is selected");
         nativeLoad(model.getAbsolutePath());
+        int[] lookup = lookup(context);
+        nativeSetLookup(lookup[0], lookup[1]);
         // About 1 token per 3-4 characters; leave room for a slightly longer text.
         int maxTokens = Math.max(32, Math.min(1500, text.length() / 2 + 32));
         String answer = nativeGenerate(prompt(context), text, maxTokens, threads());
         return new Result(stripQuotes(answer), nativeStats());
+    }
+
+    /** Guessing choices for debug builds: {max guesses, min match}; 0 = off. */
+    static final int[][] LOOKUP_CHOICES = {{3, 2}, {0, 2}, {2, 2}, {4, 2}, {8, 1}};
+
+    /**
+     * Prompt lookup: up to 3 guessed tokens per step after a 2-token match
+     * (fastest in tests); debug builds can pick another setting.
+     */
+    static int[] lookup(Context context) {
+        if (isDebugBuild(context)) {
+            String[] parts = LlmStore.lookup(context).split(",");
+            if (parts.length == 2) {
+                try {
+                    return new int[]{Integer.parseInt(parts[0]), Integer.parseInt(parts[1])};
+                } catch (NumberFormatException ignored) {
+                    // fall back to the default
+                }
+            }
+        }
+        return LOOKUP_CHOICES[0];
     }
 
     /** Big cores do the work; more threads than that only slows llama.cpp down. */
@@ -306,6 +334,8 @@ final class LlmEngine {
 
     private static native String nativeGenerate(String system, String user, int maxTokens,
                                                 int threads);
+
+    private static native void nativeSetLookup(int maxGuesses, int minMatch);
 
     private static native void nativeCancel();
 
