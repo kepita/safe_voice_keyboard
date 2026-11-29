@@ -13,7 +13,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -53,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView benchResultText;
     private Button modelsButton;
     private boolean benchRunning;
+    private TextView themeValueText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -104,31 +104,10 @@ public class MainActivity extends AppCompatActivity {
         bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
         bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
 
-        RadioGroup themeGroup = findViewById(R.id.rg_theme);
-        switch (ThemePrefs.getMode(this)) {
-            case AppCompatDelegate.MODE_NIGHT_NO:
-                themeGroup.check(R.id.rb_theme_light);
-                break;
-            case AppCompatDelegate.MODE_NIGHT_YES:
-                themeGroup.check(R.id.rb_theme_dark);
-                break;
-            default:
-                themeGroup.check(R.id.rb_theme_system);
-                break;
-        }
-        themeGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            int newMode;
-            if (checkedId == R.id.rb_theme_light) {
-                newMode = AppCompatDelegate.MODE_NIGHT_NO;
-            } else if (checkedId == R.id.rb_theme_dark) {
-                newMode = AppCompatDelegate.MODE_NIGHT_YES;
-            } else {
-                newMode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-            }
-            if (newMode != ThemePrefs.getMode(this)) {
-                ThemePrefs.setMode(this, newMode);
-            }
-        });
+        // Theme: one row showing the current choice; tapping it opens a picker.
+        themeValueText = findViewById(R.id.text_theme_value);
+        findViewById(R.id.row_theme).setOnClickListener(v -> showThemeDialog());
+        updateThemeRow();
 
         // Initial check
         updateVoiceInputStatus();
@@ -252,6 +231,47 @@ public class MainActivity extends AppCompatActivity {
         }
         // onResume() also refreshes, but do it here too for an immediate update.
         updateVoiceInputStatus();
+    }
+
+    /** Theme choices, in the order the picker lists them. */
+    private static final int[] THEME_MODES = {
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+            AppCompatDelegate.MODE_NIGHT_NO,
+            AppCompatDelegate.MODE_NIGHT_YES,
+    };
+    private static final int[] THEME_LABELS = {
+            R.string.theme_system, R.string.theme_light, R.string.theme_dark,
+    };
+
+    private int themeIndex() {
+        int mode = ThemePrefs.getMode(this);
+        for (int i = 0; i < THEME_MODES.length; i++) {
+            if (THEME_MODES[i] == mode) return i;
+        }
+        return 0;
+    }
+
+    private void updateThemeRow() {
+        themeValueText.setText(THEME_LABELS[themeIndex()]);
+    }
+
+    private void showThemeDialog() {
+        CharSequence[] labels = new CharSequence[THEME_LABELS.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = getString(THEME_LABELS[i]);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.section_appearance)
+                .setSingleChoiceItems(labels, themeIndex(), (dialog, which) -> {
+                    dialog.dismiss();
+                    if (THEME_MODES[which] != ThemePrefs.getMode(this)) {
+                        // Applies at once; AppCompat recreates this activity.
+                        ThemePrefs.setMode(this, THEME_MODES[which]);
+                    }
+                    updateThemeRow();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void showHelpDialog() {
