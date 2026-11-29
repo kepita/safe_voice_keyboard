@@ -99,7 +99,6 @@ public class MainActivity extends AppCompatActivity {
         // Settings stored as marker files in filesDir (readable from the
         // keyboard service and native code).
         bindMarkerSwitch(R.id.switch_auto_record, "auto_record", false);
-        bindMarkerSwitch(R.id.switch_select_transcription, "select_transcription", false);
         bindMarkerSwitch(R.id.switch_pause_audio, "pause_audio", false);
         // Record-in-background defaults to ON; its marker file is the opt-out.
         bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
