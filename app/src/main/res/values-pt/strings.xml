@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modelo de linguagem</string>
-    <string name="llm_desc">Opcional: um pequeno modelo de linguagem (arquivo GGUF) que limpa seus ditados, offline no seu celular. O recomendado é o Gemma 4 E2B: o mais preciso. O Qwen3.5 2B é um download menor. Há mais modelos no Hugging Face.</string>
+    <string name="llm_desc">Opcional: um pequeno modelo de linguagem (arquivo GGUF) que limpa seus ditados, offline no seu celular. O recomendado é o Gemma 4 E2B: o mais preciso. O Qwen3.5 2B precisa de menos memória. Há mais modelos no Hugging Face.</string>
     <string name="llm_none">Nenhum modelo de linguagem ainda. Baixe um no navegador e depois importe o arquivo aqui.</string>
     <string name="llm_btn_links">Baixar um modelo de linguagem</string>
     <string name="llm_btn_import">Importar modelo de linguagem (.gguf)</string>
     <string name="llm_links_title">Modelos de linguagem para baixar (no navegador)</string>
     <string name="llm_desc_browse">Ver mais modelos llama.cpp (GGUF); escolha um arquivo Q4_0 de um modelo de 1–4B</string>
     <string name="llm_desc_gemma4_e2b">Recomendado: o mais preciso</string>
-    <string name="llm_desc_qwen35_2b">Download menor, mas com mais erros (palavras de preenchimento que sobram, números errados)</string>
+    <string name="llm_desc_qwen35_2b">Precisa de menos memória, mas comete mais erros (palavras de preenchimento que sobram, números errados)</string>
     <string name="llm_import_bad_body">Selecione um arquivo de modelo de linguagem .gguf. Toque em “Baixar um modelo de linguagem” para ver links.</string>
     <string name="llm_auto_note">Enquanto um modelo estiver selecionado, cada ditado do teclado e da janela de entrada de voz é limpo antes de ser inserido (exceto pesquisas). Exclua o modelo para parar.</string>
     <string name="llm_test_title">Teste</string>

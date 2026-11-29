@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modello linguistico</string>
-    <string name="llm_desc">Facoltativo: un piccolo modello linguistico (file GGUF) che ripulisce i tuoi dettati, offline sul telefono. Consigliato Gemma 4 E2B: il più preciso. Qwen3.5 2B è un download più leggero. Altri modelli sono su Hugging Face.</string>
+    <string name="llm_desc">Facoltativo: un piccolo modello linguistico (file GGUF) che ripulisce i tuoi dettati, offline sul telefono. Consigliato Gemma 4 E2B: il più preciso. Qwen3.5 2B richiede meno memoria. Altri modelli sono su Hugging Face.</string>
     <string name="llm_none">Nessun modello linguistico per ora. Scaricane uno nel browser, poi importa il file qui.</string>
     <string name="llm_btn_links">Scarica un modello linguistico</string>
     <string name="llm_btn_import">Importa modello linguistico (.gguf)</string>
     <string name="llm_links_title">Modelli linguistici da scaricare (nel browser)</string>
     <string name="llm_desc_browse">Sfoglia altri modelli llama.cpp (GGUF); scegli un file Q4_0 di un modello da 1–4B</string>
     <string name="llm_desc_gemma4_e2b">Consigliato: il più preciso</string>
-    <string name="llm_desc_qwen35_2b">Download più leggero, ma con più errori (intercalari rimasti, numeri sbagliati)</string>
+    <string name="llm_desc_qwen35_2b">Richiede meno memoria, ma fa più errori (intercalari rimasti, numeri sbagliati)</string>
     <string name="llm_import_bad_body">Seleziona un file di modello linguistico .gguf. Tocca «Scarica un modello linguistico» per i link.</string>
     <string name="llm_auto_note">Finché è selezionato un modello, ogni dettato dalla tastiera e dalla finestra di immissione vocale viene ripulito prima di essere inserito (tranne le ricerche). Elimina il modello per smettere.</string>
     <string name="llm_test_title">Prova</string>
