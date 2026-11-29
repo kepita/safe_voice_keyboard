@@ -28,6 +28,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 import java.util.Locale;
 
@@ -260,6 +262,7 @@ public class LlmActivity extends AppCompatActivity {
                 ((TextView) row.findViewById(R.id.txt_link_name)).setText(link.name);
                 ((TextView) row.findViewById(R.id.txt_link_size)).setText(link.size);
                 ((TextView) row.findViewById(R.id.txt_link_desc)).setText(link.descRes);
+                ((TextView) row.findViewById(R.id.txt_link_host)).setText(Uri.parse(link.url).getHost());
                 return row;
             }
         };
@@ -332,14 +335,18 @@ public class LlmActivity extends AppCompatActivity {
 
         new Thread(() -> {
             boolean ok = false;
+            String hash = null;
             try (InputStream in = getContentResolver().openInputStream(uri);
                  OutputStream out = new FileOutputStream(tmp)) {
+                // SHA-256 while copying, to check the file against the published one.
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 byte[] buf = new byte[1024 * 1024];
                 long copied = 0;
                 int lastPct = -1;
                 int read;
                 while (in != null && (read = in.read(buf)) != -1) {
                     out.write(buf, 0, read);
+                    digest.update(buf, 0, read);
                     copied += read;
                     if (size > 0) {
                         int pct = (int) (copied * 100 / size);
@@ -350,24 +357,47 @@ public class LlmActivity extends AppCompatActivity {
                     }
                 }
                 ok = in != null;
-            } catch (IOException e) {
+                hash = KnownModels.hex(digest.digest());
+            } catch (IOException | NoSuchAlgorithmException e) {
                 Log.e(TAG, "Language model import failed", e);
             }
-            boolean success = ok && tmp.renameTo(dest);
-            if (!success) tmp.delete();
+            boolean copied = ok;
+            String sha256 = hash;
             runOnUiThread(() -> {
                 importButton.setEnabled(true);
                 importArea.setVisibility(View.GONE);
-                if (success) {
-                    // A newly imported model is the one the user wants to use.
-                    LlmStore.setSelected(this, name);
-                    snackbar(getString(R.string.models_import_done, name));
-                } else {
+                if (!copied) {
+                    tmp.delete();
                     snackbar(getString(R.string.models_import_failed));
+                    return;
                 }
-                refresh();
+                KnownModels.Known known = KnownModels.find(name);
+                if (known != null && !known.matches(tmp.length(), sha256)) {
+                    ModelsActivity.confirmChecksumMismatch(this, name,
+                            () -> installImport(tmp, dest, name, false),
+                            () -> {
+                                tmp.delete();
+                                refresh();
+                            });
+                } else {
+                    installImport(tmp, dest, name, known != null);
+                }
             });
         }, "llm-import").start();
+    }
+
+    /** Moves a finished import into place and selects it. */
+    private void installImport(File tmp, File dest, String name, boolean verified) {
+        if (tmp.renameTo(dest)) {
+            // A newly imported model is the one the user wants to use.
+            LlmStore.setSelected(this, name);
+            snackbar(getString(verified ? R.string.models_import_verified
+                    : R.string.models_import_done, name));
+        } else {
+            tmp.delete();
+            snackbar(getString(R.string.models_import_failed));
+        }
+        refresh();
     }
 
     private long allocatableBytes() {

@@ -58,6 +58,10 @@
     <string name="models_import">Importer un fichier de modèle (.gguf)</string>
     <string name="models_importing">Importation de %1$s…</string>
     <string name="models_import_done">%1$s importé</string>
+    <string name="models_import_verified">%1$s importé (somme de contrôle vérifiée)</string>
+    <string name="models_checksum_bad_title">Le fichier ne correspond pas</string>
+    <string name="models_checksum_bad_body">%1$s n\'est pas identique au fichier publié (sa somme de contrôle diffère) : le téléchargement est probablement incomplet ou endommagé. Supprimez-le et téléchargez-le à nouveau.</string>
+    <string name="models_checksum_keep">Garder quand même</string>
     <string name="models_import_failed">Échec de l\'importation : le fichier n\'a pas pu être copié.</string>
     <string name="models_import_no_space">Espace de stockage insuffisant pour importer ce modèle.</string>
     <string name="models_import_bad_title">Pas un modèle GGUF</string>

@@ -58,6 +58,10 @@
     <string name="models_import">Импортировать файл модели (.gguf)</string>
     <string name="models_importing">Импорт %1$s…</string>
     <string name="models_import_done">%1$s импортирован</string>
+    <string name="models_import_verified">%1$s импортирован (контрольная сумма совпадает)</string>
+    <string name="models_checksum_bad_title">Файл не совпадает</string>
+    <string name="models_checksum_bad_body">%1$s не совпадает с опубликованным файлом (контрольная сумма отличается): скорее всего, загрузка неполная или повреждена. Удалите его и скачайте заново.</string>
+    <string name="models_checksum_keep">Всё равно оставить</string>
     <string name="models_import_failed">Сбой импорта: не удалось скопировать файл.</string>
     <string name="models_import_no_space">Недостаточно свободной памяти для импорта этой модели.</string>
     <string name="models_import_bad_title">Это не модель GGUF</string>

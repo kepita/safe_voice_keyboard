@@ -58,6 +58,10 @@
     <string name="models_import">Importar arquivo de modelo (.gguf)</string>
     <string name="models_importing">Importando %1$s…</string>
     <string name="models_import_done">%1$s importado</string>
+    <string name="models_import_verified">%1$s importado (soma de verificação conferida)</string>
+    <string name="models_checksum_bad_title">O arquivo não confere</string>
+    <string name="models_checksum_bad_body">%1$s não é idêntico ao arquivo publicado (a soma de verificação é diferente): o download provavelmente está incompleto ou danificado. Exclua-o e baixe de novo.</string>
+    <string name="models_checksum_keep">Manter mesmo assim</string>
     <string name="models_import_failed">Falha na importação: não foi possível copiar o arquivo.</string>
     <string name="models_import_no_space">Armazenamento livre insuficiente para importar este modelo.</string>
     <string name="models_import_bad_title">Não é um modelo GGUF</string>
