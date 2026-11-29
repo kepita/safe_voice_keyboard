@@ -99,6 +99,7 @@
     <string name="voice_no_model">Aún no hay ningún modelo de voz instalado. Toca aquí para añadir uno.</string>
     <string name="ime_no_model_hint">Abre la app para añadir uno</string>
 
+    <string name="section_advanced">Avanzado</string>
     <string name="section_benchmark">Prueba de rendimiento</string>
     <string name="desc_benchmark">Mide la velocidad de transcripción del modelo activo en este dispositivo usando una grabación de prueba en inglés integrada (11 s).</string>
     <string name="btn_benchmark">Iniciar prueba</string>

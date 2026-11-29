@@ -99,6 +99,7 @@
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
     <string name="ime_no_model_hint">Откройте приложение, чтобы добавить её</string>
 
+    <string name="section_advanced">Дополнительно</string>
     <string name="section_benchmark">Тест скорости</string>
     <string name="desc_benchmark">Измеряет скорость распознавания активной модели на этом устройстве по встроенной тестовой записи на английском (11 с).</string>
     <string name="btn_benchmark">Запустить тест</string>

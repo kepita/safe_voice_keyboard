@@ -10,6 +10,9 @@ import android.speech.RecognizerIntent;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -29,6 +32,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.List;
 import java.io.IOException;
 import java.util.ArrayList;
 
@@ -57,6 +66,9 @@ public class MainActivity extends AppCompatActivity {
     private ImageView imeStatusIcon;
     private Button modelsButton;
     private TextView themeValueText;
+    private Button benchButton;
+    private TextView benchResultText;
+    private boolean benchRunning;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -116,6 +128,12 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.row_theme).setOnClickListener(v -> showThemeDialog());
         updateThemeRow();
 
+        // Advanced: CPU threads and benchmark.
+        setupThreadsSpinner();
+        benchButton = findViewById(R.id.btn_benchmark);
+        benchResultText = findViewById(R.id.text_bench_result);
+        benchButton.setOnClickListener(v -> runBenchmark());
+
         // Initial check
         updateVoiceInputStatus();
     }
@@ -141,6 +159,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.text_no_model).setVisibility(hasModel ? View.GONE : View.VISIBLE);
         statusText.setVisibility(hasModel ? View.VISIBLE : View.GONE);
         modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
+        benchButton.setEnabled(hasModel && !benchRunning);
     }
 
     /**
@@ -378,10 +397,170 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // --- Advanced: inference threads --------------------------------------
+
+    /**
+     * CPU thread count for inference, stored in {@code model_threads}. Empty =
+     * automatic (the engine derives it from the CPU topology). Offered values
+     * cover the realistic range on phones; the engine treats anything invalid
+     * as automatic. A change reloads the model.
+     */
+    private void setupThreadsSpinner() {
+        Spinner spinner = findViewById(R.id.spinner_threads);
+        String stored = readConfig("model_threads");
+
+        List<String> values = new ArrayList<>(
+                Arrays.asList("", "1", "2", "3", "4", "5", "6", "8"));
+        if (!stored.isEmpty() && !values.contains(stored)) {
+            values.add(stored);
+        }
+
+        List<String> labels = new ArrayList<>(values.size());
+        for (String v : values) {
+            labels.add(v.isEmpty() ? getString(R.string.models_threads_auto) : v);
+        }
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setSelection(Math.max(0, values.indexOf(stored)), false);
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String value = values.get(position);
+                if (value.equals(readConfig("model_threads"))) return;
+                writeConfig("model_threads", value);
+                if (ModelStore.hasAnyModel(MainActivity.this)) {
+                    statusText.setText(R.string.models_loading);
+                    reloadModelNative(MainActivity.this);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+    }
+
+    private String readConfig(String name) {
+        File f = new File(getFilesDir(), name);
+        if (!f.exists()) return "";
+        try {
+            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private void writeConfig(String name, String value) {
+        File f = new File(getFilesDir(), name);
+        if (value == null || value.isEmpty()) {
+            f.delete();
+            return;
+        }
+        try (OutputStream os = new FileOutputStream(f)) {
+            os.write(value.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to write " + name, e);
+        }
+    }
+
+    // --- Advanced: benchmark ----------------------------------------------
+
+    /**
+     * Transcribes the bundled test clip through the active model and shows the
+     * speed as a real-time factor. The clip is a fixed English recording so
+     * results are comparable across models and devices; the run uses the
+     * current model settings (language hint, translate).
+     */
+    private void runBenchmark() {
+        benchRunning = true;
+        benchButton.setEnabled(false);
+        benchResultText.setVisibility(View.VISIBLE);
+        benchResultText.setText(R.string.bench_running);
+
+        new Thread(() -> {
+            float[] samples;
+            try {
+                samples = readWavAsset("bench.wav");
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to read benchmark clip", e);
+                runOnUiThread(() -> {
+                    benchResultText.setText(getString(R.string.bench_error, e.getMessage()));
+                    benchRunning = false;
+                    benchButton.setEnabled(true);
+                });
+                return;
+            }
+            benchmarkNative(this, samples, samples.length);
+        }, "benchmark-load").start();
+    }
+
+    // Called from Rust when the benchmark run finishes.
+    public void onBenchmarkResult(float audioSecs, float computeSecs, String error) {
+        runOnUiThread(() -> {
+            benchRunning = false;
+            benchButton.setEnabled(true);
+            benchResultText.setVisibility(View.VISIBLE);
+            if (error != null && !error.isEmpty()) {
+                benchResultText.setText(getString(R.string.bench_error, error));
+            } else {
+                benchResultText.setText(getString(R.string.bench_result,
+                        String.format(java.util.Locale.getDefault(), "%.1f", audioSecs),
+                        String.format(java.util.Locale.getDefault(), "%.1f", computeSecs),
+                        String.format(java.util.Locale.getDefault(), "%.1f",
+                                computeSecs > 0 ? audioSecs / computeSecs : 0)));
+            }
+        });
+    }
+
+    /**
+     * Reads a 16 kHz mono 16-bit PCM WAV from assets into float samples. Only
+     * handles the format the bundled clip is stored in; no general WAV support.
+     */
+    private float[] readWavAsset(String name) throws IOException {
+        byte[] bytes;
+        try (java.io.InputStream in = getAssets().open(name);
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buf = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buf)) != -1) {
+                out.write(buf, 0, read);
+            }
+            bytes = out.toByteArray();
+        }
+
+        // Find the "data" chunk instead of assuming a 44-byte header.
+        int offset = 12;
+        while (offset + 8 <= bytes.length) {
+            int chunkSize = (bytes[offset + 4] & 0xff) | ((bytes[offset + 5] & 0xff) << 8)
+                    | ((bytes[offset + 6] & 0xff) << 16) | ((bytes[offset + 7] & 0xff) << 24);
+            if (bytes[offset] == 'd' && bytes[offset + 1] == 'a'
+                    && bytes[offset + 2] == 't' && bytes[offset + 3] == 'a') {
+                int start = offset + 8;
+                int count = Math.min(chunkSize, bytes.length - start) / 2;
+                float[] samples = new float[count];
+                for (int i = 0; i < count; i++) {
+                    int lo = bytes[start + 2 * i] & 0xff;
+                    int hi = bytes[start + 2 * i + 1];
+                    samples[i] = ((hi << 8) | lo) / 32768.0f;
+                }
+                return samples;
+            }
+            offset += 8 + chunkSize + (chunkSize & 1);
+        }
+        throw new IOException("no data chunk in " + name);
+    }
+
     // Called from Rust
     public void onStatusUpdate(String status) {
         runOnUiThread(() -> statusText.setText(ModelStore.displayStatus(this, status)));
     }
 
     private native void initNative(MainActivity activity);
+
+    private native void reloadModelNative(MainActivity activity);
+
+    private native void benchmarkNative(MainActivity activity, float[] samples, int length);
 }
