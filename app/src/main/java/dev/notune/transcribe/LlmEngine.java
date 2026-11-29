@@ -165,6 +165,28 @@ final class LlmEngine {
         return libLoaded;
     }
 
+    /**
+     * Loads the selected language model in the background, so a clean-up
+     * doesn't wait for it: called when the keyboard opens, when a recording
+     * starts and when the voice popup opens. Free when it is loaded already;
+     * it is freed again after {@link #IDLE_UNLOAD_MS} without use.
+     */
+    static void warmUp(Context context) {
+        if (!LlmStore.hasModel(context)) return;
+        Context app = context.getApplicationContext();
+        MAIN.removeCallbacks(UNLOAD);
+        WORKER.execute(() -> {
+            try {
+                File model = LlmStore.selectedFile(app);
+                if (model != null && libraryLoaded()) nativeLoad(model.getAbsolutePath());
+            } catch (Throwable t) {
+                Log.w(TAG, "Language model warm-up failed", t);
+            }
+            MAIN.removeCallbacks(UNLOAD);
+            MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
+        });
+    }
+
     /** Cleans up {@code text} with the selected model. */
     static void cleanUp(Context context, String text, Callback callback) {
         run(context, text, callback);

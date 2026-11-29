@@ -19,7 +19,6 @@
     <string name="subs_advanced_copy">Copier la commande</string>
     <string name="subs_advanced_copied">Commande copiée</string>
 
-    <string name="status_checking">Vérification des données…</string>
 
     <string name="section_settings">Paramètres</string>
     <string name="setting_auto_record">Démarrage automatique de l\'enregistrement</string>

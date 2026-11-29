@@ -524,6 +524,8 @@ public class RustInputMethodService extends InputMethodService {
      * changed in the app since the switch was last shown).
      */
     private void beginRecording() {
+        // In case it was freed since the keyboard opened (idle for 5 minutes).
+        LlmEngine.warmUp(this);
         if (modelChoice != null) modelChoice.refresh();
         setModelChoice(ModelStore.startWithEnglish(this));
         startRecording();
@@ -600,6 +602,9 @@ public class RustInputMethodService extends InputMethodService {
         inputActive = true;
         // A language model may have been imported since the keyboard was built.
         updateCleanupKey();
+        // Load the language model now, so the clean-up after a dictation
+        // doesn't wait for it.
+        LlmEngine.warmUp(this);
         // Rebuild the keyboard if the theme preference changed while this
         // (long-lived) keyboard service stayed alive, so it matches the app
         // setting.

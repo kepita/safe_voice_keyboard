@@ -261,14 +261,15 @@
                         android:visibility="gone"
                         android:layout_marginBottom="16dp"/>
 
-                    <!-- Native engine warm-up state, updated from Rust. -->
+                    <!-- Engine errors only (updated from Rust): loading and
+                         "Ready" aren't shown. -->
                     <TextView
                         android:id="@+id/text_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/status_checking"
                         android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textColor="?attr/colorError"
+                        android:visibility="gone"
                         android:layout_marginBottom="16dp"/>
 
                     <Button
