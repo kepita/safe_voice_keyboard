@@ -102,7 +102,7 @@
     <string name="state_expanded">Desplegado</string>
     <string name="state_collapsed">Plegado</string>
     <string name="section_advanced">Avanzado</string>
-    <string name="section_benchmark">Prueba de rendimiento</string>
+    <string name="section_test_bench">Probar y medir</string>
     <string name="desc_benchmark">Mide la velocidad de transcripción del modelo activo en este dispositivo usando una grabación de prueba en inglés integrada (11 s).</string>
     <string name="btn_benchmark">Iniciar prueba</string>
     <string name="app_version">Versión %1$s</string>

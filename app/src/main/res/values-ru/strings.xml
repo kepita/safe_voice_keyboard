@@ -102,7 +102,7 @@
     <string name="state_expanded">Развёрнуто</string>
     <string name="state_collapsed">Свёрнуто</string>
     <string name="section_advanced">Дополнительно</string>
-    <string name="section_benchmark">Тест скорости</string>
+    <string name="section_test_bench">Проверка и тест скорости</string>
     <string name="desc_benchmark">Измеряет скорость распознавания активной модели на этом устройстве по встроенной тестовой записи на английском (11 с).</string>
     <string name="btn_benchmark">Запустить тест</string>
     <string name="app_version">Версия %1$s</string>

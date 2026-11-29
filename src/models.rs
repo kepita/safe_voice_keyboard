@@ -64,9 +64,10 @@ fn deliver_benchmark_result(
     }
 }
 
-/// Benchmark: transcribes the given samples once on a worker thread and calls
-/// back with audio seconds vs compute seconds. Engine loading (if it is still
-/// in progress) is waited for but not counted into the measured time.
+/// Benchmark: transcribes the given samples once on a worker thread with the
+/// international (main) or English model and calls back with audio seconds vs
+/// compute seconds. Engine loading (if it is still in progress) is waited for
+/// but not counted into the measured time.
 #[no_mangle]
 pub unsafe extern "system" fn Java_dev_notune_transcribe_ModelsActivity_benchmarkNative(
     env: JNIEnv,
@@ -74,7 +75,13 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_ModelsActivity_benchmar
     activity: JObject,
     samples: jni::objects::JFloatArray,
     length: jni::sys::jint,
+    use_english: jni::sys::jboolean,
 ) {
+    let slot = if use_english != 0 {
+        engine::Slot::English
+    } else {
+        engine::Slot::Main
+    };
     let len = length as usize;
     let mut buffer = vec![0.0f32; len];
     if len == 0 || env.get_float_array_region(&samples, 0, &mut buffer).is_err() {
@@ -97,11 +104,11 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_ModelsActivity_benchmar
         };
         let audio_secs = buffer.len() as f32 / 16_000.0;
 
-        if let Err(e) = engine::ensure_loaded_from_thread(&vm, &activity_ref) {
+        if let Err(e) = engine::ensure_loaded_slot_from_thread(&vm, &activity_ref, slot) {
             deliver_benchmark_result(&mut env, &activity_ref.as_obj(), audio_secs, 0.0, &e);
             return;
         }
-        let engine_arc = match engine::get_engine() {
+        let engine_arc = match engine::get_engine_slot(slot) {
             Some(e) => e,
             None => {
                 deliver_benchmark_result(

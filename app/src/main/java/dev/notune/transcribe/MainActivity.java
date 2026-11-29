@@ -60,7 +60,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageView voiceStatusIcon;
     private Button voiceGrantButton;
     private Button voiceAddModelButton;
-    private Button voiceTryButton;
     private Button voiceDefaultButton;
     private Button voiceHelpButton;
     private View voiceHeader;
@@ -78,7 +77,6 @@ public class MainActivity extends AppCompatActivity {
         voiceStatusIcon = findViewById(R.id.img_voice_status);
         voiceGrantButton = findViewById(R.id.btn_voice_grant);
         voiceAddModelButton = findViewById(R.id.btn_voice_add_model);
-        voiceTryButton = findViewById(R.id.btn_voice_try);
         voiceDefaultButton = findViewById(R.id.btn_voice_default);
         voiceHelpButton = findViewById(R.id.btn_voice_help);
         voiceHeader = findViewById(R.id.voice_header);
@@ -88,9 +86,8 @@ public class MainActivity extends AppCompatActivity {
         voiceGrantButton.setOnClickListener(v -> checkAndRequestPermissions());
         voiceAddModelButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
-        // Both fire RECOGNIZE_SPEECH: from a chooser the user can pick us and
+        // Fires RECOGNIZE_SPEECH: from the chooser the user can pick us and
         // "Always", which makes this app the default.
-        voiceTryButton.setOnClickListener(v -> launchVoiceTest());
         voiceDefaultButton.setOnClickListener(v -> launchVoiceTest());
         voiceHelpButton.setOnClickListener(v -> showHelpDialog());
 
@@ -106,9 +103,6 @@ public class MainActivity extends AppCompatActivity {
         modelsButton = findViewById(R.id.btn_models);
         modelsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
-        if (!ModelStore.hasBuiltinModel(this)) {
-            ((TextView) findViewById(R.id.text_models_desc)).setText(R.string.models_desc_no_builtin);
-        }
 
         showVersion();
 
@@ -178,8 +172,6 @@ public class MainActivity extends AppCompatActivity {
         voiceAddModelButton.setVisibility(micGranted && !hasModel ? View.VISIBLE : View.GONE);
         voiceDefaultButton.setVisibility(micGranted && hasModel && !isDefault
                 ? View.VISIBLE : View.GONE);
-        // The self-test lives in the speech model card.
-        voiceTryButton.setEnabled(micGranted && hasModel);
 
         if (!micGranted) {
             setVoiceStatus(false, getString(R.string.voice_status_need_mic));

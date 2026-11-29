@@ -102,7 +102,7 @@
     <string name="state_expanded">Expandido</string>
     <string name="state_collapsed">Recolhido</string>
     <string name="section_advanced">Avançado</string>
-    <string name="section_benchmark">Teste de desempenho</string>
+    <string name="section_test_bench">Testar e medir</string>
     <string name="desc_benchmark">Mede a velocidade de transcrição do modelo ativo neste aparelho usando uma gravação de teste em inglês integrada (11 s).</string>
     <string name="btn_benchmark">Iniciar teste</string>
     <string name="app_version">Versão %1$s</string>

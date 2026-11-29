@@ -102,7 +102,7 @@
     <string name="state_expanded">Espanso</string>
     <string name="state_collapsed">Compresso</string>
     <string name="section_advanced">Avanzate</string>
-    <string name="section_benchmark">Benchmark</string>
+    <string name="section_test_bench">Prova e benchmark</string>
     <string name="desc_benchmark">Misura la velocità di trascrizione del modello attivo su questo dispositivo usando una registrazione di prova in inglese integrata (11 s).</string>
     <string name="btn_benchmark">Avvia benchmark</string>
     <string name="app_version">Versione %1$s</string>

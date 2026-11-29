@@ -158,8 +158,9 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Benchmark card: measures the active model's speed on this
-                 device against a short bundled speech clip. -->
+            <!-- Test & benchmark card: try voice input or measure the speed of
+                 the model picked in the switch (shown only while an English
+                 model is selected; it is the same choice voice input uses). -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -180,7 +181,7 @@
                         app:drawableStartCompat="@drawable/ic_mic"
                         android:drawablePadding="12dp"
                         app:drawableTint="?attr/colorPrimary"
-                        android:text="@string/section_benchmark"
+                        android:text="@string/section_test_bench"
                         android:textAppearance="?attr/textAppearanceTitleLarge"/>
 
                     <TextView
@@ -189,7 +190,22 @@
                         android:text="@string/desc_benchmark"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="16dp"/>
+                        android:layout_marginBottom="12dp"/>
+
+                    <!-- International / English: which model the test and the
+                         benchmark use. -->
+                    <include
+                        layout="@layout/view_model_choice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"/>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_voice_try"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/btn_voice_try"/>
 
                     <TextView
                         android:id="@+id/text_bench_result"

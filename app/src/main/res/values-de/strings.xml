@@ -102,7 +102,7 @@
     <string name="state_expanded">Ausgeklappt</string>
     <string name="state_collapsed">Eingeklappt</string>
     <string name="section_advanced">Erweitert</string>
-    <string name="section_benchmark">Benchmark</string>
+    <string name="section_test_bench">Testen &amp; Benchmark</string>
     <string name="desc_benchmark">Misst, wie schnell das aktive Modell auf diesem Gerät transkribiert, anhand einer integrierten englischen Testaufnahme (11 s).</string>
     <string name="btn_benchmark">Benchmark starten</string>
     <string name="app_version">Version %1$s</string>

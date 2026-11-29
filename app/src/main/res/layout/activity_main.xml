@@ -228,15 +228,6 @@
                         android:text="@string/models_section"
                         android:textAppearance="?attr/textAppearanceTitleLarge"/>
 
-                    <TextView
-                        android:id="@+id/text_models_desc"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/models_desc"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="8dp"/>
-
                     <!-- Shown instead of the engine state while no model is
                          available (F-Droid builds start without one). -->
                     <TextView
@@ -264,15 +255,6 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/btn_models"/>
-
-                    <!-- One-tap self-test: fires the real RECOGNIZE_SPEECH intent. -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_voice_try"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/btn_voice_try"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
