@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Языковая модель</string>
-    <string name="llm_desc">Необязательно: небольшая языковая модель (файл GGUF), которая очищает ваши диктовки офлайн на телефоне. Gemma 4 E4B даёт лучшие результаты на телефонах с 12 ГБ памяти, Gemma 4 E2B — на телефонах с 6–8 ГБ.</string>
+    <string name="llm_desc">Необязательно: небольшая языковая модель (файл GGUF), которая очищает ваши диктовки офлайн на телефоне. Рекомендуется Qwen3.5 2B: самая быстрая, с хорошим качеством. Gemma 4 E4B даёт лучшее качество, но работает примерно в 2,5 раза дольше и требует телефона с 12 ГБ памяти.</string>
     <string name="llm_none">Языковой модели пока нет. Скачайте её в браузере, затем импортируйте файл здесь.</string>
     <string name="llm_btn_links">Скачать языковую модель</string>
     <string name="llm_btn_import">Импортировать языковую модель (.gguf)</string>
     <string name="llm_links_title">Языковые модели для загрузки (в браузере)</string>
-    <string name="llm_desc_gemma4_e4b">Лучшее качество, много языков, включая нидерландский и французский; для телефонов с 12 ГБ памяти</string>
-    <string name="llm_desc_gemma4_e2b">Хорошее качество, много языков; для телефонов с 6–8 ГБ памяти</string>
-    <string name="llm_desc_qwen35_2b">Маленькая и быстрая; чуть слабее в нидерландском и французском</string>
+    <string name="llm_desc_gemma4_e4b">Лучшее качество, но примерно в 2,5× медленнее; для телефонов с 12 ГБ памяти</string>
+    <string name="llm_desc_gemma4_e2b">Нечто среднее; для телефонов с 6–8 ГБ памяти</string>
+    <string name="llm_desc_qwen35_2b">Рекомендуется: самая быстрая, хорошее качество</string>
     <string name="llm_import_bad_body">Выберите файл языковой модели .gguf. Нажмите «Скачать языковую модель», чтобы увидеть ссылки.</string>
     <string name="llm_auto_note">Пока выбрана модель, каждая диктовка с клавиатуры и из окна голосового ввода очищается перед вставкой (кроме поисковых запросов). Удалите модель, чтобы это прекратить.</string>
     <string name="llm_test_title">Проверка</string>
@@ -210,13 +210,11 @@
     <string name="ime_cleanup_failed">Не удалось очистить текст</string>
     <string name="ime_cleanup_changed">Текст за это время изменился, поэтому он оставлен как есть</string>
     <string name="llm_bench_title">Тест скорости</string>
-    <string name="llm_bench_desc">Загружает модель с нуля, затем очищает типичную 30-секундную диктовку (на английском, чтобы сравнивать модели и телефоны).</string>
+    <string name="llm_bench_desc">Загружает модель с нуля, затем очищает шесть типичных диктовок на английском и французском (короткая, 30 с, 60 с). Поделитесь результатами, чтобы сравнить модели и телефоны.</string>
+    <string name="llm_bench_progress">Тест %1$d/%2$d: %3$s…</string>
+    <string name="llm_bench_share">Поделиться результатами</string>
+    <string name="llm_bench_copy">Копировать</string>
+    <string name="llm_bench_copied">Результаты скопированы</string>
     <string name="llm_bench_btn">Запустить тест</string>
     <string name="llm_bench_running">Выполняется… сначала загружается модель</string>
-    <string name="llm_bench_result">Загрузка модели: %1$s с
-Чтение диктовки: %2$d токенов за %3$s с (%4$s токенов/с)
-Запись результата: %5$d токенов за %6$s с (%7$s токенов/с)
-Время очистки после загрузки: %8$s с
-
-%9$s</string>
 </resources>

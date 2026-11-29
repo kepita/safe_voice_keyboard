@@ -1,8 +1,11 @@
 package dev.notune.transcribe;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.storage.StorageManager;
 import android.provider.OpenableColumns;
@@ -63,12 +66,12 @@ public class LlmActivity extends AppCompatActivity {
     // (Qwen3.5 0.8B was tried and left out: it answered questions in the
     // dictation instead of cleaning it up.)
     private static final Link[] LINKS = {
+            new Link("Qwen3.5 2B", R.string.llm_desc_qwen35_2b, "1.2 GB",
+                    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"),
             new Link("Gemma 4 E4B", R.string.llm_desc_gemma4_e4b, "4.6 GB",
                     "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf"),
             new Link("Gemma 4 E2B", R.string.llm_desc_gemma4_e2b, "2.8 GB",
                     "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf"),
-            new Link("Qwen3.5 2B", R.string.llm_desc_qwen35_2b, "1.2 GB",
-                    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"),
     };
 
     private LinearLayout list;
@@ -82,6 +85,8 @@ public class LlmActivity extends AppCompatActivity {
     private TextView statsText;
     private Button benchButton;
     private TextView benchText;
+    private View benchActions;
+    private String benchReport;
     private boolean testRunning;
 
     @Override
@@ -110,6 +115,9 @@ public class LlmActivity extends AppCompatActivity {
         benchButton = findViewById(R.id.btn_llm_bench);
         benchText = findViewById(R.id.text_llm_bench);
         benchButton.setOnClickListener(v -> runBenchmark());
+        benchActions = findViewById(R.id.llm_bench_actions);
+        findViewById(R.id.btn_llm_bench_share).setOnClickListener(v -> shareBenchmark());
+        findViewById(R.id.btn_llm_bench_copy).setOnClickListener(v -> copyBenchmark());
         setupDebugPrompt();
 
         refresh();
@@ -190,25 +198,103 @@ public class LlmActivity extends AppCompatActivity {
         testRunning = true;
         testButton.setEnabled(false);
         benchButton.setEnabled(false);
+        benchActions.setVisibility(View.GONE);
         benchText.setVisibility(View.VISIBLE);
         benchText.setText(R.string.llm_bench_running);
-        LlmEngine.benchmark(this, (result, error) -> {
-            testRunning = false;
-            if (isFinishing() || isDestroyed()) return;
-            testButton.setEnabled(LlmStore.hasModel(this));
-            benchButton.setEnabled(LlmStore.hasModel(this));
-            if (error != null) {
-                benchText.setText(getString(R.string.llm_test_error, error.getMessage()));
-                return;
+        LlmEngine.benchmark(this, new LlmEngine.BenchListener() {
+            @Override
+            public void onProgress(int index) {
+                if (isFinishing() || isDestroyed()) return;
+                benchText.setText(getString(R.string.llm_bench_progress, index + 1,
+                        LlmEngine.BENCH_CASES.length, LlmEngine.BENCH_CASES[index].label));
             }
-            double readTps = result.promptSecs > 0 ? result.promptTokens / result.promptSecs : 0;
-            double writeTps = result.answerSecs > 0 ? result.answerTokens / result.answerSecs : 0;
-            benchText.setText(getString(R.string.llm_bench_result,
-                    fmt(result.loadSecs),
-                    result.promptTokens, fmt(result.promptSecs), fmt(readTps),
-                    result.answerTokens, fmt(result.answerSecs), fmt(writeTps),
-                    fmt(result.promptSecs + result.answerSecs), result.text));
+
+            @Override
+            public void onDone(List<LlmEngine.Result> results, Exception error) {
+                testRunning = false;
+                if (isFinishing() || isDestroyed()) return;
+                testButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
+                benchButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
+                benchReport = benchmarkReport(results, error);
+                benchText.setText(benchReport);
+                benchActions.setVisibility(View.VISIBLE);
+            }
         });
+    }
+
+    /**
+     * The benchmark as plain text, the same in every language, to share as is:
+     * app version, phone, model, a summary, then each dictation's timings and
+     * cleaned text.
+     */
+    private String benchmarkReport(List<LlmEngine.Result> results, Exception error) {
+        StringBuilder sb = new StringBuilder();
+        String version;
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            version = "?";
+        }
+        File model = LlmStore.selectedFile(this);
+        sb.append("Ultra Voice Keyboard ").append(version).append(" - language model benchmark\n");
+        sb.append("Phone: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(", Android ").append(Build.VERSION.RELEASE)
+                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
+        if (model != null) {
+            sb.append(String.format(Locale.ROOT, "Model: %s (%,d bytes), %d threads%n",
+                    model.getName(), model.length(), LlmEngine.threads()));
+        }
+        int readTokens = 0;
+        int writeTokens = 0;
+        double readSecs = 0;
+        double writeSecs = 0;
+        for (LlmEngine.Result r : results) {
+            readTokens += r.promptTokens;
+            readSecs += r.promptSecs;
+            writeTokens += r.answerTokens;
+            writeSecs += r.answerSecs;
+        }
+        if (!results.isEmpty()) {
+            sb.append(String.format(Locale.ROOT, "Load: %.1f s%n", results.get(0).loadSecs));
+            sb.append(String.format(Locale.ROOT,
+                    "Total: read %d tokens in %.1f s (%.1f tok/s), wrote %d tokens in %.1f s "
+                            + "(%.1f tok/s), clean-up %.1f s%n",
+                    readTokens, readSecs, rate(readTokens, readSecs),
+                    writeTokens, writeSecs, rate(writeTokens, writeSecs), readSecs + writeSecs));
+        }
+        if (error != null) sb.append("Error: ").append(error.getMessage()).append('\n');
+        for (int i = 0; i < results.size(); i++) {
+            LlmEngine.Result r = results.get(i);
+            sb.append(String.format(Locale.ROOT,
+                    "%n[%s] %.1f s: read %d tok in %.1f s (%.1f tok/s), wrote %d tok in %.1f s "
+                            + "(%.1f tok/s)%n",
+                    LlmEngine.BENCH_CASES[i].label, r.promptSecs + r.answerSecs,
+                    r.promptTokens, r.promptSecs, rate(r.promptTokens, r.promptSecs),
+                    r.answerTokens, r.answerSecs, rate(r.answerTokens, r.answerSecs)));
+            sb.append(r.text).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
+    private static double rate(int tokens, double secs) {
+        return secs > 0 ? tokens / secs : 0;
+    }
+
+    private void shareBenchmark() {
+        if (benchReport == null) return;
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Ultra Voice Keyboard - language model benchmark")
+                .putExtra(Intent.EXTRA_TEXT, benchReport);
+        startActivity(Intent.createChooser(send, getString(R.string.llm_bench_share)));
+    }
+
+    private void copyBenchmark() {
+        if (benchReport == null) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("benchmark", benchReport));
+        // Android 13+ confirms copies itself.
+        if (Build.VERSION.SDK_INT < 33) snackbar(getString(R.string.llm_bench_copied));
     }
 
     // --- Debug: clean-up instructions -------------------------------------------

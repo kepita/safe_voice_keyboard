@@ -184,14 +184,14 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modelo de lenguaje</string>
-    <string name="llm_desc">Opcional: un pequeño modelo de lenguaje (archivo GGUF) que limpia tus dictados, sin conexión en tu teléfono. Gemma 4 E4B da los mejores resultados en teléfonos con 12 GB de memoria, Gemma 4 E2B en los de 6–8 GB.</string>
+    <string name="llm_desc">Opcional: un pequeño modelo de lenguaje (archivo GGUF) que limpia tus dictados, sin conexión en tu teléfono. Se recomienda Qwen3.5 2B: el más rápido, con buena calidad. Gemma 4 E4B da la mejor calidad, pero tarda unas 2,5 veces más y necesita un teléfono con 12 GB de memoria.</string>
     <string name="llm_none">Aún no hay modelo de lenguaje. Descarga uno en tu navegador y luego importa el archivo aquí.</string>
     <string name="llm_btn_links">Descargar un modelo de lenguaje</string>
     <string name="llm_btn_import">Importar modelo de lenguaje (.gguf)</string>
     <string name="llm_links_title">Modelos de lenguaje para descargar (en el navegador)</string>
-    <string name="llm_desc_gemma4_e4b">La mejor calidad, muchos idiomas incluidos neerlandés y francés; para teléfonos con 12 GB de memoria</string>
-    <string name="llm_desc_gemma4_e2b">Buena calidad, muchos idiomas; para teléfonos con 6–8 GB de memoria</string>
-    <string name="llm_desc_qwen35_2b">Pequeño y rápido; algo más flojo en neerlandés y francés</string>
+    <string name="llm_desc_gemma4_e4b">La mejor calidad, pero unas 2,5× más lento; para teléfonos con 12 GB de memoria</string>
+    <string name="llm_desc_gemma4_e2b">Entre los dos; para teléfonos con 6–8 GB de memoria</string>
+    <string name="llm_desc_qwen35_2b">Recomendado: el más rápido, buena calidad</string>
     <string name="llm_import_bad_body">Selecciona un archivo de modelo de lenguaje .gguf. Toca «Descargar un modelo de lenguaje» para ver enlaces.</string>
     <string name="llm_auto_note">Mientras haya un modelo seleccionado, cada dictado del teclado y de la ventana de entrada de voz se limpia antes de insertarlo (salvo las búsquedas). Borra el modelo para dejar de hacerlo.</string>
     <string name="llm_test_title">Prueba</string>
@@ -210,13 +210,11 @@
     <string name="ime_cleanup_failed">No se pudo limpiar el texto</string>
     <string name="ime_cleanup_changed">El texto cambió mientras tanto, así que se dejó como estaba</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Carga el modelo desde cero y luego limpia un dictado típico de 30 segundos (en inglés, para comparar modelos y teléfonos).</string>
+    <string name="llm_bench_desc">Carga el modelo desde cero y luego limpia seis dictados típicos en inglés y francés (corto, 30 s, 60 s). Comparte los resultados para comparar modelos y teléfonos.</string>
+    <string name="llm_bench_progress">Benchmark %1$d/%2$d: %3$s…</string>
+    <string name="llm_bench_share">Compartir resultados</string>
+    <string name="llm_bench_copy">Copiar</string>
+    <string name="llm_bench_copied">Resultados copiados</string>
     <string name="llm_bench_btn">Ejecutar benchmark</string>
     <string name="llm_bench_running">En curso… primero se carga el modelo</string>
-    <string name="llm_bench_result">Carga del modelo: %1$s s
-Lectura del dictado: %2$d tokens en %3$s s (%4$s tokens/s)
-Escritura del resultado: %5$d tokens en %6$s s (%7$s tokens/s)
-Tiempo de limpieza ya cargado: %8$s s
-
-%9$s</string>
 </resources>
