@@ -216,6 +216,11 @@
     <string name="voice_cleaning">Cleaning up…</string>
     <string name="llm_card_desc">Optional: cleans up your dictations offline (punctuation, filler words).</string>
     <string name="btn_llm_manage">Manage language model</string>
+    <string name="ime_voice_edit">Edit the text by voice</string>
+    <string name="ime_voice_edit_listening">Say how to change the text…</string>
+    <string name="ime_voice_edit_running">Editing…</string>
+    <string name="ime_voice_edit_nothing">Nothing to edit</string>
+    <string name="ime_voice_edit_failed">Couldn\'t edit the text</string>
     <string name="ime_cleanup">Clean up the text with the language model</string>
     <string name="ime_cleanup_nothing">Nothing to clean up</string>
     <string name="ime_cleanup_too_long">Too much text to clean up at once; select a part</string>

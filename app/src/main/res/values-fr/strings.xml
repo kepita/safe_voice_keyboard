@@ -209,6 +209,11 @@
     <string name="voice_cleaning">Nettoyage…</string>
     <string name="llm_card_desc">Facultatif : nettoie vos dictées hors ligne (ponctuation, mots de remplissage).</string>
     <string name="btn_llm_manage">Gérer le modèle de langage</string>
+    <string name="ime_voice_edit">Modifier le texte à la voix</string>
+    <string name="ime_voice_edit_listening">Dites comment modifier le texte…</string>
+    <string name="ime_voice_edit_running">Modification…</string>
+    <string name="ime_voice_edit_nothing">Rien à modifier</string>
+    <string name="ime_voice_edit_failed">Impossible de modifier le texte</string>
     <string name="ime_cleanup">Nettoyer le texte avec le modèle de langage</string>
     <string name="ime_cleanup_nothing">Rien à nettoyer</string>
     <string name="ime_cleanup_too_long">Trop de texte à nettoyer d\'un coup ; sélectionnez-en une partie</string>
