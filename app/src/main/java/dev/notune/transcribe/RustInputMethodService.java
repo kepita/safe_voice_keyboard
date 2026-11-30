@@ -754,13 +754,20 @@ public class RustInputMethodService extends InputMethodService {
             if (statusView != null && !isRecording) statusView.setText(R.string.ime_paste_empty);
             return;
         }
-        if (!ic.performContextMenuAction(android.R.id.paste)) {
+        sealUndoStep(ic);
+        if (ic.performContextMenuAction(android.R.id.paste)) {
+            sealUndoStep(ic);
+        } else {
             // Editors without a paste action: insert the text directly.
             try {
                 android.content.ClipData clip = cm.getPrimaryClip();
                 if (clip != null && clip.getItemCount() > 0) {
                     CharSequence text = clip.getItemAt(0).coerceToText(this);
-                    if (text != null) ic.commitText(text, 1);
+                    if (text != null) {
+                        sealUndoStep(ic);
+                        ic.commitText(text, 1);
+                        sealUndoStep(ic);
+                    }
                 }
             } catch (RuntimeException e) {
                 Log.w(TAG, "Paste failed", e);
@@ -845,7 +852,11 @@ public class RustInputMethodService extends InputMethodService {
             text.setText(item);
             text.setOnClickListener(v -> {
                 InputConnection ic = getCurrentInputConnection();
-                if (ic != null) ic.commitText(item, 1);
+                if (ic != null) {
+                    sealUndoStep(ic);
+                    ic.commitText(item, 1);
+                    sealUndoStep(ic);
+                }
                 showClipboardPanel(false);
             });
             row.findViewById(R.id.clip_delete).setOnClickListener(v -> {
@@ -1159,15 +1170,20 @@ public class RustInputMethodService extends InputMethodService {
         if (selection) {
             CharSequence selected = ic.getSelectedText(0);
             if (selected == null || !original.contentEquals(selected)) return false;
-            return ic.commitText(cleaned, 1);
+            sealUndoStep(ic);
+            boolean ok = ic.commitText(cleaned, 1);
+            sealUndoStep(ic);
+            return ok;
         }
         android.view.inputmethod.ExtractedText et = ic.getExtractedText(
                 new android.view.inputmethod.ExtractedTextRequest(), 0);
         if (et == null || et.text == null || !original.contentEquals(et.text)) return false;
+        sealUndoStep(ic);
         ic.beginBatchEdit();
         ic.setSelection(0, et.text.length());
         boolean ok = ic.commitText(cleaned, 1);
         ic.endBatchEdit();
+        sealUndoStep(ic);
         return ok;
     }
 
@@ -1206,7 +1222,25 @@ public class RustInputMethodService extends InputMethodService {
                 && !Character.isWhitespace(before.charAt(before.length() - 1))) {
             committed = " " + committed;
         }
+        sealUndoStep(ic);
         ic.commitText(committed, 1);
+        sealUndoStep(ic);
+    }
+
+    /**
+     * Ends the editor's current undo step, so that what the keyboard inserts
+     * next (a dictation, a paste, a voice edit) undoes on its own. Android's
+     * text fields merge an insertion that starts where the previous one ended
+     * into the same undo step, so back-to-back dictations would otherwise
+     * undo all at once. A correction report freezes the last step; an empty
+     * one highlights nothing. Editors that don't support it ignore it.
+     */
+    private static void sealUndoStep(InputConnection ic) {
+        try {
+            ic.commitCorrection(new android.view.inputmethod.CorrectionInfo(0, "", ""));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "commitCorrection failed", e);
+        }
     }
 
     // Commits text that finished transcribing while no field was focused. Called
