@@ -126,6 +126,7 @@ public class LlmActivity extends AppCompatActivity {
         findViewById(R.id.btn_llm_bench_share).setOnClickListener(v -> shareBenchmark());
         findViewById(R.id.btn_llm_bench_copy).setOnClickListener(v -> copyBenchmark());
         setupDebugPrompt();
+        setupDebugEditPrompt();
 
         refresh();
     }
@@ -347,6 +348,27 @@ public class LlmActivity extends AppCompatActivity {
         findViewById(R.id.btn_llm_prompt_reset).setOnClickListener(v -> {
             LlmStore.setCustomPrompt(this, "");
             edit.setText(LlmEngine.DEFAULT_PROMPT);
+            snackbar(getString(R.string.llm_prompt_saved));
+        });
+    }
+
+    /** Debug builds only: edit the instructions the voice edit key sends to the model. */
+    private void setupDebugEditPrompt() {
+        if (!LlmEngine.isDebugBuild(this)) return;
+        findViewById(R.id.card_llm_edit_debug).setVisibility(View.VISIBLE);
+        TextView edit = findViewById(R.id.edit_llm_edit_prompt);
+        edit.setText(LlmEngine.editPrompt(this));
+        findViewById(R.id.btn_llm_edit_prompt_save).setOnClickListener(v -> {
+            CharSequence text = edit.getText();
+            String value = text == null ? "" : text.toString().trim();
+            // Saving the built-in text unchanged keeps following future updates of it.
+            LlmStore.setCustomEditPrompt(this,
+                    value.equals(LlmEngine.EDIT_PROMPT) ? "" : value);
+            snackbar(getString(R.string.llm_prompt_saved));
+        });
+        findViewById(R.id.btn_llm_edit_prompt_reset).setOnClickListener(v -> {
+            LlmStore.setCustomEditPrompt(this, "");
+            edit.setText(LlmEngine.EDIT_PROMPT);
             snackbar(getString(R.string.llm_prompt_saved));
         });
     }

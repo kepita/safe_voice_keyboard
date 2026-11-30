@@ -222,7 +222,7 @@ final class LlmEngine {
             Result result = null;
             Exception error = null;
             try {
-                result = runPrompt(app, EDIT_PROMPT,
+                result = runPrompt(app, editPrompt(app),
                         "Text:\n" + text + "\n\nInstruction: " + instruction,
                         Math.max(64, Math.min(1500, text.length() / 2 + 128)));
             } catch (Exception e) {
@@ -332,6 +332,15 @@ final class LlmEngine {
     static boolean isDebugBuild(Context context) {
         return (context.getApplicationInfo().flags
                 & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    /** The voice edit instructions: custom ones in debug builds, else the built-in ones. */
+    static String editPrompt(Context context) {
+        if (isDebugBuild(context)) {
+            String custom = LlmStore.customEditPrompt(context);
+            if (!custom.isEmpty()) return custom;
+        }
+        return EDIT_PROMPT;
     }
 
     /** The clean-up instructions: custom ones in debug builds, else the built-in ones. */
