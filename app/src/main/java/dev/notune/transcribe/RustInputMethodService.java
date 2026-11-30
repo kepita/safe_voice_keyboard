@@ -1027,14 +1027,15 @@ public class RustInputMethodService extends InputMethodService {
     private static final int CLEANUP_MAX_CHARS = 6000;
 
     /**
-     * Debug builds only (dictations are cleaned up on their own): shown while
-     * a language model is imported and nothing is recording.
+     * Shown while a language model is imported and nothing is recording, like
+     * the voice edit key. It cleans up text that wasn't dictated (typed or
+     * pasted); release builds also clean up each dictation on their own.
      */
     private void updateCleanupKey() {
         updateVoiceEditKey();
         if (cleanupButton == null) return;
-        cleanupButton.setVisibility(LlmEngine.isDebugBuild(this) && !isRecording
-                && LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
+        cleanupButton.setVisibility(!isRecording && LlmStore.hasModel(this)
+                ? View.VISIBLE : View.GONE);
         boolean busy = cleanupRunning || dictationBusy();
         cleanupButton.setEnabled(!busy);
         cleanupButton.setAlpha(busy ? 0.4f : 1f);

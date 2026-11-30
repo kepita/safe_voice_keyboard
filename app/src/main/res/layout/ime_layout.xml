@@ -124,7 +124,7 @@
             android:visibility="gone"
             android:contentDescription="@string/ime_cancel_recording"/>
 
-        <!-- Debug builds: clean up the field's text (or the selection) with
+        <!-- Clean up the field's text (or the selection) with
              the language model. Shown while one is imported and nothing is
              recording. -->
         <ImageView
