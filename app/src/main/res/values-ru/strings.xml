@@ -165,6 +165,7 @@
     <string name="ime_space">Пробел</string>
     <string name="ime_enter">Ввод</string>
     <string name="ime_backspace">Удалить</string>
+    <string name="ime_select_all">Выделить всё</string>
     <string name="action_close">Закрыть</string>
     <string name="file_preparing">Подготовка…</string>
     <string name="file_decoding">Декодирование аудио…</string>
