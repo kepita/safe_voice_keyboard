@@ -147,6 +147,8 @@
     <string name="ime_load_error">Erro ao carregar o teclado: %1$s</string>
     <string name="ime_clipboard">Área de transferência</string>
     <string name="ime_paste">Colar</string>
+    <string name="ime_undo">Anular</string>
+    <string name="ime_redo">Refazer</string>
     <string name="ime_settings">Definições</string>
     <string name="clipboard_clear_all">Limpar tudo</string>
     <plurals name="clipboard_clear_confirm">

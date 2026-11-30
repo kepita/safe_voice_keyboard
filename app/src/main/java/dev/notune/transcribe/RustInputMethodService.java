@@ -193,6 +193,8 @@ public class RustInputMethodService extends InputMethodService {
                 showClearConfirm(false);
             });
             view.findViewById(R.id.ime_paste).setOnClickListener(v -> pasteClipboard());
+            view.findViewById(R.id.ime_undo).setOnClickListener(v -> sendUndoRedo(false));
+            view.findViewById(R.id.ime_redo).setOnClickListener(v -> sendUndoRedo(true));
             view.findViewById(R.id.ime_settings).setOnClickListener(v -> openSettings());
             backspaceButton = view.findViewById(R.id.ime_backspace);
             spaceButton = view.findViewById(R.id.ime_space);
@@ -754,6 +756,26 @@ public class RustInputMethodService extends InputMethodService {
                 Log.w(TAG, "Paste failed", e);
             }
         }
+    }
+
+    /**
+     * Undo (Ctrl+Z) or redo (Ctrl+Shift+Z) in the editor. Sent as key
+     * shortcuts, which EditText, WebView/Chrome and Compose text fields all
+     * understand; an editor without an undo history ignores them.
+     */
+    private void sendUndoRedo(boolean redo) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
+        if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
+        long now = SystemClock.uptimeMillis();
+        int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
+        ic.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
+                android.view.KeyEvent.KEYCODE_Z, 0, meta,
+                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+        ic.sendKeyEvent(new android.view.KeyEvent(now, SystemClock.uptimeMillis(),
+                android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_Z, 0, meta,
+                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
     }
 
     private void openSettings() {
