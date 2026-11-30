@@ -126,13 +126,14 @@
 
         <!-- Clean up the field's text (or the selection) with
              the language model. Shown while one is imported and nothing is
-             recording. -->
+             recording. Second row on the right, under the undo key. -->
         <ImageView
             android:id="@+id/ime_cleanup"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="80dp"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="52dp"
+            android:layout_marginEnd="60dp"
             android:src="@drawable/ic_llm"
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
@@ -146,13 +147,13 @@
         <!-- Voice edit: dictate an instruction ("replace Monday with Tuesday")
              and the language model applies it to the field (or the
              selection). Shown while one is imported; selected while it
-             listens. -->
+             listens. Second row on the right, under the redo key. -->
         <ImageView
             android:id="@+id/ime_voice_edit"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="24dp"
+            android:layout_width="52dp"
+            android:layout_height="44dp"
+            android:layout_gravity="end|top"
+            android:layout_marginTop="52dp"
             android:src="@drawable/ic_voice_edit"
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key_toggle"
