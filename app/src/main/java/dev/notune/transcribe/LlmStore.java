@@ -16,7 +16,8 @@ import java.util.List;
  *   - GGUF files imported into {@code filesDir/llm/} (excluded from backups:
  *     they are several GB and can be downloaded again);
  *   - {@code llm_model}: the selected file's name;
- *   - {@code llm_prompt}: custom clean-up instructions (debug builds only).
+ *   - {@code llm_prompt}: custom clean-up instructions (debug builds only);
+ *   - {@code llm_edit_prompt}: custom voice edit instructions (debug builds only).
  */
 final class LlmStore {
     private static final String TAG = "LlmStore";
@@ -24,6 +25,8 @@ final class LlmStore {
     private static final String SELECTED_FILE = "llm_model";
     /** Custom clean-up instructions (debug builds only; see LlmEngine.prompt). */
     private static final String PROMPT_FILE = "llm_prompt";
+    /** Custom voice edit instructions (debug builds only; see LlmEngine.editPrompt). */
+    private static final String EDIT_PROMPT_FILE = "llm_edit_prompt";
     /** Guessing setting, "max,minMatch" (debug builds only; see LlmEngine.lookup). */
     private static final String LOOKUP_FILE = "llm_lookup";
 
@@ -128,6 +131,24 @@ final class LlmStore {
             Files.write(f.toPath(), value.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             Log.e(TAG, "Failed to write " + LOOKUP_FILE, e);
+        }
+    }
+
+    /** Custom voice edit instructions, or "" for the built-in ones. */
+    static String customEditPrompt(Context ctx) {
+        return read(new File(ctx.getFilesDir(), EDIT_PROMPT_FILE));
+    }
+
+    static void setCustomEditPrompt(Context ctx, String prompt) {
+        File f = new File(ctx.getFilesDir(), EDIT_PROMPT_FILE);
+        if (prompt == null || prompt.trim().isEmpty()) {
+            f.delete();
+            return;
+        }
+        try {
+            Files.write(f.toPath(), prompt.trim().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to write " + EDIT_PROMPT_FILE, e);
         }
     }
 

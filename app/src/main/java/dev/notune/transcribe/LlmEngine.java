@@ -47,6 +47,24 @@ final class LlmEngine {
     }
 
     /**
+     * Instructions for the voice edit key: apply a spoken instruction to the
+     * field's text. In English, like {@link #DEFAULT_PROMPT}; tested on
+     * Gemma 4 E2B with word replacements, removing or adding sentences,
+     * "make it shorter" / "more formal" and French instructions.
+     */
+    static final String EDIT_PROMPT =
+            "You are a text editor. You get a text and a spoken instruction saying how to "
+            + "change it. The instruction was dictated by voice and transcribed automatically, "
+            + "so ignore filler words, stutters and small transcription mistakes in it. Carry "
+            + "out the instruction exactly: if it says to replace a word, replace that exact "
+            + "word everywhere it appears; if it says to remove a sentence, delete that whole "
+            + "sentence; if it says to add something, add it; if it asks for an overall change "
+            + "(shorter, more polite, more formal, simpler), rewrite the text accordingly. Leave "
+            + "everything the instruction does not ask to change exactly as it is, in the "
+            + "text's own language. Reply with the complete edited text only, without quotes "
+            + "or comments.";
+
+    /**
      * The benchmark's dictations: short, about 30 and about 60 seconds of
      * speech in English and French, with typical filler words and stutters.
      * Fixed and untranslated, so results compare across models and phones.
@@ -193,6 +211,42 @@ final class LlmEngine {
     }
 
     /**
+     * Applies a spoken {@code instruction} to {@code text} (the voice edit
+     * key). The text comes first and the instruction last: the model follows
+     * it best there.
+     */
+    static void edit(Context context, String text, String instruction, Callback callback) {
+        Context app = context.getApplicationContext();
+        MAIN.removeCallbacks(UNLOAD);
+        WORKER.execute(() -> {
+            Result result = null;
+            Exception error = null;
+            try {
+                result = runPrompt(app, editPrompt(app),
+                        "Text:\n" + text + "\n\nInstruction: " + instruction,
+                        Math.max(64, Math.min(1500, text.length() / 2 + 128)));
+            } catch (Exception e) {
+                Log.w(TAG, "Voice edit failed", e);
+                error = e;
+            }
+            Result r = result;
+            Exception err = error;
+            MAIN.post(() -> callback.onDone(r, err));
+            MAIN.removeCallbacks(UNLOAD);
+            MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
+        });
+    }
+
+    /**
+     * False for an empty edit, or one far longer than the text (an edit may
+     * add a little, but not answer or ramble).
+     */
+    static boolean isPlausibleEdit(String original, String edited) {
+        return edited != null && !edited.trim().isEmpty()
+                && edited.length() <= original.length() * 2 + 400;
+    }
+
+    /**
      * The main use case, timed: loads the model from scratch, then cleans up
      * each of {@link #BENCH_CASES} in turn. The first result's load time is
      * the cold load; the others are 0.
@@ -280,6 +334,15 @@ final class LlmEngine {
                 & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
     }
 
+    /** The voice edit instructions: custom ones in debug builds, else the built-in ones. */
+    static String editPrompt(Context context) {
+        if (isDebugBuild(context)) {
+            String custom = LlmStore.customEditPrompt(context);
+            if (!custom.isEmpty()) return custom;
+        }
+        return EDIT_PROMPT;
+    }
+
     /** The clean-up instructions: custom ones in debug builds, else the built-in ones. */
     static String prompt(Context context) {
         if (isDebugBuild(context)) {
@@ -302,6 +365,13 @@ final class LlmEngine {
     }
 
     private static Result runCleanup(Context context, String text) throws Exception {
+        // About 1 token per 3-4 characters; leave room for a slightly longer text.
+        int maxTokens = Math.max(32, Math.min(1500, text.length() / 2 + 32));
+        return runPrompt(context, prompt(context), text, maxTokens);
+    }
+
+    private static Result runPrompt(Context context, String system, String user, int maxTokens)
+            throws Exception {
         if (!libraryLoaded()) {
             throw new IllegalStateException("The language model library isn't available");
         }
@@ -310,9 +380,7 @@ final class LlmEngine {
         nativeLoad(model.getAbsolutePath());
         int[] lookup = lookup(context);
         nativeSetLookup(lookup[0], lookup[1]);
-        // About 1 token per 3-4 characters; leave room for a slightly longer text.
-        int maxTokens = Math.max(32, Math.min(1500, text.length() / 2 + 32));
-        String answer = nativeGenerate(prompt(context), text, maxTokens, threads());
+        String answer = nativeGenerate(system, user, maxTokens, threads());
         return new Result(stripQuotes(answer), nativeStats());
     }
 

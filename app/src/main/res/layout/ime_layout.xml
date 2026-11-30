@@ -132,7 +132,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_gravity="end|center_vertical"
-            android:layout_marginEnd="24dp"
+            android:layout_marginEnd="80dp"
             android:src="@drawable/ic_llm"
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
@@ -142,6 +142,26 @@
             android:focusable="true"
             android:visibility="gone"
             android:contentDescription="@string/ime_cleanup"/>
+
+        <!-- Voice edit: dictate an instruction ("replace Monday with Tuesday")
+             and the language model applies it to the field (or the
+             selection). Shown while one is imported; selected while it
+             listens. -->
+        <ImageView
+            android:id="@+id/ime_voice_edit"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="24dp"
+            android:src="@drawable/ic_voice_edit"
+            android:scaleType="centerInside"
+            android:background="@drawable/bg_ime_key_toggle"
+            android:tint="@color/ime_key_toggle_icon"
+            tools:ignore="UseAppTint"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone"
+            android:contentDescription="@string/ime_voice_edit"/>
 
         <!-- Settings: same key as switch-keyboard, directly above it -->
         <ImageView

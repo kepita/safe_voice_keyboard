@@ -208,6 +208,11 @@
     <string name="voice_cleaning">Wird bereinigt…</string>
     <string name="llm_card_desc">Optional: bereinigt deine Diktate offline (Satzzeichen, Füllwörter).</string>
     <string name="btn_llm_manage">Sprachmodell verwalten</string>
+    <string name="ime_voice_edit">Text per Sprache bearbeiten</string>
+    <string name="ime_voice_edit_listening">Sag, wie der Text geändert werden soll…</string>
+    <string name="ime_voice_edit_running">Wird bearbeitet…</string>
+    <string name="ime_voice_edit_nothing">Nichts zu bearbeiten</string>
+    <string name="ime_voice_edit_failed">Der Text konnte nicht bearbeitet werden</string>
     <string name="ime_cleanup">Text mit dem Sprachmodell bereinigen</string>
     <string name="ime_cleanup_nothing">Nichts zu bereinigen</string>
     <string name="ime_cleanup_too_long">Zu viel Text auf einmal; markiere einen Teil</string>

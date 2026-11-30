@@ -209,6 +209,11 @@
     <string name="voice_cleaning">Limpiando…</string>
     <string name="llm_card_desc">Opcional: limpia tus dictados sin conexión (puntuación, muletillas).</string>
     <string name="btn_llm_manage">Gestionar modelo de lenguaje</string>
+    <string name="ime_voice_edit">Editar el texto por voz</string>
+    <string name="ime_voice_edit_listening">Di cómo cambiar el texto…</string>
+    <string name="ime_voice_edit_running">Editando…</string>
+    <string name="ime_voice_edit_nothing">No hay nada que editar</string>
+    <string name="ime_voice_edit_failed">No se pudo editar el texto</string>
     <string name="ime_cleanup">Limpiar el texto con el modelo de lenguaje</string>
     <string name="ime_cleanup_nothing">No hay nada que limpiar</string>
     <string name="ime_cleanup_too_long">Demasiado texto para limpiar de una vez; selecciona una parte</string>

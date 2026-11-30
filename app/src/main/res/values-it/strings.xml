@@ -209,6 +209,11 @@
     <string name="voice_cleaning">Pulizia in corso…</string>
     <string name="llm_card_desc">Facoltativo: ripulisce i tuoi dettati offline (punteggiatura, intercalari).</string>
     <string name="btn_llm_manage">Gestisci modello linguistico</string>
+    <string name="ime_voice_edit">Modifica il testo a voce</string>
+    <string name="ime_voice_edit_listening">Di\' come modificare il testo…</string>
+    <string name="ime_voice_edit_running">Modifica in corso…</string>
+    <string name="ime_voice_edit_nothing">Niente da modificare</string>
+    <string name="ime_voice_edit_failed">Impossibile modificare il testo</string>
     <string name="ime_cleanup">Ripulisci il testo con il modello linguistico</string>
     <string name="ime_cleanup_nothing">Niente da ripulire</string>
     <string name="ime_cleanup_too_long">Troppo testo da ripulire in una volta; selezionane una parte</string>

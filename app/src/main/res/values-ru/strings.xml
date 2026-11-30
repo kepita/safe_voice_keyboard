@@ -210,6 +210,11 @@
     <string name="voice_cleaning">Очистка…</string>
     <string name="llm_card_desc">Необязательно: очищает ваши диктовки офлайн (пунктуация, слова-паразиты).</string>
     <string name="btn_llm_manage">Управление языковой моделью</string>
+    <string name="ime_voice_edit">Изменить текст голосом</string>
+    <string name="ime_voice_edit_listening">Скажите, как изменить текст…</string>
+    <string name="ime_voice_edit_running">Изменение…</string>
+    <string name="ime_voice_edit_nothing">Нечего изменять</string>
+    <string name="ime_voice_edit_failed">Не удалось изменить текст</string>
     <string name="ime_cleanup">Очистить текст языковой моделью</string>
     <string name="ime_cleanup_nothing">Нечего очищать</string>
     <string name="ime_cleanup_too_long">Слишком много текста за раз; выделите часть</string>

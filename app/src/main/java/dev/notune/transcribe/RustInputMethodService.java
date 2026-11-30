@@ -58,6 +58,13 @@ public class RustInputMethodService extends InputMethodService {
     private View cancelButton;
     private View cleanupButton;
     private boolean cleanupRunning = false;
+    private View voiceEditButton;
+    /** Set while the current recording is a voice edit instruction, not a dictation. */
+    private boolean voiceEditPending = false;
+    /** The voice edit's target: the selection, or the whole field's text. */
+    private String voiceEditOriginal;
+    private boolean voiceEditSelection;
+    private boolean voiceEditRunning = false;
     // Clipboard list panel (shown in place of the record area).
     private View clipboardPanel;
     private LinearLayout clipboardList;
@@ -176,6 +183,8 @@ public class RustInputMethodService extends InputMethodService {
             cancelButton.setOnClickListener(v -> cancelCapture());
             cleanupButton = view.findViewById(R.id.ime_cleanup);
             cleanupButton.setOnClickListener(v -> cleanUpField());
+            voiceEditButton = view.findViewById(R.id.ime_voice_edit);
+            voiceEditButton.setOnClickListener(v -> onVoiceEditKey());
             clipboardPanel = view.findViewById(R.id.ime_clipboard_panel);
             clipboardList = view.findViewById(R.id.ime_clipboard_list);
             clipboardEmpty = view.findViewById(R.id.ime_clipboard_empty);
@@ -566,6 +575,7 @@ public class RustInputMethodService extends InputMethodService {
         if (isRecording) {
             if (isStopOnHideEnabled()) {
                 // Opt-in behavior: discard the recording when the keyboard hides.
+                voiceEditPending = false;
                 try {
                     cancelRecording();
                 } catch (Throwable t) {
@@ -837,6 +847,7 @@ public class RustInputMethodService extends InputMethodService {
         }
         releaseAudioFocus();
         pendingSwitchBack = false;
+        voiceEditPending = false;
         updateRecordButtonUI(false);
         if (statusView != null) statusView.setText(R.string.ime_recording_discarded);
         if (hintView != null) hintView.setText(R.string.ime_tap_to_record);
@@ -931,6 +942,12 @@ public class RustInputMethodService extends InputMethodService {
     // Called from Rust
     public void onTextTranscribed(String text) {
         mainHandler.post(() -> {
+            if (voiceEditPending) {
+                // The recording was an instruction for the voice edit key.
+                voiceEditPending = false;
+                applyVoiceEdit(text);
+                return;
+            }
             if (text == null || text.trim().isEmpty()) {
                 // Nothing recognized — don't insert a stray space.
                 updateRecordButtonUI(false);
@@ -963,6 +980,7 @@ public class RustInputMethodService extends InputMethodService {
      * a language model is imported and nothing is recording.
      */
     private void updateCleanupKey() {
+        updateVoiceEditKey();
         if (cleanupButton == null) return;
         cleanupButton.setVisibility(LlmEngine.isDebugBuild(this) && !isRecording
                 && LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
@@ -1010,6 +1028,102 @@ public class RustInputMethodService extends InputMethodService {
             }
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, cleaned.trim())) {
+                if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
+                return;
+            }
+            if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+        });
+    }
+
+    // --- Voice edit key ---------------------------------------------------------
+
+    /**
+     * Shown while a language model is imported and no dictation records (it
+     * stays visible while its own instruction records, to stop it); selected
+     * while it listens.
+     */
+    private void updateVoiceEditKey() {
+        if (voiceEditButton == null) return;
+        boolean show = LlmStore.hasModel(this) && (!isRecording || voiceEditPending);
+        voiceEditButton.setVisibility(show ? View.VISIBLE : View.GONE);
+        voiceEditButton.setSelected(voiceEditPending);
+        voiceEditButton.setEnabled(!voiceEditRunning);
+        voiceEditButton.setAlpha(voiceEditRunning ? 0.4f : 1f);
+    }
+
+    /**
+     * Starts recording a spoken instruction for the field's text (or the
+     * selection), or stops it when it is already recording.
+     */
+    private void onVoiceEditKey() {
+        if (voiceEditRunning) return;
+        if (isRecording) {
+            if (voiceEditPending) finishCapture();
+            return;
+        }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            if (statusView != null) statusView.setText(R.string.ime_need_mic);
+            return;
+        }
+        if (!ModelStore.hasAnyModel(this)) {
+            updateUiState();
+            return;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence selected = ic.getSelectedText(0);
+        voiceEditSelection = selected != null && selected.length() > 0;
+        if (voiceEditSelection) {
+            voiceEditOriginal = selected.toString();
+        } else {
+            android.view.inputmethod.ExtractedText et = ic.getExtractedText(
+                    new android.view.inputmethod.ExtractedTextRequest(), 0);
+            voiceEditOriginal = et != null && et.text != null ? et.text.toString() : "";
+        }
+        if (voiceEditOriginal.trim().isEmpty()) {
+            if (statusView != null) statusView.setText(R.string.ime_voice_edit_nothing);
+            return;
+        }
+        if (voiceEditOriginal.length() > CLEANUP_MAX_CHARS) {
+            if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
+            return;
+        }
+        voiceEditPending = true;
+        if (isPauseAudioEnabled()) {
+            audioPauser.request(this);
+            pauseAudioActive = true;
+        }
+        rememberRecordingApp();
+        beginRecording();
+        updateRecordButtonUI(true);
+        if (hintView != null) hintView.setText(R.string.ime_voice_edit_listening);
+    }
+
+    /** Applies a transcribed instruction to the text captured when the key was tapped. */
+    private void applyVoiceEdit(String instruction) {
+        releaseAudioFocus();
+        updateRecordButtonUI(false);
+        String original = voiceEditOriginal;
+        boolean selection = voiceEditSelection;
+        voiceEditOriginal = null;
+        if (instruction == null || instruction.trim().isEmpty() || original == null) {
+            if (statusView != null) statusView.setText(R.string.voice_no_speech);
+            return;
+        }
+        voiceEditRunning = true;
+        updateCleanupKey();
+        if (statusView != null) statusView.setText(R.string.ime_voice_edit_running);
+        LlmEngine.edit(this, original, instruction.trim(), (result, error) -> {
+            voiceEditRunning = false;
+            updateCleanupKey();
+            String edited = result != null ? result.text : null;
+            if (error != null || !LlmEngine.isPlausibleEdit(original, edited)) {
+                if (statusView != null) statusView.setText(R.string.ime_voice_edit_failed);
+                return;
+            }
+            InputConnection now = getCurrentInputConnection();
+            if (now == null || !replaceIfUnchanged(now, selection, original, edited.trim())) {
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 return;
             }

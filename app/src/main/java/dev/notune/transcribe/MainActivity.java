@@ -126,8 +126,10 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.row_theme).setOnClickListener(v -> showThemeDialog());
         updateThemeRow();
 
-        // Advanced (collapsed by default): CPU threads.
+        // Advanced (collapsed by default): CPU threads, and in debug builds the
+        // language model's instructions.
         setupThreadsSpinner();
+        setupDebugPrompts();
         findViewById(R.id.row_advanced).setOnClickListener(v -> toggleAdvanced());
 
         // Initial check
@@ -342,6 +344,40 @@ public class MainActivity extends AppCompatActivity {
                 .setMessage(R.string.voice_help_body)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+    }
+
+    /**
+     * Debug builds only: edit the instructions sent to the language model, for
+     * the clean-up and for the keyboard's voice edit key. Saving a built-in
+     * text unchanged keeps following future updates of it.
+     */
+    private void setupDebugPrompts() {
+        if (!LlmEngine.isDebugBuild(this)) return;
+        findViewById(R.id.advanced_debug_prompts).setVisibility(View.VISIBLE);
+        bindDebugPrompt(R.id.edit_llm_prompt, R.id.btn_llm_prompt_save, R.id.btn_llm_prompt_reset,
+                LlmEngine.prompt(this), LlmEngine.DEFAULT_PROMPT,
+                value -> LlmStore.setCustomPrompt(this, value));
+        bindDebugPrompt(R.id.edit_llm_edit_prompt, R.id.btn_llm_edit_prompt_save,
+                R.id.btn_llm_edit_prompt_reset,
+                LlmEngine.editPrompt(this), LlmEngine.EDIT_PROMPT,
+                value -> LlmStore.setCustomEditPrompt(this, value));
+    }
+
+    private void bindDebugPrompt(int editId, int saveId, int resetId, String current,
+                                 String builtIn, java.util.function.Consumer<String> store) {
+        TextView edit = findViewById(editId);
+        edit.setText(current);
+        findViewById(saveId).setOnClickListener(v -> {
+            CharSequence text = edit.getText();
+            String value = text == null ? "" : text.toString().trim();
+            store.accept(value.equals(builtIn) ? "" : value);
+            snackbar(getString(R.string.llm_prompt_saved));
+        });
+        findViewById(resetId).setOnClickListener(v -> {
+            store.accept("");
+            edit.setText(builtIn);
+            snackbar(getString(R.string.llm_prompt_saved));
+        });
     }
 
     private void snackbar(String message) {

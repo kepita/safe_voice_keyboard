@@ -125,7 +125,7 @@ public class LlmActivity extends AppCompatActivity {
         benchActions = findViewById(R.id.llm_bench_actions);
         findViewById(R.id.btn_llm_bench_share).setOnClickListener(v -> shareBenchmark());
         findViewById(R.id.btn_llm_bench_copy).setOnClickListener(v -> copyBenchmark());
-        setupDebugPrompt();
+        setupDebugCard();
 
         refresh();
     }
@@ -327,28 +327,13 @@ public class LlmActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT < 33) snackbar(getString(R.string.llm_bench_copied));
     }
 
-    // --- Debug: clean-up instructions -------------------------------------------
+    // --- Debug: guessing ------------------------------------------------------
+    // (The clean-up and voice edit instructions are in the main screen's Advanced section.)
 
-    /** Debug builds only: edit the instructions the clean-up sends to the model. */
-    private void setupDebugPrompt() {
+    private void setupDebugCard() {
         if (!LlmEngine.isDebugBuild(this)) return;
         findViewById(R.id.card_llm_debug).setVisibility(View.VISIBLE);
         setupDebugLookup();
-        TextView edit = findViewById(R.id.edit_llm_prompt);
-        edit.setText(LlmEngine.prompt(this));
-        findViewById(R.id.btn_llm_prompt_save).setOnClickListener(v -> {
-            CharSequence text = edit.getText();
-            String value = text == null ? "" : text.toString().trim();
-            // Saving the built-in text unchanged keeps following future updates of it.
-            LlmStore.setCustomPrompt(this,
-                    value.equals(LlmEngine.DEFAULT_PROMPT) ? "" : value);
-            snackbar(getString(R.string.llm_prompt_saved));
-        });
-        findViewById(R.id.btn_llm_prompt_reset).setOnClickListener(v -> {
-            LlmStore.setCustomPrompt(this, "");
-            edit.setText(LlmEngine.DEFAULT_PROMPT);
-            snackbar(getString(R.string.llm_prompt_saved));
-        });
     }
 
     /** Debug builds only: how many tokens the engine guesses per step. */

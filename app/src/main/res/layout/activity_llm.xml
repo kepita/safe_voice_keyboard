@@ -265,7 +265,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Settings, debug builds only: edit the clean-up instructions -->
+            <!-- Settings, debug builds only: guessing (prompt lookup) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_llm_debug"
                 android:layout_width="match_parent"
@@ -296,61 +296,7 @@
                         android:id="@+id/spinner_llm_lookup"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:layout_marginBottom="16dp"/>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/llm_prompt_title"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/llm_prompt_desc"
-                        android:textAppearance="?attr/textAppearanceBodySmall"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="8dp"/>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="@string/llm_prompt_hint">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/edit_llm_prompt"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textMultiLine"
-                            android:minLines="4"
-                            android:gravity="top|start"/>
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginTop="8dp">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_llm_prompt_reset"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/llm_prompt_reset"/>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_llm_prompt_save"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:text="@string/llm_prompt_save"/>
-                    </LinearLayout>
+                        android:minHeight="48dp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
