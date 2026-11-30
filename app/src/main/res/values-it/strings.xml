@@ -147,6 +147,8 @@
     <string name="ime_load_error">Errore durante il caricamento della tastiera: %1$s</string>
     <string name="ime_clipboard">Appunti</string>
     <string name="ime_paste">Incolla</string>
+    <string name="ime_undo">Annulla</string>
+    <string name="ime_redo">Ripeti</string>
     <string name="ime_settings">Impostazioni</string>
     <string name="clipboard_clear_all">Cancella tutto</string>
     <plurals name="clipboard_clear_confirm">

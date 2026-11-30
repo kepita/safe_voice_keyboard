@@ -147,6 +147,8 @@
     <string name="ime_load_error">Erreur de chargement du clavier : %1$s</string>
     <string name="ime_clipboard">Presse-papiers</string>
     <string name="ime_paste">Coller</string>
+    <string name="ime_undo">Annuler</string>
+    <string name="ime_redo">Rétablir</string>
     <string name="ime_settings">Paramètres</string>
     <string name="clipboard_clear_all">Tout effacer</string>
     <plurals name="clipboard_clear_confirm">

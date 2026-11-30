@@ -65,6 +65,8 @@ public class RustInputMethodService extends InputMethodService {
     private String voiceEditOriginal;
     private boolean voiceEditSelection;
     private boolean voiceEditRunning = false;
+    /** A finished dictation is with the language model (release builds' clean-up). */
+    private boolean dictationCleaning = false;
     // Clipboard list panel (shown in place of the record area).
     private View clipboardPanel;
     private LinearLayout clipboardList;
@@ -202,6 +204,8 @@ public class RustInputMethodService extends InputMethodService {
                 showClearConfirm(false);
             });
             view.findViewById(R.id.ime_paste).setOnClickListener(v -> pasteClipboard());
+            view.findViewById(R.id.ime_undo).setOnClickListener(v -> sendUndoRedo(false));
+            view.findViewById(R.id.ime_redo).setOnClickListener(v -> sendUndoRedo(true));
             view.findViewById(R.id.ime_settings).setOnClickListener(v -> openSettings());
             backspaceButton = view.findViewById(R.id.ime_backspace);
             spaceButton = view.findViewById(R.id.ime_space);
@@ -752,18 +756,45 @@ public class RustInputMethodService extends InputMethodService {
             if (statusView != null && !isRecording) statusView.setText(R.string.ime_paste_empty);
             return;
         }
-        if (!ic.performContextMenuAction(android.R.id.paste)) {
+        sealUndoStep(ic);
+        if (ic.performContextMenuAction(android.R.id.paste)) {
+            sealUndoStep(ic);
+        } else {
             // Editors without a paste action: insert the text directly.
             try {
                 android.content.ClipData clip = cm.getPrimaryClip();
                 if (clip != null && clip.getItemCount() > 0) {
                     CharSequence text = clip.getItemAt(0).coerceToText(this);
-                    if (text != null) ic.commitText(text, 1);
+                    if (text != null) {
+                        sealUndoStep(ic);
+                        ic.commitText(text, 1);
+                        sealUndoStep(ic);
+                    }
                 }
             } catch (RuntimeException e) {
                 Log.w(TAG, "Paste failed", e);
             }
         }
+    }
+
+    /**
+     * Undo (Ctrl+Z) or redo (Ctrl+Shift+Z) in the editor. Sent as key
+     * shortcuts, which EditText, WebView/Chrome and Compose text fields all
+     * understand; an editor without an undo history ignores them.
+     */
+    private void sendUndoRedo(boolean redo) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
+        if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
+        long now = SystemClock.uptimeMillis();
+        int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
+        ic.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
+                android.view.KeyEvent.KEYCODE_Z, 0, meta,
+                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+        ic.sendKeyEvent(new android.view.KeyEvent(now, SystemClock.uptimeMillis(),
+                android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_Z, 0, meta,
+                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
     }
 
     private void openSettings() {
@@ -823,7 +854,11 @@ public class RustInputMethodService extends InputMethodService {
             text.setText(item);
             text.setOnClickListener(v -> {
                 InputConnection ic = getCurrentInputConnection();
-                if (ic != null) ic.commitText(item, 1);
+                if (ic != null) {
+                    sealUndoStep(ic);
+                    ic.commitText(item, 1);
+                    sealUndoStep(ic);
+                }
                 showClipboardPanel(false);
             });
             row.findViewById(R.id.clip_delete).setOnClickListener(v -> {
@@ -889,7 +924,21 @@ public class RustInputMethodService extends InputMethodService {
         });
     }
 
+    /**
+     * A finished dictation hasn't reached the field yet: it is waiting to be
+     * transcribed, being transcribed, or being cleaned up. The voice edit and
+     * clean-up keys wait for it: they read the field's text when tapped, and
+     * the dictation's transcript must not be taken as the edit instruction.
+     */
+    private boolean dictationBusy() {
+        if (dictationCleaning) return true;
+        if (isRecording) return false;
+        return lastStatus.contains("Waiting") || lastStatus.contains("Transcribing")
+                || lastStatus.contains("Processing");
+    }
+
     private void updateUiState() {
+        updateCleanupKey();
         boolean isLoading = lastStatus.contains("Loading") || lastStatus.contains("Initializing");
         boolean isWaiting = lastStatus.contains("Waiting");
         boolean isTranscribing = lastStatus.contains("Transcribing") || lastStatus.contains("Processing");
@@ -963,6 +1012,8 @@ public class RustInputMethodService extends InputMethodService {
                 // Let the language model clean the text up first; on failure
                 // or timeout it comes back unchanged.
                 if (statusView != null) statusView.setText(R.string.voice_cleaning);
+                dictationCleaning = true;
+                updateCleanupKey();
                 LlmEngine.cleanUpDictation(this, text, this::deliverDictation);
             } else {
                 deliverDictation(text);
@@ -976,16 +1027,18 @@ public class RustInputMethodService extends InputMethodService {
     private static final int CLEANUP_MAX_CHARS = 6000;
 
     /**
-     * Debug builds only (dictations are cleaned up on their own): shown while
-     * a language model is imported and nothing is recording.
+     * Shown while a language model is imported and nothing is recording, like
+     * the voice edit key. It cleans up text that wasn't dictated (typed or
+     * pasted); release builds also clean up each dictation on their own.
      */
     private void updateCleanupKey() {
         updateVoiceEditKey();
         if (cleanupButton == null) return;
-        cleanupButton.setVisibility(LlmEngine.isDebugBuild(this) && !isRecording
-                && LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
-        cleanupButton.setEnabled(!cleanupRunning);
-        cleanupButton.setAlpha(cleanupRunning ? 0.4f : 1f);
+        cleanupButton.setVisibility(!isRecording && LlmStore.hasModel(this)
+                ? View.VISIBLE : View.GONE);
+        boolean busy = cleanupRunning || dictationBusy();
+        cleanupButton.setEnabled(!busy);
+        cleanupButton.setAlpha(busy ? 0.4f : 1f);
     }
 
     /**
@@ -994,7 +1047,7 @@ public class RustInputMethodService extends InputMethodService {
      * changed while the model worked, it is left as it is.
      */
     private void cleanUpField() {
-        if (cleanupRunning) return;
+        if (cleanupRunning || dictationBusy()) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         CharSequence selected = ic.getSelectedText(0);
@@ -1047,8 +1100,9 @@ public class RustInputMethodService extends InputMethodService {
         boolean show = LlmStore.hasModel(this) && (!isRecording || voiceEditPending);
         voiceEditButton.setVisibility(show ? View.VISIBLE : View.GONE);
         voiceEditButton.setSelected(voiceEditPending);
-        voiceEditButton.setEnabled(!voiceEditRunning);
-        voiceEditButton.setAlpha(voiceEditRunning ? 0.4f : 1f);
+        boolean busy = voiceEditRunning || dictationBusy();
+        voiceEditButton.setEnabled(!busy);
+        voiceEditButton.setAlpha(busy ? 0.4f : 1f);
     }
 
     /**
@@ -1061,6 +1115,7 @@ public class RustInputMethodService extends InputMethodService {
             if (voiceEditPending) finishCapture();
             return;
         }
+        if (dictationBusy()) return;
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             if (statusView != null) statusView.setText(R.string.ime_need_mic);
@@ -1137,20 +1192,27 @@ public class RustInputMethodService extends InputMethodService {
         if (selection) {
             CharSequence selected = ic.getSelectedText(0);
             if (selected == null || !original.contentEquals(selected)) return false;
-            return ic.commitText(cleaned, 1);
+            sealUndoStep(ic);
+            boolean ok = ic.commitText(cleaned, 1);
+            sealUndoStep(ic);
+            return ok;
         }
         android.view.inputmethod.ExtractedText et = ic.getExtractedText(
                 new android.view.inputmethod.ExtractedTextRequest(), 0);
         if (et == null || et.text == null || !original.contentEquals(et.text)) return false;
+        sealUndoStep(ic);
         ic.beginBatchEdit();
         ic.setSelection(0, et.text.length());
         boolean ok = ic.commitText(cleaned, 1);
         ic.endBatchEdit();
+        sealUndoStep(ic);
         return ok;
     }
 
     /** Inserts a finished dictation (after the optional clean-up), on the main thread. */
     private void deliverDictation(String text) {
+        dictationCleaning = false;
+        updateCleanupKey();
         String committed = text + " ";
         InputConnection ic = getCurrentInputConnection();
         if (inputActive && ic != null && isRecordingApp()) {
@@ -1184,7 +1246,25 @@ public class RustInputMethodService extends InputMethodService {
                 && !Character.isWhitespace(before.charAt(before.length() - 1))) {
             committed = " " + committed;
         }
+        sealUndoStep(ic);
         ic.commitText(committed, 1);
+        sealUndoStep(ic);
+    }
+
+    /**
+     * Ends the editor's current undo step, so that what the keyboard inserts
+     * next (a dictation, a paste, a voice edit) undoes on its own. Android's
+     * text fields merge an insertion that starts where the previous one ended
+     * into the same undo step, so back-to-back dictations would otherwise
+     * undo all at once. A correction report freezes the last step; an empty
+     * one highlights nothing. Editors that don't support it ignore it.
+     */
+    private static void sealUndoStep(InputConnection ic) {
+        try {
+            ic.commitCorrection(new android.view.inputmethod.CorrectionInfo(0, "", ""));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "commitCorrection failed", e);
+        }
     }
 
     // Commits text that finished transcribing while no field was focused. Called

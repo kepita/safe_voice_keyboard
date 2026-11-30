@@ -147,6 +147,8 @@
     <string name="ime_load_error">Ошибка загрузки клавиатуры: %1$s</string>
     <string name="ime_clipboard">Буфер обмена</string>
     <string name="ime_paste">Вставить</string>
+    <string name="ime_undo">Отменить</string>
+    <string name="ime_redo">Повторить</string>
     <string name="ime_settings">Настройки</string>
     <string name="clipboard_clear_all">Очистить всё</string>
     <plurals name="clipboard_clear_confirm">

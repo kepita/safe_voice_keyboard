@@ -147,6 +147,8 @@
     <string name="ime_load_error">Fehler beim Laden der Tastatur: %1$s</string>
     <string name="ime_clipboard">Zwischenablage</string>
     <string name="ime_paste">Einfügen</string>
+    <string name="ime_undo">Rückgängig</string>
+    <string name="ime_redo">Wiederholen</string>
     <string name="ime_settings">Einstellungen</string>
     <string name="clipboard_clear_all">Alle löschen</string>
     <plurals name="clipboard_clear_confirm">
