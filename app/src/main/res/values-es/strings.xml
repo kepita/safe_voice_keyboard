@@ -147,6 +147,8 @@
     <string name="ime_load_error">Error al cargar el teclado: %1$s</string>
     <string name="ime_clipboard">Portapapeles</string>
     <string name="ime_paste">Pegar</string>
+    <string name="ime_undo">Deshacer</string>
+    <string name="ime_redo">Rehacer</string>
     <string name="ime_settings">Ajustes</string>
     <string name="clipboard_clear_all">Borrar todo</string>
     <plurals name="clipboard_clear_confirm">
