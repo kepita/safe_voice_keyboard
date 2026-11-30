@@ -65,6 +65,8 @@ public class RustInputMethodService extends InputMethodService {
     private String voiceEditOriginal;
     private boolean voiceEditSelection;
     private boolean voiceEditRunning = false;
+    /** A finished dictation is with the language model (release builds' clean-up). */
+    private boolean dictationCleaning = false;
     // Clipboard list panel (shown in place of the record area).
     private View clipboardPanel;
     private LinearLayout clipboardList;
@@ -922,7 +924,21 @@ public class RustInputMethodService extends InputMethodService {
         });
     }
 
+    /**
+     * A finished dictation hasn't reached the field yet: it is waiting to be
+     * transcribed, being transcribed, or being cleaned up. The voice edit and
+     * clean-up keys wait for it: they read the field's text when tapped, and
+     * the dictation's transcript must not be taken as the edit instruction.
+     */
+    private boolean dictationBusy() {
+        if (dictationCleaning) return true;
+        if (isRecording) return false;
+        return lastStatus.contains("Waiting") || lastStatus.contains("Transcribing")
+                || lastStatus.contains("Processing");
+    }
+
     private void updateUiState() {
+        updateCleanupKey();
         boolean isLoading = lastStatus.contains("Loading") || lastStatus.contains("Initializing");
         boolean isWaiting = lastStatus.contains("Waiting");
         boolean isTranscribing = lastStatus.contains("Transcribing") || lastStatus.contains("Processing");
@@ -996,6 +1012,8 @@ public class RustInputMethodService extends InputMethodService {
                 // Let the language model clean the text up first; on failure
                 // or timeout it comes back unchanged.
                 if (statusView != null) statusView.setText(R.string.voice_cleaning);
+                dictationCleaning = true;
+                updateCleanupKey();
                 LlmEngine.cleanUpDictation(this, text, this::deliverDictation);
             } else {
                 deliverDictation(text);
@@ -1017,8 +1035,9 @@ public class RustInputMethodService extends InputMethodService {
         if (cleanupButton == null) return;
         cleanupButton.setVisibility(LlmEngine.isDebugBuild(this) && !isRecording
                 && LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
-        cleanupButton.setEnabled(!cleanupRunning);
-        cleanupButton.setAlpha(cleanupRunning ? 0.4f : 1f);
+        boolean busy = cleanupRunning || dictationBusy();
+        cleanupButton.setEnabled(!busy);
+        cleanupButton.setAlpha(busy ? 0.4f : 1f);
     }
 
     /**
@@ -1027,7 +1046,7 @@ public class RustInputMethodService extends InputMethodService {
      * changed while the model worked, it is left as it is.
      */
     private void cleanUpField() {
-        if (cleanupRunning) return;
+        if (cleanupRunning || dictationBusy()) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         CharSequence selected = ic.getSelectedText(0);
@@ -1080,8 +1099,9 @@ public class RustInputMethodService extends InputMethodService {
         boolean show = LlmStore.hasModel(this) && (!isRecording || voiceEditPending);
         voiceEditButton.setVisibility(show ? View.VISIBLE : View.GONE);
         voiceEditButton.setSelected(voiceEditPending);
-        voiceEditButton.setEnabled(!voiceEditRunning);
-        voiceEditButton.setAlpha(voiceEditRunning ? 0.4f : 1f);
+        boolean busy = voiceEditRunning || dictationBusy();
+        voiceEditButton.setEnabled(!busy);
+        voiceEditButton.setAlpha(busy ? 0.4f : 1f);
     }
 
     /**
@@ -1094,6 +1114,7 @@ public class RustInputMethodService extends InputMethodService {
             if (voiceEditPending) finishCapture();
             return;
         }
+        if (dictationBusy()) return;
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             if (statusView != null) statusView.setText(R.string.ime_need_mic);
@@ -1189,6 +1210,8 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Inserts a finished dictation (after the optional clean-up), on the main thread. */
     private void deliverDictation(String text) {
+        dictationCleaning = false;
+        updateCleanupKey();
         String committed = text + " ";
         InputConnection ic = getCurrentInputConnection();
         if (inputActive && ic != null && isRecordingApp()) {
