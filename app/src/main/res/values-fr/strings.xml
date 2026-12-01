@@ -201,7 +201,7 @@
     <string name="llm_desc_gemma4_e2b">Recommandé : le plus précis</string>
     <string name="llm_desc_qwen35_2b">Demande moins de mémoire, mais fait plus d\'erreurs (mots de remplissage oubliés, nombres erronés)</string>
     <string name="llm_import_bad_body">Veuillez choisir un fichier de modèle de langage .gguf. Touchez « Télécharger un modèle de langage » pour les liens.</string>
-    <string name="llm_auto_note">Tant qu\'un modèle est sélectionné, chaque dictée du clavier et de la fenêtre de saisie vocale est nettoyée avant d\'être insérée (sauf les recherches). Supprimez le modèle pour arrêter.</string>
+    <string name="llm_auto_note">Les dictées sont insérées telles qu\'elles ont été transcrites. Pour nettoyer un texte (ponctuation, mots de remplissage, petites erreurs), utilisez la touche ✨ du clavier : elle nettoie la sélection, ou tout le champ.</string>
     <string name="llm_test_title">Test</string>
     <string name="llm_test_hint">Texte à nettoyer</string>
     <string name="llm_test_sample" tools:ignore="Typos">euh alors je pensais que euh on pourrait on pourrait se voir demain vers genre trois heures est-ce que ça te va</string>
