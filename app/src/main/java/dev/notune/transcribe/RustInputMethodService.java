@@ -262,16 +262,8 @@ public class RustInputMethodService extends InputMethodService {
             backspaceButton.setOnTouchListener(backspaceTouch);
             backspaceButton.setOnClickListener(v -> deleteBackward());
 
-            // Number pad and the 123 key that opens it.
-            numberPad = view.findViewById(R.id.ime_number_pad);
-            buildNumberPad(numberPad, backspaceTouch);
-            layoutSwitchButton = view.findViewById(R.id.ime_layout_switch);
-            layoutSwitchButton.setOnClickListener(v -> {
-                if (!isRecording) showNumberPad(!numberMode);
-            });
-            showNumberPad(numberMode);
 
-            spaceButton.setOnTouchListener((v, event) -> {
+            View.OnTouchListener spaceTouch = (v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         insertSpace();
@@ -283,37 +275,20 @@ public class RustInputMethodService extends InputMethodService {
                         return true;
                 }
                 return false;
-            });
+            };
+            spaceButton.setOnTouchListener(spaceTouch);
             spaceButton.setOnClickListener(v -> insertSpace());
 
-            enterButton.setOnClickListener(v -> {
-                InputConnection ic = getCurrentInputConnection();
-                if (ic != null) {
-                    android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
-                    if (editorInfo == null) {
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
-                        return;
-                    }
-                    int imeOptions = editorInfo.imeOptions;
-                    int action = imeOptions & android.view.inputmethod.EditorInfo.IME_MASK_ACTION;
-                    boolean noEnterAction = (imeOptions & android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0;
-
-                    // If the editor flags IME_FLAG_NO_ENTER_ACTION (e.g. multi-line fields in
-                    // messaging apps like Signal), or if there's no meaningful action, insert a
-                    // newline. Otherwise perform the editor action (Go, Search, Send, etc.).
-                    if (!noEnterAction && (
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT)) {
-                        ic.performEditorAction(action);
-                    } else {
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
-                    }
-                }
+            // Number pad and the 123 key that opens it.
+            numberPad = view.findViewById(R.id.ime_number_pad);
+            buildNumberPad(numberPad, backspaceTouch, spaceTouch);
+            layoutSwitchButton = view.findViewById(R.id.ime_layout_switch);
+            layoutSwitchButton.setOnClickListener(v -> {
+                if (!isRecording) showNumberPad(true);
             });
+            showNumberPad(numberMode);
+
+            enterButton.setOnClickListener(v -> pressEnter());
 
             recordContainer.setOnClickListener(v -> {
                 if (!recordContainer.isEnabled()) return;
@@ -416,6 +391,39 @@ public class RustInputMethodService extends InputMethodService {
      * method history was reset; then fall back to the next enabled keyboard,
      * and finally to the system picker, so the button never does nothing.
      */
+    /**
+     * The enter key: the editor's action (Go, Search, Send, Next), or a new
+     * line where there's none or the editor asks for new lines.
+     */
+    private void pressEnter() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
+            if (editorInfo == null) {
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
+                return;
+            }
+            int imeOptions = editorInfo.imeOptions;
+            int action = imeOptions & android.view.inputmethod.EditorInfo.IME_MASK_ACTION;
+            boolean noEnterAction = (imeOptions & android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0;
+
+            // If the editor flags IME_FLAG_NO_ENTER_ACTION (e.g. multi-line fields in
+            // messaging apps like Signal), or if there's no meaningful action, insert a
+            // newline. Otherwise perform the editor action (Go, Search, Send, etc.).
+            if (!noEnterAction && (
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT)) {
+                ic.performEditorAction(action);
+            } else {
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
+            }
+        }
+    }
+
     private void switchAwayFromVoiceKeyboard() {
         if (switchToLastKeyboard() || switchToNextKeyboard()) return;
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -790,65 +798,110 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Number pad -----------------------------------------------------------
 
-    /** The number pad's keys, row by row; "⌫" is backspace. */
+    // Number pad keys that aren't characters.
+    private static final String KEY_VOICE = "voice";
+    private static final String KEY_SWITCH = "switch";
+    private static final String KEY_SPACE = "space";
+    private static final String KEY_BACKSPACE = "backspace";
+    private static final String KEY_ENTER = "enter";
+
+    /**
+     * The number pad, row by row: a narrow left column (back to voice,
+     * switch keyboard, + and :), three columns of digits, and on the right
+     * minus, space, backspace and enter.
+     */
     private static final String[][] NUMBER_KEYS = {
-            {"1", "2", "3", "+", "-"},
-            {"4", "5", "6", "*", "/"},
-            {"7", "8", "9", "%", ":"},
-            {",", "0", ".", "€", "⌫"},
+            {KEY_VOICE, "1", "2", "3", "-"},
+            {KEY_SWITCH, "4", "5", "6", KEY_SPACE},
+            {"+", "7", "8", "9", KEY_BACKSPACE},
+            {":", ",", "0", ".", KEY_ENTER},
     };
 
     /**
-     * Fills the number pad: 4 rows of 44 dp keys, like the record area's
-     * height. Backspace repeats on touch; its click listener serves
-     * accessibility services, as for the other keys.
+     * Fills the number pad: 4 rows sharing its height, big keys. Backspace
+     * and space repeat on touch; their click listeners serve accessibility
+     * services, as for the other keys.
      */
     @SuppressLint("ClickableViewAccessibility")
-    private void buildNumberPad(LinearLayout pad, View.OnTouchListener backspaceTouch) {
+    private void buildNumberPad(LinearLayout pad, View.OnTouchListener backspaceTouch,
+                                View.OnTouchListener spaceTouch) {
         pad.removeAllViews();
         float dp = getResources().getDisplayMetrics().density;
-        int keyHeight = Math.round(44 * dp);
         int gap = Math.round(8 * dp);
+        int narrow = Math.round(64 * dp);
         Context ctx = pad.getContext();
+        int iconColor = MaterialColors.getColor(pad,
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
         for (int r = 0; r < NUMBER_KEYS.length; r++) {
             LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout.LayoutParams rowParams =
-                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, keyHeight);
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
             if (r > 0) rowParams.topMargin = gap;
             pad.addView(row, rowParams);
             for (int c = 0; c < NUMBER_KEYS[r].length; c++) {
                 String key = NUMBER_KEYS[r][c];
                 View view;
-                if (key.equals("⌫")) {
-                    android.widget.ImageView back = new android.widget.ImageView(ctx);
-                    back.setImageResource(R.drawable.ic_backspace);
-                    back.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-                    back.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(back,
-                            com.google.android.material.R.attr.colorOnSurfaceVariant)));
-                    back.setContentDescription(getString(R.string.ime_backspace));
-                    back.setOnTouchListener(backspaceTouch);
-                    back.setOnClickListener(v -> deleteBackward());
-                    view = back;
+                int icon = 0;
+                int description = 0;
+                switch (key) {
+                    case KEY_VOICE: icon = R.drawable.ic_mic; description = R.string.ime_layout_voice; break;
+                    case KEY_SWITCH: icon = R.drawable.ic_keyboard_switch; description = R.string.ime_switch_keyboard; break;
+                    case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.ime_space; break;
+                    case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
+                    case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
+                    default: break;
+                }
+                if (icon != 0) {
+                    android.widget.ImageView image = new android.widget.ImageView(ctx);
+                    image.setImageResource(icon);
+                    image.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                    image.setContentDescription(getString(description));
+                    image.setImageTintList(ColorStateList.valueOf(iconColor));
+                    view = image;
                 } else {
                     TextView text = new TextView(ctx);
                     text.setText(key);
                     text.setGravity(android.view.Gravity.CENTER);
                     text.setTextAppearance(
-                            com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
+                            com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
                     text.setTextColor(MaterialColors.getColor(text,
                             com.google.android.material.R.attr.colorOnSurface));
-                    text.setOnClickListener(v -> {
-                        InputConnection ic = getCurrentInputConnection();
-                        if (ic != null) ic.commitText(key, 1);
-                    });
                     view = text;
                 }
+                switch (key) {
+                    case KEY_VOICE: view.setOnClickListener(v -> showNumberPad(false)); break;
+                    case KEY_SWITCH: view.setOnClickListener(v -> switchAwayFromVoiceKeyboard()); break;
+                    case KEY_SPACE:
+                        view.setOnTouchListener(spaceTouch);
+                        view.setOnClickListener(v -> insertSpace());
+                        break;
+                    case KEY_BACKSPACE:
+                        view.setOnTouchListener(backspaceTouch);
+                        view.setOnClickListener(v -> deleteBackward());
+                        break;
+                    case KEY_ENTER: view.setOnClickListener(v -> pressEnter()); break;
+                    default:
+                        view.setOnClickListener(v -> {
+                            InputConnection ic = getCurrentInputConnection();
+                            if (ic != null) ic.commitText(key, 1);
+                        });
+                        break;
+                }
                 view.setBackgroundResource(R.drawable.bg_ime_key);
+                if (key.equals(KEY_ENTER)) {
+                    // Enter stands out, as on other number pads.
+                    view.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(view,
+                            com.google.android.material.R.attr.colorPrimaryContainer)));
+                    ((android.widget.ImageView) view).setImageTintList(ColorStateList.valueOf(
+                            MaterialColors.getColor(view,
+                                    com.google.android.material.R.attr.colorOnPrimaryContainer)));
+                }
                 view.setClickable(true);
                 view.setFocusable(true);
-                LinearLayout.LayoutParams keyParams =
-                        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                LinearLayout.LayoutParams keyParams = c == 0
+                        ? new LinearLayout.LayoutParams(narrow, LinearLayout.LayoutParams.MATCH_PARENT)
+                        : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
                 if (c > 0) keyParams.setMarginStart(gap);
                 row.addView(view, keyParams);
             }
@@ -856,28 +909,19 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * Shows the number pad in place of the record area, or the record area
-     * again. Not while recording: the stop button must stay reachable.
+     * Shows the number pad in place of the record area and the bottom row,
+     * or those again. Not while recording: the stop button must stay
+     * reachable.
      */
     private void showNumberPad(boolean show) {
-        if (numberPad == null || recordContainer == null) return;
+        if (numberPad == null || numberPad.getParent() == null) return;
         if (show && isRecording) show = false;
         if (show) showClipboardPanel(false);
         numberMode = show;
+        View root = (View) numberPad.getParent();
         numberPad.setVisibility(show ? View.VISIBLE : View.GONE);
-        boolean clipboardOpen = clipboardPanel != null && clipboardPanel.getVisibility() == View.VISIBLE;
-        recordContainer.setVisibility(show || clipboardOpen ? View.GONE : View.VISIBLE);
-        // The clipboard and paste keys sit on top of the area: hidden too.
-        View clipKeys = ((View) numberPad.getParent()).findViewById(R.id.ime_clip_keys);
-        if (clipKeys != null) clipKeys.setVisibility(show ? View.GONE : View.VISIBLE);
-        if (layoutSwitchButton != null) {
-            layoutSwitchButton.findViewById(R.id.ime_layout_switch_text)
-                    .setVisibility(show ? View.GONE : View.VISIBLE);
-            layoutSwitchButton.findViewById(R.id.ime_layout_switch_mic)
-                    .setVisibility(show ? View.VISIBLE : View.GONE);
-            layoutSwitchButton.setContentDescription(getString(show
-                    ? R.string.ime_layout_voice : R.string.ime_layout_numbers));
-        }
+        root.findViewById(R.id.ime_main_area).setVisibility(show ? View.GONE : View.VISIBLE);
+        root.findViewById(R.id.ime_bottom_row).setVisibility(show ? View.GONE : View.VISIBLE);
     }
 
     // --- Clipboard, paste, settings -----------------------------------------
@@ -988,7 +1032,7 @@ public class RustInputMethodService extends InputMethodService {
         if (show && isRecording) return; // keep the stop button reachable
         if (show) refreshClipboardList();
         clipboardPanel.setVisibility(show ? View.VISIBLE : View.GONE);
-        recordContainer.setVisibility(show || numberMode ? View.GONE : View.VISIBLE);
+        recordContainer.setVisibility(show ? View.GONE : View.VISIBLE);
         // The clipboard key shows as switched on while its list is open.
         if (inputView != null) {
             View key = inputView.findViewById(R.id.ime_clipboard);

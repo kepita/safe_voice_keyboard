@@ -19,6 +19,7 @@
          undo/redo, clean-up/voice edit, Select all/backspace (enter is right
          below, in the bottom row). -->
     <FrameLayout
+        android:id="@+id/ime_main_area"
         android:layout_width="match_parent"
         android:layout_height="200dp">
 
@@ -371,15 +372,6 @@
             </ScrollView>
         </LinearLayout>
 
-        <!-- Number pad: shown in place of the record area by the 123 key
-             (and in number fields); its keys are added in code. -->
-        <LinearLayout
-            android:id="@+id/ime_number_pad"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:visibility="gone"/>
-
         <!-- Clipboard list and paste, top right: on top of both the record
              area and the clipboard list, so the clipboard key stays in place
              (shown as selected) while its list is open; tap it again to
@@ -422,6 +414,7 @@
 
     <!-- Bottom key row -->
     <LinearLayout
+        android:id="@+id/ime_bottom_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
@@ -429,38 +422,20 @@
         android:paddingTop="8dp">
 
 
-        <!-- Layout switch: 123 opens the number pad; the mic goes back. -->
-        <FrameLayout
+        <!-- 123: opens the number pad (its mic key comes back here) -->
+        <TextView
             android:id="@+id/ime_layout_switch"
             android:layout_width="64dp"
             android:layout_height="44dp"
             android:layout_marginEnd="8dp"
+            android:gravity="center"
             android:background="@drawable/bg_ime_key"
             android:clickable="true"
             android:focusable="true"
-            android:contentDescription="@string/ime_layout_numbers">
-
-            <TextView
-                android:id="@+id/ime_layout_switch_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="@string/ime_layout_numbers_short"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:importantForAccessibility="no"/>
-
-            <ImageView
-                android:id="@+id/ime_layout_switch_mic"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_mic"
-                android:tint="?attr/colorOnSurfaceVariant"
-                android:importantForAccessibility="no"
-                android:visibility="gone"
-                tools:ignore="UseAppTint"/>
-        </FrameLayout>
+            android:contentDescription="@string/ime_layout_numbers"
+            android:text="@string/ime_layout_numbers_short"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="?attr/colorOnSurfaceVariant"/>
 
         <ImageView
             android:id="@+id/ime_space"
@@ -490,5 +465,16 @@
             android:focusable="true"
             android:contentDescription="@string/ime_enter"/>
     </LinearLayout>
+
+
+    <!-- Number pad: replaces the record area and the bottom row (same total
+         height, 200 + 8 + 44 dp), opened by the 123 key and in number
+         fields. Its keys are added in code. -->
+    <LinearLayout
+        android:id="@+id/ime_number_pad"
+        android:layout_width="match_parent"
+        android:layout_height="252dp"
+        android:orientation="vertical"
+        android:visibility="gone"/>
 
 </LinearLayout>
