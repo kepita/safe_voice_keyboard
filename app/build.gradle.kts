@@ -361,3 +361,138 @@ val downloadModels by tasks.registering {
 tasks.matching { it.name.matches(Regex("preStandard\\w*Build")) }.configureEach {
     dependsOn(downloadModels)
 }
+
+// ---------------------------------------------------------------------------
+// Privacy gate (README → "Privacy and security checks")
+// ---------------------------------------------------------------------------
+// The app works fully offline. Every build checks the merged manifest (the
+// app's plus every library's) against .github/audit/allowed-permissions.txt
+// and fails on anything else, so no library can bring in INTERNET (or any
+// other permission) unnoticed. Without INTERNET, Android blocks all sockets,
+// for Java and native code alike.
+
+/** Permissions that would let the app (or a library in it) reach the network. */
+val networkPermissionMarkers = listOf(
+    "INTERNET", "NETWORK_STATE", "WIFI_STATE", "NEARBY_WIFI_DEVICES",
+    "BLUETOOTH", "AD_ID", "ACCESS_ADSERVICES",
+)
+
+abstract class VerifyPermissionsTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val allowlist: RegularFileProperty
+
+    /** The manifest merger's report: says which library added what. */
+    @get:Internal
+    abstract val mergerReport: RegularFileProperty
+
+    @get:Input
+    abstract val networkMarkers: ListProperty<String>
+
+    @get:OutputFile
+    abstract val stamp: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val manifest = mergedManifest.get().asFile.readText()
+        val requested = Regex("""<uses-permission(?:-sdk-23)?\b[^>]*?android:name\s*=\s*"([^"]+)"""")
+            .findAll(manifest).map { it.groupValues[1] }.toSortedSet()
+        val allowed = allowlist.get().asFile.readLines()
+            .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+        fun isAllowed(name: String) = allowed.any { entry ->
+            if (entry.startsWith("*")) name.endsWith(entry.substring(1)) else name == entry
+        }
+        val unexpected = requested.filterNot(::isAllowed)
+        if (unexpected.isEmpty()) {
+            stamp.get().asFile.writeText(requested.joinToString("\n", postfix = "\n"))
+            return
+        }
+        val report = mergerReport.get().asFile.takeIf { it.exists() }?.readLines().orEmpty()
+        fun origin(name: String): String {
+            val at = report.indexOfFirst { it.trim() == "uses-permission#$name" }
+            if (at < 0) return "unknown origin"
+            val line = report.getOrNull(at + 1).orEmpty()
+            return Regex("""\[([^\]]+)]""").find(line)?.groupValues?.get(1)
+                ?: line.removePrefix("ADDED from ").removePrefix("MERGED from ").substringBefore(':')
+        }
+        val lines = unexpected.map { name ->
+            val network = networkMarkers.get().any { name.contains(it) }
+            val why = if (network) "NETWORK ACCESS: never allowed, the app must stay offline"
+                      else "not in .github/audit/allowed-permissions.txt (needs a privacy review)"
+            "  - $name, added by ${origin(name)}: $why"
+        }
+        throw GradleException(
+            "The app would request permissions it must not have:\n" + lines.joinToString("\n") +
+            "\nRemove the library or code that adds them. A library that needs network access " +
+            "can't be used in this app."
+        )
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val cap = variant.name.replaceFirstChar { it.uppercase() }
+        val dashed = variant.name.replace(Regex("([a-z0-9])([A-Z])"), "$1-$2").lowercase()
+        val verify = tasks.register<VerifyPermissionsTask>("verify${cap}Permissions") {
+            group = "verification"
+            description = "Checks the ${variant.name} manifest's permissions against the allowlist"
+            mergedManifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))
+            allowlist.set(rootProject.file(".github/audit/allowed-permissions.txt"))
+            mergerReport.set(layout.buildDirectory.file("outputs/logs/manifest-merger-$dashed-report.txt"))
+            networkMarkers.set(networkPermissionMarkers)
+            stamp.set(layout.buildDirectory.file("intermediates/verified_permissions/${variant.name}.txt"))
+        }
+        tasks.configureEach {
+            if (name == "assemble$cap" || name == "bundle$cap") dependsOn(verify)
+        }
+    }
+}
+
+// The libraries in the app (Java side): any change to the list fails the
+// Security audit until .github/audit/allowed-dependencies.txt is updated in
+// the same pull request, so a new library always gets reviewed.
+// ./gradlew auditDependencies -PwriteAuditAllowlist rewrites the file.
+val auditDependencies by tasks.registering {
+    group = "verification"
+    description = "Checks the release libraries against .github/audit/allowed-dependencies.txt"
+    val classpaths = listOf("fdroidReleaseRuntimeClasspath", "standardReleaseRuntimeClasspath")
+        .map { configurations.named(it) }
+    val listFile = rootProject.file(".github/audit/allowed-dependencies.txt")
+    val write = project.hasProperty("writeAuditAllowlist")
+    doLast {
+        val modules = classpaths.flatMap { cp ->
+            cp.get().incoming.resolutionResult.allComponents
+                .mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+                .map { "${it.group}:${it.module}" }
+        }.toSortedSet()
+        val header = listOf(
+            "# Libraries in the release builds (group:name, any version), checked by",
+            "# ./gradlew auditDependencies in the Security audit workflow. A change here",
+            "# needs a review: no trackers, analytics, ads or network libraries.",
+            "# Regenerate with ./gradlew auditDependencies -PwriteAuditAllowlist",
+        )
+        if (write) {
+            listFile.writeText((header + modules).joinToString("\n", postfix = "\n"))
+            println("Wrote ${modules.size} libraries to $listFile")
+            return@doLast
+        }
+        val allowed = if (listFile.exists()) listFile.readLines()
+            .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.toSortedSet()
+            else sortedSetOf()
+        val added = modules - allowed
+        val removed = allowed - modules
+        if (added.isNotEmpty() || removed.isNotEmpty()) {
+            throw GradleException(
+                "The app's libraries changed (.github/audit/allowed-dependencies.txt):\n" +
+                added.joinToString("") { "  + $it\n" } + removed.joinToString("") { "  - $it\n" } +
+                "Review them (no trackers, analytics, ads or network libraries), then run " +
+                "./gradlew auditDependencies -PwriteAuditAllowlist and commit the file."
+            )
+        }
+        println("All ${modules.size} libraries are on the reviewed list.")
+    }
+}
