@@ -151,7 +151,7 @@ public class LlmActivity extends AppCompatActivity {
         }
         TextView autoNote = findViewById(R.id.text_llm_auto);
         autoNote.setVisibility(hasModel ? View.VISIBLE : View.GONE);
-        autoNote.setText(LlmEngine.isDebugBuild(this)
+        autoNote.setText(LlmEngine.isDebugMode(this)
                 ? R.string.llm_auto_note_debug : R.string.llm_auto_note);
         testButton.setEnabled(hasModel && !testRunning);
         benchButton.setEnabled(hasModel && !testRunning);
@@ -331,7 +331,7 @@ public class LlmActivity extends AppCompatActivity {
     // (The clean-up and voice edit instructions are in the main screen's Advanced section.)
 
     private void setupDebugCard() {
-        if (!LlmEngine.isDebugBuild(this)) return;
+        if (!LlmEngine.isDebugMode(this)) return;
         findViewById(R.id.card_llm_debug).setVisibility(View.VISIBLE);
         setupDebugLookup();
     }
