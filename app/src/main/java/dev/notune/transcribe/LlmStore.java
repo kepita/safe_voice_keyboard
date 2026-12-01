@@ -90,12 +90,14 @@ final class LlmStore {
     }
 
     /**
-     * Release builds clean up every dictation while a language model is
-     * selected. Debug mode doesn't: there the keyboard's clean-up key does
-     * it on demand, so the raw and the cleaned text can be compared.
+     * Automatic clean-up of every dictation before it's inserted: off for
+     * now, in all builds, because it makes each dictation wait several
+     * seconds on a phone. The keyboard's ✨ key cleans up on demand.
      */
+    private static final boolean AUTO_CLEANUP = false;
+
     static boolean isCleanupEnabled(Context ctx) {
-        return hasModel(ctx) && !LlmEngine.isDebugMode(ctx);
+        return AUTO_CLEANUP && hasModel(ctx);
     }
 
     /** Custom clean-up instructions, or "" for the built-in ones. */

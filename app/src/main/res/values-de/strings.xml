@@ -200,7 +200,7 @@
     <string name="llm_desc_gemma4_e2b">Empfohlen: am genauesten</string>
     <string name="llm_desc_qwen35_2b">Braucht weniger Arbeitsspeicher, aber mehr Fehler (übrig gebliebene Füllwörter, falsche Zahlen)</string>
     <string name="llm_import_bad_body">Bitte wähle eine .gguf-Sprachmodelldatei. Tippe auf „Sprachmodell herunterladen“ für Links.</string>
-    <string name="llm_auto_note">Solange ein Modell ausgewählt ist, wird jedes Diktat aus Tastatur und Spracheingabe-Fenster vor dem Einfügen bereinigt (außer Suchanfragen). Lösche das Modell, um das zu beenden.</string>
+    <string name="llm_auto_note">Diktate werden so eingefügt, wie sie transkribiert wurden. Um einen Text zu bereinigen (Satzzeichen, Füllwörter, kleine Fehler), nutze die ✨-Taste auf der Tastatur: Sie bereinigt die Auswahl oder das ganze Feld.</string>
     <string name="llm_test_title">Test</string>
     <string name="llm_test_hint">Zu bereinigender Text</string>
     <string name="llm_test_sample" tools:ignore="Typos">ähm also ich dachte dass äh wir uns wir uns morgen so um drei Uhr treffen könnten passt dir das</string>

@@ -201,7 +201,7 @@
     <string name="llm_desc_gemma4_e2b">Recomendado: el más preciso</string>
     <string name="llm_desc_qwen35_2b">Necesita menos memoria, pero comete más errores (muletillas que quedan, números erróneos)</string>
     <string name="llm_import_bad_body">Selecciona un archivo de modelo de lenguaje .gguf. Toca «Descargar un modelo de lenguaje» para ver enlaces.</string>
-    <string name="llm_auto_note">Mientras haya un modelo seleccionado, cada dictado del teclado y de la ventana de entrada de voz se limpia antes de insertarlo (salvo las búsquedas). Borra el modelo para dejar de hacerlo.</string>
+    <string name="llm_auto_note">Los dictados se insertan tal como se transcribieron. Para limpiar un texto (puntuación, muletillas, pequeños errores), usa la tecla ✨ del teclado: limpia la selección o todo el campo.</string>
     <string name="llm_test_title">Prueba</string>
     <string name="llm_test_hint">Texto a limpiar</string>
     <string name="llm_test_sample" tools:ignore="Typos">eh bueno estaba pensando que eh podríamos podríamos vernos mañana como a las tres te va bien</string>
