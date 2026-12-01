@@ -806,8 +806,8 @@ public class RustInputMethodService extends InputMethodService {
     private static final String KEY_ENTER = "enter";
 
     /**
-     * The number pad, row by row: a narrow left column, three columns of
-     * digits, and on the right minus, space, backspace and enter. The left
+     * The number pad, row by row: a left column, three columns of digits,
+     * and on the right minus, space, backspace and enter. The left
      * column ends like the voice layout's: switch keyboard, then the layout
      * key (here the mic, back to voice) at the bottom left, where 123 is.
      */
@@ -829,7 +829,6 @@ public class RustInputMethodService extends InputMethodService {
         pad.removeAllViews();
         float dp = getResources().getDisplayMetrics().density;
         int gap = Math.round(8 * dp);
-        int narrow = Math.round(64 * dp);
         Context ctx = pad.getContext();
         int iconColor = MaterialColors.getColor(pad,
                 com.google.android.material.R.attr.colorOnSurfaceVariant);
@@ -900,9 +899,9 @@ public class RustInputMethodService extends InputMethodService {
                 }
                 view.setClickable(true);
                 view.setFocusable(true);
-                LinearLayout.LayoutParams keyParams = c == 0
-                        ? new LinearLayout.LayoutParams(narrow, LinearLayout.LayoutParams.MATCH_PARENT)
-                        : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                // Every key the same size: five equal columns, four equal rows.
+                LinearLayout.LayoutParams keyParams =
+                        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
                 if (c > 0) keyParams.setMarginStart(gap);
                 row.addView(view, keyParams);
             }
