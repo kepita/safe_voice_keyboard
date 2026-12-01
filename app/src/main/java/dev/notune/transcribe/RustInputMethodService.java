@@ -48,6 +48,10 @@ public class RustInputMethodService extends InputMethodService {
     private View spaceButton;
     private View enterButton;
     private View switchKeyboardButton;
+    /** Number pad shown in place of the record area (123 key, number fields). */
+    private LinearLayout numberPad;
+    private View layoutSwitchButton;
+    private boolean numberMode = false;
     private View inputView;
     private MicLevelView micLevelView;
     private View recordCircle;
@@ -242,7 +246,7 @@ public class RustInputMethodService extends InputMethodService {
             // Touch drives the key repeat; the click listeners serve
             // activation without touch (TalkBack, Switch Access, Voice Access),
             // which calls performClick and never sends touch events.
-            backspaceButton.setOnTouchListener((v, event) -> {
+            View.OnTouchListener backspaceTouch = (v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         deleteBackward();
@@ -254,8 +258,18 @@ public class RustInputMethodService extends InputMethodService {
                         return true;
                 }
                 return false;
-            });
+            };
+            backspaceButton.setOnTouchListener(backspaceTouch);
             backspaceButton.setOnClickListener(v -> deleteBackward());
+
+            // Number pad and the 123 key that opens it.
+            numberPad = view.findViewById(R.id.ime_number_pad);
+            buildNumberPad(numberPad, backspaceTouch);
+            layoutSwitchButton = view.findViewById(R.id.ime_layout_switch);
+            layoutSwitchButton.setOnClickListener(v -> {
+                if (!isRecording) showNumberPad(!numberMode);
+            });
+            showNumberPad(numberMode);
 
             spaceButton.setOnTouchListener((v, event) -> {
                 switch (event.getAction()) {
@@ -647,6 +661,12 @@ public class RustInputMethodService extends InputMethodService {
         }
         // The English model may have been added or removed in the app.
         if (!isRecording) refreshModelKey();
+        // Number and phone fields start on the number pad, others on voice.
+        if (!restarting && !isRecording) {
+            int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
+            showNumberPad(inputClass == EditorInfo.TYPE_CLASS_NUMBER
+                    || inputClass == EditorInfo.TYPE_CLASS_PHONE);
+        }
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
         flushPendingText();
@@ -684,6 +704,7 @@ public class RustInputMethodService extends InputMethodService {
         if (recording) {
             // The record area (with its stop button) must be visible.
             showClipboardPanel(false);
+            showNumberPad(false);
             // Restoring the UI of a recording that kept running in the
             // background must not restart its timer.
             if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
@@ -756,15 +777,107 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * "● 0:07 · Tap to stop" under the record button while recording; for a
-     * voice edit, "● 0:07 · Say how to change the text…".
+     * "● 0:07" under the record button while recording (the red stop button
+     * says the rest); for a voice edit, "● 0:07 · Say how to change the text…".
      */
     private void updateRecordingTime() {
         if (statusView == null || !isRecording) return;
         long secs = Math.max(0, (SystemClock.elapsedRealtime() - recordingStartedAt) / 1000);
-        statusView.setText(String.format(Locale.ROOT, "● %d:%02d · %s", secs / 60, secs % 60,
-                getString(voiceEditPending ? R.string.ime_voice_edit_listening
-                        : R.string.ime_tap_to_stop)));
+        String time = String.format(Locale.ROOT, "● %d:%02d", secs / 60, secs % 60);
+        statusView.setText(voiceEditPending
+                ? time + " · " + getString(R.string.ime_voice_edit_listening) : time);
+    }
+
+    // --- Number pad -----------------------------------------------------------
+
+    /** The number pad's keys, row by row; "⌫" is backspace. */
+    private static final String[][] NUMBER_KEYS = {
+            {"1", "2", "3", "+", "-"},
+            {"4", "5", "6", "*", "/"},
+            {"7", "8", "9", "%", ":"},
+            {",", "0", ".", "€", "⌫"},
+    };
+
+    /**
+     * Fills the number pad: 4 rows of 44 dp keys, like the record area's
+     * height. Backspace repeats on touch; its click listener serves
+     * accessibility services, as for the other keys.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private void buildNumberPad(LinearLayout pad, View.OnTouchListener backspaceTouch) {
+        pad.removeAllViews();
+        float dp = getResources().getDisplayMetrics().density;
+        int keyHeight = Math.round(44 * dp);
+        int gap = Math.round(8 * dp);
+        Context ctx = pad.getContext();
+        for (int r = 0; r < NUMBER_KEYS.length; r++) {
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowParams =
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, keyHeight);
+            if (r > 0) rowParams.topMargin = gap;
+            pad.addView(row, rowParams);
+            for (int c = 0; c < NUMBER_KEYS[r].length; c++) {
+                String key = NUMBER_KEYS[r][c];
+                View view;
+                if (key.equals("⌫")) {
+                    android.widget.ImageView back = new android.widget.ImageView(ctx);
+                    back.setImageResource(R.drawable.ic_backspace);
+                    back.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                    back.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(back,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant)));
+                    back.setContentDescription(getString(R.string.ime_backspace));
+                    back.setOnTouchListener(backspaceTouch);
+                    back.setOnClickListener(v -> deleteBackward());
+                    view = back;
+                } else {
+                    TextView text = new TextView(ctx);
+                    text.setText(key);
+                    text.setGravity(android.view.Gravity.CENTER);
+                    text.setTextAppearance(
+                            com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
+                    text.setTextColor(MaterialColors.getColor(text,
+                            com.google.android.material.R.attr.colorOnSurface));
+                    text.setOnClickListener(v -> {
+                        InputConnection ic = getCurrentInputConnection();
+                        if (ic != null) ic.commitText(key, 1);
+                    });
+                    view = text;
+                }
+                view.setBackgroundResource(R.drawable.bg_ime_key);
+                view.setClickable(true);
+                view.setFocusable(true);
+                LinearLayout.LayoutParams keyParams =
+                        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                if (c > 0) keyParams.setMarginStart(gap);
+                row.addView(view, keyParams);
+            }
+        }
+    }
+
+    /**
+     * Shows the number pad in place of the record area, or the record area
+     * again. Not while recording: the stop button must stay reachable.
+     */
+    private void showNumberPad(boolean show) {
+        if (numberPad == null || recordContainer == null) return;
+        if (show && isRecording) show = false;
+        if (show) showClipboardPanel(false);
+        numberMode = show;
+        numberPad.setVisibility(show ? View.VISIBLE : View.GONE);
+        boolean clipboardOpen = clipboardPanel != null && clipboardPanel.getVisibility() == View.VISIBLE;
+        recordContainer.setVisibility(show || clipboardOpen ? View.GONE : View.VISIBLE);
+        // The clipboard and paste keys sit on top of the area: hidden too.
+        View clipKeys = ((View) numberPad.getParent()).findViewById(R.id.ime_clip_keys);
+        if (clipKeys != null) clipKeys.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (layoutSwitchButton != null) {
+            layoutSwitchButton.findViewById(R.id.ime_layout_switch_text)
+                    .setVisibility(show ? View.GONE : View.VISIBLE);
+            layoutSwitchButton.findViewById(R.id.ime_layout_switch_mic)
+                    .setVisibility(show ? View.VISIBLE : View.GONE);
+            layoutSwitchButton.setContentDescription(getString(show
+                    ? R.string.ime_layout_voice : R.string.ime_layout_numbers));
+        }
     }
 
     // --- Clipboard, paste, settings -----------------------------------------
@@ -875,7 +988,7 @@ public class RustInputMethodService extends InputMethodService {
         if (show && isRecording) return; // keep the stop button reachable
         if (show) refreshClipboardList();
         clipboardPanel.setVisibility(show ? View.VISIBLE : View.GONE);
-        recordContainer.setVisibility(show ? View.GONE : View.VISIBLE);
+        recordContainer.setVisibility(show || numberMode ? View.GONE : View.VISIBLE);
         // The clipboard key shows as switched on while its list is open.
         if (inputView != null) {
             View key = inputView.findViewById(R.id.ime_clipboard);

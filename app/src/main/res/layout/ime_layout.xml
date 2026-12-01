@@ -34,17 +34,13 @@
                 android:id="@+id/ime_mic_level"
                 android:layout_width="200dp"
                 android:layout_height="200dp"
-                android:layout_gravity="center"
-                android:layout_marginStart="72dp"
-                android:layout_marginEnd="144dp"/>
+                android:layout_gravity="center"/>
 
             <View
                 android:id="@+id/ime_record_circle"
                 android:layout_width="104dp"
                 android:layout_height="104dp"
                 android:layout_gravity="center"
-                android:layout_marginStart="72dp"
-                android:layout_marginEnd="144dp"
                 android:background="@drawable/bg_ime_record"/>
 
             <ImageView
@@ -53,8 +49,6 @@
                 android:layout_height="44dp"
                 android:src="@drawable/ic_mic"
                 android:layout_gravity="center"
-                android:layout_marginStart="72dp"
-                android:layout_marginEnd="144dp"
                 android:contentDescription="@string/section_ime"/>
 
             <!-- English / international model, top left: shows the current one
@@ -132,20 +126,41 @@
                 android:visibility="gone"
                 android:contentDescription="@string/ime_voice_edit"/>
 
-            <!-- Settings: same key as switch-keyboard, directly above it -->
-            <ImageView
-                android:id="@+id/ime_settings"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
+            <!-- Bottom left: switch to another keyboard, then settings (the
+                 number pad key is right below the switch key). -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_gravity="start|bottom"
-                android:src="@drawable/ic_settings"
-                android:scaleType="centerInside"
-                android:background="@drawable/bg_ime_key"
-                android:tint="?attr/colorOnSurfaceVariant"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="@string/ime_settings"
-                tools:ignore="UseAppTint"/>
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ime_switch_keyboard"
+                    android:layout_width="64dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_keyboard_switch"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    tools:ignore="UseAppTint"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_switch_keyboard"/>
+
+                <ImageView
+                    android:id="@+id/ime_settings"
+                    android:layout_width="64dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/ic_settings"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_settings"
+                    tools:ignore="UseAppTint"/>
+            </LinearLayout>
 
             <!-- Undo / redo: directly below clipboard and paste. Hidden with the
                  record area while the clipboard list is open. -->
@@ -221,14 +236,14 @@
                     android:contentDescription="@string/ime_backspace"/>
             </LinearLayout>
 
-            <!-- Status, under the record button between the two columns: what
-                 to do, the recording time, progress and errors. -->
+            <!-- Status, under the record button between the bottom key pairs:
+                 what to do, the recording time, progress and errors. -->
             <TextView
                 android:id="@+id/ime_status_text"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:layout_gravity="bottom"
-                android:layout_marginStart="72dp"
+                android:layout_marginStart="144dp"
                 android:layout_marginEnd="144dp"
                 android:gravity="center"
                 android:maxLines="2"
@@ -356,11 +371,21 @@
             </ScrollView>
         </LinearLayout>
 
+        <!-- Number pad: shown in place of the record area by the 123 key
+             (and in number fields); its keys are added in code. -->
+        <LinearLayout
+            android:id="@+id/ime_number_pad"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone"/>
+
         <!-- Clipboard list and paste, top right: on top of both the record
              area and the clipboard list, so the clipboard key stays in place
              (shown as selected) while its list is open; tap it again to
              close the list. -->
         <LinearLayout
+            android:id="@+id/ime_clip_keys"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end|top"
@@ -403,19 +428,39 @@
         android:baselineAligned="false"
         android:paddingTop="8dp">
 
-        <ImageView
-            android:id="@+id/ime_switch_keyboard"
+
+        <!-- Layout switch: 123 opens the number pad; the mic goes back. -->
+        <FrameLayout
+            android:id="@+id/ime_layout_switch"
             android:layout_width="64dp"
             android:layout_height="44dp"
-            android:src="@drawable/ic_keyboard_switch"
-            android:scaleType="centerInside"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_ime_key"
-            android:tint="?attr/colorOnSurfaceVariant"
-            tools:ignore="UseAppTint"
             android:clickable="true"
             android:focusable="true"
-            android:layout_marginEnd="8dp"
-            android:contentDescription="@string/ime_switch_keyboard"/>
+            android:contentDescription="@string/ime_layout_numbers">
+
+            <TextView
+                android:id="@+id/ime_layout_switch_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="@string/ime_layout_numbers_short"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:importantForAccessibility="no"/>
+
+            <ImageView
+                android:id="@+id/ime_layout_switch_mic"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_mic"
+                android:tint="?attr/colorOnSurfaceVariant"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                tools:ignore="UseAppTint"/>
+        </FrameLayout>
 
         <ImageView
             android:id="@+id/ime_space"
