@@ -990,7 +990,10 @@ public class RustInputMethodService extends InputMethodService {
         if (recordContainer != null) {
             boolean disable = !isRecording && (isTranscribing || isWaiting);
             recordContainer.setEnabled(!disable);
-            recordContainer.setAlpha(disable ? 0.5f : 1.0f);
+            // Dim the record button only: the keys around it keep working.
+            float alpha = disable ? 0.5f : 1.0f;
+            if (recordCircle != null) recordCircle.setAlpha(alpha);
+            if (micIcon != null) micIcon.setAlpha(alpha);
         }
 
         // The model can be switched until the recording stops; once the
