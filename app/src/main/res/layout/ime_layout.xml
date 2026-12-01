@@ -216,6 +216,21 @@
                 tools:ignore="UseAppTint"/>
         </LinearLayout>
 
+        <!-- Select all: same key as backspace, directly above it -->
+        <ImageView
+            android:id="@+id/ime_select_all"
+            android:layout_width="64dp"
+            android:layout_height="44dp"
+            android:layout_gravity="end|bottom"
+            android:src="@drawable/ic_select_all"
+            android:scaleType="centerInside"
+            android:background="@drawable/bg_ime_key"
+            android:tint="?attr/colorOnSurfaceVariant"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/ime_select_all"
+            tools:ignore="UseAppTint"/>
+
         <TextView
             android:id="@+id/ime_hint"
             android:layout_width="wrap_content"
