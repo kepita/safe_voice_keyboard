@@ -158,10 +158,11 @@ final class LlmEngine {
         void onProgress(int index);
 
         /**
-         * On the main thread: one result per case that ran (in order), and
+         * On the main thread: one result per case that ran (in order), the
+         * run's total time from start to finish (model load included), and
          * the error that stopped the run, if any.
          */
-        void onDone(java.util.List<Result> results, Exception error);
+        void onDone(java.util.List<Result> results, double totalSecs, Exception error);
     }
 
     /** Loads the native library once; false if it can't be loaded on this device. */
@@ -257,6 +258,7 @@ final class LlmEngine {
         WORKER.execute(() -> {
             java.util.List<Result> results = new java.util.ArrayList<>();
             Exception error = null;
+            long started = android.os.SystemClock.elapsedRealtime();
             try {
                 if (libraryLoaded()) nativeUnload();
                 for (int i = 0; i < BENCH_CASES.length; i++) {
@@ -269,7 +271,8 @@ final class LlmEngine {
                 error = e;
             }
             Exception err = error;
-            MAIN.post(() -> listener.onDone(results, err));
+            double totalSecs = (android.os.SystemClock.elapsedRealtime() - started) / 1000.0;
+            MAIN.post(() -> listener.onDone(results, totalSecs, err));
             MAIN.removeCallbacks(UNLOAD);
             MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
         });

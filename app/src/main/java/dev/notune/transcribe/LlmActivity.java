@@ -221,14 +221,15 @@ public class LlmActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onDone(List<LlmEngine.Result> results, Exception error) {
+            public void onDone(List<LlmEngine.Result> results, double totalSecs,
+                               Exception error) {
                 testRunning = false;
                 getWindow().clearFlags(
                         android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 if (isFinishing() || isDestroyed()) return;
                 testButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
                 benchButton.setEnabled(LlmStore.hasModel(LlmActivity.this));
-                benchReport = benchmarkReport(results, error);
+                benchReport = benchmarkReport(results, totalSecs, error);
                 benchText.setText(benchReport);
                 benchActions.setVisibility(View.VISIBLE);
             }
@@ -240,7 +241,8 @@ public class LlmActivity extends AppCompatActivity {
      * app version, phone, model, a summary, then each dictation's timings and
      * cleaned text.
      */
-    private String benchmarkReport(List<LlmEngine.Result> results, Exception error) {
+    private String benchmarkReport(List<LlmEngine.Result> results, double totalSecs,
+                                   Exception error) {
         StringBuilder sb = new StringBuilder();
         String version;
         try {
@@ -280,10 +282,15 @@ public class LlmActivity extends AppCompatActivity {
             kept += r.guessesKept;
             made += r.guessesMade;
         }
+        int cases = LlmEngine.BENCH_CASES.length;
+        sb.append(String.format(Locale.ROOT, "Total time: %.1f s (%s)%n", totalSecs,
+                error == null && results.size() == cases
+                        ? "model load + " + cases + " dictations, start to finish"
+                        : "stopped after " + results.size() + " of " + cases + " dictations"));
         if (!results.isEmpty()) {
             sb.append(String.format(Locale.ROOT, "Load: %.1f s%n", results.get(0).loadSecs));
             sb.append(String.format(Locale.ROOT,
-                    "Total: read %d tokens in %.1f s (%.1f tok/s), wrote %d tokens in %.1f s "
+                    "All dictations: read %d tokens in %.1f s (%.1f tok/s), wrote %d tokens in %.1f s "
                             + "(%.1f tok/s), clean-up %.1f s%n",
                     readTokens, readSecs, rate(readTokens, readSecs),
                     writeTokens, writeSecs, rate(writeTokens, writeSecs), readSecs + writeSecs));
