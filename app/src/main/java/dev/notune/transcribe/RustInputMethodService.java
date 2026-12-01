@@ -806,15 +806,16 @@ public class RustInputMethodService extends InputMethodService {
     private static final String KEY_ENTER = "enter";
 
     /**
-     * The number pad, row by row: a narrow left column (back to voice,
-     * switch keyboard, + and :), three columns of digits, and on the right
-     * minus, space, backspace and enter.
+     * The number pad, row by row: a narrow left column, three columns of
+     * digits, and on the right minus, space, backspace and enter. The left
+     * column ends like the voice layout's: switch keyboard, then the layout
+     * key (here the mic, back to voice) at the bottom left, where 123 is.
      */
     private static final String[][] NUMBER_KEYS = {
-            {KEY_VOICE, "1", "2", "3", "-"},
-            {KEY_SWITCH, "4", "5", "6", KEY_SPACE},
-            {"+", "7", "8", "9", KEY_BACKSPACE},
-            {":", ",", "0", ".", KEY_ENTER},
+            {"+", "1", "2", "3", "-"},
+            {":", "4", "5", "6", KEY_SPACE},
+            {KEY_SWITCH, "7", "8", "9", KEY_BACKSPACE},
+            {KEY_VOICE, ",", "0", ".", KEY_ENTER},
     };
 
     /**
