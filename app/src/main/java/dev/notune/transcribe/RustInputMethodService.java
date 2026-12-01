@@ -59,6 +59,15 @@ public class RustInputMethodService extends InputMethodService {
     private View cancelButton;
     private View cleanupButton;
     private boolean cleanupRunning = false;
+    /**
+     * Recent clean-up results (trimmed, newest last), kept in memory only:
+     * while the text the clean-up key would work on is one of them, it's
+     * already clean and the key is greyed out.
+     */
+    private final java.util.ArrayDeque<String> cleanedTexts = new java.util.ArrayDeque<>();
+    private static final int CLEANED_MEMORY = 20;
+    private boolean alreadyClean = false;
+    private final Runnable checkAlreadyClean = this::refreshAlreadyClean;
     private View voiceEditButton;
     /** Set while the current recording is a voice edit instruction, not a dictation. */
     private boolean voiceEditPending = false;
@@ -669,6 +678,11 @@ public class RustInputMethodService extends InputMethodService {
         }
         // The English model may have been added or removed in the app.
         if (!isRecording) refreshModelKey();
+        // Another field, or the same one again: is its text already clean?
+        if (mainHandler != null) {
+            mainHandler.removeCallbacks(checkAlreadyClean);
+            mainHandler.post(checkAlreadyClean);
+        }
         // Number and phone fields start on the number pad, others on voice.
         if (!restarting && !isRecording) {
             int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
@@ -1224,15 +1238,15 @@ public class RustInputMethodService extends InputMethodService {
 
     /**
      * Shown while a language model is imported and nothing is recording, like
-     * the voice edit key. It cleans up text that wasn't dictated (typed or
-     * pasted); release builds also clean up each dictation on their own.
+     * the voice edit key. Greyed out while busy, and while the text it would
+     * clean up is already a clean-up result.
      */
     private void updateCleanupKey() {
         updateVoiceEditKey();
         if (cleanupButton == null) return;
         cleanupButton.setVisibility(!isRecording && LlmStore.hasModel(this)
                 ? View.VISIBLE : View.GONE);
-        boolean busy = cleanupRunning || dictationBusy();
+        boolean busy = cleanupRunning || dictationBusy() || alreadyClean;
         cleanupButton.setEnabled(!busy);
         cleanupButton.setAlpha(busy ? 0.4f : 1f);
     }
@@ -1243,7 +1257,7 @@ public class RustInputMethodService extends InputMethodService {
      * changed while the model worked, it is left as it is.
      */
     private void cleanUpField() {
-        if (cleanupRunning || dictationBusy()) return;
+        if (cleanupRunning || dictationBusy() || alreadyClean) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         CharSequence selected = ic.getSelectedText(0);
@@ -1280,8 +1294,56 @@ public class RustInputMethodService extends InputMethodService {
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 return;
             }
+            rememberCleaned(cleaned.trim());
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
         });
+    }
+
+    /** Remembers a clean-up result; the key stays greyed out while it's the text. */
+    private void rememberCleaned(String cleaned) {
+        cleanedTexts.remove(cleaned);
+        cleanedTexts.addLast(cleaned);
+        while (cleanedTexts.size() > CLEANED_MEMORY) cleanedTexts.removeFirst();
+        alreadyClean = true;
+        updateCleanupKey();
+    }
+
+    @Override
+    public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd,
+                                  int candidatesStart, int candidatesEnd) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
+                candidatesStart, candidatesEnd);
+        // The text or the selection changed: is it (still, or again) clean?
+        // Checked once things settle, not on every keystroke.
+        if (cleanedTexts.isEmpty() || mainHandler == null) return;
+        mainHandler.removeCallbacks(checkAlreadyClean);
+        mainHandler.postDelayed(checkAlreadyClean, 150);
+    }
+
+    /**
+     * Greys out the clean-up key while the text it would clean up (the
+     * selection, or else the whole field) is a remembered clean-up result,
+     * e.g. right after a clean-up, or after undoing back to it.
+     */
+    private void refreshAlreadyClean() {
+        boolean clean = false;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null && !cleanedTexts.isEmpty()) {
+            CharSequence target = ic.getSelectedText(0);
+            if (target == null || target.length() == 0) {
+                android.view.inputmethod.ExtractedText et = ic.getExtractedText(
+                        new android.view.inputmethod.ExtractedTextRequest(), 0);
+                target = et != null ? et.text : null;
+            }
+            if (target != null) {
+                String text = target.toString().trim();
+                clean = !text.isEmpty() && cleanedTexts.contains(text);
+            }
+        }
+        if (clean != alreadyClean) {
+            alreadyClean = clean;
+            updateCleanupKey();
+        }
     }
 
     // --- Voice edit key ---------------------------------------------------------
