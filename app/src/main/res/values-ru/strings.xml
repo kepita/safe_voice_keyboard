@@ -141,7 +141,6 @@
     <string name="voice_need_mic">Нужно разрешение на микрофон.\nВыдайте его в приложении.</string>
     <string name="ime_tap_to_record">Нажмите для записи</string>
     <string name="ime_tap_to_stop">Нажмите, чтобы остановить</string>
-    <string name="ime_recording_time">● Запись %1$s</string>
     <string name="ime_cancel_recording">Отменить запись</string>
     <string name="ime_recording_discarded">Запись удалена</string>
     <string name="ime_load_error">Ошибка загрузки клавиатуры: %1$s</string>

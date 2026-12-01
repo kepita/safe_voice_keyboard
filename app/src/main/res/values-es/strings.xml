@@ -141,7 +141,6 @@
     <string name="voice_need_mic">Se necesita permiso de micrófono.\nConcédelo en la app.</string>
     <string name="ime_tap_to_record">Toca para grabar</string>
     <string name="ime_tap_to_stop">Toca para detener</string>
-    <string name="ime_recording_time">● Grabando %1$s</string>
     <string name="ime_cancel_recording">Cancelar grabación</string>
     <string name="ime_recording_discarded">Grabación descartada</string>
     <string name="ime_load_error">Error al cargar el teclado: %1$s</string>

@@ -10,7 +10,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.ProgressBar;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -43,10 +42,8 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private TextView statusView;
-    private TextView hintView;
     private View recordContainer;
     private android.widget.ImageView micIcon;
-    private ProgressBar progressBar;
     private View backspaceButton;
     private View spaceButton;
     private View enterButton;
@@ -77,7 +74,7 @@ public class RustInputMethodService extends InputMethodService {
             this::captureClipboard;
     // When the running recording started (elapsedRealtime), for the timer.
     private long recordingStartedAt = 0;
-    // Updates the "● Recording 0:07" status once a second while recording.
+    // Updates the recording time under the record button once a second.
     private final Runnable recordingTimer = new Runnable() {
         @Override
         public void run() {
@@ -85,7 +82,8 @@ public class RustInputMethodService extends InputMethodService {
             if (isRecording) mainHandler.postDelayed(this, 1000);
         }
     };
-    private ModelChoiceToggle modelChoice;
+    /** English / international model key (shown while an English model is installed). */
+    private View modelKey;
     // Night flag the current input view was inflated with, so it can be rebuilt
     // if the theme preference changes while this process stays alive.
     private boolean viewIsNight = false;
@@ -175,12 +173,10 @@ public class RustInputMethodService extends InputMethodService {
             });
 
             statusView = view.findViewById(R.id.ime_status_text);
-            progressBar = view.findViewById(R.id.ime_progress);
             recordContainer = view.findViewById(R.id.ime_record_container);
             micIcon = view.findViewById(R.id.ime_mic_icon);
             micLevelView = view.findViewById(R.id.ime_mic_level);
             recordCircle = view.findViewById(R.id.ime_record_circle);
-            hintView = view.findViewById(R.id.ime_hint);
             cancelButton = view.findViewById(R.id.ime_cancel);
             cancelButton.setOnClickListener(v -> cancelCapture());
             cleanupButton = view.findViewById(R.id.ime_cleanup);
@@ -212,13 +208,9 @@ public class RustInputMethodService extends InputMethodService {
             spaceButton = view.findViewById(R.id.ime_space);
             enterButton = view.findViewById(R.id.ime_enter);
             switchKeyboardButton = view.findViewById(R.id.ime_switch_keyboard);
-            modelChoice = ModelChoiceToggle.bind(this, view, english -> {
-                try {
-                    setModelChoice(english);
-                } catch (Throwable t) {
-                    Log.e(TAG, "setModelChoice failed", t);
-                }
-            });
+            modelKey = view.findViewById(R.id.ime_model_key);
+            modelKey.setOnClickListener(v -> switchModel());
+            refreshModelKey();
 
             switchKeyboardButton.setOnClickListener(v -> {
                 if (isRecording) {
@@ -315,8 +307,10 @@ public class RustInputMethodService extends InputMethodService {
                 // Check microphone permission
                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                         != PackageManager.PERMISSION_GRANTED) {
-                    if (statusView != null) statusView.setText(R.string.ime_need_mic);
-                    if (hintView != null) hintView.setText(R.string.ime_need_mic_hint);
+                    if (statusView != null) {
+                        statusView.setText(getString(R.string.ime_need_mic) + "\n"
+                                + getString(R.string.ime_need_mic_hint));
+                    }
                     return;
                 }
 
@@ -559,7 +553,7 @@ public class RustInputMethodService extends InputMethodService {
     private void beginRecording() {
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
-        if (modelChoice != null) modelChoice.refresh();
+        refreshModelKey();
         setModelChoice(ModelStore.startWithEnglish(this));
         startRecording();
     }
@@ -652,7 +646,7 @@ public class RustInputMethodService extends InputMethodService {
             rebuilt.requestApplyInsets();
         }
         // The English model may have been added or removed in the app.
-        if (modelChoice != null && !isRecording) modelChoice.refresh();
+        if (!isRecording) refreshModelKey();
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
         flushPendingText();
@@ -693,14 +687,12 @@ public class RustInputMethodService extends InputMethodService {
             // Restoring the UI of a recording that kept running in the
             // background must not restart its timer.
             if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
-            hintView.setText(R.string.ime_tap_to_stop);
             recordingTimer.run();
         } else {
             // Capture is over (stopped, cancelled or failed): the mic no
             // longer needs keeping open, drop the notification.
             BackgroundRecordingService.stop(this);
             statusView.setText(R.string.voice_processing);
-            hintView.setText(R.string.ime_tap_to_record);
             if (micLevelView != null) micLevelView.setLevel(0f);
         }
     }
@@ -733,12 +725,43 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** "● Recording 0:07" in the status row while recording. */
+    /**
+     * Switches between the English and the international model. Allowed
+     * until the recording stops: the model selected then transcribes it.
+     */
+    private void switchModel() {
+        boolean english = !ModelStore.useEnglish(this);
+        ModelStore.setUseEnglish(this, english);
+        try {
+            setModelChoice(english);
+        } catch (Throwable t) {
+            Log.e(TAG, "setModelChoice failed", t);
+        }
+        refreshModelKey();
+    }
+
+    /** The model key shows the current model: "EN", or a globe for international. */
+    private void refreshModelKey() {
+        if (modelKey == null) return;
+        boolean offered = ModelStore.hasEnglishModel(this);
+        modelKey.setVisibility(offered ? View.VISIBLE : View.GONE);
+        boolean english = offered && ModelStore.useEnglish(this);
+        modelKey.findViewById(R.id.ime_model_english).setVisibility(english ? View.VISIBLE : View.GONE);
+        modelKey.findViewById(R.id.ime_model_globe).setVisibility(english ? View.GONE : View.VISIBLE);
+        modelKey.setContentDescription(getString(english
+                ? R.string.model_choice_english : R.string.model_choice_international));
+    }
+
+    /**
+     * "● 0:07 · Tap to stop" under the record button while recording; for a
+     * voice edit, "● 0:07 · Say how to change the text…".
+     */
     private void updateRecordingTime() {
         if (statusView == null || !isRecording) return;
         long secs = Math.max(0, (SystemClock.elapsedRealtime() - recordingStartedAt) / 1000);
-        statusView.setText(getString(R.string.ime_recording_time,
-                String.format(Locale.ROOT, "%d:%02d", secs / 60, secs % 60)));
+        statusView.setText(String.format(Locale.ROOT, "● %d:%02d · %s", secs / 60, secs % 60,
+                getString(voiceEditPending ? R.string.ime_voice_edit_listening
+                        : R.string.ime_tap_to_stop)));
     }
 
     // --- Clipboard, paste, settings -----------------------------------------
@@ -901,7 +924,6 @@ public class RustInputMethodService extends InputMethodService {
         voiceEditPending = false;
         updateRecordButtonUI(false);
         if (statusView != null) statusView.setText(R.string.ime_recording_discarded);
-        if (hintView != null) hintView.setText(R.string.ime_tap_to_record);
     }
 
     @Override
@@ -971,15 +993,11 @@ public class RustInputMethodService extends InputMethodService {
             } else if (lastStatus.equals("Canceled")) {
                 statusView.setText(R.string.ime_recording_discarded);
             } else if (noModel) {
-                statusView.setText(R.string.no_model_title);
+                statusView.setText(getString(R.string.no_model_title) + "\n"
+                        + getString(R.string.ime_no_model_hint));
             } else {
                 statusView.setText(R.string.ime_tap_to_record);
             }
-        }
-
-        // Hide progress bar - don't expose model loading to user
-        if (progressBar != null) {
-            progressBar.setVisibility(View.GONE);
         }
 
         // Disable the button only while busy. After an error it stays usable:
@@ -998,13 +1016,12 @@ public class RustInputMethodService extends InputMethodService {
 
         // The model can be switched until the recording stops; once the
         // audio is being transcribed, the choice is final.
-        if (modelChoice != null) {
-            modelChoice.setEnabled(isRecording || !(isTranscribing || isWaiting));
+        if (modelKey != null) {
+            boolean enabled = isRecording || !(isTranscribing || isWaiting);
+            modelKey.setEnabled(enabled);
+            modelKey.setAlpha(enabled ? 1f : 0.5f);
         }
 
-        if (hintView != null && !isRecording) {
-            hintView.setText(noModel ? R.string.ime_no_model_hint : R.string.ime_tap_to_record);
-        }
     }
 
     // Called from Rust
@@ -1171,7 +1188,6 @@ public class RustInputMethodService extends InputMethodService {
         rememberRecordingApp();
         beginRecording();
         updateRecordButtonUI(true);
-        if (hintView != null) hintView.setText(R.string.ime_voice_edit_listening);
     }
 
     /** Applies a transcribed instruction to the text captured when the key was tapped. */

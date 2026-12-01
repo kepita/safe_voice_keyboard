@@ -13,371 +13,404 @@
     android:padding="12dp"
     tools:ignore="Overdraw">
 
-    <!-- Status row -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingBottom="8dp">
-
-        <TextView
-            android:id="@+id/ime_status_text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/ime_tap_to_record"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:maxLines="1"
-            android:ellipsize="end"/>
-
-        <!-- English / international model; changeable until recording stops -->
-        <include layout="@layout/view_model_choice"/>
-
-        <!-- Clipboard list and paste: keys styled like the switch-keyboard key.
-             The clipboard key shows as selected while its list is open; tap
-             it again to close the list. -->
-        <ImageView
-            android:id="@+id/ime_clipboard"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="8dp"
-            android:src="@drawable/ic_clipboard_history"
-            android:scaleType="centerInside"
-            android:background="@drawable/bg_ime_key_toggle"
-            android:tint="@color/ime_key_toggle_icon"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="@string/ime_clipboard"
-            tools:ignore="UseAppTint"/>
-
-        <ImageView
-            android:id="@+id/ime_paste"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="8dp"
-            android:src="@drawable/ic_paste"
-            android:scaleType="centerInside"
-            android:background="@drawable/bg_ime_key"
-            android:tint="?attr/colorOnSurfaceVariant"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="@string/ime_paste"
-            tools:ignore="UseAppTint"/>
-
-        <ProgressBar
-            android:id="@+id/ime_progress"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:visibility="gone"/>
-    </LinearLayout>
-
-    <!-- Record area: pulsing mic-level glow behind a circular record button -->
+    <!-- Main area (200 dp): the record area, or the clipboard list in its
+         place, with the clipboard and paste keys on top of both. Left
+         column: model, cancel, settings. Right column: clipboard/paste,
+         undo/redo, clean-up/voice edit, Select all/backspace (enter is right
+         below, in the bottom row). -->
     <FrameLayout
-        android:id="@+id/ime_record_container"
         android:layout_width="match_parent"
-        android:layout_height="200dp"
-        android:clickable="true"
-        android:focusable="true">
+        android:layout_height="200dp">
 
-        <dev.notune.transcribe.MicLevelView
-            android:id="@+id/ime_mic_level"
-            android:layout_width="200dp"
-            android:layout_height="200dp"
-            android:layout_gravity="center"/>
-
-        <View
-            android:id="@+id/ime_record_circle"
-            android:layout_width="104dp"
-            android:layout_height="104dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_ime_record"/>
-
-        <ImageView
-            android:id="@+id/ime_mic_icon"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:src="@drawable/ic_mic"
-            android:layout_gravity="center"
-            android:contentDescription="@string/section_ime"/>
-
-        <!-- Discard the running recording (nothing is transcribed). Only
-             visible while recording. android:tint, not app:tint: the
-             keyboard isn't inflated by AppCompat, which app:tint needs. -->
-        <ImageView
-            android:id="@+id/ime_cancel"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
-            android:layout_gravity="start|center_vertical"
-            android:layout_marginStart="24dp"
-            android:src="@drawable/ic_close"
-            android:scaleType="centerInside"
-            android:background="@drawable/bg_ime_key"
-            android:tint="?attr/colorOnSurfaceVariant"
-            tools:ignore="UseAppTint"
+        <!-- Record area: pulsing mic-level glow behind a circular record button -->
+        <FrameLayout
+            android:id="@+id/ime_record_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:clickable="true"
-            android:focusable="true"
-            android:visibility="gone"
-            android:contentDescription="@string/ime_cancel_recording"/>
+            android:focusable="true">
 
-        <!-- Clean up the field's text (or the selection) with
-             the language model. Shown while one is imported and nothing is
-             recording. Second row on the right, under the undo key. -->
-        <ImageView
-            android:id="@+id/ime_cleanup"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
-            android:layout_gravity="end|top"
-            android:layout_marginTop="52dp"
-            android:layout_marginEnd="72dp"
-            android:src="@drawable/ic_llm"
-            android:scaleType="centerInside"
-            android:background="@drawable/bg_ime_key"
-            android:tint="?attr/colorOnSurfaceVariant"
-            tools:ignore="UseAppTint"
-            android:clickable="true"
-            android:focusable="true"
-            android:visibility="gone"
-            android:contentDescription="@string/ime_cleanup"/>
+            <dev.notune.transcribe.MicLevelView
+                android:id="@+id/ime_mic_level"
+                android:layout_width="200dp"
+                android:layout_height="200dp"
+                android:layout_gravity="center"
+                android:layout_marginStart="72dp"
+                android:layout_marginEnd="144dp"/>
 
-        <!-- Voice edit: dictate an instruction ("replace Monday with Tuesday")
-             and the language model applies it to the field (or the
-             selection). Shown while one is imported; selected while it
-             listens. Second row on the right, under the redo key. -->
-        <ImageView
-            android:id="@+id/ime_voice_edit"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
-            android:layout_gravity="end|top"
-            android:layout_marginTop="52dp"
-            android:src="@drawable/ic_voice_edit"
-            android:scaleType="centerInside"
-            android:background="@drawable/bg_ime_key_toggle"
-            android:tint="@color/ime_key_toggle_icon"
-            tools:ignore="UseAppTint"
-            android:clickable="true"
-            android:focusable="true"
-            android:visibility="gone"
-            android:contentDescription="@string/ime_voice_edit"/>
-
-        <!-- Settings: same key as switch-keyboard, directly above it -->
-        <ImageView
-            android:id="@+id/ime_settings"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
-            android:layout_gravity="start|bottom"
-            android:src="@drawable/ic_settings"
-            android:scaleType="centerInside"
-            android:background="@drawable/bg_ime_key"
-            android:tint="?attr/colorOnSurfaceVariant"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="@string/ime_settings"
-            tools:ignore="UseAppTint"/>
-
-        <!-- Undo / redo: same keys as clipboard and paste, directly below
-             them. Hidden with the record area while the clipboard list is
-             open. -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|top"
-            android:orientation="horizontal">
+            <View
+                android:id="@+id/ime_record_circle"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_gravity="center"
+                android:layout_marginStart="72dp"
+                android:layout_marginEnd="144dp"
+                android:background="@drawable/bg_ime_record"/>
 
             <ImageView
-                android:id="@+id/ime_undo"
+                android:id="@+id/ime_mic_icon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:src="@drawable/ic_mic"
+                android:layout_gravity="center"
+                android:layout_marginStart="72dp"
+                android:layout_marginEnd="144dp"
+                android:contentDescription="@string/section_ime"/>
+
+            <!-- English / international model, top left: shows the current one
+                 (EN or a globe) and switches on tap, until the recording stops.
+                 Only shown while an English model is installed. -->
+            <FrameLayout
+                android:id="@+id/ime_model_key"
                 android:layout_width="64dp"
                 android:layout_height="44dp"
-                android:src="@drawable/ic_undo"
-                android:scaleType="centerInside"
+                android:layout_gravity="start|top"
                 android:background="@drawable/bg_ime_key"
-                android:tint="?attr/colorOnSurfaceVariant"
                 android:clickable="true"
                 android:focusable="true"
-                android:contentDescription="@string/ime_undo"
-                tools:ignore="UseAppTint"/>
+                android:visibility="gone">
 
+                <ImageView
+                    android:id="@+id/ime_model_globe"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_language"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:importantForAccessibility="no"
+                    tools:ignore="UseAppTint"/>
+
+                <TextView
+                    android:id="@+id/ime_model_english"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="@string/ime_model_english_short"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:importantForAccessibility="no"/>
+            </FrameLayout>
+
+            <!-- Discard the running recording (nothing is transcribed). Only
+                 visible while recording. android:tint, not app:tint: the
+                 keyboard isn't inflated by AppCompat, which app:tint needs. -->
             <ImageView
-                android:id="@+id/ime_redo"
+                android:id="@+id/ime_cancel"
                 android:layout_width="64dp"
                 android:layout_height="44dp"
-                android:layout_marginStart="8dp"
-                android:src="@drawable/ic_redo"
-                android:scaleType="centerInside"
-                android:background="@drawable/bg_ime_key"
-                android:tint="?attr/colorOnSurfaceVariant"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="@string/ime_redo"
-                tools:ignore="UseAppTint"/>
-        </LinearLayout>
-
-        <!-- Select all and backspace, bottom right: backspace directly above
-             the enter key, Select all to its left. Hidden with the record
-             area while the clipboard list is open. -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|bottom"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/ime_select_all"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
-                android:src="@drawable/ic_select_all"
-                android:scaleType="centerInside"
-                android:background="@drawable/bg_ime_key"
-                android:tint="?attr/colorOnSurfaceVariant"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="@string/ime_select_all"
-                tools:ignore="UseAppTint"/>
-
-            <ImageView
-                android:id="@+id/ime_backspace"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="8dp"
-                android:src="@drawable/ic_backspace"
+                android:layout_gravity="start|center_vertical"
+                android:src="@drawable/ic_close"
                 android:scaleType="centerInside"
                 android:background="@drawable/bg_ime_key"
                 android:tint="?attr/colorOnSurfaceVariant"
                 tools:ignore="UseAppTint"
                 android:clickable="true"
                 android:focusable="true"
-                android:contentDescription="@string/ime_backspace"/>
-        </LinearLayout>
+                android:visibility="gone"
+                android:contentDescription="@string/ime_cancel_recording"/>
 
-        <TextView
-            android:id="@+id/ime_hint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/ime_tap_to_record"
-            android:layout_gravity="center_horizontal|bottom"
-            android:layout_marginBottom="12dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textAppearance="?attr/textAppearanceBodySmall"/>
-    </FrameLayout>
-
-    <!-- Clipboard list: shown in place of the record area (same height) -->
-    <LinearLayout
-        android:id="@+id/ime_clipboard_panel"
-        android:layout_width="match_parent"
-        android:layout_height="200dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/ime_clipboard_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:text="@string/ime_clipboard"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorOnSurface"/>
-
-            <TextView
-                android:id="@+id/ime_clipboard_clear"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:background="?attr/selectableItemBackground"
+            <!-- Clean up the field's text (or the selection) with
+                 the language model. Shown while one is imported and nothing is
+                 recording. Third row on the right, under the undo key. -->
+            <ImageView
+                android:id="@+id/ime_cleanup"
+                android:layout_width="64dp"
+                android:layout_height="44dp"
+                android:layout_gravity="end|top"
+                android:layout_marginTop="104dp"
+                android:layout_marginEnd="72dp"
+                android:src="@drawable/ic_llm"
+                android:scaleType="centerInside"
+                android:background="@drawable/bg_ime_key"
+                android:tint="?attr/colorOnSurfaceVariant"
+                tools:ignore="UseAppTint"
                 android:clickable="true"
                 android:focusable="true"
-                android:text="@string/clipboard_clear_all"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorPrimary"/>
-        </LinearLayout>
+                android:visibility="gone"
+                android:contentDescription="@string/ime_cleanup"/>
 
-        <!-- Shown in place of the header after "Clear all": asks before
-             deleting every saved item. -->
+            <!-- Voice edit: dictate an instruction ("replace Monday with Tuesday")
+                 and the language model applies it to the field (or the
+                 selection). Shown while one is imported; selected while it
+                 listens. Third row on the right, under the redo key. -->
+            <ImageView
+                android:id="@+id/ime_voice_edit"
+                android:layout_width="64dp"
+                android:layout_height="44dp"
+                android:layout_gravity="end|top"
+                android:layout_marginTop="104dp"
+                android:src="@drawable/ic_voice_edit"
+                android:scaleType="centerInside"
+                android:background="@drawable/bg_ime_key_toggle"
+                android:tint="@color/ime_key_toggle_icon"
+                tools:ignore="UseAppTint"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone"
+                android:contentDescription="@string/ime_voice_edit"/>
+
+            <!-- Settings: same key as switch-keyboard, directly above it -->
+            <ImageView
+                android:id="@+id/ime_settings"
+                android:layout_width="64dp"
+                android:layout_height="44dp"
+                android:layout_gravity="start|bottom"
+                android:src="@drawable/ic_settings"
+                android:scaleType="centerInside"
+                android:background="@drawable/bg_ime_key"
+                android:tint="?attr/colorOnSurfaceVariant"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/ime_settings"
+                tools:ignore="UseAppTint"/>
+
+            <!-- Undo / redo: directly below clipboard and paste. Hidden with the
+                 record area while the clipboard list is open. -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|top"
+                android:layout_marginTop="52dp"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ime_undo"
+                    android:layout_width="64dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_undo"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_undo"
+                    tools:ignore="UseAppTint"/>
+
+                <ImageView
+                    android:id="@+id/ime_redo"
+                    android:layout_width="64dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/ic_redo"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_redo"
+                    tools:ignore="UseAppTint"/>
+            </LinearLayout>
+
+            <!-- Select all and backspace, bottom right: backspace directly above
+                 the enter key, Select all to its left. Hidden with the record
+                 area while the clipboard list is open. -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|bottom"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ime_select_all"
+                    android:layout_width="64dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_select_all"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_select_all"
+                    tools:ignore="UseAppTint"/>
+
+                <ImageView
+                    android:id="@+id/ime_backspace"
+                    android:layout_width="64dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/ic_backspace"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    tools:ignore="UseAppTint"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_backspace"/>
+            </LinearLayout>
+
+            <!-- Status, under the record button between the two columns: what
+                 to do, the recording time, progress and errors. -->
+            <TextView
+                android:id="@+id/ime_status_text"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="72dp"
+                android:layout_marginEnd="144dp"
+                android:gravity="center"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:text="@string/ime_tap_to_record"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="?attr/textAppearanceBodySmall"/>
+        </FrameLayout>
+
+        <!-- Clipboard list: shown in place of the record area; its header
+             leaves room for the clipboard and paste keys -->
         <LinearLayout
-            android:id="@+id/ime_clipboard_confirm"
+            android:id="@+id/ime_clipboard_panel"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
             android:visibility="gone">
 
+            <LinearLayout
+                android:id="@+id/ime_clipboard_header"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginEnd="144dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/ime_clipboard"
+                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                    android:textColor="?attr/colorOnSurface"/>
+
+                <TextView
+                    android:id="@+id/ime_clipboard_clear"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="@string/clipboard_clear_all"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorPrimary"/>
+            </LinearLayout>
+
+            <!-- Shown in place of the header after "Clear all": asks before
+                 deleting every saved item. -->
+            <LinearLayout
+                android:id="@+id/ime_clipboard_confirm"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginEnd="144dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/ime_clipboard_confirm_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                    android:textColor="?attr/colorOnSurface"/>
+
+                <TextView
+                    android:id="@+id/ime_clipboard_confirm_cancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="@android:string/cancel"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorPrimary"/>
+
+                <TextView
+                    android:id="@+id/ime_clipboard_confirm_delete"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="@string/clipboard_confirm_delete"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorError"/>
+            </LinearLayout>
+
             <TextView
-                android:id="@+id/ime_clipboard_confirm_text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:id="@+id/ime_clipboard_empty"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
                 android:layout_weight="1"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorOnSurface"/>
-
-            <TextView
-                android:id="@+id/ime_clipboard_confirm_cancel"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
                 android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:text="@android:string/cancel"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorPrimary"/>
+                android:padding="16dp"
+                android:text="@string/clipboard_empty"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone"/>
 
-            <TextView
-                android:id="@+id/ime_clipboard_confirm_delete"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:text="@string/clipboard_confirm_delete"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorError"/>
+            <ScrollView
+                android:id="@+id/ime_clipboard_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:id="@+id/ime_clipboard_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
+            </ScrollView>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/ime_clipboard_empty"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:padding="16dp"
-            android:text="@string/clipboard_empty"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone"/>
+        <!-- Clipboard list and paste, top right: on top of both the record
+             area and the clipboard list, so the clipboard key stays in place
+             (shown as selected) while its list is open; tap it again to
+             close the list. -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|top"
+            android:orientation="horizontal">
 
-        <ScrollView
-            android:id="@+id/ime_clipboard_scroll"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            <ImageView
+                android:id="@+id/ime_clipboard"
+                android:layout_width="64dp"
+                android:layout_height="44dp"
+                android:src="@drawable/ic_clipboard_history"
+                android:scaleType="centerInside"
+                android:background="@drawable/bg_ime_key_toggle"
+                android:tint="@color/ime_key_toggle_icon"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/ime_clipboard"
+                tools:ignore="UseAppTint"/>
 
-            <LinearLayout
-                android:id="@+id/ime_clipboard_list"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"/>
-        </ScrollView>
-    </LinearLayout>
+            <ImageView
+                android:id="@+id/ime_paste"
+                android:layout_width="64dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:src="@drawable/ic_paste"
+                android:scaleType="centerInside"
+                android:background="@drawable/bg_ime_key"
+                android:tint="?attr/colorOnSurfaceVariant"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/ime_paste"
+                tools:ignore="UseAppTint"/>
+        </LinearLayout>
+    </FrameLayout>
 
     <!-- Bottom key row -->
     <LinearLayout
