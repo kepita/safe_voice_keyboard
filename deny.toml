@@ -1,0 +1,45 @@
+# Rust dependency policy, checked by `cargo deny check` in the Security audit
+# workflow (.github/workflows/security_audit.yml) for the whole workspace,
+# llm/ included. README → "Privacy and security checks".
+
+[graph]
+# Only the target the app ships for.
+targets = ["aarch64-linux-android"]
+
+[advisories]
+# Known vulnerabilities (RustSec) fail the audit; the database is fetched
+# fresh on every run, and the workflow also runs weekly.
+version = 2
+ignore = []
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+# The app works fully offline: no HTTP, TLS, WebSocket or socket crates, even
+# indirectly. Android would block them anyway (the app has no INTERNET
+# permission); this keeps them out of the code altogether.
+deny = [
+    { crate = "reqwest", reason = "network: the app is offline" },
+    { crate = "hyper", reason = "network: the app is offline" },
+    { crate = "h2", reason = "network: the app is offline" },
+    { crate = "ureq", reason = "network: the app is offline" },
+    { crate = "curl", reason = "network: the app is offline" },
+    { crate = "curl-sys", reason = "network: the app is offline" },
+    { crate = "isahc", reason = "network: the app is offline" },
+    { crate = "attohttpc", reason = "network: the app is offline" },
+    { crate = "surf", reason = "network: the app is offline" },
+    { crate = "native-tls", reason = "network: the app is offline" },
+    { crate = "openssl", reason = "network: the app is offline" },
+    { crate = "openssl-sys", reason = "network: the app is offline" },
+    { crate = "rustls", reason = "network: the app is offline" },
+    { crate = "tungstenite", reason = "network: the app is offline" },
+    { crate = "hf-hub", reason = "network: downloads models; the app imports them instead" },
+    { crate = "socket2", reason = "network: the app is offline" },
+]
+
+[sources]
+# crates.io only: no git dependencies or other registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
