@@ -140,8 +140,8 @@
     <string name="voice_processing">Wird verarbeitet…</string>
     <string name="voice_need_mic">Mikrofonberechtigung erforderlich.\nErteile sie in der App.</string>
     <string name="ime_tap_to_record">Zum Aufnehmen tippen</string>
-    <string name="ime_tap_to_stop">Zum Beenden tippen</string>
-    <string name="ime_recording_time">● Aufnahme %1$s</string>
+    <string name="ime_layout_numbers">Zifferntasten</string>
+    <string name="ime_layout_voice">Zurück zur Spracheingabe</string>
     <string name="ime_cancel_recording">Aufnahme abbrechen</string>
     <string name="ime_recording_discarded">Aufnahme verworfen</string>
     <string name="ime_load_error">Fehler beim Laden der Tastatur: %1$s</string>

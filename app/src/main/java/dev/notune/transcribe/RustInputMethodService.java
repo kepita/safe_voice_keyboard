@@ -10,7 +10,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.ProgressBar;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -43,14 +42,16 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private TextView statusView;
-    private TextView hintView;
     private View recordContainer;
     private android.widget.ImageView micIcon;
-    private ProgressBar progressBar;
     private View backspaceButton;
     private View spaceButton;
     private View enterButton;
     private View switchKeyboardButton;
+    /** Number pad shown in place of the record area (123 key, number fields). */
+    private LinearLayout numberPad;
+    private View layoutSwitchButton;
+    private boolean numberMode = false;
     private View inputView;
     private MicLevelView micLevelView;
     private View recordCircle;
@@ -77,7 +78,7 @@ public class RustInputMethodService extends InputMethodService {
             this::captureClipboard;
     // When the running recording started (elapsedRealtime), for the timer.
     private long recordingStartedAt = 0;
-    // Updates the "● Recording 0:07" status once a second while recording.
+    // Updates the recording time under the record button once a second.
     private final Runnable recordingTimer = new Runnable() {
         @Override
         public void run() {
@@ -85,7 +86,8 @@ public class RustInputMethodService extends InputMethodService {
             if (isRecording) mainHandler.postDelayed(this, 1000);
         }
     };
-    private ModelChoiceToggle modelChoice;
+    /** English / international model key (shown while an English model is installed). */
+    private TextView modelKey;
     // Night flag the current input view was inflated with, so it can be rebuilt
     // if the theme preference changes while this process stays alive.
     private boolean viewIsNight = false;
@@ -175,12 +177,10 @@ public class RustInputMethodService extends InputMethodService {
             });
 
             statusView = view.findViewById(R.id.ime_status_text);
-            progressBar = view.findViewById(R.id.ime_progress);
             recordContainer = view.findViewById(R.id.ime_record_container);
             micIcon = view.findViewById(R.id.ime_mic_icon);
             micLevelView = view.findViewById(R.id.ime_mic_level);
             recordCircle = view.findViewById(R.id.ime_record_circle);
-            hintView = view.findViewById(R.id.ime_hint);
             cancelButton = view.findViewById(R.id.ime_cancel);
             cancelButton.setOnClickListener(v -> cancelCapture());
             cleanupButton = view.findViewById(R.id.ime_cleanup);
@@ -212,13 +212,9 @@ public class RustInputMethodService extends InputMethodService {
             spaceButton = view.findViewById(R.id.ime_space);
             enterButton = view.findViewById(R.id.ime_enter);
             switchKeyboardButton = view.findViewById(R.id.ime_switch_keyboard);
-            modelChoice = ModelChoiceToggle.bind(this, view, english -> {
-                try {
-                    setModelChoice(english);
-                } catch (Throwable t) {
-                    Log.e(TAG, "setModelChoice failed", t);
-                }
-            });
+            modelKey = view.findViewById(R.id.ime_model_key);
+            modelKey.setOnClickListener(v -> switchModel());
+            refreshModelKey();
 
             switchKeyboardButton.setOnClickListener(v -> {
                 if (isRecording) {
@@ -250,7 +246,7 @@ public class RustInputMethodService extends InputMethodService {
             // Touch drives the key repeat; the click listeners serve
             // activation without touch (TalkBack, Switch Access, Voice Access),
             // which calls performClick and never sends touch events.
-            backspaceButton.setOnTouchListener((v, event) -> {
+            View.OnTouchListener backspaceTouch = (v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         deleteBackward();
@@ -262,10 +258,12 @@ public class RustInputMethodService extends InputMethodService {
                         return true;
                 }
                 return false;
-            });
+            };
+            backspaceButton.setOnTouchListener(backspaceTouch);
             backspaceButton.setOnClickListener(v -> deleteBackward());
 
-            spaceButton.setOnTouchListener((v, event) -> {
+
+            View.OnTouchListener spaceTouch = (v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         insertSpace();
@@ -277,37 +275,20 @@ public class RustInputMethodService extends InputMethodService {
                         return true;
                 }
                 return false;
-            });
+            };
+            spaceButton.setOnTouchListener(spaceTouch);
             spaceButton.setOnClickListener(v -> insertSpace());
 
-            enterButton.setOnClickListener(v -> {
-                InputConnection ic = getCurrentInputConnection();
-                if (ic != null) {
-                    android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
-                    if (editorInfo == null) {
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
-                        return;
-                    }
-                    int imeOptions = editorInfo.imeOptions;
-                    int action = imeOptions & android.view.inputmethod.EditorInfo.IME_MASK_ACTION;
-                    boolean noEnterAction = (imeOptions & android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0;
-
-                    // If the editor flags IME_FLAG_NO_ENTER_ACTION (e.g. multi-line fields in
-                    // messaging apps like Signal), or if there's no meaningful action, insert a
-                    // newline. Otherwise perform the editor action (Go, Search, Send, etc.).
-                    if (!noEnterAction && (
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
-                            action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT)) {
-                        ic.performEditorAction(action);
-                    } else {
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
-                        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
-                    }
-                }
+            // Number pad and the 123 key that opens it.
+            numberPad = view.findViewById(R.id.ime_number_pad);
+            buildNumberPad(numberPad, backspaceTouch, spaceTouch);
+            layoutSwitchButton = view.findViewById(R.id.ime_layout_switch);
+            layoutSwitchButton.setOnClickListener(v -> {
+                if (!isRecording) showNumberPad(true);
             });
+            showNumberPad(numberMode);
+
+            enterButton.setOnClickListener(v -> pressEnter());
 
             recordContainer.setOnClickListener(v -> {
                 if (!recordContainer.isEnabled()) return;
@@ -315,8 +296,10 @@ public class RustInputMethodService extends InputMethodService {
                 // Check microphone permission
                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                         != PackageManager.PERMISSION_GRANTED) {
-                    if (statusView != null) statusView.setText(R.string.ime_need_mic);
-                    if (hintView != null) hintView.setText(R.string.ime_need_mic_hint);
+                    if (statusView != null) {
+                        statusView.setText(getString(R.string.ime_need_mic) + "\n"
+                                + getString(R.string.ime_need_mic_hint));
+                    }
                     return;
                 }
 
@@ -408,6 +391,39 @@ public class RustInputMethodService extends InputMethodService {
      * method history was reset; then fall back to the next enabled keyboard,
      * and finally to the system picker, so the button never does nothing.
      */
+    /**
+     * The enter key: the editor's action (Go, Search, Send, Next), or a new
+     * line where there's none or the editor asks for new lines.
+     */
+    private void pressEnter() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
+            if (editorInfo == null) {
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
+                return;
+            }
+            int imeOptions = editorInfo.imeOptions;
+            int action = imeOptions & android.view.inputmethod.EditorInfo.IME_MASK_ACTION;
+            boolean noEnterAction = (imeOptions & android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0;
+
+            // If the editor flags IME_FLAG_NO_ENTER_ACTION (e.g. multi-line fields in
+            // messaging apps like Signal), or if there's no meaningful action, insert a
+            // newline. Otherwise perform the editor action (Go, Search, Send, etc.).
+            if (!noEnterAction && (
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
+                    action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT)) {
+                ic.performEditorAction(action);
+            } else {
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
+                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
+            }
+        }
+    }
+
     private void switchAwayFromVoiceKeyboard() {
         if (switchToLastKeyboard() || switchToNextKeyboard()) return;
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -559,7 +575,7 @@ public class RustInputMethodService extends InputMethodService {
     private void beginRecording() {
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
-        if (modelChoice != null) modelChoice.refresh();
+        refreshModelKey();
         setModelChoice(ModelStore.startWithEnglish(this));
         startRecording();
     }
@@ -652,7 +668,13 @@ public class RustInputMethodService extends InputMethodService {
             rebuilt.requestApplyInsets();
         }
         // The English model may have been added or removed in the app.
-        if (modelChoice != null && !isRecording) modelChoice.refresh();
+        if (!isRecording) refreshModelKey();
+        // Number and phone fields start on the number pad, others on voice.
+        if (!restarting && !isRecording) {
+            int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
+            showNumberPad(inputClass == EditorInfo.TYPE_CLASS_NUMBER
+                    || inputClass == EditorInfo.TYPE_CLASS_PHONE);
+        }
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
         flushPendingText();
@@ -690,17 +712,16 @@ public class RustInputMethodService extends InputMethodService {
         if (recording) {
             // The record area (with its stop button) must be visible.
             showClipboardPanel(false);
+            showNumberPad(false);
             // Restoring the UI of a recording that kept running in the
             // background must not restart its timer.
             if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
-            hintView.setText(R.string.ime_tap_to_stop);
             recordingTimer.run();
         } else {
             // Capture is over (stopped, cancelled or failed): the mic no
             // longer needs keeping open, drop the notification.
             BackgroundRecordingService.stop(this);
             statusView.setText(R.string.voice_processing);
-            hintView.setText(R.string.ime_tap_to_record);
             if (micLevelView != null) micLevelView.setLevel(0f);
         }
     }
@@ -733,12 +754,174 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** "● Recording 0:07" in the status row while recording. */
+    /**
+     * Switches between the English and the international model. Allowed
+     * until the recording stops: the model selected then transcribes it.
+     */
+    private void switchModel() {
+        boolean english = !ModelStore.useEnglish(this);
+        ModelStore.setUseEnglish(this, english);
+        try {
+            setModelChoice(english);
+        } catch (Throwable t) {
+            Log.e(TAG, "setModelChoice failed", t);
+        }
+        refreshModelKey();
+    }
+
+    /**
+     * The model key shows the current model: "EN" or "MULTI" (international).
+     * Text, not a globe: the switch-keyboard key already has the globe.
+     */
+    private void refreshModelKey() {
+        if (modelKey == null) return;
+        boolean offered = ModelStore.hasEnglishModel(this);
+        modelKey.setVisibility(offered ? View.VISIBLE : View.GONE);
+        boolean english = offered && ModelStore.useEnglish(this);
+        modelKey.setText(english
+                ? R.string.ime_model_english_short : R.string.ime_model_international_short);
+        modelKey.setContentDescription(getString(english
+                ? R.string.model_choice_english : R.string.model_choice_international));
+    }
+
+    /**
+     * "● 0:07" under the record button while recording (the red stop button
+     * says the rest); for a voice edit, "● 0:07 · Say how to change the text…".
+     */
     private void updateRecordingTime() {
         if (statusView == null || !isRecording) return;
         long secs = Math.max(0, (SystemClock.elapsedRealtime() - recordingStartedAt) / 1000);
-        statusView.setText(getString(R.string.ime_recording_time,
-                String.format(Locale.ROOT, "%d:%02d", secs / 60, secs % 60)));
+        String time = String.format(Locale.ROOT, "● %d:%02d", secs / 60, secs % 60);
+        statusView.setText(voiceEditPending
+                ? time + " · " + getString(R.string.ime_voice_edit_listening) : time);
+    }
+
+    // --- Number pad -----------------------------------------------------------
+
+    // Number pad keys that aren't characters.
+    private static final String KEY_VOICE = "voice";
+    private static final String KEY_SWITCH = "switch";
+    private static final String KEY_SPACE = "space";
+    private static final String KEY_BACKSPACE = "backspace";
+    private static final String KEY_ENTER = "enter";
+
+    /**
+     * The number pad, row by row: a left column, three columns of digits,
+     * and on the right minus, space, backspace and enter. The left
+     * column ends like the voice layout's: switch keyboard, then the layout
+     * key (here the mic, back to voice) at the bottom left, where 123 is.
+     */
+    private static final String[][] NUMBER_KEYS = {
+            {"+", "1", "2", "3", "-"},
+            {":", "4", "5", "6", KEY_SPACE},
+            {KEY_SWITCH, "7", "8", "9", KEY_BACKSPACE},
+            {KEY_VOICE, ",", "0", ".", KEY_ENTER},
+    };
+
+    /**
+     * Fills the number pad: 4 rows sharing its height, big keys. Backspace
+     * and space repeat on touch; their click listeners serve accessibility
+     * services, as for the other keys.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private void buildNumberPad(LinearLayout pad, View.OnTouchListener backspaceTouch,
+                                View.OnTouchListener spaceTouch) {
+        pad.removeAllViews();
+        float dp = getResources().getDisplayMetrics().density;
+        int gap = Math.round(8 * dp);
+        Context ctx = pad.getContext();
+        int iconColor = MaterialColors.getColor(pad,
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        for (int r = 0; r < NUMBER_KEYS.length; r++) {
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowParams =
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+            if (r > 0) rowParams.topMargin = gap;
+            pad.addView(row, rowParams);
+            for (int c = 0; c < NUMBER_KEYS[r].length; c++) {
+                String key = NUMBER_KEYS[r][c];
+                View view;
+                int icon = 0;
+                int description = 0;
+                switch (key) {
+                    case KEY_VOICE: icon = R.drawable.ic_mic; description = R.string.ime_layout_voice; break;
+                    case KEY_SWITCH: icon = R.drawable.ic_keyboard_switch; description = R.string.ime_switch_keyboard; break;
+                    case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.ime_space; break;
+                    case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
+                    case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
+                    default: break;
+                }
+                if (icon != 0) {
+                    android.widget.ImageView image = new android.widget.ImageView(ctx);
+                    image.setImageResource(icon);
+                    image.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                    image.setContentDescription(getString(description));
+                    image.setImageTintList(ColorStateList.valueOf(iconColor));
+                    view = image;
+                } else {
+                    TextView text = new TextView(ctx);
+                    text.setText(key);
+                    text.setGravity(android.view.Gravity.CENTER);
+                    text.setTextAppearance(
+                            com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
+                    text.setTextColor(MaterialColors.getColor(text,
+                            com.google.android.material.R.attr.colorOnSurface));
+                    view = text;
+                }
+                switch (key) {
+                    case KEY_VOICE: view.setOnClickListener(v -> showNumberPad(false)); break;
+                    case KEY_SWITCH: view.setOnClickListener(v -> switchAwayFromVoiceKeyboard()); break;
+                    case KEY_SPACE:
+                        view.setOnTouchListener(spaceTouch);
+                        view.setOnClickListener(v -> insertSpace());
+                        break;
+                    case KEY_BACKSPACE:
+                        view.setOnTouchListener(backspaceTouch);
+                        view.setOnClickListener(v -> deleteBackward());
+                        break;
+                    case KEY_ENTER: view.setOnClickListener(v -> pressEnter()); break;
+                    default:
+                        view.setOnClickListener(v -> {
+                            InputConnection ic = getCurrentInputConnection();
+                            if (ic != null) ic.commitText(key, 1);
+                        });
+                        break;
+                }
+                view.setBackgroundResource(R.drawable.bg_ime_key);
+                if (key.equals(KEY_ENTER)) {
+                    // Enter stands out, as on other number pads.
+                    view.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(view,
+                            com.google.android.material.R.attr.colorPrimaryContainer)));
+                    ((android.widget.ImageView) view).setImageTintList(ColorStateList.valueOf(
+                            MaterialColors.getColor(view,
+                                    com.google.android.material.R.attr.colorOnPrimaryContainer)));
+                }
+                view.setClickable(true);
+                view.setFocusable(true);
+                // Every key the same size: five equal columns, four equal rows.
+                LinearLayout.LayoutParams keyParams =
+                        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                if (c > 0) keyParams.setMarginStart(gap);
+                row.addView(view, keyParams);
+            }
+        }
+    }
+
+    /**
+     * Shows the number pad in place of the record area and the bottom row,
+     * or those again. Not while recording: the stop button must stay
+     * reachable.
+     */
+    private void showNumberPad(boolean show) {
+        if (numberPad == null || numberPad.getParent() == null) return;
+        if (show && isRecording) show = false;
+        if (show) showClipboardPanel(false);
+        numberMode = show;
+        View root = (View) numberPad.getParent();
+        numberPad.setVisibility(show ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.ime_main_area).setVisibility(show ? View.GONE : View.VISIBLE);
+        root.findViewById(R.id.ime_bottom_row).setVisibility(show ? View.GONE : View.VISIBLE);
     }
 
     // --- Clipboard, paste, settings -----------------------------------------
@@ -901,7 +1084,6 @@ public class RustInputMethodService extends InputMethodService {
         voiceEditPending = false;
         updateRecordButtonUI(false);
         if (statusView != null) statusView.setText(R.string.ime_recording_discarded);
-        if (hintView != null) hintView.setText(R.string.ime_tap_to_record);
     }
 
     @Override
@@ -971,15 +1153,11 @@ public class RustInputMethodService extends InputMethodService {
             } else if (lastStatus.equals("Canceled")) {
                 statusView.setText(R.string.ime_recording_discarded);
             } else if (noModel) {
-                statusView.setText(R.string.no_model_title);
+                statusView.setText(getString(R.string.no_model_title) + "\n"
+                        + getString(R.string.ime_no_model_hint));
             } else {
                 statusView.setText(R.string.ime_tap_to_record);
             }
-        }
-
-        // Hide progress bar - don't expose model loading to user
-        if (progressBar != null) {
-            progressBar.setVisibility(View.GONE);
         }
 
         // Disable the button only while busy. After an error it stays usable:
@@ -998,13 +1176,12 @@ public class RustInputMethodService extends InputMethodService {
 
         // The model can be switched until the recording stops; once the
         // audio is being transcribed, the choice is final.
-        if (modelChoice != null) {
-            modelChoice.setEnabled(isRecording || !(isTranscribing || isWaiting));
+        if (modelKey != null) {
+            boolean enabled = isRecording || !(isTranscribing || isWaiting);
+            modelKey.setEnabled(enabled);
+            modelKey.setAlpha(enabled ? 1f : 0.5f);
         }
 
-        if (hintView != null && !isRecording) {
-            hintView.setText(noModel ? R.string.ime_no_model_hint : R.string.ime_tap_to_record);
-        }
     }
 
     // Called from Rust
@@ -1171,7 +1348,6 @@ public class RustInputMethodService extends InputMethodService {
         rememberRecordingApp();
         beginRecording();
         updateRecordButtonUI(true);
-        if (hintView != null) hintView.setText(R.string.ime_voice_edit_listening);
     }
 
     /** Applies a transcribed instruction to the text captured when the key was tapped. */

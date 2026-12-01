@@ -140,8 +140,8 @@
     <string name="voice_processing">Processando…</string>
     <string name="voice_need_mic">Permissão de microfone necessária.\nConceda-a no app.</string>
     <string name="ime_tap_to_record">Toque para gravar</string>
-    <string name="ime_tap_to_stop">Toque para parar</string>
-    <string name="ime_recording_time">● A gravar %1$s</string>
+    <string name="ime_layout_numbers">Teclas numéricas</string>
+    <string name="ime_layout_voice">Voltar à entrada de voz</string>
     <string name="ime_cancel_recording">Cancelar gravação</string>
     <string name="ime_recording_discarded">Gravação descartada</string>
     <string name="ime_load_error">Erro ao carregar o teclado: %1$s</string>
