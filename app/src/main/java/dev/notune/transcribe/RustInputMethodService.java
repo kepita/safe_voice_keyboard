@@ -83,7 +83,7 @@ public class RustInputMethodService extends InputMethodService {
         }
     };
     /** English / international model key (shown while an English model is installed). */
-    private View modelKey;
+    private TextView modelKey;
     // Night flag the current input view was inflated with, so it can be rebuilt
     // if the theme preference changes while this process stays alive.
     private boolean viewIsNight = false;
@@ -740,14 +740,17 @@ public class RustInputMethodService extends InputMethodService {
         refreshModelKey();
     }
 
-    /** The model key shows the current model: "EN", or a globe for international. */
+    /**
+     * The model key shows the current model: "EN" or "MULTI" (international).
+     * Text, not a globe: the switch-keyboard key already has the globe.
+     */
     private void refreshModelKey() {
         if (modelKey == null) return;
         boolean offered = ModelStore.hasEnglishModel(this);
         modelKey.setVisibility(offered ? View.VISIBLE : View.GONE);
         boolean english = offered && ModelStore.useEnglish(this);
-        modelKey.findViewById(R.id.ime_model_english).setVisibility(english ? View.VISIBLE : View.GONE);
-        modelKey.findViewById(R.id.ime_model_globe).setVisibility(english ? View.GONE : View.VISIBLE);
+        modelKey.setText(english
+                ? R.string.ime_model_english_short : R.string.ime_model_international_short);
         modelKey.setContentDescription(getString(english
                 ? R.string.model_choice_english : R.string.model_choice_international));
     }
