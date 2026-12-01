@@ -172,6 +172,7 @@
     <string name="ime_space">Space</string>
     <string name="ime_enter">Enter</string>
     <string name="ime_backspace">Backspace</string>
+    <string name="ime_select_all">Select all</string>
     <string name="action_close">Close</string>
     <string name="file_preparing">Preparing…</string>
     <string name="file_decoding">Decoding audio…</string>
@@ -237,13 +238,15 @@
     <string name="llm_bench_btn">Run benchmark</string>
     <string name="llm_bench_running">Running… loading the model first</string>
     <!-- Debug builds only (LlmActivity), not translated -->
-    <string name="llm_auto_note_debug" translatable="false">Debug build: dictations are not cleaned up automatically. Use the ✨ key next to the keyboard\'s record button to clean up the selection or the whole field.</string>
+    <string name="debug_mode_title" translatable="false">Debug mode</string>
+    <string name="debug_mode_desc" translatable="false">Debug builds only. On: dictations aren\'t cleaned up automatically (use the ✨ key), and the language model\'s instructions and guessing can be changed. Off: the app behaves like the release version.</string>
+    <string name="llm_auto_note_debug" translatable="false">Debug mode: dictations are not cleaned up automatically. Use the keyboard\'s ✨ key to clean up the selection or the whole field.</string>
     <string name="llm_lookup_title" translatable="false">Guessing (debug)</string>
     <string name="llm_lookup_desc" translatable="false">Prompt lookup: the engine guesses the next tokens from the dictation and checks them in one step. Same text, faster writing. Compare settings with the benchmark.</string>
     <string name="llm_edit_prompt_title" translatable="false">Voice edit instructions (debug)</string>
-    <string name="llm_edit_prompt_desc" translatable="false">Only shown in debug builds. Instructions for the keyboard\'s voice edit key: the model gets the field\'s text first, then the spoken instruction. Reset restores the built-in instructions.</string>
+    <string name="llm_edit_prompt_desc" translatable="false">Only shown in debug mode. Instructions for the keyboard\'s voice edit key: the model gets the field\'s text first, then the spoken instruction. Reset restores the built-in instructions.</string>
     <string name="llm_prompt_title" translatable="false">Clean-up instructions (debug)</string>
-    <string name="llm_prompt_desc" translatable="false">Only shown in debug builds. Sent to the model before the text; Reset restores the built-in instructions.</string>
+    <string name="llm_prompt_desc" translatable="false">Only shown in debug mode. Sent to the model before the text; Reset restores the built-in instructions.</string>
     <string name="llm_prompt_hint" translatable="false">Instructions</string>
     <string name="llm_prompt_save" translatable="false">Save</string>
     <string name="llm_prompt_reset" translatable="false">Reset</string>

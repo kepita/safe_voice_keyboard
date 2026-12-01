@@ -127,7 +127,7 @@ public class MainActivity extends AppCompatActivity {
         updateThemeRow();
 
         // Advanced (collapsed by default): CPU threads, and in debug builds the
-        // language model's instructions.
+        // Debug mode switch and the language model's instructions.
         setupThreadsSpinner();
         setupDebugPrompts();
         findViewById(R.id.row_advanced).setOnClickListener(v -> toggleAdvanced());
@@ -347,13 +347,35 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Debug builds only: edit the instructions sent to the language model, for
-     * the clean-up and for the keyboard's voice edit key. Saving a built-in
-     * text unchanged keeps following future updates of it.
+     * Debug builds only: the Debug mode switch, and while it's on, the
+     * instructions sent to the language model for the clean-up and for the
+     * keyboard's voice edit key. Saving a built-in text unchanged keeps
+     * following future updates of it. Switched off, the debug build behaves
+     * like the release version.
      */
     private void setupDebugPrompts() {
         if (!LlmEngine.isDebugBuild(this)) return;
-        findViewById(R.id.advanced_debug_prompts).setVisibility(View.VISIBLE);
+        findViewById(R.id.row_debug_mode).setVisibility(View.VISIBLE);
+        View prompts = findViewById(R.id.advanced_debug_prompts);
+        prompts.setVisibility(LlmEngine.isDebugMode(this) ? View.VISIBLE : View.GONE);
+        CompoundButton debugSwitch = findViewById(R.id.switch_debug_mode);
+        debugSwitch.setChecked(LlmEngine.isDebugMode(this));
+        debugSwitch.setOnCheckedChangeListener((button, on) -> {
+            File marker = new File(getFilesDir(), LlmEngine.DEBUG_MODE_OFF);
+            if (on) {
+                marker.delete();
+            } else {
+                try {
+                    marker.createNewFile();
+                } catch (IOException e) {
+                    Log.e(TAG, "Failed to create " + LlmEngine.DEBUG_MODE_OFF, e);
+                }
+            }
+            prompts.setVisibility(on ? View.VISIBLE : View.GONE);
+            // The instructions in use change with the mode.
+            ((TextView) findViewById(R.id.edit_llm_prompt)).setText(LlmEngine.prompt(this));
+            ((TextView) findViewById(R.id.edit_llm_edit_prompt)).setText(LlmEngine.editPrompt(this));
+        });
         bindDebugPrompt(R.id.edit_llm_prompt, R.id.btn_llm_prompt_save, R.id.btn_llm_prompt_reset,
                 LlmEngine.prompt(this), LlmEngine.DEFAULT_PROMPT,
                 value -> LlmStore.setCustomPrompt(this, value));

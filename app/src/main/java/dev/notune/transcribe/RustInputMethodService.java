@@ -207,6 +207,7 @@ public class RustInputMethodService extends InputMethodService {
             view.findViewById(R.id.ime_undo).setOnClickListener(v -> sendUndoRedo(false));
             view.findViewById(R.id.ime_redo).setOnClickListener(v -> sendUndoRedo(true));
             view.findViewById(R.id.ime_settings).setOnClickListener(v -> openSettings());
+            view.findViewById(R.id.ime_select_all).setOnClickListener(v -> selectAll());
             backspaceButton = view.findViewById(R.id.ime_backspace);
             spaceButton = view.findViewById(R.id.ime_space);
             enterButton = view.findViewById(R.id.ime_enter);
@@ -358,6 +359,21 @@ public class RustInputMethodService extends InputMethodService {
         if (ic != null) {
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+        }
+    }
+
+    /**
+     * Selects all of the field's text through the editor's own action;
+     * editors without one get the selection set from the extracted text.
+     */
+    private void selectAll() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        if (ic.performContextMenuAction(android.R.id.selectAll)) return;
+        android.view.inputmethod.ExtractedText et =
+                ic.getExtractedText(new android.view.inputmethod.ExtractedTextRequest(), 0);
+        if (et != null && et.text != null) {
+            ic.setSelection(0, et.text.length());
         }
     }
 
@@ -974,7 +990,10 @@ public class RustInputMethodService extends InputMethodService {
         if (recordContainer != null) {
             boolean disable = !isRecording && (isTranscribing || isWaiting);
             recordContainer.setEnabled(!disable);
-            recordContainer.setAlpha(disable ? 0.5f : 1.0f);
+            // Dim the record button only: the keys around it keep working.
+            float alpha = disable ? 0.5f : 1.0f;
+            if (recordCircle != null) recordCircle.setAlpha(alpha);
+            if (micIcon != null) micIcon.setAlpha(alpha);
         }
 
         // The model can be switched until the recording stops; once the

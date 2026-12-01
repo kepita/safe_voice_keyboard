@@ -158,10 +158,11 @@ final class LlmEngine {
         void onProgress(int index);
 
         /**
-         * On the main thread: one result per case that ran (in order), and
+         * On the main thread: one result per case that ran (in order), the
+         * run's total time from start to finish (model load included), and
          * the error that stopped the run, if any.
          */
-        void onDone(java.util.List<Result> results, Exception error);
+        void onDone(java.util.List<Result> results, double totalSecs, Exception error);
     }
 
     /** Loads the native library once; false if it can't be loaded on this device. */
@@ -257,6 +258,7 @@ final class LlmEngine {
         WORKER.execute(() -> {
             java.util.List<Result> results = new java.util.ArrayList<>();
             Exception error = null;
+            long started = android.os.SystemClock.elapsedRealtime();
             try {
                 if (libraryLoaded()) nativeUnload();
                 for (int i = 0; i < BENCH_CASES.length; i++) {
@@ -269,7 +271,8 @@ final class LlmEngine {
                 error = e;
             }
             Exception err = error;
-            MAIN.post(() -> listener.onDone(results, err));
+            double totalSecs = (android.os.SystemClock.elapsedRealtime() - started) / 1000.0;
+            MAIN.post(() -> listener.onDone(results, totalSecs, err));
             MAIN.removeCallbacks(UNLOAD);
             MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
         });
@@ -328,24 +331,41 @@ final class LlmEngine {
                 && cleaned.length() <= original.length() * 2 + 40;
     }
 
-    /** True in debug builds (the app is debuggable), which may edit the instructions. */
+    /** True in debug builds (the app is debuggable): they show the Debug mode switch. */
     static boolean isDebugBuild(Context context) {
         return (context.getApplicationInfo().flags
                 & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
     }
 
-    /** The voice edit instructions: custom ones in debug builds, else the built-in ones. */
+    /**
+     * Marker file in filesDir: present when Debug mode is switched off
+     * (Settings → Advanced, debug builds only), so the debug build behaves
+     * like the release version.
+     */
+    static final String DEBUG_MODE_OFF = "debug_mode_off";
+
+    /**
+     * The debug-only behavior is on: a debug build with Debug mode on (the
+     * default). Then dictations aren't cleaned up automatically, and the
+     * instructions and guessing setting can be changed.
+     */
+    static boolean isDebugMode(Context context) {
+        return isDebugBuild(context)
+                && !new java.io.File(context.getFilesDir(), DEBUG_MODE_OFF).exists();
+    }
+
+    /** The voice edit instructions: custom ones in debug mode, else the built-in ones. */
     static String editPrompt(Context context) {
-        if (isDebugBuild(context)) {
+        if (isDebugMode(context)) {
             String custom = LlmStore.customEditPrompt(context);
             if (!custom.isEmpty()) return custom;
         }
         return EDIT_PROMPT;
     }
 
-    /** The clean-up instructions: custom ones in debug builds, else the built-in ones. */
+    /** The clean-up instructions: custom ones in debug mode, else the built-in ones. */
     static String prompt(Context context) {
-        if (isDebugBuild(context)) {
+        if (isDebugMode(context)) {
             String custom = LlmStore.customPrompt(context);
             if (!custom.isEmpty()) return custom;
         }
@@ -392,7 +412,7 @@ final class LlmEngine {
      * (fastest in tests); debug builds can pick another setting.
      */
     static int[] lookup(Context context) {
-        if (isDebugBuild(context)) {
+        if (isDebugMode(context)) {
             String[] parts = LlmStore.lookup(context).split(",");
             if (parts.length == 2) {
                 try {
