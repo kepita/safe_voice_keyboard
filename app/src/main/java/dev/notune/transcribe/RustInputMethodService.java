@@ -900,6 +900,7 @@ public class RustInputMethodService extends InputMethodService {
         ACCENTS.put("e", new String[] {"é", "è", "ê", "ë"});
         ACCENTS.put("i", new String[] {"î", "ï", "í", "ì"});
         ACCENTS.put("o", new String[] {"ô", "ö", "ó", "ò", "œ"});
+        ACCENTS.put("u", new String[] {"ù", "û", "ü", "ú"});
     }
 
     /** Two taps on shift within this many milliseconds lock capitals. */
