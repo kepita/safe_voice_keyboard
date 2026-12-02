@@ -49,9 +49,14 @@ public class RustInputMethodService extends InputMethodService {
     private View enterButton;
     private View switchKeyboardButton;
     /** Number pad shown in place of the record area (123 key, number fields). */
-    private LinearLayout numberPad;
-    private View layoutSwitchButton;
-    private boolean numberMode = false;
+    /** The number pad, letters, symbols or emoji, in place of the voice keys. */
+    private LinearLayout panel;
+    private int layoutMode = LAYOUT_VOICE;
+    /** Letters: the next letter is a capital. */
+    private boolean shiftOn = false;
+    private View.OnTouchListener backspaceTouch;
+    private View.OnTouchListener spaceTouch;
+    private android.widget.PopupWindow punctuationPopup;
     private View inputView;
     private MicLevelView micLevelView;
     private View recordCircle;
@@ -258,7 +263,7 @@ public class RustInputMethodService extends InputMethodService {
             // Touch drives the key repeat; the click listeners serve
             // activation without touch (TalkBack, Switch Access, Voice Access),
             // which calls performClick and never sends touch events.
-            View.OnTouchListener backspaceTouch = (v, event) -> {
+            backspaceTouch = (v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         deleteBackward();
@@ -275,7 +280,7 @@ public class RustInputMethodService extends InputMethodService {
             backspaceButton.setOnClickListener(v -> deleteBackward());
 
 
-            View.OnTouchListener spaceTouch = (v, event) -> {
+            spaceTouch = (v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         insertSpace();
@@ -292,13 +297,15 @@ public class RustInputMethodService extends InputMethodService {
             spaceButton.setOnClickListener(v -> insertSpace());
 
             // Number pad and the 123 key that opens it.
-            numberPad = view.findViewById(R.id.ime_number_pad);
-            buildNumberPad(numberPad, backspaceTouch, spaceTouch);
-            layoutSwitchButton = view.findViewById(R.id.ime_layout_switch);
-            layoutSwitchButton.setOnClickListener(v -> {
-                if (!isRecording) showNumberPad(true);
-            });
-            showNumberPad(numberMode);
+            // The other layouts, and the keys that open them.
+            panel = view.findViewById(R.id.ime_panel);
+            view.findViewById(R.id.ime_layout_switch).setOnClickListener(v -> showLayout(LAYOUT_NUMBERS));
+            view.findViewById(R.id.ime_letters_key).setOnClickListener(v -> showLayout(LAYOUT_LETTERS));
+            view.findViewById(R.id.ime_symbols_key).setOnClickListener(v -> showLayout(LAYOUT_SYMBOLS));
+            view.findViewById(R.id.ime_emoji_key).setOnClickListener(v -> showLayout(LAYOUT_EMOJI));
+            view.findViewById(R.id.ime_comma).setOnClickListener(v -> commitKey(","));
+            bindDotKey(view.findViewById(R.id.ime_dot));
+            showLayout(layoutMode);
 
             enterButton.setOnClickListener(v -> pressEnter());
 
@@ -620,6 +627,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowHidden();
         windowVisible = false;
         showClipboardPanel(false);
+        dismissPunctuation();
         if (isRecording) {
             if (isStopOnHideEnabled()) {
                 // Opt-in behavior: discard the recording when the keyboard hides.
@@ -689,8 +697,8 @@ public class RustInputMethodService extends InputMethodService {
         // Number and phone fields start on the number pad, others on voice.
         if (!restarting && !isRecording) {
             int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
-            showNumberPad(inputClass == EditorInfo.TYPE_CLASS_NUMBER
-                    || inputClass == EditorInfo.TYPE_CLASS_PHONE);
+            showLayout(inputClass == EditorInfo.TYPE_CLASS_NUMBER
+                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS : LAYOUT_VOICE);
         }
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
@@ -729,7 +737,7 @@ public class RustInputMethodService extends InputMethodService {
         if (recording) {
             // The record area (with its stop button) must be visible.
             showClipboardPanel(false);
-            showNumberPad(false);
+            showLayout(LAYOUT_VOICE);
             // Restoring the UI of a recording that kept running in the
             // background must not restart its timer.
             if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
@@ -813,132 +821,380 @@ public class RustInputMethodService extends InputMethodService {
                 ? time + " · " + getString(R.string.ime_voice_edit_listening) : time);
     }
 
-    // --- Number pad -----------------------------------------------------------
+    // --- Other layouts: number pad, letters, symbols, emoji ------------------
 
-    // Number pad keys that aren't characters.
-    private static final String KEY_VOICE = "voice";
-    private static final String KEY_SWITCH = "switch";
-    private static final String KEY_SPACE = "space";
-    private static final String KEY_BACKSPACE = "backspace";
-    private static final String KEY_ENTER = "enter";
+    static final int LAYOUT_VOICE = 0;
+    static final int LAYOUT_NUMBERS = 1;
+    static final int LAYOUT_LETTERS = 2;
+    static final int LAYOUT_SYMBOLS = 3;
+    static final int LAYOUT_EMOJI = 4;
+
+    // Keys that aren't characters. "@n" after one sets its width (default 1).
+    private static final String KEY_VOICE = "{voice}";
+    private static final String KEY_LETTERS = "{abc}";
+    private static final String KEY_NUMBERS = "{123}";
+    private static final String KEY_SYMBOLS = "{sym}";
+    private static final String KEY_EMOJI = "{emoji}";
+    private static final String KEY_SHIFT = "{shift}";
+    private static final String KEY_SPACE = "{space}";
+    private static final String KEY_BACKSPACE = "{back}";
+    private static final String KEY_ENTER = "{enter}";
+    /** Full stop; held, the punctuation popup. */
+    private static final String KEY_DOT = "{dot}";
+    /** Empty room (half a key at each end of the letters' middle row). */
+    private static final String KEY_GAP = "{gap}";
 
     /**
-     * The number pad, row by row: a left column, three columns of digits,
-     * and on the right minus, space, backspace and enter. The left
-     * column ends like the voice layout's: switch keyboard, then the layout
-     * key (here the mic, back to voice) at the bottom left, where 123 is.
+     * The number pad. The layout keys sit where they are in the voice
+     * layout: symbols and letters on the left, the mic (back to voice) at
+     * the bottom left, where 123 is.
      */
     private static final String[][] NUMBER_KEYS = {
-            {"+", "1", "2", "3", "-"},
-            {":", "4", "5", "6", KEY_SPACE},
-            {KEY_SWITCH, "7", "8", "9", KEY_BACKSPACE},
+            {KEY_EMOJI, "1", "2", "3", "-"},
+            {KEY_SYMBOLS, "4", "5", "6", KEY_SPACE},
+            {KEY_LETTERS, "7", "8", "9", KEY_BACKSPACE},
             {KEY_VOICE, ",", "0", ".", KEY_ENTER},
     };
 
+    private static final String[][] LETTER_KEYS = {
+            {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
+            {KEY_GAP + "@0.5", "a", "s", "d", "f", "g", "h", "j", "k", "l", KEY_GAP + "@0.5"},
+            {KEY_SHIFT + "@1.5", "z", "x", "c", "v", "b", "n", "m", KEY_BACKSPACE + "@1.5"},
+            {KEY_VOICE + "@1.3", KEY_NUMBERS + "@1.3", KEY_EMOJI, ",", KEY_SPACE + "@4",
+                    KEY_DOT, KEY_ENTER + "@1.5"},
+    };
+
+    private static final String[][] SYMBOL_KEYS = {
+            {"~", "@", "#", "€", "$", "%", "&", "*", "(", ")"},
+            {"-", "+", "=", "/", "\\", "_", "<", ">", "[", "]"},
+            {KEY_LETTERS + "@1.5", "'", "\"", ":", ";", "!", "?", "|", KEY_BACKSPACE + "@1.5"},
+            {KEY_VOICE + "@1.3", KEY_NUMBERS + "@1.3", KEY_EMOJI, ",", KEY_SPACE + "@4",
+                    ".", KEY_ENTER + "@1.5"},
+    };
+
+    private static final String[] EMOJI_BOTTOM_KEYS = {
+            KEY_VOICE + "@1.3", KEY_LETTERS + "@1.3", KEY_NUMBERS + "@1.3", KEY_SPACE + "@4",
+            KEY_BACKSPACE + "@1.5", KEY_ENTER + "@1.5",
+    };
+
+    /** Common emoji, most used first. */
+    private static final String[] EMOJI = (
+            "😂 ❤️ 😍 🤣 😊 🙏 😭 😘 👍 😅 👏 😁 🔥 🥰 💕 😢 🤔 😆 🙄 💪 😉 👌 🤗 💙 "
+            + "😔 😎 😇 🌹 🤦 🎉 💞 ✌️ ✨ 🤷 😱 😌 🌸 🙌 😋 💗 💚 😏 💛 🙂 💓 🤩 😄 😀 "
+            + "😃 🙈 💯 😜 🥺 😴 😒 😬 🤭 🤞 😳 🤪 😡 😤 🥳 😮 😐 🤤 😩 😞 🤯 😪 😷 🤒 "
+            + "🤧 🥵 🥶 😵 🤐 🙃 😶 😑 🤨 🧐 🤓 😕 😟 🙁 😣 😖 😫 😠 😨 😰 😥 😓 🤫 "
+            + "👋 🤝 👎 ✋ 🤟 🤘 👀 💔 🧡 💜 🖤 🤍 💤 💥 💫 ⭐ 🌈 ☀️ 🌙 ⚡ ❄️ ☕ 🍕 "
+            + "🍔 🍰 🎂 🍷 🍺 🥂 🎁 🎈 ⚽ 🏃 🚴 🚗 ✈️ 🏠 💼 📱 💻 📷 🎵 📅 ⏰ ✅ ❌ ❓ ❗ "
+            + "➡️ ⬅️ 👶 👨‍👩‍👧 🐶 🐱 🌻 🍀 🎄").split(" ");
+
+    /** What the full stop's long press offers. */
+    private static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
+
     /**
-     * Fills the number pad: 4 rows sharing its height, big keys. Backspace
-     * and space repeat on touch; their click listeners serve accessibility
-     * services, as for the other keys.
+     * Shows a layout in place of the voice keys (the record area and the
+     * bottom row), or the voice keys again. Recording always shows the
+     * voice keys: the stop button must stay reachable.
      */
-    @SuppressLint("ClickableViewAccessibility")
-    private void buildNumberPad(LinearLayout pad, View.OnTouchListener backspaceTouch,
-                                View.OnTouchListener spaceTouch) {
-        pad.removeAllViews();
+    private void showLayout(int mode) {
+        if (panel == null || panel.getParent() == null) return;
+        if (isRecording) mode = LAYOUT_VOICE;
+        if (mode != LAYOUT_LETTERS) shiftOn = false;
+        if (mode != LAYOUT_VOICE) showClipboardPanel(false);
+        dismissPunctuation();
+        layoutMode = mode;
+        boolean voice = mode == LAYOUT_VOICE;
+        if (!voice) buildPanel(mode);
+        View root = (View) panel.getParent();
+        panel.setVisibility(voice ? View.GONE : View.VISIBLE);
+        root.findViewById(R.id.ime_main_area).setVisibility(voice ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.ime_bottom_row).setVisibility(voice ? View.VISIBLE : View.GONE);
+    }
+
+    /** Fills the panel with a layout's keys: rows sharing its height. */
+    private void buildPanel(int mode) {
+        panel.removeAllViews();
         float dp = getResources().getDisplayMetrics().density;
-        int gap = Math.round(8 * dp);
-        Context ctx = pad.getContext();
-        int iconColor = MaterialColors.getColor(pad,
-                com.google.android.material.R.attr.colorOnSurfaceVariant);
-        for (int r = 0; r < NUMBER_KEYS.length; r++) {
-            LinearLayout row = new LinearLayout(ctx);
-            row.setOrientation(LinearLayout.HORIZONTAL);
+        if (mode == LAYOUT_EMOJI) {
+            buildEmojiPanel(dp);
+            return;
+        }
+        String[][] rows = mode == LAYOUT_NUMBERS ? NUMBER_KEYS
+                : mode == LAYOUT_SYMBOLS ? SYMBOL_KEYS : LETTER_KEYS;
+        // The number pad has big keys; letters and symbols are tighter.
+        int hGap = Math.round((mode == LAYOUT_NUMBERS ? 8 : 5) * dp);
+        int textStyle = mode == LAYOUT_NUMBERS
+                ? com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall
+                : com.google.android.material.R.style.TextAppearance_Material3_TitleLarge;
+        for (int r = 0; r < rows.length; r++) {
             LinearLayout.LayoutParams rowParams =
                     new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-            if (r > 0) rowParams.topMargin = gap;
-            pad.addView(row, rowParams);
-            for (int c = 0; c < NUMBER_KEYS[r].length; c++) {
-                String key = NUMBER_KEYS[r][c];
-                View view;
-                int icon = 0;
-                int description = 0;
-                switch (key) {
-                    case KEY_VOICE: icon = R.drawable.ic_mic; description = R.string.ime_layout_voice; break;
-                    case KEY_SWITCH: icon = R.drawable.ic_keyboard_switch; description = R.string.ime_switch_keyboard; break;
-                    case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.ime_space; break;
-                    case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
-                    case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
-                    default: break;
-                }
-                if (icon != 0) {
-                    android.widget.ImageView image = new android.widget.ImageView(ctx);
-                    image.setImageResource(icon);
-                    image.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-                    image.setContentDescription(getString(description));
-                    image.setImageTintList(ColorStateList.valueOf(iconColor));
-                    view = image;
-                } else {
-                    TextView text = new TextView(ctx);
-                    text.setText(key);
-                    text.setGravity(android.view.Gravity.CENTER);
-                    text.setTextAppearance(
-                            com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
-                    text.setTextColor(MaterialColors.getColor(text,
-                            com.google.android.material.R.attr.colorOnSurface));
-                    view = text;
-                }
-                switch (key) {
-                    case KEY_VOICE: view.setOnClickListener(v -> showNumberPad(false)); break;
-                    case KEY_SWITCH: view.setOnClickListener(v -> switchAwayFromVoiceKeyboard()); break;
-                    case KEY_SPACE:
-                        view.setOnTouchListener(spaceTouch);
-                        view.setOnClickListener(v -> insertSpace());
-                        break;
-                    case KEY_BACKSPACE:
-                        view.setOnTouchListener(backspaceTouch);
-                        view.setOnClickListener(v -> deleteBackward());
-                        break;
-                    case KEY_ENTER: view.setOnClickListener(v -> pressEnter()); break;
-                    default:
-                        view.setOnClickListener(v -> {
-                            InputConnection ic = getCurrentInputConnection();
-                            if (ic != null) ic.commitText(key, 1);
-                        });
-                        break;
-                }
-                view.setBackgroundResource(R.drawable.bg_ime_key);
-                if (key.equals(KEY_ENTER)) {
-                    // Enter stands out, as on other number pads.
-                    view.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(view,
-                            com.google.android.material.R.attr.colorPrimaryContainer)));
-                    ((android.widget.ImageView) view).setImageTintList(ColorStateList.valueOf(
-                            MaterialColors.getColor(view,
-                                    com.google.android.material.R.attr.colorOnPrimaryContainer)));
-                }
-                view.setClickable(true);
-                view.setFocusable(true);
-                // Every key the same size: five equal columns, four equal rows.
-                LinearLayout.LayoutParams keyParams =
-                        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-                if (c > 0) keyParams.setMarginStart(gap);
-                row.addView(view, keyParams);
-            }
+            if (r > 0) rowParams.topMargin = Math.round(8 * dp);
+            panel.addView(buildRow(rows[r], hGap, textStyle), rowParams);
         }
     }
 
-    /**
-     * Shows the number pad in place of the record area and the bottom row,
-     * or those again. Not while recording: the stop button must stay
-     * reachable.
-     */
-    private void showNumberPad(boolean show) {
-        if (numberPad == null || numberPad.getParent() == null) return;
-        if (show && isRecording) show = false;
-        if (show) showClipboardPanel(false);
-        numberMode = show;
-        View root = (View) numberPad.getParent();
-        numberPad.setVisibility(show ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.ime_main_area).setVisibility(show ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.ime_bottom_row).setVisibility(show ? View.GONE : View.VISIBLE);
+    /** Emoji: a scrolling grid, with a row of keys below it. */
+    private void buildEmojiPanel(float dp) {
+        Context ctx = panel.getContext();
+        android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
+        LinearLayout grid = new LinearLayout(ctx);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(grid);
+        int perRow = 8;
+        int cellHeight = Math.round(44 * dp);
+        for (int i = 0; i < EMOJI.length; i += perRow) {
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < perRow; c++) {
+                TextView cell = new TextView(ctx);
+                LinearLayout.LayoutParams cellParams =
+                        new LinearLayout.LayoutParams(0, cellHeight, 1f);
+                if (i + c < EMOJI.length) {
+                    String emoji = EMOJI[i + c];
+                    cell.setText(emoji);
+                    cell.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24);
+                    cell.setGravity(android.view.Gravity.CENTER);
+                    cell.setBackgroundResource(android.R.drawable.list_selector_background);
+                    cell.setOnClickListener(v -> commitKey(emoji));
+                }
+                row.addView(cell, cellParams);
+            }
+            grid.addView(row);
+        }
+        panel.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(44 * dp));
+        rowParams.topMargin = Math.round(8 * dp);
+        panel.addView(buildRow(EMOJI_BOTTOM_KEYS, Math.round(5 * dp),
+                com.google.android.material.R.style.TextAppearance_Material3_TitleLarge), rowParams);
+    }
+
+    /** One row of keys; "key@2" is a key twice as wide as the others. */
+    @SuppressLint("ClickableViewAccessibility")
+    private LinearLayout buildRow(String[] keys, int hGap, int textStyle) {
+        Context ctx = panel.getContext();
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        int iconColor = MaterialColors.getColor(panel,
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        boolean first = true;
+        for (String spec : keys) {
+            String key = spec;
+            float weight = 1f;
+            int at = spec.lastIndexOf('@');
+            if (spec.startsWith("{") && at > 0) {
+                key = spec.substring(0, at);
+                weight = Float.parseFloat(spec.substring(at + 1));
+            }
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
+            if (key.equals(KEY_GAP)) {
+                row.addView(new View(ctx), params);
+                continue;
+            }
+            if (!first) params.setMarginStart(hGap);
+            first = false;
+            row.addView(createKey(ctx, key, textStyle, iconColor), params);
+        }
+        return row;
+    }
+
+    /** A key of the panel: an icon, a label (ABC, 123, #+=) or a character. */
+    @SuppressLint("ClickableViewAccessibility")
+    private View createKey(Context ctx, String key, int textStyle, int iconColor) {
+        int icon = 0;
+        int description = 0;
+        String label = null;
+        switch (key) {
+            case KEY_VOICE: icon = R.drawable.ic_mic; description = R.string.ime_layout_voice; break;
+            case KEY_EMOJI: icon = R.drawable.ic_emoji; description = R.string.ime_layout_emoji; break;
+            case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.ime_space; break;
+            case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
+            case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
+            case KEY_SHIFT:
+                icon = shiftOn ? R.drawable.ic_shift_on : R.drawable.ic_shift;
+                description = R.string.ime_shift;
+                break;
+            case KEY_LETTERS: label = getString(R.string.ime_layout_letters_short); description = R.string.ime_layout_letters; break;
+            case KEY_NUMBERS: label = getString(R.string.ime_layout_numbers_short); description = R.string.ime_layout_numbers; break;
+            case KEY_SYMBOLS: label = getString(R.string.ime_layout_symbols_short); description = R.string.ime_layout_symbols; break;
+            default: break;
+        }
+        View view;
+        if (key.equals(KEY_DOT)) {
+            view = createDotKey(ctx, textStyle);
+        } else if (icon != 0) {
+            android.widget.ImageView image = new android.widget.ImageView(ctx);
+            image.setImageResource(icon);
+            image.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            image.setContentDescription(getString(description));
+            image.setImageTintList(ColorStateList.valueOf(iconColor));
+            view = image;
+        } else {
+            TextView text = new TextView(ctx);
+            text.setGravity(android.view.Gravity.CENTER);
+            if (label != null) {
+                text.setText(label);
+                text.setContentDescription(getString(description));
+                text.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
+                text.setTextColor(iconColor);
+            } else {
+                boolean letter = key.length() == 1 && Character.isLetter(key.charAt(0));
+                text.setText(letter && shiftOn ? key.toUpperCase(Locale.ROOT) : key);
+                text.setTextAppearance(textStyle);
+                text.setTextColor(MaterialColors.getColor(text,
+                        com.google.android.material.R.attr.colorOnSurface));
+            }
+            view = text;
+        }
+        switch (key) {
+            case KEY_VOICE: view.setOnClickListener(v -> showLayout(LAYOUT_VOICE)); break;
+            case KEY_LETTERS: view.setOnClickListener(v -> showLayout(LAYOUT_LETTERS)); break;
+            case KEY_NUMBERS: view.setOnClickListener(v -> showLayout(LAYOUT_NUMBERS)); break;
+            case KEY_SYMBOLS: view.setOnClickListener(v -> showLayout(LAYOUT_SYMBOLS)); break;
+            case KEY_EMOJI: view.setOnClickListener(v -> showLayout(LAYOUT_EMOJI)); break;
+            case KEY_SHIFT:
+                view.setOnClickListener(v -> {
+                    shiftOn = !shiftOn;
+                    buildPanel(LAYOUT_LETTERS);
+                });
+                break;
+            case KEY_SPACE:
+                view.setOnTouchListener(spaceTouch);
+                view.setOnClickListener(v -> insertSpace());
+                break;
+            case KEY_BACKSPACE:
+                view.setOnTouchListener(backspaceTouch);
+                view.setOnClickListener(v -> deleteBackward());
+                break;
+            case KEY_ENTER: view.setOnClickListener(v -> pressEnter()); break;
+            case KEY_DOT: break; // bound in createDotKey
+            default:
+                view.setOnClickListener(v -> {
+                    boolean capital = shiftOn && layoutMode == LAYOUT_LETTERS;
+                    commitKey(capital ? key.toUpperCase(Locale.ROOT) : key);
+                    // Shift is for one letter.
+                    if (capital) {
+                        shiftOn = false;
+                        buildPanel(LAYOUT_LETTERS);
+                    }
+                });
+                break;
+        }
+        view.setBackgroundResource(R.drawable.bg_ime_key);
+        if (key.equals(KEY_ENTER)) {
+            // Enter stands out, as on other keyboards.
+            view.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(view,
+                    com.google.android.material.R.attr.colorPrimaryContainer)));
+            ((android.widget.ImageView) view).setImageTintList(ColorStateList.valueOf(
+                    MaterialColors.getColor(view,
+                            com.google.android.material.R.attr.colorOnPrimaryContainer)));
+        }
+        view.setClickable(true);
+        view.setFocusable(true);
+        return view;
+    }
+
+    /** The full stop with its "!?" mark (hold for more punctuation). */
+    private View createDotKey(Context ctx, int textStyle) {
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(ctx);
+        TextView dot = new TextView(ctx);
+        dot.setText(R.string.ime_dot_label);
+        dot.setTextAppearance(textStyle);
+        dot.setTextColor(MaterialColors.getColor(frame, com.google.android.material.R.attr.colorOnSurface));
+        dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        frame.addView(dot, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+        TextView more = new TextView(ctx);
+        more.setText(R.string.ime_dot_more);
+        more.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 9);
+        more.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        more.setTextColor(MaterialColors.getColor(frame,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        more.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        float dp = getResources().getDisplayMetrics().density;
+        android.widget.FrameLayout.LayoutParams moreParams = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.END);
+        moreParams.topMargin = Math.round(2 * dp);
+        moreParams.setMarginEnd(Math.round(4 * dp));
+        frame.addView(more, moreParams);
+        bindDotKey(frame);
+        return frame;
+    }
+
+    /** Tap: a full stop. Hold: ! ? ; : and more, above the key. */
+    private void bindDotKey(View key) {
+        key.setContentDescription(getString(R.string.ime_dot));
+        key.setOnClickListener(v -> commitKey("."));
+        key.setOnLongClickListener(v -> {
+            showPunctuation(v);
+            return true;
+        });
+    }
+
+    /** The punctuation popup, right above the full stop key. */
+    private void showPunctuation(View anchor) {
+        dismissPunctuation();
+        Context ctx = anchor.getContext();
+        float dp = getResources().getDisplayMetrics().density;
+        LinearLayout bar = new LinearLayout(ctx);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        int pad = Math.round(4 * dp);
+        bar.setPadding(pad, pad, pad, pad);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(14 * dp);
+        bg.setColor(MaterialColors.getColor(anchor,
+                com.google.android.material.R.attr.colorSurfaceContainerHighest));
+        bar.setBackground(bg);
+        bar.setElevation(6 * dp);
+        bar.setContentDescription(getString(R.string.ime_punctuation));
+        for (int i = 0; i < PUNCTUATION.length; i++) {
+            String mark = PUNCTUATION[i];
+            TextView key = new TextView(ctx);
+            key.setText(mark);
+            key.setGravity(android.view.Gravity.CENTER);
+            key.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
+            key.setTextColor(MaterialColors.getColor(anchor, com.google.android.material.R.attr.colorOnSurface));
+            key.setBackgroundResource(R.drawable.bg_ime_key);
+            key.setClickable(true);
+            key.setFocusable(true);
+            key.setOnClickListener(v -> {
+                commitKey(mark);
+                dismissPunctuation();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    Math.round(38 * dp), Math.round(44 * dp));
+            if (i > 0) params.setMarginStart(pad);
+            bar.addView(key, params);
+        }
+        bar.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        punctuationPopup = new android.widget.PopupWindow(bar,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        punctuationPopup.setOutsideTouchable(true);
+        punctuationPopup.setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        // Right edges lined up, just above the key.
+        int x = anchor.getWidth() - bar.getMeasuredWidth();
+        int y = -(anchor.getHeight() + bar.getMeasuredHeight() + Math.round(6 * dp));
+        punctuationPopup.showAsDropDown(anchor, x, y);
+    }
+
+    private void dismissPunctuation() {
+        if (punctuationPopup != null) {
+            punctuationPopup.dismiss();
+            punctuationPopup = null;
+        }
+    }
+
+    /** Types a character (or an emoji) at the cursor. */
+    private void commitKey(String text) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText(text, 1);
     }
 
     // --- Clipboard, paste, settings -----------------------------------------

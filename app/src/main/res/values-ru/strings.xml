@@ -140,6 +140,13 @@
     <string name="voice_processing">Обработка…</string>
     <string name="voice_need_mic">Нужно разрешение на микрофон.\nВыдайте его в приложении.</string>
     <string name="ime_tap_to_record">Нажмите для записи</string>
+    <string name="ime_layout_letters">Буквенная клавиатура</string>
+    <string name="ime_layout_symbols">Клавиатура символов</string>
+    <string name="ime_layout_emoji">Эмодзи</string>
+    <string name="ime_comma">Запятая</string>
+    <string name="ime_dot">Точка, удерживайте для других знаков</string>
+    <string name="ime_shift">Shift</string>
+    <string name="ime_punctuation">Знаки препинания</string>
     <string name="ime_layout_numbers">Цифровые клавиши</string>
     <string name="ime_layout_voice">Назад к голосовому вводу</string>
     <string name="ime_cancel_recording">Отменить запись</string>

@@ -150,6 +150,18 @@
     <string name="ime_model_english_short" translatable="false">EN</string>
     <string name="ime_model_international_short" translatable="false">MULTI</string>
     <string name="ime_layout_numbers_short" translatable="false">123</string>
+    <string name="ime_layout_letters">Letters keyboard</string>
+    <string name="ime_layout_symbols">Symbols keyboard</string>
+    <string name="ime_layout_emoji">Emoji</string>
+    <string name="ime_comma">Comma</string>
+    <string name="ime_dot">Full stop, hold for more punctuation</string>
+    <string name="ime_shift">Shift</string>
+    <string name="ime_punctuation">Punctuation</string>
+    <string name="ime_layout_letters_short" translatable="false">ABC</string>
+    <string name="ime_layout_symbols_short" translatable="false">#+=</string>
+    <string name="ime_comma_label" translatable="false">,</string>
+    <string name="ime_dot_label" translatable="false">.</string>
+    <string name="ime_dot_more" translatable="false">!?</string>
     <string name="ime_layout_numbers">Number keys</string>
     <string name="ime_layout_voice">Back to voice input</string>
     <string name="ime_cancel_recording">Cancel recording</string>
