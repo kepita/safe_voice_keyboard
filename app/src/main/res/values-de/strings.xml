@@ -200,7 +200,7 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Sprachmodell</string>
-    <string name="llm_desc">Optional: ein kleines Sprachmodell (GGUF-Datei), das deine Diktate bereinigt, offline auf deinem Telefon. Empfohlen ist Gemma 4 E2B: am genauesten. Qwen3.5 2B braucht weniger Arbeitsspeicher. Weitere Modelle gibt es auf Hugging Face.</string>
+    <string name="llm_desc">Optional: ein kleines Sprachmodell (GGUF-Datei), für Auto Fix, das deine Diktate offline auf deinem Telefon korrigiert. Empfohlen ist Gemma 4 E2B: am genauesten. Qwen3.5 2B braucht weniger Arbeitsspeicher. Weitere Modelle gibt es auf Hugging Face.</string>
     <string name="llm_none">Noch kein Sprachmodell. Lade eins im Browser herunter und importiere die Datei hier.</string>
     <string name="llm_btn_links">Sprachmodell herunterladen</string>
     <string name="llm_btn_import">Sprachmodell-Datei importieren (.gguf)</string>
@@ -209,29 +209,29 @@
     <string name="llm_desc_gemma4_e2b">Empfohlen: am genauesten</string>
     <string name="llm_desc_qwen35_2b">Braucht weniger Arbeitsspeicher, aber mehr Fehler (übrig gebliebene Füllwörter, falsche Zahlen)</string>
     <string name="llm_import_bad_body">Bitte wähle eine .gguf-Sprachmodelldatei. Tippe auf „Sprachmodell herunterladen“ für Links.</string>
-    <string name="llm_auto_note">Diktate werden so eingefügt, wie sie transkribiert wurden. Um einen Text zu bereinigen (Satzzeichen, Füllwörter, kleine Fehler), nutze die ✨-Taste auf der Tastatur: Sie bereinigt die Auswahl oder das ganze Feld.</string>
+    <string name="llm_auto_note">Diktate werden so eingefügt, wie sie transkribiert wurden. Um einen Text zu korrigieren (Satzzeichen, Füllwörter, kleine Fehler), nutze die Auto-Fix-Taste ✨ auf der Tastatur: Sie korrigiert die Auswahl oder das ganze Feld.</string>
     <string name="llm_test_title">Test</string>
-    <string name="llm_test_hint">Zu bereinigender Text</string>
+    <string name="llm_test_hint">Zu korrigierender Text</string>
     <string name="llm_test_sample" tools:ignore="Typos">ähm also ich dachte dass äh wir uns wir uns morgen so um drei Uhr treffen könnten passt dir das</string>
-    <string name="llm_test_btn">Bereinigen</string>
-    <string name="llm_test_running">Wird bereinigt… Beim ersten Mal wird zuerst das Modell geladen.</string>
+    <string name="llm_test_btn">Auto Fix</string>
+    <string name="llm_test_running">Wird korrigiert… Beim ersten Mal wird zuerst das Modell geladen.</string>
     <string name="llm_test_stats">Modell in %1$s s geladen · %2$d Tokens in %3$s s gelesen · %4$d Tokens in %5$s s geschrieben (%6$s Tokens/s)</string>
-    <string name="llm_test_error">Bereinigung fehlgeschlagen: %1$s</string>
-    <string name="voice_cleaning">Wird bereinigt…</string>
-    <string name="llm_card_desc">Optional: bereinigt deine Diktate offline (Satzzeichen, Füllwörter).</string>
+    <string name="llm_test_error">Auto Fix fehlgeschlagen: %1$s</string>
+    <string name="voice_cleaning">Wird korrigiert…</string>
+    <string name="llm_card_desc">Optional: Auto Fix korrigiert deine Diktate offline (Satzzeichen, Füllwörter).</string>
     <string name="btn_llm_manage">Sprachmodell verwalten</string>
     <string name="ime_voice_edit">Text per Sprache bearbeiten</string>
     <string name="ime_voice_edit_listening">Sag, wie der Text geändert werden soll…</string>
     <string name="ime_voice_edit_running">Wird bearbeitet…</string>
     <string name="ime_voice_edit_nothing">Nichts zu bearbeiten</string>
     <string name="ime_voice_edit_failed">Der Text konnte nicht bearbeitet werden</string>
-    <string name="ime_cleanup">Text mit dem Sprachmodell bereinigen</string>
-    <string name="ime_cleanup_nothing">Nichts zu bereinigen</string>
+    <string name="ime_cleanup">Auto Fix: Text mit dem Sprachmodell korrigieren</string>
+    <string name="ime_cleanup_nothing">Nichts zu korrigieren</string>
     <string name="ime_cleanup_too_long">Zu viel Text auf einmal; markiere einen Teil</string>
-    <string name="ime_cleanup_failed">Der Text konnte nicht bereinigt werden</string>
+    <string name="ime_cleanup_failed">Auto Fix konnte den Text nicht korrigieren</string>
     <string name="ime_cleanup_changed">Der Text hat sich inzwischen geändert und bleibt daher, wie er ist</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Lädt das Modell neu und bereinigt dann sechs typische Diktate auf Englisch und Französisch (kurz, 30 s, 60 s). Teile die Ergebnisse, um Modelle und Telefone zu vergleichen.</string>
+    <string name="llm_bench_desc">Lädt das Modell neu und wendet dann Auto Fix auf sechs typische Diktate auf Englisch und Französisch an (kurz, 30 s, 60 s). Teile die Ergebnisse, um Modelle und Telefone zu vergleichen.</string>
     <string name="llm_bench_progress">Benchmark %1$d/%2$d: %3$s…</string>
     <string name="llm_bench_share">Ergebnisse teilen</string>
     <string name="llm_bench_copy">Kopieren</string>

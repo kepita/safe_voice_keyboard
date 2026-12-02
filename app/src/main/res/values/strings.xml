@@ -216,7 +216,7 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Language model</string>
-    <string name="llm_desc">Optional: a small language model (GGUF file) that cleans up your dictations, offline on your phone. Gemma 4 E2B is recommended: it\'s the most accurate. Qwen3.5 2B needs less memory. More models are on Hugging Face.</string>
+    <string name="llm_desc">Optional: a small language model (GGUF file) that powers Auto Fix: it fixes your dictations offline on your phone. Gemma 4 E2B is recommended: it\'s the most accurate. Qwen3.5 2B needs less memory. More models are on Hugging Face.</string>
     <string name="llm_none">No language model yet. Download one in your browser, then import the file here.</string>
     <string name="llm_btn_links">Download a language model</string>
     <string name="llm_btn_import">Import language model file (.gguf)</string>
@@ -225,29 +225,29 @@
     <string name="llm_desc_gemma4_e2b">Recommended: the most accurate</string>
     <string name="llm_desc_qwen35_2b">Needs less memory, but makes more mistakes (leftover filler words, wrong numbers)</string>
     <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
-    <string name="llm_auto_note">Dictations are inserted as they were transcribed. To clean up a text (punctuation, filler words, small mistakes), use the ✨ key on the keyboard: it cleans up the selection, or the whole field.</string>
+    <string name="llm_auto_note">Dictations are inserted as they were transcribed. To fix a text (punctuation, filler words, small mistakes), use the Auto Fix key ✨ on the keyboard: it fixes the selection, or the whole field.</string>
     <string name="llm_test_title">Test</string>
-    <string name="llm_test_hint">Text to clean up</string>
+    <string name="llm_test_hint">Text to fix</string>
     <string name="llm_test_sample" tools:ignore="Typos">um so I was thinking that uh we could we could meet tomorrow at like three o\'clock is that okay for you</string>
-    <string name="llm_test_btn">Clean up</string>
-    <string name="llm_test_running">Cleaning up… The first time, the model is loaded first.</string>
+    <string name="llm_test_btn">Auto Fix</string>
+    <string name="llm_test_running">Fixing… The first time, the model is loaded first.</string>
     <string name="llm_test_stats" tools:ignore="PluralsCandidate">Model loaded in %1$s s · read %2$d tokens in %3$s s · wrote %4$d tokens in %5$s s (%6$s tokens/s)</string>
-    <string name="llm_test_error">Clean-up failed: %1$s</string>
-    <string name="voice_cleaning">Cleaning up…</string>
-    <string name="llm_card_desc">Optional: cleans up your dictations offline (punctuation, filler words).</string>
+    <string name="llm_test_error">Auto Fix failed: %1$s</string>
+    <string name="voice_cleaning">Fixing…</string>
+    <string name="llm_card_desc">Optional: Auto Fix corrects your dictations offline (punctuation, filler words).</string>
     <string name="btn_llm_manage">Manage language model</string>
     <string name="ime_voice_edit">Edit the text by voice</string>
     <string name="ime_voice_edit_listening">Say how to change the text…</string>
     <string name="ime_voice_edit_running">Editing…</string>
     <string name="ime_voice_edit_nothing">Nothing to edit</string>
     <string name="ime_voice_edit_failed">Couldn\'t edit the text</string>
-    <string name="ime_cleanup">Clean up the text with the language model</string>
-    <string name="ime_cleanup_nothing">Nothing to clean up</string>
-    <string name="ime_cleanup_too_long">Too much text to clean up at once; select a part</string>
-    <string name="ime_cleanup_failed">Couldn\'t clean up the text</string>
+    <string name="ime_cleanup">Auto Fix: correct the text with the language model</string>
+    <string name="ime_cleanup_nothing">Nothing to fix</string>
+    <string name="ime_cleanup_too_long">Too much text to fix at once; select a part</string>
+    <string name="ime_cleanup_failed">Auto Fix couldn\'t fix the text</string>
     <string name="ime_cleanup_changed">The text changed meanwhile, so it was left as it is</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Loads the model from scratch, then cleans up six typical dictations in English and French (short, 30 s, 60 s). Share the results to compare models and phones.</string>
+    <string name="llm_bench_desc">Loads the model from scratch, then runs Auto Fix on six typical dictations in English and French (short, 30 s, 60 s). Share the results to compare models and phones.</string>
     <string name="llm_bench_progress">Benchmark %1$d/%2$d: %3$s…</string>
     <string name="llm_bench_share">Share results</string>
     <string name="llm_bench_copy">Copy</string>
@@ -261,7 +261,7 @@
     <string name="llm_lookup_desc" translatable="false">Prompt lookup: the engine guesses the next tokens from the dictation and checks them in one step. Same text, faster writing. Compare settings with the benchmark.</string>
     <string name="llm_edit_prompt_title" translatable="false">Voice edit instructions (debug)</string>
     <string name="llm_edit_prompt_desc" translatable="false">Only shown in debug mode. Instructions for the keyboard\'s voice edit key: the model gets the field\'s text first, then the spoken instruction. Reset restores the built-in instructions.</string>
-    <string name="llm_prompt_title" translatable="false">Clean-up instructions (debug)</string>
+    <string name="llm_prompt_title" translatable="false">Auto Fix instructions (debug)</string>
     <string name="llm_prompt_desc" translatable="false">Only shown in debug mode. Sent to the model before the text; Reset restores the built-in instructions.</string>
     <string name="llm_prompt_hint" translatable="false">Instructions</string>
     <string name="llm_prompt_save" translatable="false">Save</string>
