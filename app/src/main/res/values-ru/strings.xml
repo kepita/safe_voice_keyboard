@@ -202,7 +202,7 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Языковая модель</string>
-    <string name="llm_desc">Необязательно: небольшая языковая модель (файл GGUF), которая очищает ваши диктовки офлайн на телефоне. Рекомендуется Gemma 4 E2B: самая точная. Qwen3.5 2B требует меньше памяти. Другие модели есть на Hugging Face.</string>
+    <string name="llm_desc">Необязательно: небольшая языковая модель (файл GGUF), для Auto Fix: исправляет ваши диктовки офлайн на телефоне. Рекомендуется Gemma 4 E2B: самая точная. Qwen3.5 2B требует меньше памяти. Другие модели есть на Hugging Face.</string>
     <string name="llm_none">Языковой модели пока нет. Скачайте её в браузере, затем импортируйте файл здесь.</string>
     <string name="llm_btn_links">Скачать языковую модель</string>
     <string name="llm_btn_import">Импортировать языковую модель (.gguf)</string>
@@ -211,29 +211,29 @@
     <string name="llm_desc_gemma4_e2b">Рекомендуется: самая точная</string>
     <string name="llm_desc_qwen35_2b">Требует меньше памяти, но больше ошибок (оставшиеся слова-паразиты, неверные числа)</string>
     <string name="llm_import_bad_body">Выберите файл языковой модели .gguf. Нажмите «Скачать языковую модель», чтобы увидеть ссылки.</string>
-    <string name="llm_auto_note">Диктовка вставляется так, как была распознана. Чтобы почистить текст (пунктуация, слова-паразиты, мелкие ошибки), используйте клавишу ✨ на клавиатуре: она чистит выделенный фрагмент или всё поле.</string>
+    <string name="llm_auto_note">Диктовка вставляется так, как была распознана. Чтобы исправить текст (пунктуация, слова-паразиты, мелкие ошибки), используйте клавишу Auto Fix ✨ на клавиатуре: она исправляет выделенный фрагмент или всё поле.</string>
     <string name="llm_test_title">Проверка</string>
-    <string name="llm_test_hint">Текст для очистки</string>
+    <string name="llm_test_hint">Текст для исправления</string>
     <string name="llm_test_sample" tools:ignore="Typos">эм ну я думал что э мы могли бы мы могли бы встретиться завтра где-то в три тебе удобно</string>
-    <string name="llm_test_btn">Очистить</string>
-    <string name="llm_test_running">Очистка… В первый раз сначала загружается модель.</string>
+    <string name="llm_test_btn">Auto Fix</string>
+    <string name="llm_test_running">Исправление… В первый раз сначала загружается модель.</string>
     <string name="llm_test_stats">Модель загружена за %1$s с · прочитано %2$d токенов за %3$s с · написано %4$d токенов за %5$s с (%6$s токенов/с)</string>
-    <string name="llm_test_error">Не удалось очистить: %1$s</string>
-    <string name="voice_cleaning">Очистка…</string>
-    <string name="llm_card_desc">Необязательно: очищает ваши диктовки офлайн (пунктуация, слова-паразиты).</string>
+    <string name="llm_test_error">Auto Fix не сработал: %1$s</string>
+    <string name="voice_cleaning">Исправление…</string>
+    <string name="llm_card_desc">Необязательно: Auto Fix исправляет ваши диктовки офлайн (пунктуация, слова-паразиты).</string>
     <string name="btn_llm_manage">Управление языковой моделью</string>
     <string name="ime_voice_edit">Изменить текст голосом</string>
     <string name="ime_voice_edit_listening">Скажите, как изменить текст…</string>
     <string name="ime_voice_edit_running">Изменение…</string>
     <string name="ime_voice_edit_nothing">Нечего изменять</string>
     <string name="ime_voice_edit_failed">Не удалось изменить текст</string>
-    <string name="ime_cleanup">Очистить текст языковой моделью</string>
-    <string name="ime_cleanup_nothing">Нечего очищать</string>
+    <string name="ime_cleanup">Auto Fix: исправить текст языковой моделью</string>
+    <string name="ime_cleanup_nothing">Нечего исправлять</string>
     <string name="ime_cleanup_too_long">Слишком много текста за раз; выделите часть</string>
-    <string name="ime_cleanup_failed">Не удалось очистить текст</string>
+    <string name="ime_cleanup_failed">Auto Fix не смог исправить текст</string>
     <string name="ime_cleanup_changed">Текст за это время изменился, поэтому он оставлен как есть</string>
     <string name="llm_bench_title">Тест скорости</string>
-    <string name="llm_bench_desc">Загружает модель с нуля, затем очищает шесть типичных диктовок на английском и французском (короткая, 30 с, 60 с). Поделитесь результатами, чтобы сравнить модели и телефоны.</string>
+    <string name="llm_bench_desc">Загружает модель с нуля, затем применяет Auto Fix к шести типичным диктовкам на английском и французском (короткая, 30 с, 60 с). Поделитесь результатами, чтобы сравнить модели и телефоны.</string>
     <string name="llm_bench_progress">Тест %1$d/%2$d: %3$s…</string>
     <string name="llm_bench_share">Поделиться результатами</string>
     <string name="llm_bench_copy">Копировать</string>

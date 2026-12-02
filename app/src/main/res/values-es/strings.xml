@@ -201,7 +201,7 @@
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modelo de lenguaje</string>
-    <string name="llm_desc">Opcional: un pequeño modelo de lenguaje (archivo GGUF) que limpia tus dictados, sin conexión en tu teléfono. Se recomienda Gemma 4 E2B: es el más preciso. Qwen3.5 2B necesita menos memoria. Hay más modelos en Hugging Face.</string>
+    <string name="llm_desc">Opcional: un pequeño modelo de lenguaje (archivo GGUF) para Auto Fix, que corrige tus dictados sin conexión en tu teléfono. Se recomienda Gemma 4 E2B: es el más preciso. Qwen3.5 2B necesita menos memoria. Hay más modelos en Hugging Face.</string>
     <string name="llm_none">Aún no hay modelo de lenguaje. Descarga uno en tu navegador y luego importa el archivo aquí.</string>
     <string name="llm_btn_links">Descargar un modelo de lenguaje</string>
     <string name="llm_btn_import">Importar modelo de lenguaje (.gguf)</string>
@@ -210,29 +210,29 @@
     <string name="llm_desc_gemma4_e2b">Recomendado: el más preciso</string>
     <string name="llm_desc_qwen35_2b">Necesita menos memoria, pero comete más errores (muletillas que quedan, números erróneos)</string>
     <string name="llm_import_bad_body">Selecciona un archivo de modelo de lenguaje .gguf. Toca «Descargar un modelo de lenguaje» para ver enlaces.</string>
-    <string name="llm_auto_note">Los dictados se insertan tal como se transcribieron. Para limpiar un texto (puntuación, muletillas, pequeños errores), usa la tecla ✨ del teclado: limpia la selección o todo el campo.</string>
+    <string name="llm_auto_note">Los dictados se insertan tal como se transcribieron. Para corregir un texto (puntuación, muletillas, pequeños errores), usa la tecla Auto Fix ✨ del teclado: corrige la selección o todo el campo.</string>
     <string name="llm_test_title">Prueba</string>
-    <string name="llm_test_hint">Texto a limpiar</string>
+    <string name="llm_test_hint">Texto a corregir</string>
     <string name="llm_test_sample" tools:ignore="Typos">eh bueno estaba pensando que eh podríamos podríamos vernos mañana como a las tres te va bien</string>
-    <string name="llm_test_btn">Limpiar</string>
-    <string name="llm_test_running">Limpiando… La primera vez se carga antes el modelo.</string>
+    <string name="llm_test_btn">Auto Fix</string>
+    <string name="llm_test_running">Corrigiendo… La primera vez se carga antes el modelo.</string>
     <string name="llm_test_stats">Modelo cargado en %1$s s · %2$d tokens leídos en %3$s s · %4$d tokens escritos en %5$s s (%6$s tokens/s)</string>
-    <string name="llm_test_error">Error al limpiar: %1$s</string>
-    <string name="voice_cleaning">Limpiando…</string>
-    <string name="llm_card_desc">Opcional: limpia tus dictados sin conexión (puntuación, muletillas).</string>
+    <string name="llm_test_error">Auto Fix falló: %1$s</string>
+    <string name="voice_cleaning">Corrigiendo…</string>
+    <string name="llm_card_desc">Opcional: Auto Fix corrige tus dictados sin conexión (puntuación, muletillas).</string>
     <string name="btn_llm_manage">Gestionar modelo de lenguaje</string>
     <string name="ime_voice_edit">Editar el texto por voz</string>
     <string name="ime_voice_edit_listening">Di cómo cambiar el texto…</string>
     <string name="ime_voice_edit_running">Editando…</string>
     <string name="ime_voice_edit_nothing">No hay nada que editar</string>
     <string name="ime_voice_edit_failed">No se pudo editar el texto</string>
-    <string name="ime_cleanup">Limpiar el texto con el modelo de lenguaje</string>
-    <string name="ime_cleanup_nothing">No hay nada que limpiar</string>
-    <string name="ime_cleanup_too_long">Demasiado texto para limpiar de una vez; selecciona una parte</string>
-    <string name="ime_cleanup_failed">No se pudo limpiar el texto</string>
+    <string name="ime_cleanup">Auto Fix: corregir el texto con el modelo de lenguaje</string>
+    <string name="ime_cleanup_nothing">No hay nada que corregir</string>
+    <string name="ime_cleanup_too_long">Demasiado texto para corregir de una vez; selecciona una parte</string>
+    <string name="ime_cleanup_failed">Auto Fix no pudo corregir el texto</string>
     <string name="ime_cleanup_changed">El texto cambió mientras tanto, así que se dejó como estaba</string>
     <string name="llm_bench_title">Benchmark</string>
-    <string name="llm_bench_desc">Carga el modelo desde cero y luego limpia seis dictados típicos en inglés y francés (corto, 30 s, 60 s). Comparte los resultados para comparar modelos y teléfonos.</string>
+    <string name="llm_bench_desc">Carga el modelo desde cero y luego aplica Auto Fix a seis dictados típicos en inglés y francés (corto, 30 s, 60 s). Comparte los resultados para comparar modelos y teléfonos.</string>
     <string name="llm_bench_progress">Benchmark %1$d/%2$d: %3$s…</string>
     <string name="llm_bench_share">Compartir resultados</string>
     <string name="llm_bench_copy">Copiar</string>

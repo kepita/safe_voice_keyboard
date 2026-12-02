@@ -290,7 +290,7 @@ public class LlmActivity extends AppCompatActivity {
             sb.append(String.format(Locale.ROOT, "Load: %.1f s%n", results.get(0).loadSecs));
             sb.append(String.format(Locale.ROOT,
                     "All dictations: read %d tokens in %.1f s (%.1f tok/s), wrote %d tokens in %.1f s "
-                            + "(%.1f tok/s), clean-up %.1f s%n",
+                            + "(%.1f tok/s), Auto Fix %.1f s%n",
                     readTokens, readSecs, rate(readTokens, readSecs),
                     writeTokens, writeSecs, rate(writeTokens, writeSecs), readSecs + writeSecs));
             if (made > 0) {
