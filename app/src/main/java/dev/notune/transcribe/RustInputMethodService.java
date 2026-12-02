@@ -658,7 +658,11 @@ public class RustInputMethodService extends InputMethodService {
         if (isRecording) {
             if (isStopOnHideEnabled()) {
                 // Opt-in behavior: discard the recording when the keyboard hides.
-                if (!voiceEditPending) recordDictationEnd(Metrics.Result.CANCELLED, false);
+                if (voiceEditPending) {
+                    recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditOriginal);
+                } else {
+                    recordDictationEnd(Metrics.Result.CANCELLED, false);
+                }
                 voiceEditPending = false;
                 try {
                     cancelRecording();
@@ -1464,7 +1468,11 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void cancelCapture() {
         if (!isRecording) return;
-        if (!voiceEditPending) recordDictationEnd(Metrics.Result.CANCELLED, false);
+        if (voiceEditPending) {
+            recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditOriginal);
+        } else {
+            recordDictationEnd(Metrics.Result.CANCELLED, false);
+        }
         try {
             cancelRecording();
         } catch (Throwable t) {
@@ -1669,30 +1677,44 @@ public class RustInputMethodService extends InputMethodService {
             original = et != null && et.text != null ? et.text.toString() : "";
         }
         if (original.trim().isEmpty()) {
+            recordNotRun(Metrics.Type.AUTO_FIX, Metrics.Result.NOTHING, original);
             if (statusView != null) statusView.setText(R.string.ime_cleanup_nothing);
             return;
         }
         if (original.length() > CLEANUP_MAX_CHARS) {
+            recordNotRun(Metrics.Type.AUTO_FIX, Metrics.Result.TOO_LONG, original);
             if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
             return;
         }
         cleanupRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.voice_cleaning);
+        long fixStarted = SystemClock.elapsedRealtime();
         LlmEngine.cleanUp(this, original, (result, error) -> {
             cleanupRunning = false;
             updateCleanupKey();
+            Metrics.Event fix = new Metrics.Event(Metrics.Type.AUTO_FIX).length(original)
+                    .put("secs", (SystemClock.elapsedRealtime() - fixStarted) / 1000.0)
+                    .llm(result);
             String cleaned = result != null ? result.text : null;
             if (error != null || !LlmEngine.isPlausible(original, cleaned)) {
+                Metrics.record(this, fix.put("result",
+                        error != null ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);
                 return;
             }
+            fix.put("out_chars", cleaned.trim().length());
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, cleaned.trim())) {
+                Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 return;
             }
             outcomes.onEdit(Metrics.Edit.AUTO_FIX);
+            fix.put("result", cleaned.trim().equals(original.trim())
+                    ? Metrics.Result.UNCHANGED : Metrics.Result.APPLIED);
+            // Followed until sent or left: was it sent with no other edits?
+            outcomes.start(fix);
             rememberCleaned(cleaned.trim());
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
         });
@@ -1795,10 +1817,12 @@ public class RustInputMethodService extends InputMethodService {
             voiceEditOriginal = et != null && et.text != null ? et.text.toString() : "";
         }
         if (voiceEditOriginal.trim().isEmpty()) {
+            recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.NOTHING, voiceEditOriginal);
             if (statusView != null) statusView.setText(R.string.ime_voice_edit_nothing);
             return;
         }
         if (voiceEditOriginal.length() > CLEANUP_MAX_CHARS) {
+            recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.TOO_LONG, voiceEditOriginal);
             if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
             return;
         }
@@ -1820,26 +1844,41 @@ public class RustInputMethodService extends InputMethodService {
         boolean selection = voiceEditSelection;
         voiceEditOriginal = null;
         if (instruction == null || instruction.trim().isEmpty() || original == null) {
+            recordVoiceEditEnd(Metrics.Result.EMPTY, true, original);
             if (statusView != null) statusView.setText(R.string.voice_no_speech);
             return;
         }
+        // The instruction's recording and transcription; the model's part follows.
+        Metrics.Event edit = recordingEvent(Metrics.Type.VOICE_EDIT, Metrics.Result.APPLIED, true)
+                .length(original)
+                .put("instr_words", Metrics.words(instruction))
+                .put("nth", outcomes.voiceEditsSoFar() + 1);
         voiceEditRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.ime_voice_edit_running);
+        long editStarted = SystemClock.elapsedRealtime();
         LlmEngine.edit(this, original, instruction.trim(), (result, error) -> {
             voiceEditRunning = false;
             updateCleanupKey();
+            edit.put("secs", (SystemClock.elapsedRealtime() - editStarted) / 1000.0).llm(result);
             String edited = result != null ? result.text : null;
             if (error != null || !LlmEngine.isPlausibleEdit(original, edited)) {
+                Metrics.record(this, edit.put("result",
+                        error != null ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_voice_edit_failed);
                 return;
             }
+            edit.put("out_chars", edited.trim().length());
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, edited.trim())) {
+                Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 return;
             }
             outcomes.onEdit(Metrics.Edit.VOICE_EDIT);
+            if (edited.trim().equals(original.trim())) edit.put("result", Metrics.Result.UNCHANGED);
+            // Followed until sent or left: was the first voice edit enough?
+            outcomes.start(edit);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
         });
     }
@@ -1933,12 +1972,17 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Usage metrics --------------------------------------------------------
 
+    private Metrics.Event dictationEvent(Metrics.Result result, boolean transcribed) {
+        return recordingEvent(Metrics.Type.DICTATION, result, transcribed);
+    }
+
     /**
-     * A dictation's metrics event: its result, the recording's length, the
+     * The metrics event of a step that recorded the voice (a dictation, or a
+     * voice edit's instruction): its result, the recording's length, the
      * speech model, and (once transcribed) the wait from stop to text.
      */
-    private Metrics.Event dictationEvent(Metrics.Result result, boolean transcribed) {
-        Metrics.Event e = new Metrics.Event(Metrics.Type.DICTATION)
+    private Metrics.Event recordingEvent(Metrics.Type type, Metrics.Result result, boolean transcribed) {
+        Metrics.Event e = new Metrics.Event(type)
                 .put("result", result)
                 .speechModel(this);
         long stopped = recordingStoppedAt > 0 ? recordingStoppedAt : SystemClock.elapsedRealtime();
@@ -1958,6 +2002,23 @@ public class RustInputMethodService extends InputMethodService {
             recordingStoppedAt = SystemClock.elapsedRealtime();
         }
         Metrics.record(this, dictationEvent(result, transcribed).put("chars", 0).put("words", 0));
+    }
+
+    /**
+     * Records a voice edit that ended before the model ran (cancelled, nothing
+     * heard): the length of the text it was for, never the text.
+     */
+    private void recordVoiceEditEnd(Metrics.Result result, boolean transcribed, String target) {
+        if (result == Metrics.Result.CANCELLED) recordingStoppedAt = SystemClock.elapsedRealtime();
+        Metrics.record(this, recordingEvent(Metrics.Type.VOICE_EDIT, result, transcribed)
+                .length(target).put("nth", outcomes.voiceEditsSoFar() + 1));
+    }
+
+    /** Records an Auto Fix or voice edit that didn't reach the model (no text, too long). */
+    private void recordNotRun(Metrics.Type type, Metrics.Result result, String text) {
+        Metrics.Event e = new Metrics.Event(type).put("result", result).length(text);
+        if (type == Metrics.Type.VOICE_EDIT) e.put("nth", outcomes.voiceEditsSoFar() + 1);
+        Metrics.record(this, e);
     }
 
     /**

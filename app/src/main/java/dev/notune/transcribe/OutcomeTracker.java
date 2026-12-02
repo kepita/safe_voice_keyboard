@@ -7,11 +7,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Follows a field after the keyboard put a dictation in it, until the text is
- * submitted or the field is left, counting the changes the keyboard made in
- * between; then records the dictation's event with that outcome. Several
- * dictations can be open in one field: a later dictation continues the text
- * (counted, not an edit), and each change counts for all of them.
+ * Follows a field after the keyboard put a step's text in it (a dictation,
+ * an Auto Fix, a voice edit), until the text is submitted or the field is
+ * left, counting the changes the keyboard made in between; then records each
+ * step's event with that outcome. Several steps can be open in one field: a
+ * later dictation continues the text (counted, not an edit), while an Auto
+ * Fix or a voice edit counts as an edit of the steps before it.
  */
 final class OutcomeTracker {
 
@@ -35,6 +36,8 @@ final class OutcomeTracker {
     private final Context context;
     private final List<Open> open = new ArrayList<>();
     private long lastOwnChange = 0;
+    /** Voice edits applied in this field since the last submit or leave. */
+    private int voiceEdits = 0;
 
     OutcomeTracker(Context context) {
         this.context = context.getApplicationContext();
@@ -44,9 +47,22 @@ final class OutcomeTracker {
         return !open.isEmpty();
     }
 
-    /** A dictation just went into the field: follow it. */
+    /** How many voice edits were applied in this field so far (for the next one's number). */
+    int voiceEditsSoFar() {
+        return voiceEdits;
+    }
+
+    /**
+     * A step's text just went into the field: follow it. Call it after
+     * {@link #onEdit} for an Auto Fix or voice edit, so the step doesn't count
+     * as its own edit.
+     */
     void start(Metrics.Event event) {
-        for (Open o : open) o.moreDictations++;
+        if (event.type == Metrics.Type.DICTATION) {
+            for (Open o : open) o.moreDictations++;
+        } else if (event.type == Metrics.Type.VOICE_EDIT) {
+            voiceEdits++;
+        }
         open.add(new Open(event));
         lastOwnChange = SystemClock.uptimeMillis();
     }
@@ -98,10 +114,11 @@ final class OutcomeTracker {
             e.put("pastes", o.pastes);
             e.put("auto_fixes", o.autoFixes);
             e.put("voice_edits", o.voiceEdits);
-            e.put("more_dictations", o.moreDictations);
+            if (e.type == Metrics.Type.DICTATION) e.put("more_dictations", o.moreDictations);
             e.put("secs_to_end", (now - o.since) / 1000.0);
             Metrics.record(context, e);
         }
         open.clear();
+        voiceEdits = 0;
     }
 }

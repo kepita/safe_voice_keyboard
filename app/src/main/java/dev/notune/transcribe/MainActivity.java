@@ -144,6 +144,7 @@ public class MainActivity extends AppCompatActivity {
         updateVoiceInputStatus();
         updateKeyboardStatus();
         updateModelState();
+        refreshMetrics();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
         initNative(this);
@@ -349,66 +350,223 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Usage metrics (on by default, on the phone only, never text): the
-     * switch, how many events are kept, Copy (summary and CSV, for a
-     * spreadsheet) and Reset.
+     * switch, how many events are kept, the dashboard for this version, Copy
+     * summary, Export CSV (every event, to a file the user picks) and Reset.
      */
     private void setupMetrics() {
         CompoundButton metricsSwitch = findViewById(R.id.switch_metrics);
         metricsSwitch.setChecked(Metrics.isEnabled(this));
         metricsSwitch.setOnCheckedChangeListener((button, on) -> Metrics.setEnabled(this, on));
-        findViewById(R.id.btn_metrics_copy).setOnClickListener(v -> copyMetrics());
+        ((TextView) findViewById(R.id.text_metrics_dashboard_title)).setText(
+                getString(R.string.metrics_dashboard_title, Metrics.versionName(this)));
+        findViewById(R.id.btn_metrics_copy).setOnClickListener(v -> copyMetricsSummary());
+        findViewById(R.id.btn_metrics_export).setOnClickListener(v -> {
+            try {
+                exportMetrics.launch("ultra-voice-metrics-" + Metrics.day(new java.util.Date()) + ".csv");
+            } catch (android.content.ActivityNotFoundException e) {
+                snackbar(getString(R.string.metrics_export_failed));
+            }
+        });
         findViewById(R.id.btn_metrics_reset).setOnClickListener(v ->
                 new MaterialAlertDialogBuilder(this)
                         .setTitle(R.string.metrics_reset_title)
                         .setMessage(R.string.metrics_reset_message)
                         .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.metrics_reset, (d, w) -> {
-                            Metrics.reset(this);
-                            updateMetricsCount(0);
-                            snackbar(getString(R.string.metrics_reset_done));
-                        })
+                        .setPositiveButton(R.string.metrics_reset, (d, w) ->
+                                Metrics.reset(this, () -> runOnUiThread(() -> {
+                                    refreshMetrics();
+                                    snackbar(getString(R.string.metrics_reset_done));
+                                })))
                         .show());
-        refreshMetricsCount();
     }
 
-    /** "N events kept", read off the main thread. */
-    private void refreshMetricsCount() {
+    /** The event count and the dashboard, read off the main thread. */
+    private void refreshMetrics() {
         android.content.Context app = getApplicationContext();
         new Thread(() -> {
             int n = Metrics.count(app);
-            runOnUiThread(() -> updateMetricsCount(n));
-        }).start();
-    }
-
-    private void updateMetricsCount(int n) {
-        TextView count = findViewById(R.id.text_metrics_count);
-        if (count != null) {
-            count.setText(getResources().getQuantityString(R.plurals.metrics_count, n, n));
-        }
-    }
-
-    /**
-     * Copies the report. Marked sensitive, so it isn't shown in the copy
-     * preview nor added to the keyboard's clipboard list.
-     */
-    private void copyMetrics() {
-        android.content.Context app = getApplicationContext();
-        new Thread(() -> {
-            String report = Metrics.report(app);
+            Metrics.Stats stats = Metrics.dashboard(app);
             runOnUiThread(() -> {
-                android.content.ClipboardManager cm =
-                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cm == null) return;
-                android.content.ClipData clip =
-                        android.content.ClipData.newPlainText("metrics", report);
-                android.os.PersistableBundle extras = new android.os.PersistableBundle();
-                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
-                clip.getDescription().setExtras(extras);
-                cm.setPrimaryClip(clip);
-                snackbar(getString(R.string.metrics_copied));
+                if (isFinishing() || isDestroyed()) return;
+                TextView count = findViewById(R.id.text_metrics_count);
+                count.setText(getResources().getQuantityString(R.plurals.metrics_count, n, n));
+                showDashboard(stats);
             });
         }).start();
     }
+
+    /**
+     * One block per step (transcription, Auto Fix, voice edit): uses, average
+     * length, success and average time, and a line of details.
+     */
+    private void showDashboard(Metrics.Stats stats) {
+        android.widget.LinearLayout box = findViewById(R.id.metrics_dashboard);
+        box.removeAllViews();
+        if (stats.events == 0) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.metrics_no_data);
+            empty.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+            empty.setTextColor(com.google.android.material.color.MaterialColors.getColor(box,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant));
+            empty.setPadding(0, dp(8), 0, 0);
+            box.addView(empty);
+            return;
+        }
+        Metrics.Step d = stats.dictation;
+        addStepBlock(box, getString(R.string.metrics_step_transcription), d,
+                getString(R.string.metrics_dictation_extra, d.empty, d.cancelled, d.error));
+        addStepBlock(box, getString(R.string.metrics_step_auto_fix), stats.autoFix,
+                llmExtra(stats.autoFix));
+        addStepBlock(box, getString(R.string.metrics_step_voice_edit), stats.voiceEdit,
+                llmExtra(stats.voiceEdit));
+    }
+
+    /** "Applied 90% · 18.2 tokens/s" for the language model's steps. */
+    private String llmExtra(Metrics.Step s) {
+        String applied = getString(R.string.metrics_applied,
+                percent(s.runs == 0 ? Double.NaN : (double) s.applied / s.runs));
+        if (Double.isNaN(s.avgTokPerSec)) return applied;
+        return applied + " · " + getString(R.string.metrics_tok_s,
+                String.format(java.util.Locale.getDefault(), "%.1f", s.avgTokPerSec));
+    }
+
+    private void addStepBlock(android.widget.LinearLayout box, String title, Metrics.Step s,
+                              String extra) {
+        int onVariant = com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        android.widget.LinearLayout block = new android.widget.LinearLayout(this);
+        block.setOrientation(android.widget.LinearLayout.VERTICAL);
+        block.setPadding(dp(12), dp(10), dp(12), dp(10));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(12));
+        bg.setColor(com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorSurfaceContainerHighest));
+        block.setBackground(bg);
+
+        TextView name = new TextView(this);
+        name.setText(title);
+        name.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
+        block.addView(name);
+
+        String[] labels = {
+                getString(R.string.metrics_col_uses), getString(R.string.metrics_col_words),
+                getString(R.string.metrics_col_success), getString(R.string.metrics_col_time),
+        };
+        String[] values = {
+                String.valueOf(s.runs),
+                Double.isNaN(s.avgWords) ? "—"
+                        : String.format(java.util.Locale.getDefault(), "%.0f", s.avgWords),
+                percent(s.successRate()),
+                Double.isNaN(s.avgSecs) ? "—"
+                        : String.format(java.util.Locale.getDefault(), "%.1f s", s.avgSecs),
+        };
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        StringBuilder spoken = new StringBuilder(title);
+        for (int i = 0; i < labels.length; i++) {
+            android.widget.LinearLayout cell = new android.widget.LinearLayout(this);
+            cell.setOrientation(android.widget.LinearLayout.VERTICAL);
+            TextView value = new TextView(this);
+            value.setText(values[i]);
+            value.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
+            TextView label = new TextView(this);
+            label.setText(labels[i]);
+            label.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelSmall);
+            label.setTextColor(onVariant);
+            cell.addView(value);
+            cell.addView(label);
+            row.addView(cell, new android.widget.LinearLayout.LayoutParams(
+                    0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            spoken.append(". ").append(labels[i]).append(": ").append(values[i]);
+        }
+        android.widget.LinearLayout.LayoutParams rowParams = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(4);
+        block.addView(row, rowParams);
+
+        TextView more = new TextView(this);
+        more.setText(extra);
+        more.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        more.setTextColor(onVariant);
+        block.addView(more);
+        spoken.append(". ").append(extra);
+
+        // Read as one item by screen readers.
+        block.setContentDescription(spoken);
+        block.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        for (int i = 0; i < block.getChildCount(); i++) {
+            block.getChildAt(i).setImportantForAccessibility(
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        box.addView(block, params);
+    }
+
+    /** A share as a percentage in the user's locale, or "—" when there is none. */
+    private static String percent(double share) {
+        if (Double.isNaN(share)) return "—";
+        java.text.NumberFormat f = java.text.NumberFormat.getPercentInstance();
+        f.setMaximumFractionDigits(0);
+        return f.format(share);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * Copies the summary (per version, per step; small enough for the
+     * clipboard). Marked sensitive, so it isn't shown in the copy preview
+     * nor added to the keyboard's clipboard list.
+     */
+    private void copyMetricsSummary() {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String summary = Metrics.summary(app);
+            runOnUiThread(() -> {
+                try {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    android.content.ClipData clip =
+                            android.content.ClipData.newPlainText("metrics", summary);
+                    android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                    clip.getDescription().setExtras(extras);
+                    cm.setPrimaryClip(clip);
+                    snackbar(getString(R.string.metrics_copied));
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Copying the metrics failed", e);
+                    snackbar(getString(R.string.metrics_export_failed));
+                }
+            });
+        }).start();
+    }
+
+    /** Export CSV: every stored event, written to the file the user picked. */
+    private final ActivityResultLauncher<String> exportMetrics = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("text/csv"), uri -> {
+                if (uri == null) return;
+                android.content.Context app = getApplicationContext();
+                new Thread(() -> {
+                    boolean ok;
+                    try (OutputStream out = app.getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new IOException("no output stream");
+                        Metrics.writeCsv(app, out);
+                        ok = true;
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "Exporting the metrics failed", e);
+                        ok = false;
+                    }
+                    boolean done = ok;
+                    runOnUiThread(() -> snackbar(getString(done
+                            ? R.string.metrics_exported : R.string.metrics_export_failed)));
+                }).start();
+            });
 
     /**
      * Debug builds only: the Debug mode switch, and while it's on, the

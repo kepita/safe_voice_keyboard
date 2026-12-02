@@ -268,15 +268,31 @@
     <string name="llm_prompt_reset" translatable="false">Reset</string>
     <string name="llm_prompt_saved" translatable="false">Instructions saved</string>
     <string name="metrics_title">Usage metrics</string>
-    <string name="metrics_desc">Counts how dictations go: lengths, timings, and whether they are sent as they are. Never the text itself, nor the app. Stays on this phone until you copy it.</string>
-    <string name="metrics_copy">Copy metrics</string>
+    <string name="metrics_desc">Counts how each step goes (transcription, Auto Fix, voice edit): lengths, timings, and whether the text is sent as it is. Never the text itself, nor the app. Kept for years (up to 100,000 events), on this phone only.</string>
+    <string name="metrics_copy">Copy summary</string>
     <string name="metrics_reset">Reset</string>
     <string name="metrics_reset_title">Reset the metrics?</string>
     <string name="metrics_reset_message">All recorded metrics are deleted, and the next ones start under a new install ID.</string>
     <string name="metrics_reset_done">Metrics deleted</string>
-    <string name="metrics_copied">Metrics copied</string>
+    <string name="metrics_copied">Summary copied</string>
     <plurals name="metrics_count">
         <item quantity="one">%d event recorded</item>
         <item quantity="other">%d events recorded</item>
     </plurals>
+    <string name="metrics_export">Export CSV</string>
+    <string name="metrics_exported">Metrics exported</string>
+    <string name="metrics_export_failed">Couldn\'t export the metrics</string>
+    <string name="metrics_dashboard_title">This version (%1$s)</string>
+    <string name="metrics_no_data">No data yet for this version.</string>
+    <string name="metrics_step_transcription">Transcription</string>
+    <string name="metrics_step_auto_fix" translatable="false">Auto Fix</string>
+    <string name="metrics_step_voice_edit">Voice edit</string>
+    <string name="metrics_col_uses">Uses</string>
+    <string name="metrics_col_words">Avg words</string>
+    <string name="metrics_col_success">Success</string>
+    <string name="metrics_col_time">Avg time</string>
+    <string name="metrics_dictation_extra">Nothing heard %1$d · cancelled %2$d · errors %3$d</string>
+    <string name="metrics_applied">Applied %1$s</string>
+    <string name="metrics_tok_s">%1$s tokens/s</string>
+    <string name="metrics_success_note">Success: the text was sent with no edits afterwards (for voice edit, the first one on a text). Time: the wait for the text after recording, or the language model\'s time.</string>
 </resources>
