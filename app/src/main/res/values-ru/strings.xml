@@ -240,4 +240,33 @@
     <string name="llm_bench_copied">Результаты скопированы</string>
     <string name="llm_bench_btn">Запустить тест</string>
     <string name="llm_bench_running">Выполняется… сначала загружается модель</string>
+    <string name="metrics_title">Статистика использования</string>
+    <string name="metrics_desc">Считает, как проходит каждый шаг (распознавание, Auto Fix, голосовая правка): длина, время и отправляется ли текст без изменений. Никогда не сам текст и не приложение. Хранится годами (до 100 000 событий), только на этом телефоне.</string>
+    <string name="metrics_copy">Копировать сводку</string>
+    <string name="metrics_reset">Сбросить</string>
+    <string name="metrics_reset_title">Сбросить статистику?</string>
+    <string name="metrics_reset_message">Вся записанная статистика удаляется, а новая начинается с новым идентификатором установки.</string>
+    <string name="metrics_reset_done">Статистика удалена</string>
+    <string name="metrics_copied">Сводка скопирована</string>
+    <plurals name="metrics_count">
+        <item quantity="one">Записано %d событие</item>
+        <item quantity="few">Записано %d события</item>
+        <item quantity="many">Записано %d событий</item>
+        <item quantity="other">Записано %d события</item>
+    </plurals>
+    <string name="metrics_export">Экспорт в CSV</string>
+    <string name="metrics_exported">Статистика экспортирована</string>
+    <string name="metrics_export_failed">Не удалось экспортировать статистику</string>
+    <string name="metrics_dashboard_title">Эта версия (%1$s)</string>
+    <string name="metrics_no_data">Для этой версии пока нет данных.</string>
+    <string name="metrics_step_transcription">Распознавание</string>
+    <string name="metrics_step_voice_edit">Голосовая правка</string>
+    <string name="metrics_col_uses">Раз</string>
+    <string name="metrics_col_words">Слов (сред.)</string>
+    <string name="metrics_col_success">Успех</string>
+    <string name="metrics_col_time">Время (сред.)</string>
+    <string name="metrics_dictation_extra">Ничего не услышано %1$d · отменено %2$d · ошибок %3$d</string>
+    <string name="metrics_applied">Применено %1$s</string>
+    <string name="metrics_tok_s">%1$s токенов/с</string>
+    <string name="metrics_success_note">Успех: текст отправлен без последующих правок (для голосовой правки — первая правка текста). Время: ожидание текста после записи или время языковой модели.</string>
 </resources>

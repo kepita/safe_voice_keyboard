@@ -238,4 +238,31 @@
     <string name="llm_bench_copied">Ergebnisse kopiert</string>
     <string name="llm_bench_btn">Benchmark starten</string>
     <string name="llm_bench_running">Läuft… zuerst wird das Modell geladen</string>
+    <string name="metrics_title">Nutzungsstatistik</string>
+    <string name="metrics_desc">Zählt, wie jeder Schritt verläuft (Transkription, Auto Fix, Sprachbearbeitung): Längen, Zeiten und ob der Text unverändert gesendet wird. Nie den Text selbst und nie die App. Wird jahrelang aufbewahrt (bis zu 100.000 Ereignisse), nur auf diesem Telefon.</string>
+    <string name="metrics_copy">Zusammenfassung kopieren</string>
+    <string name="metrics_reset">Zurücksetzen</string>
+    <string name="metrics_reset_title">Statistik zurücksetzen?</string>
+    <string name="metrics_reset_message">Alle aufgezeichneten Werte werden gelöscht, und die nächsten beginnen mit einer neuen Installations-ID.</string>
+    <string name="metrics_reset_done">Statistik gelöscht</string>
+    <string name="metrics_copied">Zusammenfassung kopiert</string>
+    <plurals name="metrics_count">
+        <item quantity="one">%d Ereignis aufgezeichnet</item>
+        <item quantity="other">%d Ereignisse aufgezeichnet</item>
+    </plurals>
+    <string name="metrics_export">Als CSV exportieren</string>
+    <string name="metrics_exported">Statistik exportiert</string>
+    <string name="metrics_export_failed">Statistik konnte nicht exportiert werden</string>
+    <string name="metrics_dashboard_title">Diese Version (%1$s)</string>
+    <string name="metrics_no_data">Noch keine Daten für diese Version.</string>
+    <string name="metrics_step_transcription">Transkription</string>
+    <string name="metrics_step_voice_edit">Sprachbearbeitung</string>
+    <string name="metrics_col_uses">Nutzungen</string>
+    <string name="metrics_col_words">Wörter (Ø)</string>
+    <string name="metrics_col_success">Erfolg</string>
+    <string name="metrics_col_time">Zeit (Ø)</string>
+    <string name="metrics_dictation_extra">Nichts gehört %1$d · abgebrochen %2$d · Fehler %3$d</string>
+    <string name="metrics_applied">Übernommen %1$s</string>
+    <string name="metrics_tok_s">%1$s Tokens/s</string>
+    <string name="metrics_success_note">Erfolg: Der Text wurde danach ohne Änderungen gesendet (bei der Sprachbearbeitung die erste an einem Text). Zeit: das Warten auf den Text nach der Aufnahme oder die Zeit des Sprachmodells.</string>
 </resources>

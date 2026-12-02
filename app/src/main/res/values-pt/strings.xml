@@ -239,4 +239,32 @@
     <string name="llm_bench_copied">Resultados copiados</string>
     <string name="llm_bench_btn">Executar benchmark</string>
     <string name="llm_bench_running">Em andamento… carregando o modelo primeiro</string>
+    <string name="metrics_title">Estatísticas de uso</string>
+    <string name="metrics_desc">Conta como corre cada etapa (transcrição, Auto Fix, edição por voz): tamanhos, tempos e se o texto é enviado como está. Nunca o texto em si, nem o app. Guardadas por anos (até 100.000 eventos), só neste celular.</string>
+    <string name="metrics_copy">Copiar resumo</string>
+    <string name="metrics_reset">Redefinir</string>
+    <string name="metrics_reset_title">Redefinir as estatísticas?</string>
+    <string name="metrics_reset_message">Todas as estatísticas registradas são apagadas, e as próximas começam com um novo ID de instalação.</string>
+    <string name="metrics_reset_done">Estatísticas apagadas</string>
+    <string name="metrics_copied">Resumo copiado</string>
+    <plurals name="metrics_count">
+        <item quantity="one">%d evento registrado</item>
+        <item quantity="many">%d eventos registrados</item>
+        <item quantity="other">%d eventos registrados</item>
+    </plurals>
+    <string name="metrics_export">Exportar CSV</string>
+    <string name="metrics_exported">Estatísticas exportadas</string>
+    <string name="metrics_export_failed">Não foi possível exportar as estatísticas</string>
+    <string name="metrics_dashboard_title">Esta versão (%1$s)</string>
+    <string name="metrics_no_data">Ainda não há dados para esta versão.</string>
+    <string name="metrics_step_transcription">Transcrição</string>
+    <string name="metrics_step_voice_edit">Edição por voz</string>
+    <string name="metrics_col_uses">Usos</string>
+    <string name="metrics_col_words">Palavras (média)</string>
+    <string name="metrics_col_success">Sucesso</string>
+    <string name="metrics_col_time">Tempo (média)</string>
+    <string name="metrics_dictation_extra">Nada ouvido %1$d · canceladas %2$d · erros %3$d</string>
+    <string name="metrics_applied">Aplicado %1$s</string>
+    <string name="metrics_tok_s">%1$s tokens/s</string>
+    <string name="metrics_success_note">Sucesso: o texto foi enviado sem alterações depois (na edição por voz, a primeira num texto). Tempo: a espera pelo texto após a gravação, ou o tempo do modelo de linguagem.</string>
 </resources>

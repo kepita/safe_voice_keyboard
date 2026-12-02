@@ -239,4 +239,32 @@
     <string name="llm_bench_copied">Resultados copiados</string>
     <string name="llm_bench_btn">Ejecutar benchmark</string>
     <string name="llm_bench_running">En curso… primero se carga el modelo</string>
+    <string name="metrics_title">Estadísticas de uso</string>
+    <string name="metrics_desc">Cuenta cómo va cada paso (transcripción, Auto Fix, edición por voz): longitudes, tiempos y si el texto se envía tal cual. Nunca el texto en sí, ni la aplicación. Se guarda durante años (hasta 100.000 eventos), solo en este teléfono.</string>
+    <string name="metrics_copy">Copiar resumen</string>
+    <string name="metrics_reset">Restablecer</string>
+    <string name="metrics_reset_title">¿Restablecer las estadísticas?</string>
+    <string name="metrics_reset_message">Se borran todas las estadísticas registradas, y las siguientes empiezan con un nuevo ID de instalación.</string>
+    <string name="metrics_reset_done">Estadísticas borradas</string>
+    <string name="metrics_copied">Resumen copiado</string>
+    <plurals name="metrics_count">
+        <item quantity="one">%d evento registrado</item>
+        <item quantity="many">%d eventos registrados</item>
+        <item quantity="other">%d eventos registrados</item>
+    </plurals>
+    <string name="metrics_export">Exportar CSV</string>
+    <string name="metrics_exported">Estadísticas exportadas</string>
+    <string name="metrics_export_failed">No se pudieron exportar las estadísticas</string>
+    <string name="metrics_dashboard_title">Esta versión (%1$s)</string>
+    <string name="metrics_no_data">Aún no hay datos para esta versión.</string>
+    <string name="metrics_step_transcription">Transcripción</string>
+    <string name="metrics_step_voice_edit">Edición por voz</string>
+    <string name="metrics_col_uses">Usos</string>
+    <string name="metrics_col_words">Palabras (media)</string>
+    <string name="metrics_col_success">Éxito</string>
+    <string name="metrics_col_time">Tiempo (media)</string>
+    <string name="metrics_dictation_extra">Nada oído %1$d · canceladas %2$d · errores %3$d</string>
+    <string name="metrics_applied">Aplicado %1$s</string>
+    <string name="metrics_tok_s">%1$s tokens/s</string>
+    <string name="metrics_success_note">Éxito: el texto se envió sin cambios después (en la edición por voz, la primera sobre un texto). Tiempo: la espera del texto tras grabar, o el tiempo del modelo de lenguaje.</string>
 </resources>

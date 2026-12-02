@@ -144,11 +144,21 @@ public class RustInputMethodService extends InputMethodService {
     // the text must then only go into that app, never into whatever field
     // happens to be focused next (e.g. a different chat).
     private String recordingPackage = null;
+    // Usage metrics (on the phone only, never text): what becomes of dictations.
+    private OutcomeTracker outcomes;
+    // When the last recording stopped (elapsedRealtime), for its timings.
+    private long recordingStoppedAt = 0;
+    // A stopped dictation (not a voice edit instruction) awaits its transcript.
+    private boolean dictationInFlight = false;
+    // The metrics event of the dictation being delivered, or held in pendingCommitText.
+    private Metrics.Event dictationEvent = null;
+    private Metrics.Event pendingCommitEvent = null;
 
     @Override
     public void onCreate() {
         super.onCreate();
         mainHandler = new Handler(Looper.getMainLooper());
+        outcomes = new OutcomeTracker(this);
         Log.d(TAG, "Service onCreate");
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm != null) cm.addPrimaryClipChangedListener(clipListener);
@@ -362,6 +372,7 @@ public class RustInputMethodService extends InputMethodService {
     private void deleteBackward() {
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
+            outcomes.onEdit(Metrics.Edit.DELETE);
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
         }
@@ -385,6 +396,7 @@ public class RustInputMethodService extends InputMethodService {
     private void insertSpace() {
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
+            outcomes.onEdit(Metrics.Edit.KEY);
             ic.commitText(" ", 1);
         }
     }
@@ -422,6 +434,7 @@ public class RustInputMethodService extends InputMethodService {
         if (ic != null) {
             android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
             if (editorInfo == null) {
+                outcomes.onEdit(Metrics.Edit.KEY);
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
                 return;
@@ -438,8 +451,19 @@ public class RustInputMethodService extends InputMethodService {
                     action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
                     action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
                     action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT)) {
+                outcomes.onSubmit(action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
+                        ? Metrics.Via.NEXT : Metrics.Via.ENTER);
                 ic.performEditorAction(action);
             } else {
+                // A new line in a multi-line field is an edit; Enter in a
+                // single-line field submits it (Done, or the app's own action).
+                boolean multiLine = (editorInfo.inputType
+                        & android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+                if (multiLine) {
+                    outcomes.onEdit(Metrics.Edit.KEY);
+                } else {
+                    outcomes.onSubmit(Metrics.Via.ENTER);
+                }
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
             }
@@ -634,6 +658,11 @@ public class RustInputMethodService extends InputMethodService {
         if (isRecording) {
             if (isStopOnHideEnabled()) {
                 // Opt-in behavior: discard the recording when the keyboard hides.
+                if (voiceEditPending) {
+                    recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditOriginal);
+                } else {
+                    recordDictationEnd(Metrics.Result.CANCELLED, false);
+                }
                 voiceEditPending = false;
                 try {
                     cancelRecording();
@@ -642,6 +671,7 @@ public class RustInputMethodService extends InputMethodService {
                     try { stopRecording(); } catch (Throwable ignored) { }
                 }
                 updateRecordButtonUI(false);
+                dictationInFlight = false;
             } else {
                 // Default: keep recording in the background. The transcription
                 // is committed on return (or held in pendingCommitText).
@@ -655,6 +685,12 @@ public class RustInputMethodService extends InputMethodService {
     public void onStartInput(EditorInfo attribute, boolean restarting) {
         super.onStartInput(attribute, restarting);
         inputActive = isTextEditor(attribute);
+        // An app that empties its field after sending may restart the input
+        // instead of reporting a selection change.
+        if (restarting && attribute != null && attribute.initialSelStart == 0
+                && attribute.initialSelEnd == 0) {
+            checkFieldEmptied();
+        }
     }
 
     /**
@@ -715,6 +751,8 @@ public class RustInputMethodService extends InputMethodService {
     public void onFinishInput() {
         super.onFinishInput();
         inputActive = false;
+        // The field was left: whatever dictations were open there weren't sent from the keyboard.
+        outcomes.onLeave();
     }
 
     private void updateRecordButtonUI(boolean recording) {
@@ -746,6 +784,11 @@ public class RustInputMethodService extends InputMethodService {
             if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
             recordingTimer.run();
         } else {
+            if (wasRecording) {
+                recordingStoppedAt = SystemClock.elapsedRealtime();
+                // A dictation now waits for its transcript (cancelling clears it).
+                dictationInFlight = !voiceEditPending;
+            }
             // Capture is over (stopped, cancelled or failed): the mic no
             // longer needs keeping open, drop the notification.
             BackgroundRecordingService.stop(this);
@@ -1267,7 +1310,9 @@ public class RustInputMethodService extends InputMethodService {
     /** Types a character (or an emoji) at the cursor. */
     private void commitKey(String text) {
         InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.commitText(text, 1);
+        if (ic == null) return;
+        outcomes.onEdit(Metrics.Edit.KEY);
+        ic.commitText(text, 1);
     }
 
     // --- Clipboard, paste, settings -----------------------------------------
@@ -1301,6 +1346,7 @@ public class RustInputMethodService extends InputMethodService {
             if (statusView != null && !isRecording) statusView.setText(R.string.ime_paste_empty);
             return;
         }
+        outcomes.onEdit(Metrics.Edit.PASTE);
         sealUndoStep(ic);
         if (ic.performContextMenuAction(android.R.id.paste)) {
             sealUndoStep(ic);
@@ -1332,6 +1378,7 @@ public class RustInputMethodService extends InputMethodService {
         if (ic == null) return;
         int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
         if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
+        outcomes.onEdit(Metrics.Edit.UNDO);
         long now = SystemClock.uptimeMillis();
         int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
         ic.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
@@ -1400,6 +1447,7 @@ public class RustInputMethodService extends InputMethodService {
             text.setOnClickListener(v -> {
                 InputConnection ic = getCurrentInputConnection();
                 if (ic != null) {
+                    outcomes.onEdit(Metrics.Edit.PASTE);
                     sealUndoStep(ic);
                     ic.commitText(item, 1);
                     sealUndoStep(ic);
@@ -1420,6 +1468,11 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void cancelCapture() {
         if (!isRecording) return;
+        if (voiceEditPending) {
+            recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditOriginal);
+        } else {
+            recordDictationEnd(Metrics.Result.CANCELLED, false);
+        }
         try {
             cancelRecording();
         } catch (Throwable t) {
@@ -1429,12 +1482,14 @@ public class RustInputMethodService extends InputMethodService {
         pendingSwitchBack = false;
         voiceEditPending = false;
         updateRecordButtonUI(false);
+        dictationInFlight = false;
         if (statusView != null) statusView.setText(R.string.ime_recording_discarded);
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (outcomes != null) outcomes.onLeave();
         if (mainHandler != null) mainHandler.removeCallbacks(recordingTimer);
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm != null) cm.removePrimaryClipChangedListener(clipListener);
@@ -1462,6 +1517,10 @@ public class RustInputMethodService extends InputMethodService {
                 switchAwayFromVoiceKeyboard();
             }
             if (status != null && status.startsWith("Error")) {
+                if (dictationInFlight) {
+                    dictationInFlight = false;
+                    recordDictationEnd(Metrics.Result.ERROR, true);
+                }
                 releaseAudioFocus();
                 BackgroundRecordingService.stop(this);
             }
@@ -1533,6 +1592,7 @@ public class RustInputMethodService extends InputMethodService {
     // Called from Rust
     public void onTextTranscribed(String text) {
         mainHandler.post(() -> {
+            dictationInFlight = false;
             if (voiceEditPending) {
                 // The recording was an instruction for the voice edit key.
                 voiceEditPending = false;
@@ -1541,6 +1601,7 @@ public class RustInputMethodService extends InputMethodService {
             }
             if (text == null || text.trim().isEmpty()) {
                 // Nothing recognized — don't insert a stray space.
+                recordDictationEnd(Metrics.Result.EMPTY, true);
                 updateRecordButtonUI(false);
                 if (statusView != null) statusView.setText(R.string.voice_no_speech);
                 releaseAudioFocus();
@@ -1550,6 +1611,8 @@ public class RustInputMethodService extends InputMethodService {
                 }
                 return;
             }
+            dictationEvent = dictationEvent(Metrics.Result.INSERTED, true)
+                    .put("auto_fix", LlmStore.isCleanupEnabled(this));
             if (LlmStore.isCleanupEnabled(this)) {
                 // Let the language model clean the text up first; on failure
                 // or timeout it comes back unchanged.
@@ -1614,29 +1677,44 @@ public class RustInputMethodService extends InputMethodService {
             original = et != null && et.text != null ? et.text.toString() : "";
         }
         if (original.trim().isEmpty()) {
+            recordNotRun(Metrics.Type.AUTO_FIX, Metrics.Result.NOTHING, original);
             if (statusView != null) statusView.setText(R.string.ime_cleanup_nothing);
             return;
         }
         if (original.length() > CLEANUP_MAX_CHARS) {
+            recordNotRun(Metrics.Type.AUTO_FIX, Metrics.Result.TOO_LONG, original);
             if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
             return;
         }
         cleanupRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.voice_cleaning);
+        long fixStarted = SystemClock.elapsedRealtime();
         LlmEngine.cleanUp(this, original, (result, error) -> {
             cleanupRunning = false;
             updateCleanupKey();
+            Metrics.Event fix = new Metrics.Event(Metrics.Type.AUTO_FIX).length(original)
+                    .put("secs", (SystemClock.elapsedRealtime() - fixStarted) / 1000.0)
+                    .llm(result);
             String cleaned = result != null ? result.text : null;
             if (error != null || !LlmEngine.isPlausible(original, cleaned)) {
+                Metrics.record(this, fix.put("result",
+                        error != null ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);
                 return;
             }
+            fix.put("out_chars", cleaned.trim().length());
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, cleaned.trim())) {
+                Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 return;
             }
+            outcomes.onEdit(Metrics.Edit.AUTO_FIX);
+            fix.put("result", cleaned.trim().equals(original.trim())
+                    ? Metrics.Result.UNCHANGED : Metrics.Result.APPLIED);
+            // Followed until sent or left: was it sent with no other edits?
+            outcomes.start(fix);
             rememberCleaned(cleaned.trim());
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
         });
@@ -1656,6 +1734,8 @@ public class RustInputMethodService extends InputMethodService {
                                   int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
+        // The cursor at the very start may mean the app emptied the field after sending.
+        if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();
         // The text or the selection changed: is it (still, or again) clean?
         // Checked once things settle, not on every keystroke.
         if (cleanedTexts.isEmpty() || mainHandler == null) return;
@@ -1737,10 +1817,12 @@ public class RustInputMethodService extends InputMethodService {
             voiceEditOriginal = et != null && et.text != null ? et.text.toString() : "";
         }
         if (voiceEditOriginal.trim().isEmpty()) {
+            recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.NOTHING, voiceEditOriginal);
             if (statusView != null) statusView.setText(R.string.ime_voice_edit_nothing);
             return;
         }
         if (voiceEditOriginal.length() > CLEANUP_MAX_CHARS) {
+            recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.TOO_LONG, voiceEditOriginal);
             if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
             return;
         }
@@ -1762,25 +1844,41 @@ public class RustInputMethodService extends InputMethodService {
         boolean selection = voiceEditSelection;
         voiceEditOriginal = null;
         if (instruction == null || instruction.trim().isEmpty() || original == null) {
+            recordVoiceEditEnd(Metrics.Result.EMPTY, true, original);
             if (statusView != null) statusView.setText(R.string.voice_no_speech);
             return;
         }
+        // The instruction's recording and transcription; the model's part follows.
+        Metrics.Event edit = recordingEvent(Metrics.Type.VOICE_EDIT, Metrics.Result.APPLIED, true)
+                .length(original)
+                .put("instr_words", Metrics.words(instruction))
+                .put("nth", outcomes.voiceEditsSoFar() + 1);
         voiceEditRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.ime_voice_edit_running);
+        long editStarted = SystemClock.elapsedRealtime();
         LlmEngine.edit(this, original, instruction.trim(), (result, error) -> {
             voiceEditRunning = false;
             updateCleanupKey();
+            edit.put("secs", (SystemClock.elapsedRealtime() - editStarted) / 1000.0).llm(result);
             String edited = result != null ? result.text : null;
             if (error != null || !LlmEngine.isPlausibleEdit(original, edited)) {
+                Metrics.record(this, edit.put("result",
+                        error != null ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_voice_edit_failed);
                 return;
             }
+            edit.put("out_chars", edited.trim().length());
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, edited.trim())) {
+                Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 return;
             }
+            outcomes.onEdit(Metrics.Edit.VOICE_EDIT);
+            if (edited.trim().equals(original.trim())) edit.put("result", Metrics.Result.UNCHANGED);
+            // Followed until sent or left: was the first voice edit enough?
+            outcomes.start(edit);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
         });
     }
@@ -1813,9 +1911,14 @@ public class RustInputMethodService extends InputMethodService {
         dictationCleaning = false;
         updateCleanupKey();
         String committed = text + " ";
+        Metrics.Event event = dictationEvent != null ? dictationEvent
+                : dictationEvent(Metrics.Result.INSERTED, false);
+        dictationEvent = null;
+        event.length(text);
         InputConnection ic = getCurrentInputConnection();
         if (inputActive && ic != null && isRecordingApp()) {
             commitTranscribedText(ic, committed);
+            outcomes.start(event);
         } else {
             // No editor is focused right now (common on long transcribes where
             // a web field in Firefox/Gemini dropped focus while we processed
@@ -1824,6 +1927,7 @@ public class RustInputMethodService extends InputMethodService {
             // app is focused again instead of losing it or typing it into
             // the wrong app.
             pendingCommitText = committed;
+            pendingCommitEvent = event;
         }
         // A new recording may have started during the clean-up: leave its UI alone.
         if (isRecording) return;
@@ -1866,6 +1970,74 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
+    // --- Usage metrics --------------------------------------------------------
+
+    private Metrics.Event dictationEvent(Metrics.Result result, boolean transcribed) {
+        return recordingEvent(Metrics.Type.DICTATION, result, transcribed);
+    }
+
+    /**
+     * The metrics event of a step that recorded the voice (a dictation, or a
+     * voice edit's instruction): its result, the recording's length, the
+     * speech model, and (once transcribed) the wait from stop to text.
+     */
+    private Metrics.Event recordingEvent(Metrics.Type type, Metrics.Result result, boolean transcribed) {
+        Metrics.Event e = new Metrics.Event(type)
+                .put("result", result)
+                .speechModel(this);
+        long stopped = recordingStoppedAt > 0 ? recordingStoppedAt : SystemClock.elapsedRealtime();
+        if (recordingStartedAt > 0 && stopped >= recordingStartedAt) {
+            e.put("rec_s", (stopped - recordingStartedAt) / 1000.0);
+        }
+        if (transcribed && recordingStoppedAt > 0) {
+            e.put("wait_s", (SystemClock.elapsedRealtime() - recordingStoppedAt) / 1000.0);
+        }
+        return e;
+    }
+
+    /** Records a dictation that ended without text (nothing heard, cancelled, error). */
+    private void recordDictationEnd(Metrics.Result result, boolean transcribed) {
+        if (result == Metrics.Result.CANCELLED) {
+            // Still recording: it stops now.
+            recordingStoppedAt = SystemClock.elapsedRealtime();
+        }
+        Metrics.record(this, dictationEvent(result, transcribed).put("chars", 0).put("words", 0));
+    }
+
+    /**
+     * Records a voice edit that ended before the model ran (cancelled, nothing
+     * heard): the length of the text it was for, never the text.
+     */
+    private void recordVoiceEditEnd(Metrics.Result result, boolean transcribed, String target) {
+        if (result == Metrics.Result.CANCELLED) recordingStoppedAt = SystemClock.elapsedRealtime();
+        Metrics.record(this, recordingEvent(Metrics.Type.VOICE_EDIT, result, transcribed)
+                .length(target).put("nth", outcomes.voiceEditsSoFar() + 1));
+    }
+
+    /** Records an Auto Fix or voice edit that didn't reach the model (no text, too long). */
+    private void recordNotRun(Metrics.Type type, Metrics.Result result, String text) {
+        Metrics.Event e = new Metrics.Event(type).put("result", result).length(text);
+        if (type == Metrics.Type.VOICE_EDIT) e.put("nth", outcomes.voiceEditsSoFar() + 1);
+        Metrics.record(this, e);
+    }
+
+    /**
+     * The field may have just emptied itself: an app clears its field after
+     * sending (its own send button). Counts as a submit when the keyboard
+     * didn't empty it.
+     */
+    private void checkFieldEmptied() {
+        if (!outcomes.emptiedByApp()) return;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence before = ic.getTextBeforeCursor(1, 0);
+        CharSequence after = ic.getTextAfterCursor(1, 0);
+        // null means the field can't be read (not that it's empty).
+        if (before != null && before.length() == 0 && after != null && after.length() == 0) {
+            outcomes.onSubmit(Metrics.Via.FIELD_CLEARED);
+        }
+    }
+
     // Commits text that finished transcribing while no field was focused. Called
     // from onStartInputView when an editor (and a live input connection) is
     // available again.
@@ -1877,6 +2049,8 @@ public class RustInputMethodService extends InputMethodService {
         if (ic != null) {
             commitTranscribedText(ic, pendingCommitText);
             pendingCommitText = null;
+            if (pendingCommitEvent != null) outcomes.start(pendingCommitEvent);
+            pendingCommitEvent = null;
         }
     }
     public void onAudioLevel(float level) {
