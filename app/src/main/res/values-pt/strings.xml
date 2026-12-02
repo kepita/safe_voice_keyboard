@@ -147,6 +147,8 @@
     <string name="ime_dot">Ponto, mantenha premido para mais pontuação</string>
     <string name="ime_shift">Maiúsculas</string>
     <string name="ime_punctuation">Pontuação</string>
+    <string name="ime_caps_lock">Caps Lock</string>
+    <string name="ime_accents">Acentos</string>
     <string name="ime_layout_numbers">Teclas numéricas</string>
     <string name="ime_layout_voice">Voltar à entrada de voz</string>
     <string name="ime_cancel_recording">Cancelar gravação</string>

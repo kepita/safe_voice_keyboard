@@ -157,6 +157,8 @@
     <string name="ime_dot">Full stop, hold for more punctuation</string>
     <string name="ime_shift">Shift</string>
     <string name="ime_punctuation">Punctuation</string>
+    <string name="ime_caps_lock">Caps lock</string>
+    <string name="ime_accents">Accents</string>
     <string name="ime_layout_letters_short" translatable="false">ABC</string>
     <string name="ime_layout_symbols_short" translatable="false">#+=</string>
     <string name="ime_comma_label" translatable="false">,</string>

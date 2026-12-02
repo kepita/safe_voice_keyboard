@@ -147,6 +147,8 @@
     <string name="ime_dot">Точка, удерживайте для других знаков</string>
     <string name="ime_shift">Shift</string>
     <string name="ime_punctuation">Знаки препинания</string>
+    <string name="ime_caps_lock">Caps Lock</string>
+    <string name="ime_accents">Диакритические знаки</string>
     <string name="ime_layout_numbers">Цифровые клавиши</string>
     <string name="ime_layout_voice">Назад к голосовому вводу</string>
     <string name="ime_cancel_recording">Отменить запись</string>

@@ -147,6 +147,8 @@
     <string name="ime_dot">Point, maintenir pour plus de ponctuation</string>
     <string name="ime_shift">Majuscule</string>
     <string name="ime_punctuation">Ponctuation</string>
+    <string name="ime_caps_lock">Verrouillage des majuscules</string>
+    <string name="ime_accents">Accents</string>
     <string name="ime_layout_numbers">Touches numériques</string>
     <string name="ime_layout_voice">Retour à la saisie vocale</string>
     <string name="ime_cancel_recording">Annuler l\'enregistrement</string>

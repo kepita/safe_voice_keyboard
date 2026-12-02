@@ -147,6 +147,8 @@
     <string name="ime_dot">Punto, mantén pulsado para más signos</string>
     <string name="ime_shift">Mayúsculas</string>
     <string name="ime_punctuation">Signos de puntuación</string>
+    <string name="ime_caps_lock">Bloqueo de mayúsculas</string>
+    <string name="ime_accents">Acentos</string>
     <string name="ime_layout_numbers">Teclas numéricas</string>
     <string name="ime_layout_voice">Volver a la entrada de voz</string>
     <string name="ime_cancel_recording">Cancelar grabación</string>

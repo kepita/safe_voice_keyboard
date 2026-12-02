@@ -54,6 +54,9 @@ public class RustInputMethodService extends InputMethodService {
     private int layoutMode = LAYOUT_VOICE;
     /** Letters: the next letter is a capital. */
     private boolean shiftOn = false;
+    /** Shift double-tapped: capitals until shift is tapped again. */
+    private boolean capsLock = false;
+    private long lastShiftTap = 0;
     private View.OnTouchListener backspaceTouch;
     private View.OnTouchListener spaceTouch;
     private android.widget.PopupWindow punctuationPopup;
@@ -890,6 +893,18 @@ public class RustInputMethodService extends InputMethodService {
     /** What the full stop's long press offers. */
     private static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
 
+    /** What a vowel's long press offers on the letters keyboard (French, Dutch, German…). */
+    private static final java.util.Map<String, String[]> ACCENTS = new java.util.HashMap<>();
+    static {
+        ACCENTS.put("a", new String[] {"à", "â", "ä", "á", "æ"});
+        ACCENTS.put("e", new String[] {"é", "è", "ê", "ë"});
+        ACCENTS.put("i", new String[] {"î", "ï", "í", "ì"});
+        ACCENTS.put("o", new String[] {"ô", "ö", "ó", "ò", "œ"});
+    }
+
+    /** Two taps on shift within this many milliseconds lock capitals. */
+    private static final long CAPS_LOCK_DOUBLE_TAP_MS = 400;
+
     /**
      * Shows a layout in place of the voice keys (the record area and the
      * bottom row), or the voice keys again. Recording always shows the
@@ -898,7 +913,10 @@ public class RustInputMethodService extends InputMethodService {
     private void showLayout(int mode) {
         if (panel == null || panel.getParent() == null) return;
         if (isRecording) mode = LAYOUT_VOICE;
-        if (mode != LAYOUT_LETTERS) shiftOn = false;
+        if (mode != LAYOUT_LETTERS) {
+            shiftOn = false;
+            capsLock = false;
+        }
         if (mode != LAYOUT_VOICE) showClipboardPanel(false);
         dismissPunctuation();
         layoutMode = mode;
@@ -912,6 +930,7 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Fills the panel with a layout's keys: rows sharing its height. */
     private void buildPanel(int mode) {
+        dismissPunctuation(); // its key is about to go
         panel.removeAllViews();
         float dp = getResources().getDisplayMetrics().density;
         if (mode == LAYOUT_EMOJI) {
@@ -1013,8 +1032,9 @@ public class RustInputMethodService extends InputMethodService {
             case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
             case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
             case KEY_SHIFT:
-                icon = shiftOn ? R.drawable.ic_shift_on : R.drawable.ic_shift;
-                description = R.string.ime_shift;
+                icon = capsLock ? R.drawable.ic_shift_lock
+                        : shiftOn ? R.drawable.ic_shift_on : R.drawable.ic_shift;
+                description = capsLock ? R.string.ime_caps_lock : R.string.ime_shift;
                 break;
             case KEY_LETTERS: label = getString(R.string.ime_layout_letters_short); description = R.string.ime_layout_letters; break;
             case KEY_NUMBERS: label = getString(R.string.ime_layout_numbers_short); description = R.string.ime_layout_numbers; break;
@@ -1056,7 +1076,18 @@ public class RustInputMethodService extends InputMethodService {
             case KEY_EMOJI: view.setOnClickListener(v -> showLayout(LAYOUT_EMOJI)); break;
             case KEY_SHIFT:
                 view.setOnClickListener(v -> {
-                    shiftOn = !shiftOn;
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (capsLock) {
+                        // A tap ends caps lock.
+                        capsLock = false;
+                        shiftOn = false;
+                    } else if (shiftOn && now - lastShiftTap <= CAPS_LOCK_DOUBLE_TAP_MS) {
+                        // Second tap of a double tap: lock capitals.
+                        capsLock = true;
+                    } else {
+                        shiftOn = !shiftOn;
+                    }
+                    lastShiftTap = now;
                     buildPanel(LAYOUT_LETTERS);
                 });
                 break;
@@ -1071,15 +1102,19 @@ public class RustInputMethodService extends InputMethodService {
             case KEY_ENTER: view.setOnClickListener(v -> pressEnter()); break;
             case KEY_DOT: break; // bound in createDotKey
             default:
-                view.setOnClickListener(v -> {
-                    boolean capital = shiftOn && layoutMode == LAYOUT_LETTERS;
-                    commitKey(capital ? key.toUpperCase(Locale.ROOT) : key);
-                    // Shift is for one letter.
-                    if (capital) {
-                        shiftOn = false;
-                        buildPanel(LAYOUT_LETTERS);
-                    }
-                });
+                view.setOnClickListener(v -> typeLetter(key));
+                String[] accents = layoutMode == LAYOUT_LETTERS ? ACCENTS.get(key) : null;
+                if (accents != null) {
+                    view.setOnLongClickListener(v -> {
+                        boolean capital = shiftOn;
+                        String[] shown = new String[accents.length];
+                        for (int i = 0; i < accents.length; i++) {
+                            shown[i] = capital ? accents[i].toUpperCase(Locale.ROOT) : accents[i];
+                        }
+                        showMarks(v, shown, R.string.ime_accents, false, this::typeLetter);
+                        return true;
+                    });
+                }
                 break;
         }
         view.setBackgroundResource(R.drawable.bg_ime_key);
@@ -1131,13 +1166,31 @@ public class RustInputMethodService extends InputMethodService {
         key.setContentDescription(getString(R.string.ime_dot));
         key.setOnClickListener(v -> commitKey("."));
         key.setOnLongClickListener(v -> {
-            showPunctuation(v);
+            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, this::commitKey);
             return true;
         });
     }
 
-    /** The punctuation popup, right above the full stop key. */
-    private void showPunctuation(View anchor) {
+    /**
+     * Types a key of the panel; on the letters keyboard, shift makes it a
+     * capital, for one letter unless caps lock is on.
+     */
+    private void typeLetter(String key) {
+        boolean capital = shiftOn && layoutMode == LAYOUT_LETTERS;
+        commitKey(capital ? key.toUpperCase(Locale.ROOT) : key);
+        if (capital && !capsLock) {
+            shiftOn = false;
+            buildPanel(LAYOUT_LETTERS);
+        }
+    }
+
+    /**
+     * A strip of characters right above a key (punctuation on the full stop,
+     * accents on a vowel): tapping one types it. The strip lines up with the
+     * key's right edge, or is centred on it.
+     */
+    private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
+                           java.util.function.Consumer<String> pick) {
         dismissPunctuation();
         Context ctx = anchor.getContext();
         float dp = getResources().getDisplayMetrics().density;
@@ -1156,11 +1209,11 @@ public class RustInputMethodService extends InputMethodService {
         bg.setStroke(Math.max(1, Math.round(dp)), MaterialColors.getColor(anchor,
                 com.google.android.material.R.attr.colorOutline));
         bar.setBackground(bg);
-        bar.setContentDescription(getString(R.string.ime_punctuation));
+        bar.setContentDescription(getString(description));
         android.util.TypedValue ripple = new android.util.TypedValue();
         ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
-        for (int i = 0; i < PUNCTUATION.length; i++) {
-            String mark = PUNCTUATION[i];
+        for (int i = 0; i < marks.length; i++) {
+            String mark = marks[i];
             TextView key = new TextView(ctx);
             key.setText(mark);
             key.setGravity(android.view.Gravity.CENTER);
@@ -1179,8 +1232,8 @@ public class RustInputMethodService extends InputMethodService {
             key.setClickable(true);
             key.setFocusable(true);
             key.setOnClickListener(v -> {
-                commitKey(mark);
                 dismissPunctuation();
+                pick.accept(mark);
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     Math.round(38 * dp), Math.round(52 * dp));
@@ -1195,8 +1248,10 @@ public class RustInputMethodService extends InputMethodService {
         punctuationPopup.setElevation(10 * dp);
         punctuationPopup.setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        // Right edges lined up, just above the key.
-        int x = anchor.getWidth() - bar.getMeasuredWidth();
+        // Just above the key, right edges lined up or centred on it (the
+        // window keeps it on screen).
+        int x = alignRight ? anchor.getWidth() - bar.getMeasuredWidth()
+                : (anchor.getWidth() - bar.getMeasuredWidth()) / 2;
         int y = -(anchor.getHeight() + bar.getMeasuredHeight() + Math.round(6 * dp));
         punctuationPopup.showAsDropDown(anchor, x, y);
     }
