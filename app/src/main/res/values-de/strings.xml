@@ -147,6 +147,8 @@
     <string name="ime_dot">Punkt, halten für weitere Satzzeichen</string>
     <string name="ime_shift">Umschalt</string>
     <string name="ime_punctuation">Satzzeichen</string>
+    <string name="ime_caps_lock">Feststelltaste</string>
+    <string name="ime_accents">Akzente</string>
     <string name="ime_layout_numbers">Zifferntasten</string>
     <string name="ime_layout_voice">Zurück zur Spracheingabe</string>
     <string name="ime_cancel_recording">Aufnahme abbrechen</string>
