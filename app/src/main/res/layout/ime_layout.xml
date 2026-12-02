@@ -15,9 +15,10 @@
 
     <!-- Main area (200 dp): the record area, or the clipboard list in its
          place, with the clipboard and paste keys on top of both. Left
-         column: model, cancel, settings. Right column: clipboard/paste,
-         undo/redo, clean-up/voice edit, Select all/backspace (enter is right
-         below, in the bottom row). -->
+         column: settings/switch keyboard, model/cancel, symbols, letters/
+         emoji. Right column: clipboard/paste, undo/redo, clean-up/voice
+         edit, Select all/backspace (enter is right below, in the bottom
+         row). -->
     <FrameLayout
         android:id="@+id/ime_main_area"
         android:layout_width="match_parent"
@@ -65,14 +66,55 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/section_ime"/>
 
-            <!-- English / international model, top left: shows the current one
-                 (EN or MULTI) and switches on tap, until the recording stops.
-                 Only shown while an English model is installed. -->
+            <!-- Keys are 56 x 40 dp in rows at 0, 53, 107 and 160 dp, so the
+                 record button has room on both sides. android:tint, not
+                 app:tint: the keyboard isn't inflated by AppCompat, which
+                 app:tint needs. -->
+
+            <!-- Top left: settings, then switch to another keyboard. -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|top"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ime_settings"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_settings"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_settings"
+                    tools:ignore="UseAppTint"/>
+
+                <ImageView
+                    android:id="@+id/ime_switch_keyboard"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/ic_keyboard_switch"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    tools:ignore="UseAppTint"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_switch_keyboard"/>
+            </LinearLayout>
+
+            <!-- English / international model: shows the current one (EN or
+                 MULTI) and switches on tap, until the recording stops. Only
+                 shown while an English model is installed. -->
             <TextView
                 android:id="@+id/ime_model_key"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
                 android:layout_gravity="start|top"
+                android:layout_marginTop="53dp"
                 android:gravity="center"
                 android:background="@drawable/bg_ime_key"
                 android:clickable="true"
@@ -82,14 +124,15 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone"/>
 
-            <!-- Discard the running recording (nothing is transcribed). Only
-                 visible while recording. android:tint, not app:tint: the
-                 keyboard isn't inflated by AppCompat, which app:tint needs. -->
+            <!-- Discard the running recording (nothing is transcribed), next
+                 to the model key. Only visible while recording. -->
             <ImageView
                 android:id="@+id/ime_cancel"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
-                android:layout_gravity="start|center_vertical"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_gravity="start|top"
+                android:layout_marginTop="53dp"
+                android:layout_marginStart="64dp"
                 android:src="@drawable/ic_close"
                 android:scaleType="centerInside"
                 android:background="@drawable/bg_ime_key"
@@ -100,16 +143,68 @@
                 android:visibility="gone"
                 android:contentDescription="@string/ime_cancel_recording"/>
 
-            <!-- Clean up the field's text (or the selection) with
-                 the language model. Shown while one is imported and nothing is
-                 recording. Third row on the right, under the undo key. -->
+            <!-- #+=: opens the symbols keyboard. -->
+            <TextView
+                android:id="@+id/ime_symbols_key"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
+                android:layout_gravity="start|top"
+                android:layout_marginTop="107dp"
+                android:gravity="center"
+                android:background="@drawable/bg_ime_key"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/ime_layout_symbols"
+                android:text="@string/ime_layout_symbols_short"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorOnSurfaceVariant"/>
+
+            <!-- Bottom left: the letters keyboard and emoji, right above the
+                 number pad key (the layout keys stay together). -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/ime_letters_key"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_ime_key"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_layout_letters"
+                    android:text="@string/ime_layout_letters_short"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                <ImageView
+                    android:id="@+id/ime_emoji_key"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/ic_emoji"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/bg_ime_key"
+                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/ime_layout_emoji"
+                    tools:ignore="UseAppTint"/>
+            </LinearLayout>
+
+            <!-- Clean up the field's text (or the selection) with the language
+                 model. Shown while one is imported. Third row on the right,
+                 under the undo key. -->
             <ImageView
                 android:id="@+id/ime_cleanup"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
                 android:layout_gravity="end|top"
-                android:layout_marginTop="104dp"
-                android:layout_marginEnd="72dp"
+                android:layout_marginTop="107dp"
+                android:layout_marginEnd="64dp"
                 android:src="@drawable/ic_llm"
                 android:scaleType="centerInside"
                 android:background="@drawable/bg_ime_key"
@@ -126,10 +221,10 @@
                  listens. Third row on the right, under the redo key. -->
             <ImageView
                 android:id="@+id/ime_voice_edit"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
                 android:layout_gravity="end|top"
-                android:layout_marginTop="104dp"
+                android:layout_marginTop="107dp"
                 android:src="@drawable/ic_voice_edit"
                 android:scaleType="centerInside"
                 android:background="@drawable/bg_ime_key_toggle"
@@ -140,55 +235,19 @@
                 android:visibility="gone"
                 android:contentDescription="@string/ime_voice_edit"/>
 
-            <!-- Bottom left: switch to another keyboard, then settings (the
-                 number pad key is right below the switch key). -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start|bottom"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/ime_switch_keyboard"
-                    android:layout_width="64dp"
-                    android:layout_height="44dp"
-                    android:src="@drawable/ic_keyboard_switch"
-                    android:scaleType="centerInside"
-                    android:background="@drawable/bg_ime_key"
-                    android:tint="?attr/colorOnSurfaceVariant"
-                    tools:ignore="UseAppTint"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="@string/ime_switch_keyboard"/>
-
-                <ImageView
-                    android:id="@+id/ime_settings"
-                    android:layout_width="64dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:src="@drawable/ic_settings"
-                    android:scaleType="centerInside"
-                    android:background="@drawable/bg_ime_key"
-                    android:tint="?attr/colorOnSurfaceVariant"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="@string/ime_settings"
-                    tools:ignore="UseAppTint"/>
-            </LinearLayout>
-
             <!-- Undo / redo: directly below clipboard and paste. Hidden with the
                  record area while the clipboard list is open. -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end|top"
-                android:layout_marginTop="52dp"
+                android:layout_marginTop="53dp"
                 android:orientation="horizontal">
 
                 <ImageView
                     android:id="@+id/ime_undo"
-                    android:layout_width="64dp"
-                    android:layout_height="44dp"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
                     android:src="@drawable/ic_undo"
                     android:scaleType="centerInside"
                     android:background="@drawable/bg_ime_key"
@@ -200,8 +259,8 @@
 
                 <ImageView
                     android:id="@+id/ime_redo"
-                    android:layout_width="64dp"
-                    android:layout_height="44dp"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
                     android:layout_marginStart="8dp"
                     android:src="@drawable/ic_redo"
                     android:scaleType="centerInside"
@@ -224,8 +283,8 @@
 
                 <ImageView
                     android:id="@+id/ime_select_all"
-                    android:layout_width="64dp"
-                    android:layout_height="44dp"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
                     android:src="@drawable/ic_select_all"
                     android:scaleType="centerInside"
                     android:background="@drawable/bg_ime_key"
@@ -237,8 +296,8 @@
 
                 <ImageView
                     android:id="@+id/ime_backspace"
-                    android:layout_width="64dp"
-                    android:layout_height="44dp"
+                    android:layout_width="56dp"
+                    android:layout_height="40dp"
                     android:layout_marginStart="8dp"
                     android:src="@drawable/ic_backspace"
                     android:scaleType="centerInside"
@@ -255,10 +314,10 @@
             <TextView
                 android:id="@+id/ime_status_text"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="40dp"
                 android:layout_gravity="bottom"
-                android:layout_marginStart="144dp"
-                android:layout_marginEnd="144dp"
+                android:layout_marginStart="128dp"
+                android:layout_marginEnd="128dp"
                 android:gravity="center"
                 android:maxLines="2"
                 android:ellipsize="end"
@@ -279,8 +338,8 @@
             <LinearLayout
                 android:id="@+id/ime_clipboard_header"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginEnd="144dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="128dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
@@ -314,8 +373,8 @@
             <LinearLayout
                 android:id="@+id/ime_clipboard_confirm"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginEnd="144dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="128dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:visibility="gone">
@@ -398,8 +457,8 @@
 
             <ImageView
                 android:id="@+id/ime_clipboard"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
                 android:src="@drawable/ic_clipboard_history"
                 android:scaleType="centerInside"
                 android:background="@drawable/bg_ime_key_toggle"
@@ -411,8 +470,8 @@
 
             <ImageView
                 android:id="@+id/ime_paste"
-                android:layout_width="64dp"
-                android:layout_height="44dp"
+                android:layout_width="56dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="8dp"
                 android:src="@drawable/ic_paste"
                 android:scaleType="centerInside"
@@ -425,7 +484,8 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Bottom key row -->
+    <!-- Bottom key row: number pad, comma, space, full stop (hold for
+         more punctuation), enter. -->
     <LinearLayout
         android:id="@+id/ime_bottom_row"
         android:layout_width="match_parent"
@@ -434,12 +494,10 @@
         android:baselineAligned="false"
         android:paddingTop="8dp">
 
-
-        <!-- 123: opens the number pad (its mic key comes back here) -->
         <TextView
             android:id="@+id/ime_layout_switch"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
+            android:layout_width="56dp"
+            android:layout_height="40dp"
             android:layout_marginEnd="8dp"
             android:gravity="center"
             android:background="@drawable/bg_ime_key"
@@ -450,10 +508,24 @@
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:textColor="?attr/colorOnSurfaceVariant"/>
 
+        <TextView
+            android:id="@+id/ime_comma"
+            android:layout_width="56dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:gravity="center"
+            android:background="@drawable/bg_ime_key"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/ime_comma"
+            android:text="@string/ime_comma_label"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="?attr/colorOnSurface"/>
+
         <ImageView
             android:id="@+id/ime_space"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:src="@drawable/ic_space"
             android:scaleType="centerInside"
@@ -465,10 +537,45 @@
             android:layout_marginEnd="8dp"
             android:contentDescription="@string/ime_space"/>
 
+        <!-- Full stop; held, it offers ! ? ; : and more ("!?" says so). -->
+        <FrameLayout
+            android:id="@+id/ime_dot"
+            android:layout_width="56dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_ime_key"
+            android:clickable="true"
+            android:focusable="true"
+            android:longClickable="true"
+            android:contentDescription="@string/ime_dot">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="@string/ime_dot_label"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface"
+                android:importantForAccessibility="no"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="3dp"
+                android:layout_marginEnd="6dp"
+                android:text="@string/ime_dot_more"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                tools:ignore="SmallSp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:importantForAccessibility="no"/>
+        </FrameLayout>
+
         <ImageView
             android:id="@+id/ime_enter"
-            android:layout_width="64dp"
-            android:layout_height="44dp"
+            android:layout_width="56dp"
+            android:layout_height="40dp"
             android:src="@drawable/ic_enter"
             android:scaleType="centerInside"
             android:background="@drawable/bg_ime_key"
@@ -479,14 +586,13 @@
             android:contentDescription="@string/ime_enter"/>
     </LinearLayout>
 
-
-    <!-- Number pad: replaces the record area and the bottom row (same total
-         height, 200 + 8 + 44 dp), opened by the 123 key and in number
-         fields. Its keys are added in code. -->
+    <!-- Other layouts (number pad, letters, symbols, emoji): replace the
+         record area and the bottom row (same total height, 200 + 8 + 40 dp).
+         Their keys are added in code. -->
     <LinearLayout
-        android:id="@+id/ime_number_pad"
+        android:id="@+id/ime_panel"
         android:layout_width="match_parent"
-        android:layout_height="252dp"
+        android:layout_height="248dp"
         android:orientation="vertical"
         android:visibility="gone"/>
 

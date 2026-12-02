@@ -140,6 +140,13 @@
     <string name="voice_processing">Elaborazione…</string>
     <string name="voice_need_mic">Serve il permesso del microfono.\nConcedilo nell\'app.</string>
     <string name="ime_tap_to_record">Tocca per registrare</string>
+    <string name="ime_layout_letters">Tastiera lettere</string>
+    <string name="ime_layout_symbols">Tastiera simboli</string>
+    <string name="ime_layout_emoji">Emoji</string>
+    <string name="ime_comma">Virgola</string>
+    <string name="ime_dot">Punto, tieni premuto per altra punteggiatura</string>
+    <string name="ime_shift">Maiuscole</string>
+    <string name="ime_punctuation">Punteggiatura</string>
     <string name="ime_layout_numbers">Tasti numerici</string>
     <string name="ime_layout_voice">Torna all\'input vocale</string>
     <string name="ime_cancel_recording">Annulla registrazione</string>
