@@ -129,6 +129,7 @@ public class MainActivity extends AppCompatActivity {
         // Advanced (collapsed by default): CPU threads, and in debug builds the
         // Debug mode switch and the language model's instructions.
         setupThreadsSpinner();
+        setupMetrics();
         setupDebugPrompts();
         findViewById(R.id.row_advanced).setOnClickListener(v -> toggleAdvanced());
 
@@ -344,6 +345,69 @@ public class MainActivity extends AppCompatActivity {
                 .setMessage(R.string.voice_help_body)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+    }
+
+    /**
+     * Usage metrics (on by default, on the phone only, never text): the
+     * switch, how many events are kept, Copy (summary and CSV, for a
+     * spreadsheet) and Reset.
+     */
+    private void setupMetrics() {
+        CompoundButton metricsSwitch = findViewById(R.id.switch_metrics);
+        metricsSwitch.setChecked(Metrics.isEnabled(this));
+        metricsSwitch.setOnCheckedChangeListener((button, on) -> Metrics.setEnabled(this, on));
+        findViewById(R.id.btn_metrics_copy).setOnClickListener(v -> copyMetrics());
+        findViewById(R.id.btn_metrics_reset).setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.metrics_reset_title)
+                        .setMessage(R.string.metrics_reset_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.metrics_reset, (d, w) -> {
+                            Metrics.reset(this);
+                            updateMetricsCount(0);
+                            snackbar(getString(R.string.metrics_reset_done));
+                        })
+                        .show());
+        refreshMetricsCount();
+    }
+
+    /** "N events kept", read off the main thread. */
+    private void refreshMetricsCount() {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            int n = Metrics.count(app);
+            runOnUiThread(() -> updateMetricsCount(n));
+        }).start();
+    }
+
+    private void updateMetricsCount(int n) {
+        TextView count = findViewById(R.id.text_metrics_count);
+        if (count != null) {
+            count.setText(getResources().getQuantityString(R.plurals.metrics_count, n, n));
+        }
+    }
+
+    /**
+     * Copies the report. Marked sensitive, so it isn't shown in the copy
+     * preview nor added to the keyboard's clipboard list.
+     */
+    private void copyMetrics() {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String report = Metrics.report(app);
+            runOnUiThread(() -> {
+                android.content.ClipboardManager cm =
+                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm == null) return;
+                android.content.ClipData clip =
+                        android.content.ClipData.newPlainText("metrics", report);
+                android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                clip.getDescription().setExtras(extras);
+                cm.setPrimaryClip(clip);
+                snackbar(getString(R.string.metrics_copied));
+            });
+        }).start();
     }
 
     /**

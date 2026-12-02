@@ -239,4 +239,17 @@
     <string name="llm_bench_copied">Resultados copiados</string>
     <string name="llm_bench_btn">Executar benchmark</string>
     <string name="llm_bench_running">Em andamento… carregando o modelo primeiro</string>
+    <string name="metrics_title">Estatísticas de uso</string>
+    <string name="metrics_desc">Conta como os ditados correm: tamanhos, tempos e se são enviados como estão. Nunca o texto em si, nem o app. Ficam neste celular até você copiá-las.</string>
+    <string name="metrics_copy">Copiar estatísticas</string>
+    <string name="metrics_reset">Redefinir</string>
+    <string name="metrics_reset_title">Redefinir as estatísticas?</string>
+    <string name="metrics_reset_message">Todas as estatísticas registradas são apagadas, e as próximas começam com um novo ID de instalação.</string>
+    <string name="metrics_reset_done">Estatísticas apagadas</string>
+    <string name="metrics_copied">Estatísticas copiadas</string>
+    <plurals name="metrics_count">
+        <item quantity="one">%d evento registrado</item>
+        <item quantity="many">%d eventos registrados</item>
+        <item quantity="other">%d eventos registrados</item>
+    </plurals>
 </resources>

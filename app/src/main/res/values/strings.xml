@@ -267,4 +267,16 @@
     <string name="llm_prompt_save" translatable="false">Save</string>
     <string name="llm_prompt_reset" translatable="false">Reset</string>
     <string name="llm_prompt_saved" translatable="false">Instructions saved</string>
+    <string name="metrics_title">Usage metrics</string>
+    <string name="metrics_desc">Counts how dictations go: lengths, timings, and whether they are sent as they are. Never the text itself, nor the app. Stays on this phone until you copy it.</string>
+    <string name="metrics_copy">Copy metrics</string>
+    <string name="metrics_reset">Reset</string>
+    <string name="metrics_reset_title">Reset the metrics?</string>
+    <string name="metrics_reset_message">All recorded metrics are deleted, and the next ones start under a new install ID.</string>
+    <string name="metrics_reset_done">Metrics deleted</string>
+    <string name="metrics_copied">Metrics copied</string>
+    <plurals name="metrics_count">
+        <item quantity="one">%d event recorded</item>
+        <item quantity="other">%d events recorded</item>
+    </plurals>
 </resources>

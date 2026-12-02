@@ -238,4 +238,16 @@
     <string name="llm_bench_copied">Ergebnisse kopiert</string>
     <string name="llm_bench_btn">Benchmark starten</string>
     <string name="llm_bench_running">Läuft… zuerst wird das Modell geladen</string>
+    <string name="metrics_title">Nutzungsstatistik</string>
+    <string name="metrics_desc">Zählt, wie Diktate verlaufen: Längen, Zeiten und ob sie unverändert gesendet werden. Nie den Text selbst und nie die App. Bleibt auf diesem Telefon, bis du sie kopierst.</string>
+    <string name="metrics_copy">Statistik kopieren</string>
+    <string name="metrics_reset">Zurücksetzen</string>
+    <string name="metrics_reset_title">Statistik zurücksetzen?</string>
+    <string name="metrics_reset_message">Alle aufgezeichneten Werte werden gelöscht, und die nächsten beginnen mit einer neuen Installations-ID.</string>
+    <string name="metrics_reset_done">Statistik gelöscht</string>
+    <string name="metrics_copied">Statistik kopiert</string>
+    <plurals name="metrics_count">
+        <item quantity="one">%d Ereignis aufgezeichnet</item>
+        <item quantity="other">%d Ereignisse aufgezeichnet</item>
+    </plurals>
 </resources>

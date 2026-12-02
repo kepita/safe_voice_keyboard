@@ -93,6 +93,14 @@ The main screen's **Language model** card opens a page for an optional, fully of
 
 To try models and prompts on a computer: `cargo run --release -p ultra_llm --example cleanup -- model.gguf "um so the text"`.
 
+### Usage metrics (on the phone only)
+
+To measure how well dictation works, the keyboard counts what becomes of each dictation: inserted, nothing heard, cancelled or failed, and then whether the text was **sent as it was** (perfect), sent after edits, or the field was left. It also keeps the dictation's length (characters and words), the recording time and the wait for the text, the edits the keyboard made afterwards (typing, deleting, undo, paste, Auto Fix, voice edit), the speech model, the app version and build, and the date. It never keeps any text, nor which app you dictated in.
+
+"Sent" means the keyboard's Enter key sent, searched or went (or submitted a single-line field), or the field emptied itself right after, as chat apps do when you tap their own send button. Sending with an app's button in a field that doesn't empty itself can't be seen, so that counts as leaving the field.
+
+The metrics are on by default and stay in the app's private storage (at most 5,000 events and 90 days, excluded from backups); the app has no internet access. In **Advanced**, a switch turns them off, **Copy metrics** copies a summary per app version (perfect rate, by dictation length, timings) followed by every event as CSV for a spreadsheet, and **Reset** deletes them. A random install ID, made on first use and not tied to the phone, tells exports from different installs apart.
+
 ## Prerequisites
 
 | Dependency | Installation |
@@ -187,12 +195,12 @@ The built-in Parakeet TDT GGUF model (~485 MB) is automatically downloaded from 
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current fork version: 0.2.3-ultra.67.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
+**Current fork version: 0.2.3-ultra.68.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
 
 - A fork release is a tag `v<upstream version>-ultra.<N>`, e.g. `v0.2.3-ultra.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
 - A build of the tagged commit is version `0.2.3-ultra.1`. Commits after it build as `0.2.3-ultra.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-ultra.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.67 && git push origin v0.2.3-ultra.67`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
+- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.68 && git push origin v0.2.3-ultra.68`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
 - Without git or a fork tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 
