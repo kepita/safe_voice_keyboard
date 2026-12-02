@@ -1145,21 +1145,37 @@ public class RustInputMethodService extends InputMethodService {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         int pad = Math.round(4 * dp);
         bar.setPadding(pad, pad, pad, pad);
+        // Light accent strip with dark bold marks, so it stands out from the
+        // keys it covers (the dark-on-dark version was hard to read).
+        int onAccent = MaterialColors.getColor(anchor,
+                com.google.android.material.R.attr.colorOnPrimaryContainer);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setCornerRadius(14 * dp);
+        bg.setCornerRadius(16 * dp);
         bg.setColor(MaterialColors.getColor(anchor,
-                com.google.android.material.R.attr.colorSurfaceContainerHighest));
+                com.google.android.material.R.attr.colorPrimaryContainer));
+        bg.setStroke(Math.max(1, Math.round(dp)), MaterialColors.getColor(anchor,
+                com.google.android.material.R.attr.colorOutline));
         bar.setBackground(bg);
-        bar.setElevation(6 * dp);
         bar.setContentDescription(getString(R.string.ime_punctuation));
+        android.util.TypedValue ripple = new android.util.TypedValue();
+        ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
         for (int i = 0; i < PUNCTUATION.length; i++) {
             String mark = PUNCTUATION[i];
             TextView key = new TextView(ctx);
             key.setText(mark);
             key.setGravity(android.view.Gravity.CENTER);
-            key.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
-            key.setTextColor(MaterialColors.getColor(anchor, com.google.android.material.R.attr.colorOnSurface));
-            key.setBackgroundResource(R.drawable.bg_ime_key);
+            key.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
+            key.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            key.setTextColor(onAccent);
+            if (i == 0) {
+                // The first mark is the default: a soft highlight.
+                android.graphics.drawable.GradientDrawable first =
+                        new android.graphics.drawable.GradientDrawable();
+                first.setCornerRadius(12 * dp);
+                first.setColor((onAccent & 0x00FFFFFF) | 0x1F000000);
+                key.setBackground(first);
+            }
+            if (ripple.resourceId != 0) key.setForeground(ctx.getDrawable(ripple.resourceId));
             key.setClickable(true);
             key.setFocusable(true);
             key.setOnClickListener(v -> {
@@ -1167,8 +1183,8 @@ public class RustInputMethodService extends InputMethodService {
                 dismissPunctuation();
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    Math.round(38 * dp), Math.round(44 * dp));
-            if (i > 0) params.setMarginStart(pad);
+                    Math.round(38 * dp), Math.round(52 * dp));
+            if (i > 0) params.setMarginStart(Math.round(2 * dp));
             bar.addView(key, params);
         }
         bar.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
@@ -1176,6 +1192,7 @@ public class RustInputMethodService extends InputMethodService {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         punctuationPopup.setOutsideTouchable(true);
+        punctuationPopup.setElevation(10 * dp);
         punctuationPopup.setBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
         // Right edges lined up, just above the key.
