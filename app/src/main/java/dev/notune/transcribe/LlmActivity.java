@@ -194,7 +194,7 @@ public class LlmActivity extends AppCompatActivity {
             resultText.setText(result.text);
             double tps = result.answerSecs > 0 ? result.answerTokens / result.answerSecs : 0;
             statsText.setText(getString(R.string.llm_test_stats,
-                    fmt(result.loadSecs), result.promptTokens, fmt(result.promptSecs),
+                    fmt(result.loadSecs), result.readTokens(), fmt(result.promptSecs),
                     result.answerTokens, fmt(result.answerSecs), fmt(tps)));
         });
     }
@@ -268,13 +268,15 @@ public class LlmActivity extends AppCompatActivity {
                     + "slowed it down; timings are not representative\n");
         }
         int readTokens = 0;
+        int keptTokens = 0;
         int writeTokens = 0;
         int kept = 0;
         int made = 0;
         double readSecs = 0;
         double writeSecs = 0;
         for (LlmEngine.Result r : results) {
-            readTokens += r.promptTokens;
+            readTokens += r.readTokens();
+            keptTokens += r.keptTokens;
             readSecs += r.promptSecs;
             writeTokens += r.answerTokens;
             writeSecs += r.answerSecs;
@@ -289,9 +291,10 @@ public class LlmActivity extends AppCompatActivity {
         if (!results.isEmpty()) {
             sb.append(String.format(Locale.ROOT, "Load: %.1f s%n", results.get(0).loadSecs));
             sb.append(String.format(Locale.ROOT,
-                    "All dictations: read %d tokens in %.1f s (%.1f tok/s), wrote %d tokens in %.1f s "
-                            + "(%.1f tok/s), Auto Fix %.1f s%n",
-                    readTokens, readSecs, rate(readTokens, readSecs),
+                    "All dictations: read %d tokens in %.1f s (%.1f tok/s; %d instruction tokens "
+                            + "kept from before), wrote %d tokens in %.1f s (%.1f tok/s), "
+                            + "Auto Fix %.1f s%n",
+                    readTokens, readSecs, rate(readTokens, readSecs), keptTokens,
                     writeTokens, writeSecs, rate(writeTokens, writeSecs), readSecs + writeSecs));
             if (made > 0) {
                 sb.append(String.format(Locale.ROOT, "Guesses kept: %d/%d%n", kept, made));
@@ -301,10 +304,10 @@ public class LlmActivity extends AppCompatActivity {
         for (int i = 0; i < results.size(); i++) {
             LlmEngine.Result r = results.get(i);
             sb.append(String.format(Locale.ROOT,
-                    "%n[%s] %.1f s: read %d tok in %.1f s (%.1f tok/s), wrote %d tok in %.1f s "
-                            + "(%.1f tok/s), guesses %d/%d%n",
+                    "%n[%s] %.1f s: read %d tok (+%d kept) in %.1f s (%.1f tok/s), wrote %d tok "
+                            + "in %.1f s (%.1f tok/s), guesses %d/%d%n",
                     LlmEngine.BENCH_CASES[i].label, r.promptSecs + r.answerSecs,
-                    r.promptTokens, r.promptSecs, rate(r.promptTokens, r.promptSecs),
+                    r.readTokens(), r.keptTokens, r.promptSecs, rate(r.readTokens(), r.promptSecs),
                     r.answerTokens, r.answerSecs, rate(r.answerTokens, r.answerSecs),
                     r.guessesKept, r.guessesMade));
             sb.append(r.text).append('\n');

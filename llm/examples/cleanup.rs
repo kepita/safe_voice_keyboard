@@ -60,16 +60,32 @@ fn main() {
     } else {
         (args[2].len() / 2 + 32).clamp(32, 1500)
     };
-    let started = std::time::Instant::now();
-    match ultra_llm::generate(&prompt, &user, max_tokens, 4, lookup) {
-        Ok(text) => {
-            let (tokens, secs, kept, made) = ultra_llm::last_answer_stats();
-            println!(
-                "[{:.1}s, wrote {tokens} tok in {secs:.1}s = {:.1} tok/s, guesses {kept}/{made}] {text}",
-                started.elapsed().as_secs_f64(),
-                if secs > 0.0 { tokens as f64 / secs } else { 0.0 }
-            )
+    // NO_CACHE=1 reads the instructions again every time (as before the
+    // cache); PREFILL=1 reads them ahead, as the keyboard's warm-up does;
+    // RUNS=n repeats the request, to see the instructions kept from before.
+    if std::env::var("NO_CACHE").is_ok() {
+        ultra_llm::set_prefix_cache(false);
+    }
+    if std::env::var("PREFILL").is_ok() {
+        let started = std::time::Instant::now();
+        ultra_llm::prefill(&prompt, 4).expect("prefill");
+        println!("read the instructions ahead in {:.2}s", started.elapsed().as_secs_f64());
+    }
+    let runs: usize = std::env::var("RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
+    for _ in 0..runs.max(1) {
+        let started = std::time::Instant::now();
+        match ultra_llm::generate(&prompt, &user, max_tokens, 4, lookup) {
+            Ok(text) => {
+                let (read, kept_before, read_secs) = ultra_llm::last_prompt_stats();
+                let (tokens, secs, kept, made) = ultra_llm::last_answer_stats();
+                println!(
+                    "[{:.2}s, read {} of {read} tok in {read_secs:.2}s, wrote {tokens} tok in {secs:.2}s = {:.1} tok/s, guesses {kept}/{made}] {text}",
+                    started.elapsed().as_secs_f64(),
+                    read - kept_before,
+                    if secs > 0.0 { tokens as f64 / secs } else { 0.0 }
+                )
+            }
+            Err(e) => println!("error: {e}"),
         }
-        Err(e) => println!("error: {e}"),
     }
 }

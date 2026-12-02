@@ -128,7 +128,9 @@ final class LlmEngine {
     static final class Result {
         final String text;
         final double loadSecs;
+        /** The whole prompt, and its start kept from an earlier request (not read again). */
         final int promptTokens;
+        final int keptTokens;
         final double promptSecs;
         final int answerTokens;
         final double answerSecs;
@@ -145,6 +147,12 @@ final class LlmEngine {
             this.answerSecs = stats != null && stats.length > 4 ? stats[4] : 0;
             this.guessesMade = stats != null && stats.length > 5 ? (int) stats[5] : 0;
             this.guessesKept = stats != null && stats.length > 6 ? (int) stats[6] : 0;
+            this.keptTokens = stats != null && stats.length > 7 ? (int) stats[7] : 0;
+        }
+
+        /** Prompt tokens actually read this time. */
+        int readTokens() {
+            return promptTokens - keptTokens;
         }
     }
 
@@ -187,8 +195,10 @@ final class LlmEngine {
     /**
      * Loads the selected language model in the background, so a clean-up
      * doesn't wait for it: called when the keyboard opens, when a recording
-     * starts and when the voice popup opens. Free when it is loaded already;
-     * it is freed again after {@link #IDLE_UNLOAD_MS} without use.
+     * starts and when the voice popup opens. It also reads the Auto Fix
+     * instructions ahead (which brings the weights into memory too), so an
+     * Auto Fix only reads its text. Free when both are done already; they
+     * are freed again after {@link #IDLE_UNLOAD_MS} without use.
      */
     static void warmUp(Context context) {
         if (!LlmStore.hasModel(context)) return;
@@ -197,7 +207,10 @@ final class LlmEngine {
         WORKER.execute(() -> {
             try {
                 File model = LlmStore.selectedFile(app);
-                if (model != null && libraryLoaded()) nativeLoad(model.getAbsolutePath());
+                if (model != null && libraryLoaded()) {
+                    nativeLoad(model.getAbsolutePath());
+                    nativePrefill(prompt(app), threads());
+                }
             } catch (Throwable t) {
                 Log.w(TAG, "Language model warm-up failed", t);
             }
@@ -444,6 +457,8 @@ final class LlmEngine {
 
     private static native String nativeGenerate(String system, String user, int maxTokens,
                                                 int threads);
+
+    private static native void nativePrefill(String system, int threads);
 
     private static native void nativeSetLookup(int maxGuesses, int minMatch);
 

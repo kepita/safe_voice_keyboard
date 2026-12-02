@@ -145,6 +145,8 @@ final class Metrics {
             if (r == null) return this;
             put("load_s", r.loadSecs);
             put("read_s", r.promptSecs);
+            put("read_tokens", r.readTokens());
+            put("kept_tokens", r.keptTokens);
             put("write_s", r.answerSecs);
             put("tokens", r.answerTokens);
             if (r.answerSecs > 0) put("tok_s", r.answerTokens / r.answerSecs);
@@ -466,7 +468,7 @@ final class Metrics {
     private static final String[] COLUMNS = {
             "date", "version", "build", "debug_mode", "type", "result", "next", "via", "perfect",
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
-            "load_s", "read_s", "write_s", "tokens", "tok_s", "edits", "keys", "deletes", "undos",
+            "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "more_dictations", "secs_to_end", "auto_fix",
             "speech_model",
     };
