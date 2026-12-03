@@ -144,6 +144,7 @@ public class LlmActivity extends AppCompatActivity {
             ((RadioButton) row.findViewById(R.id.llm_radio)).setChecked(name.equals(selected));
             row.setOnClickListener(v -> {
                 LlmStore.setSelected(this, name);
+                LlmEngine.warmUp(this);
                 refresh();
             });
             row.findViewById(R.id.llm_delete).setOnClickListener(v -> confirmDelete(name));
@@ -528,6 +529,7 @@ public class LlmActivity extends AppCompatActivity {
         if (tmp.renameTo(dest)) {
             // A newly imported model is the one the user wants to use.
             LlmStore.setSelected(this, name);
+            LlmEngine.warmUp(this);
             snackbar(getString(verified ? R.string.models_import_verified
                     : R.string.models_import_done, name));
         } else {

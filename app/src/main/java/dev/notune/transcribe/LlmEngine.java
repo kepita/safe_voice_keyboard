@@ -195,10 +195,11 @@ final class LlmEngine {
     /**
      * Loads the selected language model in the background, so a clean-up
      * doesn't wait for it: called when the keyboard opens, when a recording
-     * starts and when the voice popup opens. It also reads the Auto Fix
-     * instructions ahead (which brings the weights into memory too), so an
-     * Auto Fix only reads its text. Free when both are done already; they
-     * are freed again after {@link #IDLE_UNLOAD_MS} without use.
+     * starts and when the voice popup opens, and right after the
+     * instructions or the model change. It also reads the voice edit and Auto
+     * Fix instructions ahead (which brings the weights into memory too), so a
+     * request only reads its own text. Free when all that is done already;
+     * it is freed again after {@link #IDLE_UNLOAD_MS} without use.
      */
     static void warmUp(Context context) {
         if (!LlmStore.hasModel(context)) return;
@@ -209,6 +210,8 @@ final class LlmEngine {
                 File model = LlmStore.selectedFile(app);
                 if (model != null && libraryLoaded()) {
                     nativeLoad(model.getAbsolutePath());
+                    // Two sets are kept, the latest read first: Auto Fix last.
+                    nativePrefill(editPrompt(app), threads());
                     nativePrefill(prompt(app), threads());
                 }
             } catch (Throwable t) {

@@ -597,6 +597,7 @@ public class MainActivity extends AppCompatActivity {
             // The instructions in use change with the mode.
             ((TextView) findViewById(R.id.edit_llm_prompt)).setText(LlmEngine.prompt(this));
             ((TextView) findViewById(R.id.edit_llm_edit_prompt)).setText(LlmEngine.editPrompt(this));
+            LlmEngine.warmUp(this);
         });
         bindDebugPrompt(R.id.edit_llm_prompt, R.id.btn_llm_prompt_save, R.id.btn_llm_prompt_reset,
                 LlmEngine.prompt(this), LlmEngine.DEFAULT_PROMPT,
@@ -615,10 +616,12 @@ public class MainActivity extends AppCompatActivity {
             CharSequence text = edit.getText();
             String value = text == null ? "" : text.toString().trim();
             store.accept(value.equals(builtIn) ? "" : value);
+            LlmEngine.warmUp(this); // read the new instructions ahead
             snackbar(getString(R.string.llm_prompt_saved));
         });
         findViewById(resetId).setOnClickListener(v -> {
             store.accept("");
+            LlmEngine.warmUp(this);
             edit.setText(builtIn);
             snackbar(getString(R.string.llm_prompt_saved));
         });
