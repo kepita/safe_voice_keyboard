@@ -245,6 +245,7 @@
     <string name="ime_cleanup_nothing">Nothing to fix</string>
     <string name="ime_cleanup_too_long">Too much text to fix at once; select a part</string>
     <string name="ime_cleanup_failed">Auto Fix couldn\'t fix the text</string>
+    <string name="ime_cleanup_dropped">Auto Fix left the text as it is: its answer left out part of it</string>
     <string name="ime_cleanup_changed">The text changed meanwhile, so it was left as it is</string>
     <string name="llm_bench_title">Benchmark</string>
     <string name="llm_bench_desc">Loads the model from scratch, then runs Auto Fix on six typical dictations in English and French (short, 30 s, 60 s). Share the results to compare models and phones.</string>

@@ -230,6 +230,7 @@
     <string name="ime_cleanup_nothing">Niente da correggere</string>
     <string name="ime_cleanup_too_long">Troppo testo da correggere in una volta; selezionane una parte</string>
     <string name="ime_cleanup_failed">Auto Fix non è riuscito a correggere il testo</string>
+    <string name="ime_cleanup_dropped">Auto Fix ha lasciato il testo com\'era: la risposta ne ometteva una parte</string>
     <string name="ime_cleanup_changed">Il testo è cambiato nel frattempo, quindi è stato lasciato com\'era</string>
     <string name="llm_bench_title">Benchmark</string>
     <string name="llm_bench_desc">Carica il modello da zero, poi applica Auto Fix a sei dettati tipici in inglese e francese (breve, 30 s, 60 s). Condividi i risultati per confrontare modelli e telefoni.</string>
