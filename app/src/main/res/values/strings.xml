@@ -282,8 +282,8 @@
     <string name="metrics_export">Export CSV</string>
     <string name="metrics_exported">Metrics exported</string>
     <string name="metrics_export_failed">Couldn\'t export the metrics</string>
-    <string name="metrics_dashboard_title">This version (%1$s)</string>
-    <string name="metrics_no_data">No data yet for this version.</string>
+    <string name="metrics_dashboard_title">Last 7 days</string>
+    <string name="metrics_no_data">No data in the last 7 days.</string>
     <string name="metrics_step_transcription">Transcription</string>
     <string name="metrics_step_auto_fix" translatable="false">Auto Fix</string>
     <string name="metrics_step_voice_edit">Voice edit</string>

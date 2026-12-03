@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -145,6 +146,8 @@ final class Metrics {
             if (r == null) return this;
             put("load_s", r.loadSecs);
             put("read_s", r.promptSecs);
+            put("read_tokens", r.readTokens());
+            put("kept_tokens", r.keptTokens);
             put("write_s", r.answerSecs);
             put("tokens", r.answerTokens);
             if (r.answerSecs > 0) put("tok_s", r.answerTokens / r.answerSecs);
@@ -320,7 +323,7 @@ final class Metrics {
 
     /** One step's numbers; averages are NaN when there is nothing to average. */
     static final class Step {
-        /** Every time the step was used. */
+        /** Every time the step ran; a recording cancelled before it did isn't counted. */
         int runs;
         /** Average words: a dictation's text, the text an Auto Fix or voice edit worked on. */
         double avgWords = Double.NaN;
@@ -335,7 +338,7 @@ final class Metrics {
         double avgRecSecs = Double.NaN;
         /** Auto Fix and voice edit: the model's answer was used. */
         int applied;
-        /** Dictations: nothing heard, cancelled, error. */
+        /** Dictations: nothing heard, error. Dictations and voice edits: recordings cancelled. */
         int empty, cancelled, error;
         /** Dictations: perfect rate by length (under 10, 10-29, 30-79, 80+ words). */
         final int[] byLengthPerfect = new int[4];
@@ -373,7 +376,9 @@ final class Metrics {
     }
 
     /**
-     * The numbers per step for the given events.
+     * The numbers per step for the given events. A cancelled recording
+     * (dictation or voice edit) is only counted as cancelled: it is neither a
+     * use nor a failure, and isn't in any average.
      * <ul>
      * <li>Transcription: success = inserted dictations sent with no edits,
      * out of the inserted ones; speed = wait from stop to text.</li>
@@ -393,9 +398,12 @@ final class Metrics {
             boolean perfect = e.optBoolean("perfect", false);
             if ("dictation".equals(type)) {
                 Step s = st.dictation;
+                if ("cancelled".equals(result)) {
+                    s.cancelled++;
+                    continue;
+                }
                 s.runs++;
                 if ("empty".equals(result)) s.empty++;
-                else if ("cancelled".equals(result)) s.cancelled++;
                 else if ("error".equals(result)) s.error++;
                 if (e.has("rec_s")) { d.rec += e.optDouble("rec_s"); d.nRec++; }
                 if (!"inserted".equals(result)) continue;
@@ -412,6 +420,10 @@ final class Metrics {
                 boolean fix = "auto_fix".equals(type);
                 Step s = fix ? st.autoFix : st.voiceEdit;
                 Sums sums = fix ? f : v;
+                if ("cancelled".equals(result)) {
+                    s.cancelled++;
+                    continue;
+                }
                 s.runs++;
                 if ("applied".equals(result) || "unchanged".equals(result)) s.applied++;
                 if (e.has("words") && !"nothing".equals(result)) {
@@ -443,16 +455,22 @@ final class Metrics {
         s.edits[5] += e.optLong("voice_edits");
     }
 
-    /** The dashboard's numbers: this app version and build only. Reads the log: off the main thread. */
+    /** Days the dashboard covers: today and the days before it. */
+    static final int DASHBOARD_DAYS = 7;
+
+    /**
+     * The dashboard's numbers: the last {@link #DASHBOARD_DAYS} days (local
+     * dates, as recorded), whatever the version or build. Reads the log: off
+     * the main thread.
+     */
     static Stats dashboard(Context ctx) {
-        String version = versionName(ctx);
-        String build = LlmEngine.isDebugBuild(ctx) ? "debug" : "release";
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_YEAR, -(DASHBOARD_DAYS - 1));
+        String since = day(cal.getTime()); // yyyy-MM-dd: compares as text
         List<JSONObject> mine = new ArrayList<>();
         try {
             forEachEvent(ctx, e -> {
-                if (version.equals(e.optString("version")) && build.equals(e.optString("build"))) {
-                    mine.add(e);
-                }
+                if (e.optString("date").compareTo(since) >= 0) mine.add(e);
             });
         } catch (IOException e) {
             Log.w(TAG, "Failed to read " + LOG_FILE, e);
@@ -466,7 +484,7 @@ final class Metrics {
     private static final String[] COLUMNS = {
             "date", "version", "build", "debug_mode", "type", "result", "next", "via", "perfect",
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
-            "load_s", "read_s", "write_s", "tokens", "tok_s", "edits", "keys", "deletes", "undos",
+            "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "more_dictations", "secs_to_end", "auto_fix",
             "speech_model",
     };
@@ -510,8 +528,8 @@ final class Metrics {
     private static void dictationSummary(StringBuilder sb, Step s) {
         sb.append("Transcription: ").append(s.runs).append(" dictations (inserted ").append(s.successOf)
                 .append(", nothing heard ").append(s.empty)
-                .append(", cancelled ").append(s.cancelled)
-                .append(", error ").append(s.error).append(")\n");
+                .append(", error ").append(s.error).append("), cancelled recordings ")
+                .append(s.cancelled).append(" (not counted)\n");
         if (s.successOf == 0) return;
         sb.append("  Perfect (sent with no edits): ").append(share(s.success, s.successOf)).append('\n');
         sb.append(String.format(Locale.ROOT, "  Average %.1f words | recording %.1f s | wait for the text %.1f s%n",
@@ -526,8 +544,11 @@ final class Metrics {
     }
 
     private static void llmSummary(StringBuilder sb, String name, String successName, Step s) {
-        sb.append(name).append(": ").append(s.runs).append(" uses, applied ").append(share(s.applied, s.runs))
-                .append('\n');
+        sb.append(name).append(": ").append(s.runs).append(" uses, applied ").append(share(s.applied, s.runs));
+        if (s.cancelled > 0) {
+            sb.append(", cancelled recordings ").append(s.cancelled).append(" (not counted)");
+        }
+        sb.append('\n');
         if (s.runs == 0) return;
         sb.append("  Success (").append(successName).append("): ").append(share(s.success, s.successOf))
                 .append('\n');

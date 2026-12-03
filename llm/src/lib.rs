@@ -13,6 +13,8 @@ use jni::objects::{JClass, JString};
 use jni::sys::{jdoubleArray, jint, jstring};
 use jni::JNIEnv;
 use llama_cpp_2::context::params::LlamaContextParams;
+use llama_cpp_2::context::session::{LlamaStateSeqFlags, SeqState};
+use llama_cpp_2::context::LlamaContext;
 use llama_cpp_2::llama_backend::LlamaBackend;
 use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::params::LlamaModelParams;
@@ -44,9 +46,31 @@ pub fn set_lookup_params(max_guesses: usize, min_ngram: usize) {
     DRAFT_MIN_N.store(min_ngram.clamp(1, 3), Ordering::SeqCst);
 }
 
+/// Most instruction prefixes kept read (Auto Fix and voice edit).
+const MAX_PREFIXES: usize = 2;
+/// A shorter shared start isn't worth a snapshot.
+const MIN_PREFIX_TOKENS: usize = 16;
+/// Whether read instructions are reused (examples/ can turn it off to compare).
+static PREFIX_CACHE: AtomicBool = AtomicBool::new(true);
+
+/// Turns reusing read instructions on or off (for examples/).
+pub fn set_prefix_cache(enabled: bool) {
+    PREFIX_CACHE.store(enabled, Ordering::SeqCst);
+}
+
+/// The model's memory after reading a prompt's start (the chat markers and
+/// the instructions, which are the same for every request), so the next
+/// request with that start only reads the user's text.
+struct Prefix {
+    tokens: Vec<LlamaToken>,
+    state: SeqState,
+}
+
 struct Loaded {
     path: String,
     model: LlamaModel,
+    /// Most recently used first; freed with the model.
+    prefixes: Vec<Prefix>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -54,6 +78,7 @@ struct Stats {
     load_secs: f64,
     prompt_tokens: f64,
     prompt_secs: f64,
+    cached_tokens: f64,
     gen_tokens: f64,
     gen_secs: f64,
     drafted: f64,
@@ -66,6 +91,7 @@ static STATS: Mutex<Stats> = Mutex::new(Stats {
     load_secs: 0.0,
     prompt_tokens: 0.0,
     prompt_secs: 0.0,
+    cached_tokens: 0.0,
     gen_tokens: 0.0,
     gen_secs: 0.0,
     drafted: 0.0,
@@ -106,7 +132,7 @@ pub fn load(path: &str) -> Result<(), String> {
     if let Ok(mut s) = STATS.lock() {
         s.load_secs = secs;
     }
-    *guard = Some(Loaded { path: path.to_string(), model });
+    *guard = Some(Loaded { path: path.to_string(), model, prefixes: Vec::new() });
     Ok(())
 }
 
@@ -148,6 +174,104 @@ fn build_prompt(model: &LlamaModel, system: &str, user: &str) -> String {
             "<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n"
         ),
     }
+}
+
+/// How many tokens two token lists share at their start.
+fn common_start(a: &[LlamaToken], b: &[LlamaToken]) -> usize {
+    a.iter().zip(b).take_while(|(x, y)| x == y).count()
+}
+
+/// How many of `tokens` (the prompt for `system` and some text) are the
+/// part every text shares: the prompt up to where the text begins. Found by
+/// comparing the prompts for two different texts. Always leaves at least
+/// one token to read, whose result picks the answer's first token.
+fn shared_start(model: &LlamaModel, system: &str, tokens: &[LlamaToken]) -> usize {
+    let vocab = model.vocab();
+    let a = vocab.tokenize(build_prompt(model, system, "A").as_bytes(), true, true);
+    let b = vocab.tokenize(build_prompt(model, system, "B").as_bytes(), true, true);
+    common_start(&a, &b)
+        .min(common_start(&a, tokens))
+        .min(tokens.len().saturating_sub(1))
+}
+
+/// Reads `tokens[from..to]` at their positions, in batches; with
+/// `logits_last`, the last one's result is kept to pick the next token.
+fn read_tokens(
+    ctx: &mut LlamaContext<'_>,
+    batch: &mut LlamaBatch,
+    tokens: &[LlamaToken],
+    from: usize,
+    to: usize,
+    logits_last: bool,
+) -> Result<(), String> {
+    let mut start = from;
+    while start < to {
+        let end = (start + N_BATCH).min(to);
+        batch.clear();
+        for (pos, token) in tokens.iter().enumerate().take(end).skip(start) {
+            batch
+                .add(*token, pos as i32, &[0], logits_last && pos == to - 1)
+                .map_err(|e| format!("batch: {e}"))?;
+        }
+        ctx.decode(batch).map_err(|e| format!("decode: {e}"))?;
+        if CANCEL.load(Ordering::SeqCst) {
+            return Err("Cancelled".into());
+        }
+        start = end;
+    }
+    Ok(())
+}
+
+/// Keeps the model's memory of `tokens[..len]` (already read into `ctx`)
+/// for later requests that start the same way.
+fn save_prefix(ctx: &LlamaContext<'_>, prefixes: &mut Vec<Prefix>, tokens: &[LlamaToken], len: usize) {
+    match ctx.state_seq_get(0, LlamaStateSeqFlags::empty()) {
+        Ok(state) => {
+            prefixes.retain(|p| p.tokens[..] != tokens[..len]);
+            prefixes.insert(0, Prefix { tokens: tokens[..len].to_vec(), state });
+            prefixes.truncate(MAX_PREFIXES);
+        }
+        Err(e) => log::warn!("couldn't keep the read instructions: {e}"),
+    }
+}
+
+/// Reads the start of the prompt for `system` (the instructions) ahead of
+/// time and keeps it, so the next request with them only reads its text.
+/// This also brings the model's weights into memory. Free when it is kept
+/// already.
+pub fn prefill(system: &str, threads: i32) -> Result<(), String> {
+    let backend = backend()?;
+    let mut guard = MODEL.lock().map_err(|_| "model lock poisoned".to_string())?;
+    let loaded = guard.as_mut().ok_or("No language model is loaded")?;
+    let Loaded { model, prefixes, .. } = loaded;
+    let model: &LlamaModel = model;
+    let tokens = model.vocab().tokenize(build_prompt(model, system, "A").as_bytes(), true, true);
+    let len = shared_start(model, system, &tokens);
+    if len < MIN_PREFIX_TOKENS || prefixes.iter().any(|p| p.tokens[..] == tokens[..len]) {
+        return Ok(());
+    }
+    let ctx_params = context_params(len + 8, threads);
+    let mut ctx = model
+        .new_context(backend, ctx_params)
+        .map_err(|e| format!("Couldn't create the model context: {e}"))?;
+    CANCEL.store(false, Ordering::SeqCst);
+    let started = Instant::now();
+    let mut batch = LlamaBatch::new(N_BATCH, 1);
+    read_tokens(&mut ctx, &mut batch, &tokens, 0, len, false)?;
+    save_prefix(&ctx, prefixes, &tokens, len);
+    log::info!("read {len} instruction tokens ahead in {:.2}s", started.elapsed().as_secs_f64());
+    Ok(())
+}
+
+fn context_params(n_ctx: usize, threads: i32) -> LlamaContextParams {
+    LlamaContextParams::default()
+        .with_n_ctx(NonZeroU32::new(n_ctx as u32))
+        .with_n_batch(N_BATCH as u32)
+        .with_n_threads(threads)
+        .with_n_threads_batch(threads)
+        // Hybrid models (Qwen3.5: attention + recurrent layers) can only
+        // take back wrong guesses with per-token state snapshots.
+        .with_n_rs_seq(MAX_DRAFT as u32 + 1)
 }
 
 enum Emit {
@@ -230,9 +354,10 @@ pub fn generate(
     lookup: bool,
 ) -> Result<String, String> {
     let backend = backend()?;
-    let guard = MODEL.lock().map_err(|_| "model lock poisoned".to_string())?;
-    let loaded = guard.as_ref().ok_or("No language model is loaded")?;
-    let model = &loaded.model;
+    let mut guard = MODEL.lock().map_err(|_| "model lock poisoned".to_string())?;
+    let loaded = guard.as_mut().ok_or("No language model is loaded")?;
+    let Loaded { model, prefixes, .. } = loaded;
+    let model: &LlamaModel = model;
 
     let prompt = build_prompt(model, system, user);
     let tokens = model.vocab().tokenize(prompt.as_bytes(), true, true);
@@ -243,37 +368,50 @@ pub fn generate(
     if tokens.len() + 8 >= n_ctx {
         return Err("The text is too long for the language model".into());
     }
-    let ctx_params = LlamaContextParams::default()
-        .with_n_ctx(NonZeroU32::new(n_ctx as u32))
-        .with_n_batch(N_BATCH as u32)
-        .with_n_threads(threads)
-        .with_n_threads_batch(threads)
-        // Hybrid models (Qwen3.5: attention + recurrent layers) can only
-        // take back wrong guesses with per-token state snapshots.
-        .with_n_rs_seq(MAX_DRAFT as u32 + 1);
     let mut ctx = model
-        .new_context(backend, ctx_params)
+        .new_context(backend, context_params(n_ctx, threads))
         .map_err(|e| format!("Couldn't create the model context: {e}"))?;
 
     CANCEL.store(false, Ordering::SeqCst);
     let started = Instant::now();
+    let cache = PREFIX_CACHE.load(Ordering::SeqCst);
 
-    // Prompt, in batches; only the last token's logits are needed.
-    let mut batch = LlamaBatch::new(N_BATCH, 1);
-    let last = tokens.len() - 1;
-    for (chunk_index, chunk) in tokens.chunks(N_BATCH).enumerate() {
-        batch.clear();
-        for (i, token) in chunk.iter().enumerate() {
-            let pos = chunk_index * N_BATCH + i;
-            batch
-                .add(*token, pos as i32, &[0], pos == last)
-                .map_err(|e| format!("batch: {e}"))?;
-        }
-        ctx.decode(&mut batch).map_err(|e| format!("decode: {e}"))?;
-        if CANCEL.load(Ordering::SeqCst) {
-            return Err("Cancelled".into());
+    // The instructions read before (same tokens at the start): restore the
+    // model's memory of them instead of reading them again.
+    let mut cached = 0usize;
+    if cache {
+        if let Some(i) = prefixes
+            .iter()
+            .position(|p| p.tokens.len() < tokens.len() && tokens.starts_with(&p.tokens))
+        {
+            match ctx.state_seq_set(&prefixes[i].state, 0) {
+                Ok(()) => {
+                    cached = prefixes[i].tokens.len();
+                    let p = prefixes.remove(i);
+                    prefixes.insert(0, p);
+                }
+                Err(e) => {
+                    log::warn!("couldn't restore the read instructions: {e}");
+                    prefixes.remove(i);
+                    ctx.clear_kv_cache();
+                }
+            }
         }
     }
+
+    // The rest of the prompt; only the last token's result is needed. Read
+    // fresh, the instructions are kept on the way for the next request.
+    let mut batch = LlamaBatch::new(N_BATCH, 1);
+    let mut from = cached;
+    if cache && cached == 0 {
+        let shared = shared_start(model, system, &tokens);
+        if shared >= MIN_PREFIX_TOKENS {
+            read_tokens(&mut ctx, &mut batch, &tokens, 0, shared, false)?;
+            save_prefix(&ctx, prefixes, &tokens, shared);
+            from = shared;
+        }
+    }
+    read_tokens(&mut ctx, &mut batch, &tokens, from, tokens.len(), true)?;
     let prompt_secs = started.elapsed().as_secs_f64();
 
     // Answer, greedily: clean-up must be deterministic, not creative.
@@ -365,16 +503,7 @@ pub fn generate(
                 log::warn!("rewind failed; replaying {} tokens without lookup", kept_end);
                 lookup = false;
                 let _ = ctx.clear_kv_cache_seq(Some(0), None, None);
-                for (chunk_index, chunk) in history[..kept_end].chunks(N_BATCH).enumerate() {
-                    batch.clear();
-                    for (i, token) in chunk.iter().enumerate() {
-                        let pos = chunk_index * N_BATCH + i;
-                        batch
-                            .add(*token, pos as i32, &[0], false)
-                            .map_err(|e| format!("batch: {e}"))?;
-                    }
-                    ctx.decode(&mut batch).map_err(|e| format!("decode: {e}"))?;
-                }
+                read_tokens(&mut ctx, &mut batch, &history, 0, kept_end, false)?;
             }
         }
         n_cur = kept_end;
@@ -391,14 +520,16 @@ pub fn generate(
     if let Ok(mut s) = STATS.lock() {
         s.prompt_tokens = tokens.len() as f64;
         s.prompt_secs = prompt_secs;
+        s.cached_tokens = cached as f64;
         s.gen_tokens = generated as f64;
         s.gen_secs = gen_secs;
         s.drafted = drafted as f64;
         s.accepted = accepted_total as f64;
     }
     log::info!(
-        "prompt {} tok in {:.2}s, answer {} tok in {:.2}s, guesses {}/{} kept",
+        "prompt {} tok ({} kept from before) in {:.2}s, answer {} tok in {:.2}s, guesses {}/{} kept",
         tokens.len(),
+        cached,
         prompt_secs,
         generated,
         gen_secs,
@@ -406,6 +537,15 @@ pub fn generate(
         drafted
     );
     Ok(clean_output(&String::from_utf8_lossy(&out)))
+}
+
+/// The last generation's reading: (prompt tokens, of which kept from
+/// before, seconds). For examples/.
+pub fn last_prompt_stats() -> (usize, usize, f64) {
+    STATS
+        .lock()
+        .map(|s| (s.prompt_tokens as usize, s.cached_tokens as usize, s.prompt_secs))
+        .unwrap_or((0, 0, 0.0))
 }
 
 /// The last generation's writing: (tokens, seconds, guesses kept, guesses
@@ -472,6 +612,25 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeGenerate(
     }
 }
 
+/// Reads the instructions ahead of time (see `prefill`). Never throws: it
+/// only saves time later.
+#[no_mangle]
+pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativePrefill(
+    mut env: JNIEnv,
+    _class: JClass,
+    system: JString,
+    threads: jint,
+) {
+    let Some(system) = java_string(&mut env, &system) else {
+        return;
+    };
+    let result = std::panic::catch_unwind(|| prefill(&system, threads.max(1)))
+        .unwrap_or_else(|_| Err("The language model crashed".into()));
+    if let Err(e) = result {
+        log::warn!("reading the instructions ahead failed: {e}");
+    }
+}
+
 /// Lookup knobs: at most `max_guesses` per step (0 = off) after a match of
 /// at least `min_ngram` tokens.
 #[no_mangle]
@@ -499,7 +658,8 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeUnload(_env: J
 }
 
 /// Timings of the last load and generation: [loadSecs, promptTokens,
-/// promptSecs, answerTokens, answerSecs, guessedTokens, acceptedGuesses].
+/// promptSecs, answerTokens, answerSecs, guessedTokens, acceptedGuesses,
+/// cachedTokens (prompt tokens kept from before, not read again)].
 #[no_mangle]
 pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeStats(
     env: JNIEnv,
@@ -514,6 +674,7 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeStats(
         s.gen_secs,
         s.drafted,
         s.accepted,
+        s.cached_tokens,
     ];
     match env.new_double_array(values.len() as i32) {
         Ok(array) => {
@@ -526,7 +687,7 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeStats(
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_output, draft};
+    use super::{clean_output, common_start, draft};
     use llama_cpp_2::token::LlamaToken;
 
     fn t(ids: &[i32]) -> Vec<LlamaToken> {
@@ -549,6 +710,14 @@ mod tests {
         assert_eq!(draft(&t(&[5, 6, 1, 6, 2, 5, 6]), 2, 1), t(&[1, 6]));
         assert!(draft(&t(&[1, 2, 3]), 8, 1).is_empty());
         assert!(draft(&t(&[1, 2, 1, 2]), 0, 1).is_empty());
+    }
+
+    #[test]
+    fn common_start_counts_the_shared_tokens() {
+        assert_eq!(common_start(&t(&[1, 2, 3, 4]), &t(&[1, 2, 9])), 2);
+        assert_eq!(common_start(&t(&[1, 2]), &t(&[1, 2, 3])), 2);
+        assert_eq!(common_start(&t(&[5]), &t(&[1])), 0);
+        assert_eq!(common_start(&t(&[]), &t(&[1])), 0);
     }
 
     #[test]

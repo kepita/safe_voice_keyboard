@@ -350,15 +350,13 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Usage metrics (on by default, on the phone only, never text): the
-     * switch, how many events are kept, the dashboard for this version, Copy
+     * switch, how many events are kept, the dashboard for the last 7 days, Copy
      * summary, Export CSV (every event, to a file the user picks) and Reset.
      */
     private void setupMetrics() {
         CompoundButton metricsSwitch = findViewById(R.id.switch_metrics);
         metricsSwitch.setChecked(Metrics.isEnabled(this));
         metricsSwitch.setOnCheckedChangeListener((button, on) -> Metrics.setEnabled(this, on));
-        ((TextView) findViewById(R.id.text_metrics_dashboard_title)).setText(
-                getString(R.string.metrics_dashboard_title, Metrics.versionName(this)));
         findViewById(R.id.btn_metrics_copy).setOnClickListener(v -> copyMetricsSummary());
         findViewById(R.id.btn_metrics_export).setOnClickListener(v -> {
             try {
@@ -597,6 +595,7 @@ public class MainActivity extends AppCompatActivity {
             // The instructions in use change with the mode.
             ((TextView) findViewById(R.id.edit_llm_prompt)).setText(LlmEngine.prompt(this));
             ((TextView) findViewById(R.id.edit_llm_edit_prompt)).setText(LlmEngine.editPrompt(this));
+            LlmEngine.warmUp(this);
         });
         bindDebugPrompt(R.id.edit_llm_prompt, R.id.btn_llm_prompt_save, R.id.btn_llm_prompt_reset,
                 LlmEngine.prompt(this), LlmEngine.DEFAULT_PROMPT,
@@ -615,10 +614,12 @@ public class MainActivity extends AppCompatActivity {
             CharSequence text = edit.getText();
             String value = text == null ? "" : text.toString().trim();
             store.accept(value.equals(builtIn) ? "" : value);
+            LlmEngine.warmUp(this); // read the new instructions ahead
             snackbar(getString(R.string.llm_prompt_saved));
         });
         findViewById(resetId).setOnClickListener(v -> {
             store.accept("");
+            LlmEngine.warmUp(this);
             edit.setText(builtIn);
             snackbar(getString(R.string.llm_prompt_saved));
         });
