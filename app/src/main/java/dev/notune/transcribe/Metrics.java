@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -445,16 +446,22 @@ final class Metrics {
         s.edits[5] += e.optLong("voice_edits");
     }
 
-    /** The dashboard's numbers: this app version and build only. Reads the log: off the main thread. */
+    /** Days the dashboard covers: today and the days before it. */
+    static final int DASHBOARD_DAYS = 7;
+
+    /**
+     * The dashboard's numbers: the last {@link #DASHBOARD_DAYS} days (local
+     * dates, as recorded), whatever the version or build. Reads the log: off
+     * the main thread.
+     */
     static Stats dashboard(Context ctx) {
-        String version = versionName(ctx);
-        String build = LlmEngine.isDebugBuild(ctx) ? "debug" : "release";
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_YEAR, -(DASHBOARD_DAYS - 1));
+        String since = day(cal.getTime()); // yyyy-MM-dd: compares as text
         List<JSONObject> mine = new ArrayList<>();
         try {
             forEachEvent(ctx, e -> {
-                if (version.equals(e.optString("version")) && build.equals(e.optString("build"))) {
-                    mine.add(e);
-                }
+                if (e.optString("date").compareTo(since) >= 0) mine.add(e);
             });
         } catch (IOException e) {
             Log.w(TAG, "Failed to read " + LOG_FILE, e);

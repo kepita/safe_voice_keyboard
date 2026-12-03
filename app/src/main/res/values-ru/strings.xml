@@ -257,8 +257,8 @@
     <string name="metrics_export">Экспорт в CSV</string>
     <string name="metrics_exported">Статистика экспортирована</string>
     <string name="metrics_export_failed">Не удалось экспортировать статистику</string>
-    <string name="metrics_dashboard_title">Эта версия (%1$s)</string>
-    <string name="metrics_no_data">Для этой версии пока нет данных.</string>
+    <string name="metrics_dashboard_title">Последние 7 дней</string>
+    <string name="metrics_no_data">Нет данных за последние 7 дней.</string>
     <string name="metrics_step_transcription">Распознавание</string>
     <string name="metrics_step_voice_edit">Голосовая правка</string>
     <string name="metrics_col_uses">Раз</string>

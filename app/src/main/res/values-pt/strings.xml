@@ -255,8 +255,8 @@
     <string name="metrics_export">Exportar CSV</string>
     <string name="metrics_exported">Estatísticas exportadas</string>
     <string name="metrics_export_failed">Não foi possível exportar as estatísticas</string>
-    <string name="metrics_dashboard_title">Esta versão (%1$s)</string>
-    <string name="metrics_no_data">Ainda não há dados para esta versão.</string>
+    <string name="metrics_dashboard_title">Últimos 7 dias</string>
+    <string name="metrics_no_data">Não há dados dos últimos 7 dias.</string>
     <string name="metrics_step_transcription">Transcrição</string>
     <string name="metrics_step_voice_edit">Edição por voz</string>
     <string name="metrics_col_uses">Usos</string>

@@ -350,15 +350,13 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Usage metrics (on by default, on the phone only, never text): the
-     * switch, how many events are kept, the dashboard for this version, Copy
+     * switch, how many events are kept, the dashboard for the last 7 days, Copy
      * summary, Export CSV (every event, to a file the user picks) and Reset.
      */
     private void setupMetrics() {
         CompoundButton metricsSwitch = findViewById(R.id.switch_metrics);
         metricsSwitch.setChecked(Metrics.isEnabled(this));
         metricsSwitch.setOnCheckedChangeListener((button, on) -> Metrics.setEnabled(this, on));
-        ((TextView) findViewById(R.id.text_metrics_dashboard_title)).setText(
-                getString(R.string.metrics_dashboard_title, Metrics.versionName(this)));
         findViewById(R.id.btn_metrics_copy).setOnClickListener(v -> copyMetricsSummary());
         findViewById(R.id.btn_metrics_export).setOnClickListener(v -> {
             try {
