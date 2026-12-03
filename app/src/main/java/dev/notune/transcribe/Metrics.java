@@ -83,6 +83,8 @@ final class Metrics {
         FAILED,
         /** The model's answer looked wrong, so it was not used. */
         REJECTED,
+        /** Auto Fix: the answer left out a large part of the text, so it was not used. */
+        DROPPED,
         /** The text changed while the model worked, so it was left as it was. */
         CHANGED
     }
