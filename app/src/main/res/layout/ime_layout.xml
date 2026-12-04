@@ -10,10 +10,10 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="?attr/colorSurface"
-    android:padding="12dp"
+    android:padding="16dp"
     tools:ignore="Overdraw">
 
-    <!-- Main area (200 dp): the record area, or the clipboard list in its
+    <!-- Main area (196 dp): the record area, or the clipboard list in its
          place, with the clipboard and paste keys on top of both. Left
          column: settings/switch keyboard, model/cancel, symbols, letters/
          emoji. Right column: clipboard/paste, undo/redo, clean-up/voice
@@ -22,7 +22,7 @@
     <FrameLayout
         android:id="@+id/ime_main_area"
         android:layout_width="match_parent"
-        android:layout_height="200dp">
+        android:layout_height="196dp">
 
         <!-- Record area: pulsing mic-level glow behind a circular record button -->
         <FrameLayout
@@ -34,8 +34,8 @@
 
             <dev.notune.transcribe.MicLevelView
                 android:id="@+id/ime_mic_level"
-                android:layout_width="200dp"
-                android:layout_height="200dp"
+                android:layout_width="196dp"
+                android:layout_height="196dp"
                 android:layout_gravity="center"/>
 
             <View
@@ -66,8 +66,9 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/section_ime"/>
 
-            <!-- Keys are 56 x 40 dp in rows at 0, 53, 107 and 160 dp, so the
-                 record button has room on both sides. android:tint, not
+            <!-- Keys are 56 x 40 dp in rows at 0, 52, 104 and 156 dp (12 dp
+                 apart, as is the bottom row), so the record button has room
+                 on both sides. android:tint, not
                  app:tint: the keyboard isn't inflated by AppCompat, which
                  app:tint needs. -->
 
@@ -114,7 +115,7 @@
                 android:layout_width="56dp"
                 android:layout_height="40dp"
                 android:layout_gravity="start|top"
-                android:layout_marginTop="53dp"
+                android:layout_marginTop="52dp"
                 android:gravity="center"
                 android:background="@drawable/bg_ime_key"
                 android:clickable="true"
@@ -131,7 +132,7 @@
                 android:layout_width="56dp"
                 android:layout_height="40dp"
                 android:layout_gravity="start|top"
-                android:layout_marginTop="53dp"
+                android:layout_marginTop="52dp"
                 android:layout_marginStart="64dp"
                 android:src="@drawable/ic_close"
                 android:scaleType="centerInside"
@@ -149,7 +150,7 @@
                 android:layout_width="56dp"
                 android:layout_height="40dp"
                 android:layout_gravity="start|top"
-                android:layout_marginTop="107dp"
+                android:layout_marginTop="104dp"
                 android:gravity="center"
                 android:background="@drawable/bg_ime_key"
                 android:clickable="true"
@@ -203,7 +204,7 @@
                 android:layout_width="56dp"
                 android:layout_height="40dp"
                 android:layout_gravity="end|top"
-                android:layout_marginTop="107dp"
+                android:layout_marginTop="104dp"
                 android:layout_marginEnd="64dp"
                 android:src="@drawable/ic_llm"
                 android:scaleType="centerInside"
@@ -224,7 +225,7 @@
                 android:layout_width="56dp"
                 android:layout_height="40dp"
                 android:layout_gravity="end|top"
-                android:layout_marginTop="107dp"
+                android:layout_marginTop="104dp"
                 android:src="@drawable/ic_voice_edit"
                 android:scaleType="centerInside"
                 android:background="@drawable/bg_ime_key_toggle"
@@ -241,7 +242,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end|top"
-                android:layout_marginTop="53dp"
+                android:layout_marginTop="52dp"
                 android:orientation="horizontal">
 
                 <ImageView
@@ -492,7 +493,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:baselineAligned="false"
-        android:paddingTop="8dp">
+        android:paddingTop="12dp">
 
         <TextView
             android:id="@+id/ime_layout_switch"
@@ -587,7 +588,7 @@
     </LinearLayout>
 
     <!-- Other layouts (number pad, letters, symbols, emoji): replace the
-         record area and the bottom row (same total height, 200 + 8 + 40 dp).
+         record area and the bottom row (same total height, 196 + 12 + 40 dp).
          Their keys are added in code. -->
     <LinearLayout
         android:id="@+id/ime_panel"

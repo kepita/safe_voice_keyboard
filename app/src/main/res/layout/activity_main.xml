@@ -248,6 +248,18 @@
                             app:tint="?attr/colorError"/>
                     </LinearLayout>
 
+                    <!-- The models in use: one line per role (International, and
+                         English when one is set). Shown while a model is
+                         available (set in MainActivity). -->
+                    <TextView
+                        android:id="@+id/text_active_models"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone"
+                        android:layout_marginBottom="16dp"/>
+
                     <!-- Shown instead of the engine state while no model is
                          available (F-Droid builds start without one). -->
                     <TextView

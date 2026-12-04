@@ -70,6 +70,7 @@
     <string name="models_english_removed">Английская модель отключена</string>
     <string name="model_choice_english">Англ.</string>
     <string name="model_choice_international">Междунар.</string>
+    <string name="main_model_role">"%1$s: "</string>
     <string name="models_language_section">Язык</string>
     <string name="models_language_desc">Язык, передаваемый модели. «Автоматически» позволяет модели решать сама. Whisper и другие модели, которым можно задать язык, его учитывают; модели Parakeet всегда определяют язык сами и игнорируют эту настройку. Языки, не поддерживаемые активной моделью, игнорируются.</string>
     <string name="models_language_auto">Автоматически</string>
