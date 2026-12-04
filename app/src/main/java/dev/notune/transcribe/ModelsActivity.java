@@ -99,8 +99,8 @@ public class ModelsActivity extends AppCompatActivity {
             new ModelLink("Nemotron 3.5 Streaming 0.6B", R.string.model_desc_nemotron, "473 MB",
                     "https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/resolve/main/nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf"),
             // The recommended English model (the English role in the list).
-            new ModelLink("Parakeet TDT 0.6B v2", R.string.model_desc_parakeet_v2, "475 MB",
-                    "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/main/parakeet-tdt-0.6b-v2-Q4_K_M.gguf"),
+            new ModelLink("Parakeet Unified EN 0.6B", R.string.model_desc_parakeet_unified_en, "477 MB",
+                    "https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf/resolve/main/parakeet-unified-en-0.6b-Q4_K_M.gguf"),
             new ModelLink("Parakeet Ultra Q8", R.string.model_desc_parakeet_ultra_q8, "740 MB",
                     "https://huggingface.co/handy-computer/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf"),
             new ModelLink("Whisper Large-v3-Turbo", R.string.model_desc_whisper_turbo, "845 MB",

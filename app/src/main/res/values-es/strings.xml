@@ -48,7 +48,7 @@
     <string name="model_desc_sensevoice">Inglés, chino, cantonés, japonés, coreano; rápido</string>
     <string name="model_desc_whisper_small">99 idiomas, compacto; traduce al inglés</string>
     <string name="model_desc_nemotron">40 idiomas incl. chino, japonés, coreano, árabe, hindi; con puntuación</string>
-    <string name="model_desc_parakeet_v2">Solo inglés, el más preciso en inglés; modelo inglés recomendado</string>
+    <string name="model_desc_parakeet_unified_en">Solo inglés, el más preciso en inglés; modelo inglés recomendado</string>
     <string name="model_desc_parakeet_ultra_q8">Parakeet Ultra con mayor precisión</string>
     <string name="model_desc_whisper_turbo">99 idiomas, el más preciso de esta lista; no traduce</string>
     <string name="model_desc_browse">Explorar todos los modelos de transcribe.cpp</string>
@@ -70,7 +70,7 @@
     <string name="models_no_browser">No se encontró un navegador para abrir el enlace.</string>
     <string name="models_delete">Eliminar modelo</string>
     <string name="models_delete_confirm">¿Eliminar %1$s del almacenamiento de la app?</string>
-    <string name="models_roles_hint">Toca Internacional en el modelo que quieras usar en todas partes. Si quieres, toca Inglés en un segundo modelo solo en inglés (p. ej. Parakeet TDT 0.6B v2 de «Dónde conseguir modelos»): el teclado de voz y el panel de entrada de voz mostrarán un selector Internacional / Inglés mientras dictas. Los subtítulos en directo, los archivos compartidos y el servicio de voz del sistema siempre usan el modelo internacional. Tras cada dictado, el modelo que no usaste se descarga para ahorrar memoria, así que el primer dictado después de cambiar tarda un poco más.</string>
+    <string name="models_roles_hint">Toca Internacional en el modelo que quieras usar en todas partes. Si quieres, toca Inglés en un segundo modelo solo en inglés (p. ej. Parakeet Unified EN 0.6B de «Dónde conseguir modelos»): el teclado de voz y el panel de entrada de voz mostrarán un selector Internacional / Inglés mientras dictas. Los subtítulos en directo, los archivos compartidos y el servicio de voz del sistema siempre usan el modelo internacional. Tras cada dictado, el modelo que no usaste se descarga para ahorrar memoria, así que el primer dictado después de cambiar tarda un poco más.</string>
     <string name="models_use_as_title">Usar %1$s como</string>
     <string name="models_use_as_international">Internacional: el modelo principal, usado en todas partes</string>
     <string name="models_use_as_english">Inglés: cámbialo mientras dictas</string>

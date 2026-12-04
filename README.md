@@ -85,7 +85,7 @@ The built-in Parakeet model works out of the box. (The F-Droid build has no buil
 
 #### English + international model
 
-Besides the main (international) model, you can pick an optional **English model** under *Manage speech models* — e.g. the English-only Parakeet TDT 0.6B v2 (the most accurate for English; listed under *Where to get models*), or the built-in model if your main model is another one. Each model in the list has **International** and **English** chips to set its role, and after importing a model the app asks which role it takes. With an English model set, the voice keyboard and the voice-input panel show an **International / English** switch. You can flip it any time until you stop the recording: the model selected at that moment transcribes, and the choice is remembered for the next recording. The other model starts loading as soon as you switch, so it's usually ready when you stop speaking. Live subtitles, shared files and the system speech service always use the international model. To save memory, only one model stays loaded: after each dictation the other one is unloaded (the international model stays while live subtitles run), so the first dictation after switching takes a moment longer.
+Besides the main (international) model, you can pick an optional **English model** under *Manage speech models* — e.g. the English-only Parakeet Unified EN 0.6B (the most accurate for English, under the NVIDIA Open Model License; listed under *Where to get models*), or the built-in model if your main model is another one. Each model in the list has **International** and **English** chips to set its role, and after importing a model the app asks which role it takes. With an English model set, the voice keyboard and the voice-input panel show an **International / English** switch. You can flip it any time until you stop the recording: the model selected at that moment transcribes, and the choice is remembered for the next recording. The other model starts loading as soon as you switch, so it's usually ready when you stop speaking. Live subtitles, shared files and the system speech service always use the international model. To save memory, only one model stays loaded: after each dictation the other one is unloaded (the international model stays while live subtitles run), so the first dictation after switching takes a moment longer.
 
 ### Language model (optional): Auto Fix for dictations
 
@@ -204,12 +204,12 @@ The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded fro
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current fork version: 0.2.3-ultra.74.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
+**Current fork version: 0.2.3-ultra.75.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
 
 - A fork release is a tag `v<upstream version>-ultra.<N>`, e.g. `v0.2.3-ultra.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
 - A build of the tagged commit is version `0.2.3-ultra.1`. Commits after it build as `0.2.3-ultra.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-ultra.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.74 && git push origin v0.2.3-ultra.74`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
+- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.75 && git push origin v0.2.3-ultra.75`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
 - Without git or a fork tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 

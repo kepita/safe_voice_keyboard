@@ -48,7 +48,7 @@
     <string name="model_desc_sensevoice">Anglais, chinois, cantonais, japonais, coréen ; rapide</string>
     <string name="model_desc_whisper_small">99 langues, compact ; traduit vers l\'anglais</string>
     <string name="model_desc_nemotron">40 langues dont chinois, japonais, coréen, arabe, hindi ; avec ponctuation</string>
-    <string name="model_desc_parakeet_v2">Anglais uniquement, le plus précis pour l\'anglais ; modèle anglais recommandé</string>
+    <string name="model_desc_parakeet_unified_en">Anglais uniquement, le plus précis pour l\'anglais ; modèle anglais recommandé</string>
     <string name="model_desc_parakeet_ultra_q8">Parakeet Ultra en précision supérieure</string>
     <string name="model_desc_whisper_turbo">99 langues, le plus précis de cette liste ; ne traduit pas</string>
     <string name="model_desc_browse">Parcourir tous les modèles transcribe.cpp</string>
@@ -70,7 +70,7 @@
     <string name="models_no_browser">Aucun navigateur trouvé pour ouvrir le lien.</string>
     <string name="models_delete">Supprimer le modèle</string>
     <string name="models_delete_confirm">Supprimer %1$s du stockage de l\'application ?</string>
-    <string name="models_roles_hint">Touchez International sur le modèle à utiliser partout. Si vous le souhaitez, touchez Anglais sur un second modèle uniquement anglais (par ex. Parakeet TDT 0.6B v2, voir « Où trouver des modèles ») : le clavier vocal et le panneau de saisie vocale affichent alors un sélecteur International / Anglais pendant la dictée. Les sous-titres en direct, les fichiers partagés et le service de reconnaissance vocale du système utilisent toujours le modèle international. Après chaque dictée, le modèle non utilisé est déchargé pour économiser la mémoire ; la première dictée après un changement prend donc un peu plus de temps.</string>
+    <string name="models_roles_hint">Touchez International sur le modèle à utiliser partout. Si vous le souhaitez, touchez Anglais sur un second modèle uniquement anglais (par ex. Parakeet Unified EN 0.6B, voir « Où trouver des modèles ») : le clavier vocal et le panneau de saisie vocale affichent alors un sélecteur International / Anglais pendant la dictée. Les sous-titres en direct, les fichiers partagés et le service de reconnaissance vocale du système utilisent toujours le modèle international. Après chaque dictée, le modèle non utilisé est déchargé pour économiser la mémoire ; la première dictée après un changement prend donc un peu plus de temps.</string>
     <string name="models_use_as_title">Utiliser %1$s comme</string>
     <string name="models_use_as_international">International : le modèle principal, utilisé partout</string>
     <string name="models_use_as_english">Anglais : à choisir pendant la dictée</string>

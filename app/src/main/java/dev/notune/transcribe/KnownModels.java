@@ -34,8 +34,8 @@ final class KnownModels {
     private static final Map<String, Known> BY_FILE_NAME = new HashMap<>();
 
     static {
-        // Speech models (transcribe.cpp). Parakeet TDT v3 is no longer
-        // linked, but an earlier download of it still gets a checked import.
+        // Speech models (transcribe.cpp). Parakeet TDT v3 and v2 are no longer
+        // linked, but an earlier download of them still gets a checked import.
         add("parakeet-ultra-Q4_K_M.gguf", 486280096L,
                 "c69b7a5f9071a7afd8a1818ef7ae542c386c4b01ed0cac380c19a99947646bf9");
         add("parakeet-ultra-Q8_0.gguf", 740363168L,
@@ -44,6 +44,8 @@ final class KnownModels {
                 "b68557be1e3c40207fd7c4bd9d63f1d3316b963f15325bfb0cc16a8bb0ffd181");
         add("parakeet-tdt-0.6b-v3-Q8_0.gguf", 739508576L,
                 "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7");
+        add("parakeet-unified-en-0.6b-Q4_K_M.gguf", 477274496L,
+                "a8bf3de2b393bd14ead5a858c3748d5e3b07a20fdeabdd3b498fba4f463fa929");
         add("parakeet-tdt-0.6b-v2-Q4_K_M.gguf", 475491840L,
                 "4853f9653f641d376e6f7de65d73c7a34a73677704a606727bf51acc83f999f3");
         add("parakeet-tdt_ctc-110m-Q8_0.gguf", 135373280L,

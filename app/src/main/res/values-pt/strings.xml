@@ -48,7 +48,7 @@
     <string name="model_desc_sensevoice">Inglês, chinês, cantonês, japonês, coreano; rápido</string>
     <string name="model_desc_whisper_small">99 idiomas, compacto; traduz para o inglês</string>
     <string name="model_desc_nemotron">40 idiomas incl. chinês, japonês, coreano, árabe, híndi; com pontuação</string>
-    <string name="model_desc_parakeet_v2">Só inglês, o mais preciso para inglês; modelo inglês recomendado</string>
+    <string name="model_desc_parakeet_unified_en">Só inglês, o mais preciso para inglês; modelo inglês recomendado</string>
     <string name="model_desc_parakeet_ultra_q8">Parakeet Ultra com maior precisão</string>
     <string name="model_desc_whisper_turbo">99 idiomas, o mais preciso desta lista; não traduz</string>
     <string name="model_desc_browse">Ver todos os modelos transcribe.cpp</string>
@@ -70,7 +70,7 @@
     <string name="models_no_browser">Nenhum navegador encontrado para abrir o link.</string>
     <string name="models_delete">Excluir modelo</string>
     <string name="models_delete_confirm">Excluir %1$s do armazenamento do app?</string>
-    <string name="models_roles_hint">Toque em Internacional no modelo a usar em todo o lado. Opcionalmente, toque em Inglês num segundo modelo só de inglês (p. ex. Parakeet TDT 0.6B v2, em «Onde obter modelos»): o teclado de voz e o painel de entrada de voz mostram então um seletor Internacional / Inglês durante o ditado. As legendas ao vivo, os ficheiros partilhados e o serviço de voz do sistema usam sempre o modelo internacional. Após cada ditado, o modelo que não usou é descarregado para poupar memória, por isso o primeiro ditado depois de mudar demora um pouco mais.</string>
+    <string name="models_roles_hint">Toque em Internacional no modelo a usar em todo o lado. Opcionalmente, toque em Inglês num segundo modelo só de inglês (p. ex. Parakeet Unified EN 0.6B, em «Onde obter modelos»): o teclado de voz e o painel de entrada de voz mostram então um seletor Internacional / Inglês durante o ditado. As legendas ao vivo, os ficheiros partilhados e o serviço de voz do sistema usam sempre o modelo internacional. Após cada ditado, o modelo que não usou é descarregado para poupar memória, por isso o primeiro ditado depois de mudar demora um pouco mais.</string>
     <string name="models_use_as_title">Usar %1$s como</string>
     <string name="models_use_as_international">Internacional: o modelo principal, usado em todo o lado</string>
     <string name="models_use_as_english">Inglês: escolha-o durante o ditado</string>
