@@ -44,14 +44,6 @@
     <string name="models_section">Modèle vocal</string>
     <string name="models_active_section">Modèles vocaux</string>
     <string name="models_builtin_sub">Inclus dans l\'application · 25 langues européennes</string>
-    <string name="model_desc_parakeet110m">Anglais uniquement, petit et rapide</string>
-    <string name="model_desc_sensevoice">Anglais, chinois, cantonais, japonais, coréen ; rapide</string>
-    <string name="model_desc_whisper_small">99 langues, compact ; traduit vers l\'anglais</string>
-    <string name="model_desc_nemotron">40 langues dont chinois, japonais, coréen, arabe, hindi ; avec ponctuation</string>
-    <string name="model_desc_parakeet_v2">Anglais uniquement, le plus précis pour l\'anglais ; modèle anglais recommandé</string>
-    <string name="model_desc_parakeet_v3_q8">Parakeet TDT 0.6B v3 en précision supérieure</string>
-    <string name="model_desc_whisper_turbo">99 langues, le plus précis de cette liste ; ne traduit pas</string>
-    <string name="model_desc_browse">Parcourir tous les modèles transcribe.cpp</string>
     <string name="models_desc">Le modèle intégré fonctionne immédiatement. Vous pouvez aussi importer n\'importe quel modèle GGUF transcribe.cpp téléchargé. L\'application reste entièrement hors ligne ; les téléchargements passent par votre navigateur.</string>
     <string name="models_loading">Chargement du modèle…</string>
     <string name="models_import">Importer un fichier de modèle (.gguf)</string>
@@ -66,11 +58,10 @@
     <string name="models_import_bad_title">Pas un modèle GGUF</string>
     <string name="models_import_bad_body">Veuillez sélectionner un fichier de modèle .gguf pour transcribe.cpp. Touchez « Où trouver des modèles » pour les liens de téléchargement.</string>
     <string name="models_links">Où trouver des modèles</string>
-    <string name="models_links_title">Téléchargements de modèles (dans le navigateur)</string>
     <string name="models_no_browser">Aucun navigateur trouvé pour ouvrir le lien.</string>
     <string name="models_delete">Supprimer le modèle</string>
     <string name="models_delete_confirm">Supprimer %1$s du stockage de l\'application ?</string>
-    <string name="models_roles_hint">Touchez International sur le modèle à utiliser partout. Si vous le souhaitez, touchez Anglais sur un second modèle uniquement anglais (par ex. Parakeet TDT 0.6B v2, voir « Où trouver des modèles ») : le clavier vocal et le panneau de saisie vocale affichent alors un sélecteur International / Anglais pendant la dictée. Les sous-titres en direct, les fichiers partagés et le service de reconnaissance vocale du système utilisent toujours le modèle international. Après chaque dictée, le modèle non utilisé est déchargé pour économiser la mémoire ; la première dictée après un changement prend donc un peu plus de temps.</string>
+    <string name="models_roles_hint">Touchez International sur le modèle à utiliser partout. Si vous le souhaitez, touchez Anglais sur un second modèle uniquement anglais (par ex. Parakeet Unified EN 0.6B, voir « Où trouver des modèles ») : le clavier vocal et le panneau de saisie vocale affichent alors un sélecteur International / Anglais pendant la dictée. Les sous-titres en direct, les fichiers partagés et le service de reconnaissance vocale du système utilisent toujours le modèle international. Après chaque dictée, le modèle non utilisé est déchargé pour économiser la mémoire ; la première dictée après un changement prend donc un peu plus de temps.</string>
     <string name="models_use_as_title">Utiliser %1$s comme</string>
     <string name="models_use_as_international">International : le modèle principal, utilisé partout</string>
     <string name="models_use_as_english">Anglais : à choisir pendant la dictée</string>
@@ -92,11 +83,10 @@
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Aucun modèle vocal installé</string>
     <string name="no_model_main">La saisie vocale, les sous-titres en direct et la transcription de fichiers nécessitent un modèle vocal. Touchez « Ajouter un modèle vocal » pour en télécharger un dans votre navigateur et l\'importer.</string>
-    <string name="no_model_steps">1. Touchez « Télécharger le modèle recommandé ». Votre navigateur télécharge Parakeet TDT 0.6B v3 (485 Mo, 25 langues européennes).\n2. Une fois le téléchargement terminé, touchez « Importer un fichier de modèle » ci-dessous et choisissez le fichier .gguf téléchargé (généralement dans Téléchargements).\n\nL\'application elle-même reste hors ligne ; seul votre navigateur télécharge le fichier. Vous pouvez le supprimer des Téléchargements après l\'import.</string>
-    <string name="btn_download_recommended">Télécharger le modèle recommandé (485 Mo)</string>
+    <string name="no_model_steps">1. Touchez « Télécharger le modèle recommandé ». Votre navigateur télécharge Parakeet Ultra (486 Mo, 25 langues européennes).\n2. Une fois le téléchargement terminé, touchez « Importer un fichier de modèle » ci-dessous et choisissez le fichier .gguf téléchargé (généralement dans Téléchargements).\n\nL\'application elle-même reste hors ligne ; seul votre navigateur télécharge le fichier. Vous pouvez le supprimer des Téléchargements après l\'import.</string>
+    <string name="btn_download_recommended">Télécharger le modèle recommandé (486 Mo)</string>
     <string name="btn_add_model">Ajouter un modèle vocal</string>
     <string name="models_desc_no_builtin">Importez n\'importe quel modèle GGUF transcribe.cpp téléchargé. L\'application reste entièrement hors ligne ; les téléchargements passent par votre navigateur.</string>
-    <string name="model_desc_recommended">Recommandé · 25 langues européennes, rapide et précis</string>
     <string name="voice_status_need_model">Un modèle vocal est nécessaire pour la saisie vocale.</string>
     <string name="no_model_short">Aucun modèle vocal installé. Ouvrez Ultra Voice Keyboard pour en ajouter un.</string>
     <string name="voice_no_model">Aucun modèle vocal installé pour l\'instant. Touchez ici pour en ajouter un.</string>
@@ -270,4 +260,25 @@
     <string name="metrics_applied">Appliqué %1$s</string>
     <string name="metrics_tok_s">%1$s jetons/s</string>
     <string name="metrics_success_note">Réussite : le texte a été gardé, envoyé ou non (pour l\'édition vocale, la première sur un texte). L\'effacer, annuler ou une édition vocale ensuite est une correction ; écrire la suite, un retour à la ligne ou Auto Fix après une dictée n\'en est pas une. Temps : l\'attente du texte après l\'enregistrement, ou le temps du modèle de langage.</string>
+    <string name="models_links_title">Télécharger un modèle</string>
+    <string name="models_links_subtitle">S\'ouvre dans votre navigateur</string>
+    <string name="models_kind_english">Anglais uniquement</string>
+    <string name="models_kind_international">International</string>
+    <string name="models_pick_hint">Choisissez une catégorie pour voir nos recommandations.</string>
+    <string name="models_callout_english">Aucune confusion de langue</string>
+    <string name="models_callout_international">Détection automatique de la langue</string>
+    <string name="model_tag_best">Meilleur</string>
+    <string name="model_tag_light">Léger</string>
+    <string name="model_tag_extra_light">Très léger</string>
+    <string name="models_other_name">Autres modèles</string>
+    <string name="models_other_desc">Voir la liste complète sur Hugging Face</string>
+    <string name="model_desc_unified_best">Anglais uniquement · le plus précis pour l\'anglais ; modèle anglais recommandé</string>
+    <string name="model_desc_unified_light">Anglais uniquement · utilise moins de mémoire, précision presque identique</string>
+    <string name="model_desc_parakeet110m">Anglais uniquement · très petit et rapide, moins précis</string>
+    <string name="model_desc_ultra_best">25 langues européennes · le plus précis pour elles ; recommandé</string>
+    <string name="model_desc_ultra_light">25 langues européennes · utilise moins de mémoire, précision presque identique</string>
+    <string name="model_desc_nemotron">32 langues dont chinois, japonais, coréen, arabe, hindi · avec ponctuation</string>
+    <string name="model_desc_whisper_turbo">100 langues · pour les langues que Parakeet ne couvre pas ; lent sur téléphone</string>
+    <string name="model_desc_whisper_small">99 langues · compact, moins précis</string>
+    <string name="model_desc_sensevoice">5 langues : anglais, chinois, cantonais, japonais, coréen · rapide</string>
 </resources>

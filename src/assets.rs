@@ -89,14 +89,16 @@ pub fn extract_builtin_model(env: &mut JNIEnv, context: &JObject) -> anyhow::Res
     let model_dir = base_path.join(BUILTIN_MODEL_DIR);
     let marker_file = model_dir.join(EXTRACTION_COMPLETE_MARKER);
 
-    // The marker only ever appears together with a complete directory.
-    if marker_file.exists() {
+    // The marker only ever appears together with a complete directory. An
+    // app update may bundle a different model: then extract it again.
+    let bundled = bundled_gguf_name(env, context);
+    if marker_file.exists() && holds(&model_dir, bundled.as_deref()) {
         return find_gguf(&model_dir);
     }
 
     let _lock = ExtractionLock::acquire(&base_path.join(EXTRACTION_LOCK))?;
     // Another process may have finished extracting while we waited.
-    if marker_file.exists() {
+    if marker_file.exists() && holds(&model_dir, bundled.as_deref()) {
         return find_gguf(&model_dir);
     }
 
@@ -121,7 +123,7 @@ pub fn extract_builtin_model(env: &mut JNIEnv, context: &JObject) -> anyhow::Res
     let tmp_model_dir = extracted?;
 
     if model_dir.exists() {
-        log::info!("Replacing incomplete model directory");
+        log::info!("Replacing the incomplete or outdated model directory");
         std::fs::remove_dir_all(&model_dir)?;
     }
     std::fs::rename(&tmp_model_dir, &model_dir)?;
@@ -129,6 +131,30 @@ pub fn extract_builtin_model(env: &mut JNIEnv, context: &JObject) -> anyhow::Res
     log::info!("Asset extraction complete");
 
     find_gguf(&model_dir)
+}
+
+/// The bundled GGUF's file name, or `None` if the assets can't be listed.
+fn bundled_gguf_name(env: &mut JNIEnv, context: &JObject) -> Option<String> {
+    match list_builtin_assets(env, context) {
+        Ok(names) => names
+            .into_iter()
+            .find(|n| n.to_ascii_lowercase().ends_with(".gguf")),
+        Err(e) => {
+            let _ = env.exception_clear();
+            log::warn!("cannot list bundled model assets: {}", e);
+            None
+        }
+    }
+}
+
+/// Whether the extracted `model_dir` holds the bundled GGUF `bundled`
+/// (when that can't be told, what was extracted is kept).
+fn holds(model_dir: &Path, bundled: Option<&str>) -> bool {
+    let Some(bundled) = bundled else { return true };
+    match find_gguf(model_dir) {
+        Ok(path) => path.file_name() == Some(std::ffi::OsStr::new(bundled)),
+        Err(_) => false,
+    }
 }
 
 /// Copies the bundled model into `tmp_root` and marks it complete; returns

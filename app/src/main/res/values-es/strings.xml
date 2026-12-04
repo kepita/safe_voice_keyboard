@@ -44,14 +44,6 @@
     <string name="models_section">Modelo de voz</string>
     <string name="models_active_section">Modelos de voz</string>
     <string name="models_builtin_sub">Incluido en la app · 25 idiomas europeos</string>
-    <string name="model_desc_parakeet110m">Solo inglés, pequeño y rápido</string>
-    <string name="model_desc_sensevoice">Inglés, chino, cantonés, japonés, coreano; rápido</string>
-    <string name="model_desc_whisper_small">99 idiomas, compacto; traduce al inglés</string>
-    <string name="model_desc_nemotron">40 idiomas incl. chino, japonés, coreano, árabe, hindi; con puntuación</string>
-    <string name="model_desc_parakeet_v2">Solo inglés, el más preciso en inglés; modelo inglés recomendado</string>
-    <string name="model_desc_parakeet_v3_q8">Parakeet TDT 0.6B v3 con mayor precisión</string>
-    <string name="model_desc_whisper_turbo">99 idiomas, el más preciso de esta lista; no traduce</string>
-    <string name="model_desc_browse">Explorar todos los modelos de transcribe.cpp</string>
     <string name="models_desc">El modelo integrado funciona al instante. También puedes importar cualquier modelo GGUF de transcribe.cpp que hayas descargado. La app permanece totalmente sin conexión; las descargas se hacen en tu navegador.</string>
     <string name="models_loading">Cargando modelo…</string>
     <string name="models_import">Importar archivo de modelo (.gguf)</string>
@@ -66,11 +58,10 @@
     <string name="models_import_bad_title">No es un modelo GGUF</string>
     <string name="models_import_bad_body">Selecciona un archivo de modelo .gguf para transcribe.cpp. Toca «Dónde conseguir modelos» para ver los enlaces de descarga.</string>
     <string name="models_links">Dónde conseguir modelos</string>
-    <string name="models_links_title">Descargas de modelos (abrir en el navegador)</string>
     <string name="models_no_browser">No se encontró un navegador para abrir el enlace.</string>
     <string name="models_delete">Eliminar modelo</string>
     <string name="models_delete_confirm">¿Eliminar %1$s del almacenamiento de la app?</string>
-    <string name="models_roles_hint">Toca Internacional en el modelo que quieras usar en todas partes. Si quieres, toca Inglés en un segundo modelo solo en inglés (p. ej. Parakeet TDT 0.6B v2 de «Dónde conseguir modelos»): el teclado de voz y el panel de entrada de voz mostrarán un selector Internacional / Inglés mientras dictas. Los subtítulos en directo, los archivos compartidos y el servicio de voz del sistema siempre usan el modelo internacional. Tras cada dictado, el modelo que no usaste se descarga para ahorrar memoria, así que el primer dictado después de cambiar tarda un poco más.</string>
+    <string name="models_roles_hint">Toca Internacional en el modelo que quieras usar en todas partes. Si quieres, toca Inglés en un segundo modelo solo en inglés (p. ej. Parakeet Unified EN 0.6B de «Dónde conseguir modelos»): el teclado de voz y el panel de entrada de voz mostrarán un selector Internacional / Inglés mientras dictas. Los subtítulos en directo, los archivos compartidos y el servicio de voz del sistema siempre usan el modelo internacional. Tras cada dictado, el modelo que no usaste se descarga para ahorrar memoria, así que el primer dictado después de cambiar tarda un poco más.</string>
     <string name="models_use_as_title">Usar %1$s como</string>
     <string name="models_use_as_international">Internacional: el modelo principal, usado en todas partes</string>
     <string name="models_use_as_english">Inglés: cámbialo mientras dictas</string>
@@ -92,11 +83,10 @@
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No hay ningún modelo de voz instalado</string>
     <string name="no_model_main">La entrada de voz, los subtítulos en directo y la transcripción de archivos necesitan un modelo de voz. Toca «Añadir un modelo de voz» para descargar uno en tu navegador e importarlo.</string>
-    <string name="no_model_steps">1. Toca «Descargar el modelo recomendado». Tu navegador descarga Parakeet TDT 0.6B v3 (485 MB, 25 idiomas europeos).\n2. Cuando termine la descarga, toca «Importar archivo de modelo» abajo y elige el archivo .gguf descargado (normalmente en Descargas).\n\nLa app en sí permanece sin conexión; solo tu navegador descarga el archivo. Puedes borrarlo de Descargas después de importarlo.</string>
-    <string name="btn_download_recommended">Descargar el modelo recomendado (485 MB)</string>
+    <string name="no_model_steps">1. Toca «Descargar el modelo recomendado». Tu navegador descarga Parakeet Ultra (486 MB, 25 idiomas europeos).\n2. Cuando termine la descarga, toca «Importar archivo de modelo» abajo y elige el archivo .gguf descargado (normalmente en Descargas).\n\nLa app en sí permanece sin conexión; solo tu navegador descarga el archivo. Puedes borrarlo de Descargas después de importarlo.</string>
+    <string name="btn_download_recommended">Descargar el modelo recomendado (486 MB)</string>
     <string name="btn_add_model">Añadir un modelo de voz</string>
     <string name="models_desc_no_builtin">Importa cualquier modelo GGUF de transcribe.cpp que hayas descargado. La app permanece totalmente sin conexión; las descargas se hacen en tu navegador.</string>
-    <string name="model_desc_recommended">Recomendado · 25 idiomas europeos, rápido y preciso</string>
     <string name="voice_status_need_model">Se necesita un modelo de voz para la entrada de voz.</string>
     <string name="no_model_short">No hay ningún modelo de voz instalado. Abre Ultra Voice Keyboard para añadir uno.</string>
     <string name="voice_no_model">Aún no hay ningún modelo de voz instalado. Toca aquí para añadir uno.</string>
@@ -270,4 +260,25 @@
     <string name="metrics_applied">Aplicado %1$s</string>
     <string name="metrics_tok_s">%1$s tokens/s</string>
     <string name="metrics_success_note">Éxito: el texto se conservó, enviado o no (en la edición por voz, la primera sobre un texto). Borrarlo, deshacer o una edición por voz después es una corrección; seguir escribiendo, una línea nueva o Auto Fix tras un dictado no lo es. Tiempo: la espera del texto tras grabar, o el tiempo del modelo de lenguaje.</string>
+    <string name="models_links_title">Descargar un modelo</string>
+    <string name="models_links_subtitle">Se abre en el navegador</string>
+    <string name="models_kind_english">Solo inglés</string>
+    <string name="models_kind_international">Internacional</string>
+    <string name="models_pick_hint">Elige una categoría para ver nuestras recomendaciones.</string>
+    <string name="models_callout_english">Sin confusiones de idioma</string>
+    <string name="models_callout_international">Detección automática del idioma</string>
+    <string name="model_tag_best">Mejor</string>
+    <string name="model_tag_light">Ligero</string>
+    <string name="model_tag_extra_light">Muy ligero</string>
+    <string name="models_other_name">Otros modelos</string>
+    <string name="models_other_desc">Ver la lista completa en Hugging Face</string>
+    <string name="model_desc_unified_best">Solo inglés · el más preciso para inglés; modelo inglés recomendado</string>
+    <string name="model_desc_unified_light">Solo inglés · usa menos memoria, casi la misma precisión</string>
+    <string name="model_desc_parakeet110m">Solo inglés · muy pequeño y rápido, menos preciso</string>
+    <string name="model_desc_ultra_best">25 idiomas europeos · el más preciso para ellos; recomendado</string>
+    <string name="model_desc_ultra_light">25 idiomas europeos · usa menos memoria, casi la misma precisión</string>
+    <string name="model_desc_nemotron">32 idiomas, incl. chino, japonés, coreano, árabe, hindi · con puntuación</string>
+    <string name="model_desc_whisper_turbo">100 idiomas · para idiomas que Parakeet no cubre; lento en móviles</string>
+    <string name="model_desc_whisper_small">99 idiomas · compacto, menos preciso</string>
+    <string name="model_desc_sensevoice">5 idiomas: inglés, chino, cantonés, japonés, coreano · rápido</string>
 </resources>

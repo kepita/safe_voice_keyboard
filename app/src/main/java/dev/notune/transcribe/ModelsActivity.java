@@ -22,9 +22,12 @@ import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -74,40 +77,54 @@ public class ModelsActivity extends AppCompatActivity {
     }
 
     /** One entry in the curated download list. Names are proper nouns and stay
-     *  untranslated; descriptions are string resources so they localize. */
+     *  untranslated; tags and descriptions are string resources so they localize. */
     private static final class ModelLink {
         final String name;
+        /** Best / Light / Extra light, or 0 for none. */
+        final int tagRes;
         final int descRes;
         final String size;
         final String url;
 
-        ModelLink(String name, int descRes, String size, String url) {
+        ModelLink(String name, int tagRes, int descRes, String size, String url) {
             this.name = name;
+            this.tagRes = tagRes;
             this.descRes = descRes;
             this.size = size;
             this.url = url;
         }
     }
 
-    private static final ModelLink[] MODEL_LINKS = {
-            new ModelLink("Parakeet TDT 110M", R.string.model_desc_parakeet110m, "135 MB",
-                    "https://huggingface.co/handy-computer/parakeet-tdt_ctc-110m-gguf/resolve/main/parakeet-tdt_ctc-110m-Q8_0.gguf"),
-            new ModelLink("SenseVoice Small", R.string.model_desc_sensevoice, "241 MB",
-                    "https://huggingface.co/handy-computer/SenseVoiceSmall-gguf/resolve/main/SenseVoiceSmall-Q8_0.gguf"),
-            new ModelLink("Whisper Small", R.string.model_desc_whisper_small, "257 MB",
-                    "https://huggingface.co/handy-computer/whisper-small-gguf/resolve/main/whisper-small-Q8_0.gguf"),
-            new ModelLink("Nemotron 3.5 Streaming 0.6B", R.string.model_desc_nemotron, "473 MB",
-                    "https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/resolve/main/nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf"),
-            // The recommended English model (the English role in the list).
-            new ModelLink("Parakeet TDT 0.6B v2", R.string.model_desc_parakeet_v2, "475 MB",
-                    "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/main/parakeet-tdt-0.6b-v2-Q4_K_M.gguf"),
-            new ModelLink("Parakeet TDT 0.6B v3 Q8", R.string.model_desc_parakeet_v3_q8, "740 MB",
-                    "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q8_0.gguf"),
-            new ModelLink("Whisper Large-v3-Turbo", R.string.model_desc_whisper_turbo, "845 MB",
-                    "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf"),
-            new ModelLink("huggingface.co/handy-computer", R.string.model_desc_browse, "",
-                    "https://huggingface.co/handy-computer"),
+    private static final String HF = "https://huggingface.co/handy-computer/";
+
+    /** The English-only models, best first (the English role in the list). */
+    private static final ModelLink[] ENGLISH_LINKS = {
+            new ModelLink("Parakeet Unified EN 0.6B", R.string.model_tag_best, R.string.model_desc_unified_best,
+                    "731 MB", HF + "parakeet-unified-en-0.6b-gguf/resolve/main/parakeet-unified-en-0.6b-Q8_0.gguf"),
+            new ModelLink("Parakeet Unified EN 0.6B", R.string.model_tag_light, R.string.model_desc_unified_light,
+                    "477 MB", HF + "parakeet-unified-en-0.6b-gguf/resolve/main/parakeet-unified-en-0.6b-Q4_K_M.gguf"),
+            new ModelLink("Parakeet TDT 110M", R.string.model_tag_extra_light, R.string.model_desc_parakeet110m,
+                    "135 MB", HF + "parakeet-tdt_ctc-110m-gguf/resolve/main/parakeet-tdt_ctc-110m-Q8_0.gguf"),
     };
+
+    /** Models that detect the language by themselves, best first. */
+    private static final ModelLink[] INTERNATIONAL_LINKS = {
+            new ModelLink("Parakeet Ultra", R.string.model_tag_best, R.string.model_desc_ultra_best,
+                    "740 MB", HF + "parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf"),
+            new ModelLink("Parakeet Ultra", R.string.model_tag_light, R.string.model_desc_ultra_light,
+                    "486 MB", HF + "parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q4_K_M.gguf"),
+            new ModelLink("Nemotron 3.5 Streaming 0.6B", 0, R.string.model_desc_nemotron,
+                    "473 MB", HF + "nemotron-3.5-asr-streaming-0.6b-gguf/resolve/main/nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf"),
+            new ModelLink("Whisper Large-v3-Turbo", 0, R.string.model_desc_whisper_turbo,
+                    "845 MB", HF + "whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf"),
+            new ModelLink("Whisper Small", 0, R.string.model_desc_whisper_small,
+                    "257 MB", HF + "whisper-small-gguf/resolve/main/whisper-small-Q8_0.gguf"),
+            new ModelLink("SenseVoice Small", 0, R.string.model_desc_sensevoice,
+                    "241 MB", HF + "SenseVoiceSmall-gguf/resolve/main/SenseVoiceSmall-Q8_0.gguf"),
+    };
+
+    /** The whole catalog, below either list. */
+    private static final String OTHER_MODELS_URL = "https://huggingface.co/handy-computer";
 
     private LinearLayout modelList;
     private TextView statusText;
@@ -377,34 +394,99 @@ public class ModelsActivity extends AppCompatActivity {
 
     // --- Download links ----------------------------------------------------
 
+    /**
+     * The download list: English only or International first, then that
+     * kind's models (best first), and the whole catalog at the bottom. A tap
+     * opens the file in the browser.
+     */
     private void showLinksDialog() {
-        // Without a bundled model, the model other builds bundle comes first.
-        List<ModelLink> links = new ArrayList<>();
-        if (!ModelStore.hasBuiltinModel(this)) {
-            links.add(new ModelLink(ModelStore.RECOMMENDED_NAME, R.string.model_desc_recommended,
-                    ModelStore.RECOMMENDED_SIZE, ModelStore.RECOMMENDED_URL));
-        }
-        links.addAll(Arrays.asList(MODEL_LINKS));
-
-        ArrayAdapter<ModelLink> adapter = new ArrayAdapter<ModelLink>(
-                this, R.layout.item_model_link, links) {
-            @Override
-            public View getView(int position, View convertView, android.view.ViewGroup parent) {
-                View row = convertView != null ? convertView
-                        : getLayoutInflater().inflate(R.layout.item_model_link, parent, false);
-                ModelLink link = links.get(position);
-                ((TextView) row.findViewById(R.id.txt_link_name)).setText(link.name);
-                ((TextView) row.findViewById(R.id.txt_link_size)).setText(link.size);
-                ((TextView) row.findViewById(R.id.txt_link_desc)).setText(link.descRes);
-                ((TextView) row.findViewById(R.id.txt_link_host)).setText(Uri.parse(link.url).getHost());
-                return row;
-            }
-        };
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.models_links_title)
-                .setAdapter(adapter, (d, which) -> openInBrowser(links.get(which).url))
+        View content = getLayoutInflater().inflate(R.layout.dialog_model_downloads, null);
+        LinearLayout list = content.findViewById(R.id.dl_list);
+        MaterialButtonToggleGroup kind = content.findViewById(R.id.dl_kind);
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setView(content)
                 .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .create();
+        kind.addOnButtonCheckedListener((group, id, checked) -> {
+            if (!checked) return;
+            boolean english = id == R.id.dl_english;
+            fillDownloadList(dialog, list, english ? ENGLISH_LINKS : INTERNATIONAL_LINKS,
+                    english ? R.string.models_callout_english : R.string.models_callout_international);
+        });
+        fillDownloadList(dialog, list, null, 0);
+        // The big buttons pick the first kind; the compact switch then shows
+        // so the other kind is one tap away.
+        View.OnClickListener pick = v -> {
+            kind.setVisibility(View.VISIBLE);
+            kind.check(v.getId() == R.id.pick_english ? R.id.dl_english : R.id.dl_international);
+        };
+        list.findViewById(R.id.pick_english).setOnClickListener(pick);
+        list.findViewById(R.id.pick_international).setOnClickListener(pick);
+        dialog.show();
+    }
+
+    /** One kind's models under its callout, or the two big buttons while none is chosen. */
+    private void fillDownloadList(AlertDialog dialog, LinearLayout list, ModelLink[] links, int calloutRes) {
+        list.removeAllViews();
+        if (links == null) {
+            getLayoutInflater().inflate(R.layout.item_model_pick, list, true);
+        } else {
+            View callout = getLayoutInflater().inflate(R.layout.item_model_callout, list, false);
+            ((TextView) callout.findViewById(R.id.txt_callout)).setText(calloutRes);
+            list.addView(callout);
+            for (ModelLink link : links) {
+                addDownloadRow(dialog, list, link.name, link.tagRes, link.size,
+                        getString(link.descRes), link.url, R.drawable.ic_download);
+            }
+        }
+        addDownloadRow(dialog, list, getString(R.string.models_other_name), 0, "",
+                getString(R.string.models_other_desc), OTHER_MODELS_URL, R.drawable.ic_open_in_new);
+    }
+
+    private void addDownloadRow(AlertDialog dialog, LinearLayout list, String name, int tagRes,
+                                String size, String desc, String url, int iconRes) {
+        View row = getLayoutInflater().inflate(R.layout.item_model_download, list, false);
+        ((TextView) row.findViewById(R.id.txt_dl_name)).setText(name);
+        ((TextView) row.findViewById(R.id.txt_dl_size)).setText(size);
+        ((TextView) row.findViewById(R.id.txt_dl_desc)).setText(desc);
+        ((TextView) row.findViewById(R.id.txt_dl_host)).setText(Uri.parse(url).getHost());
+        ((android.widget.ImageView) row.findViewById(R.id.img_dl_icon)).setImageResource(iconRes);
+        TextView tag = row.findViewById(R.id.txt_dl_tag);
+        String tagText = tagRes == 0 ? "" : getString(tagRes);
+        if (tagRes == 0) {
+            tag.setVisibility(View.GONE);
+        } else {
+            tag.setText(tagText);
+            styleTag(tag, tagRes);
+        }
+        row.setContentDescription(String.join(", ", name, tagText, size, desc).replaceAll("(, )+", ", "));
+        row.setOnClickListener(v -> {
+            dialog.dismiss();
+            openInBrowser(url);
+        });
+        list.addView(row);
+    }
+
+    /** Best: filled in the theme colour; Light: grey; Extra light: outlined. */
+    private static void styleTag(TextView tag, int tagRes) {
+        float dp = tag.getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(8 * dp);
+        int fill, ink;
+        if (tagRes == R.string.model_tag_best) {
+            fill = MaterialColors.getColor(tag, com.google.android.material.R.attr.colorPrimaryContainer);
+            ink = MaterialColors.getColor(tag, com.google.android.material.R.attr.colorOnPrimaryContainer);
+        } else if (tagRes == R.string.model_tag_light) {
+            fill = MaterialColors.getColor(tag, com.google.android.material.R.attr.colorSurfaceVariant);
+            ink = MaterialColors.getColor(tag, com.google.android.material.R.attr.colorOnSurfaceVariant);
+        } else {
+            fill = android.graphics.Color.TRANSPARENT;
+            ink = MaterialColors.getColor(tag, com.google.android.material.R.attr.colorOnSurfaceVariant);
+            bg.setStroke(Math.round(dp), MaterialColors.getColor(tag, com.google.android.material.R.attr.colorOutline));
+        }
+        bg.setColor(fill);
+        tag.setBackground(bg);
+        tag.setTextColor(ink);
     }
 
     private void openInBrowser(String url) {
