@@ -101,8 +101,8 @@ public class ModelsActivity extends AppCompatActivity {
             // The recommended English model (the English role in the list).
             new ModelLink("Parakeet TDT 0.6B v2", R.string.model_desc_parakeet_v2, "475 MB",
                     "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/main/parakeet-tdt-0.6b-v2-Q4_K_M.gguf"),
-            new ModelLink("Parakeet TDT 0.6B v3 Q8", R.string.model_desc_parakeet_v3_q8, "740 MB",
-                    "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q8_0.gguf"),
+            new ModelLink("Parakeet Ultra Q8", R.string.model_desc_parakeet_ultra_q8, "740 MB",
+                    "https://huggingface.co/handy-computer/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf"),
             new ModelLink("Whisper Large-v3-Turbo", R.string.model_desc_whisper_turbo, "845 MB",
                     "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf"),
             new ModelLink("huggingface.co/handy-computer", R.string.model_desc_browse, "",

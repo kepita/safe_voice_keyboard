@@ -49,7 +49,7 @@
     <string name="model_desc_whisper_small">99 Sprachen, kompakt; übersetzt ins Englische</string>
     <string name="model_desc_nemotron">40 Sprachen inkl. Chinesisch, Japanisch, Koreanisch, Arabisch, Hindi; mit Interpunktion</string>
     <string name="model_desc_parakeet_v2">Nur Englisch, am genauesten für Englisch; empfohlenes englisches Modell</string>
-    <string name="model_desc_parakeet_v3_q8">Parakeet TDT 0.6B v3 mit höherer Präzision</string>
+    <string name="model_desc_parakeet_ultra_q8">Parakeet Ultra mit höherer Präzision</string>
     <string name="model_desc_whisper_turbo">99 Sprachen, am genauesten in dieser Liste; kann nicht übersetzen</string>
     <string name="model_desc_browse">Alle transcribe.cpp-Modelle durchstöbern</string>
     <string name="models_desc">Das integrierte Modell funktioniert sofort. Du kannst auch jedes heruntergeladene transcribe.cpp-GGUF-Modell importieren. Die App bleibt vollständig offline; Downloads laufen über deinen Browser.</string>
@@ -92,8 +92,8 @@
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Kein Sprachmodell installiert</string>
     <string name="no_model_main">Spracheingabe, Live-Untertitel und Dateitranskription brauchen ein Sprachmodell. Tippe auf „Sprachmodell hinzufügen“, um eines im Browser herunterzuladen und zu importieren.</string>
-    <string name="no_model_steps">1. Tippe auf „Empfohlenes Modell herunterladen“. Dein Browser lädt Parakeet TDT 0.6B v3 herunter (485 MB, 25 europäische Sprachen).\n2. Wenn der Download fertig ist, tippe unten auf „Modelldatei importieren“ und wähle die heruntergeladene .gguf-Datei aus (meist unter Downloads).\n\nDie App selbst bleibt offline; nur dein Browser lädt die Datei herunter. Nach dem Import kannst du sie aus den Downloads löschen.</string>
-    <string name="btn_download_recommended">Empfohlenes Modell herunterladen (485 MB)</string>
+    <string name="no_model_steps">1. Tippe auf „Empfohlenes Modell herunterladen“. Dein Browser lädt Parakeet Ultra herunter (486 MB, 25 europäische Sprachen).\n2. Wenn der Download fertig ist, tippe unten auf „Modelldatei importieren“ und wähle die heruntergeladene .gguf-Datei aus (meist unter Downloads).\n\nDie App selbst bleibt offline; nur dein Browser lädt die Datei herunter. Nach dem Import kannst du sie aus den Downloads löschen.</string>
+    <string name="btn_download_recommended">Empfohlenes Modell herunterladen (486 MB)</string>
     <string name="btn_add_model">Sprachmodell hinzufügen</string>
     <string name="models_desc_no_builtin">Importiere ein beliebiges heruntergeladenes transcribe.cpp-GGUF-Modell. Die App bleibt vollständig offline; Downloads laufen über deinen Browser.</string>
     <string name="model_desc_recommended">Empfohlen · 25 europäische Sprachen, schnell und genau</string>

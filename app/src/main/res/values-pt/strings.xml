@@ -49,7 +49,7 @@
     <string name="model_desc_whisper_small">99 idiomas, compacto; traduz para o inglês</string>
     <string name="model_desc_nemotron">40 idiomas incl. chinês, japonês, coreano, árabe, híndi; com pontuação</string>
     <string name="model_desc_parakeet_v2">Só inglês, o mais preciso para inglês; modelo inglês recomendado</string>
-    <string name="model_desc_parakeet_v3_q8">Parakeet TDT 0.6B v3 com maior precisão</string>
+    <string name="model_desc_parakeet_ultra_q8">Parakeet Ultra com maior precisão</string>
     <string name="model_desc_whisper_turbo">99 idiomas, o mais preciso desta lista; não traduz</string>
     <string name="model_desc_browse">Ver todos os modelos transcribe.cpp</string>
     <string name="models_desc">O modelo integrado funciona imediatamente. Você também pode importar qualquer modelo GGUF do transcribe.cpp que tenha baixado. O app permanece totalmente offline; os downloads acontecem no seu navegador.</string>
@@ -92,8 +92,8 @@
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Nenhum modelo de voz instalado</string>
     <string name="no_model_main">A entrada de voz, as legendas ao vivo e a transcrição de arquivos precisam de um modelo de voz. Toque em «Adicionar um modelo de voz» para baixar um no navegador e importá-lo.</string>
-    <string name="no_model_steps">1. Toque em «Baixar modelo recomendado». Seu navegador baixa o Parakeet TDT 0.6B v3 (485 MB, 25 idiomas europeus).\n2. Quando o download terminar, toque em «Importar arquivo de modelo» abaixo e escolha o arquivo .gguf baixado (geralmente em Downloads).\n\nO app em si permanece offline; só o navegador baixa o arquivo. Depois de importar, você pode apagá-lo dos Downloads.</string>
-    <string name="btn_download_recommended">Baixar modelo recomendado (485 MB)</string>
+    <string name="no_model_steps">1. Toque em «Baixar modelo recomendado». Seu navegador baixa o Parakeet Ultra (486 MB, 25 idiomas europeus).\n2. Quando o download terminar, toque em «Importar arquivo de modelo» abaixo e escolha o arquivo .gguf baixado (geralmente em Downloads).\n\nO app em si permanece offline; só o navegador baixa o arquivo. Depois de importar, você pode apagá-lo dos Downloads.</string>
+    <string name="btn_download_recommended">Baixar modelo recomendado (486 MB)</string>
     <string name="btn_add_model">Adicionar um modelo de voz</string>
     <string name="models_desc_no_builtin">Importe qualquer modelo GGUF do transcribe.cpp que você tenha baixado. O app permanece totalmente offline; os downloads acontecem no seu navegador.</string>
     <string name="model_desc_recommended">Recomendado · 25 idiomas europeus, rápido e preciso</string>

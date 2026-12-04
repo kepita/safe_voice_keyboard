@@ -34,7 +34,12 @@ final class KnownModels {
     private static final Map<String, Known> BY_FILE_NAME = new HashMap<>();
 
     static {
-        // Speech models (transcribe.cpp)
+        // Speech models (transcribe.cpp). Parakeet TDT v3 is no longer
+        // linked, but an earlier download of it still gets a checked import.
+        add("parakeet-ultra-Q4_K_M.gguf", 486280096L,
+                "c69b7a5f9071a7afd8a1818ef7ae542c386c4b01ed0cac380c19a99947646bf9");
+        add("parakeet-ultra-Q8_0.gguf", 740363168L,
+                "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59");
         add("parakeet-tdt-0.6b-v3-Q4_K_M.gguf", 485425504L,
                 "b68557be1e3c40207fd7c4bd9d63f1d3316b963f15325bfb0cc16a8bb0ffd181");
         add("parakeet-tdt-0.6b-v3-Q8_0.gguf", 739508576L,
