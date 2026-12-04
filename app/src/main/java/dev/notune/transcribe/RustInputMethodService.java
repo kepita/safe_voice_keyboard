@@ -221,8 +221,11 @@ public class RustInputMethodService extends InputMethodService {
             clipboardList = view.findViewById(R.id.ime_clipboard_list);
             clipboardEmpty = view.findViewById(R.id.ime_clipboard_empty);
             clipboardScroll = view.findViewById(R.id.ime_clipboard_scroll);
-            view.findViewById(R.id.ime_clipboard).setOnClickListener(v ->
-                    showClipboardPanel(clipboardPanel.getVisibility() != View.VISIBLE));
+            view.findViewById(R.id.ime_clipboard).setOnClickListener(v -> {
+                Metrics.Layout from = shownLayout();
+                showClipboardPanel(clipboardPanel.getVisibility() != View.VISIBLE);
+                Metrics.recordSwitch(this, from, shownLayout(), Metrics.SwitchedBy.KEY);
+            });
             // "Clear all" asks first, in place of the panel's header.
             view.findViewById(R.id.ime_clipboard_clear).setOnClickListener(v ->
                     showClearConfirm(true));
@@ -312,10 +315,10 @@ public class RustInputMethodService extends InputMethodService {
             // Number pad and the 123 key that opens it.
             // The other layouts, and the keys that open them.
             panel = view.findViewById(R.id.ime_panel);
-            view.findViewById(R.id.ime_layout_switch).setOnClickListener(v -> showLayout(LAYOUT_NUMBERS));
-            view.findViewById(R.id.ime_letters_key).setOnClickListener(v -> showLayout(LAYOUT_LETTERS));
-            view.findViewById(R.id.ime_symbols_key).setOnClickListener(v -> showLayout(LAYOUT_SYMBOLS));
-            view.findViewById(R.id.ime_emoji_key).setOnClickListener(v -> showLayout(LAYOUT_EMOJI));
+            view.findViewById(R.id.ime_layout_switch).setOnClickListener(v -> switchLayout(LAYOUT_NUMBERS));
+            view.findViewById(R.id.ime_letters_key).setOnClickListener(v -> switchLayout(LAYOUT_LETTERS));
+            view.findViewById(R.id.ime_symbols_key).setOnClickListener(v -> switchLayout(LAYOUT_SYMBOLS));
+            view.findViewById(R.id.ime_emoji_key).setOnClickListener(v -> switchLayout(LAYOUT_EMOJI));
             view.findViewById(R.id.ime_comma).setOnClickListener(v -> commitKey(","));
             bindDotKey(view.findViewById(R.id.ime_dot));
             showLayout(layoutMode);
@@ -372,7 +375,14 @@ public class RustInputMethodService extends InputMethodService {
     private void deleteBackward() {
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
-            outcomes.onEdit(Metrics.Edit.DELETE);
+            if (outcomes.isTracking()) {
+                // Only whether a selection or a space is deleted; the text isn't kept.
+                CharSequence selected = ic.getSelectedText(0);
+                CharSequence before = ic.getTextBeforeCursor(1, 0);
+                outcomes.onDelete(selected != null && selected.length() > 0,
+                        before != null && before.length() == 1
+                                && Character.isWhitespace(before.charAt(0)));
+            }
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
         }
@@ -471,6 +481,8 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private void switchAwayFromVoiceKeyboard() {
+        // Only that it happened: never which keyboard.
+        Metrics.recordSwitch(this, shownLayout(), Metrics.Layout.OTHER_KEYBOARD, Metrics.SwitchedBy.KEY);
         if (switchToLastKeyboard() || switchToNextKeyboard()) return;
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null) imm.showInputMethodPicker();
@@ -736,8 +748,9 @@ public class RustInputMethodService extends InputMethodService {
         // Number and phone fields start on the number pad, others on voice.
         if (!restarting && !isRecording) {
             int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
-            showLayout(inputClass == EditorInfo.TYPE_CLASS_NUMBER
-                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS : LAYOUT_VOICE);
+            switchLayout(inputClass == EditorInfo.TYPE_CLASS_NUMBER
+                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS : LAYOUT_VOICE,
+                    Metrics.SwitchedBy.AUTO);
         }
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
@@ -777,8 +790,10 @@ public class RustInputMethodService extends InputMethodService {
         }
         if (recording) {
             // The record area (with its stop button) must be visible.
+            Metrics.Layout from = shownLayout();
             showClipboardPanel(false);
             showLayout(LAYOUT_VOICE);
+            Metrics.recordSwitch(this, from, shownLayout(), Metrics.SwitchedBy.AUTO);
             // Restoring the UI of a recording that kept running in the
             // background must not restart its timer.
             if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
@@ -949,6 +964,33 @@ public class RustInputMethodService extends InputMethodService {
     /** Two taps on shift within this many milliseconds lock capitals. */
     private static final long CAPS_LOCK_DOUBLE_TAP_MS = 400;
 
+    /** A layout key was tapped. */
+    private void switchLayout(int mode) {
+        switchLayout(mode, Metrics.SwitchedBy.KEY);
+    }
+
+    /** Shows a layout, and counts the switch if what's shown changed. */
+    private void switchLayout(int mode, Metrics.SwitchedBy by) {
+        Metrics.Layout from = shownLayout();
+        showLayout(mode);
+        Metrics.recordSwitch(this, from, shownLayout(), by);
+    }
+
+    /** What the keyboard shows now, for the metrics. */
+    private Metrics.Layout shownLayout() {
+        if (clipboardPanel != null && clipboardPanel.getVisibility() == View.VISIBLE
+                && layoutMode == LAYOUT_VOICE) {
+            return Metrics.Layout.CLIPBOARD;
+        }
+        switch (layoutMode) {
+            case LAYOUT_NUMBERS: return Metrics.Layout.NUMBERS;
+            case LAYOUT_LETTERS: return Metrics.Layout.LETTERS;
+            case LAYOUT_SYMBOLS: return Metrics.Layout.SYMBOLS;
+            case LAYOUT_EMOJI: return Metrics.Layout.EMOJI;
+            default: return Metrics.Layout.VOICE;
+        }
+    }
+
     /**
      * Shows a layout in place of the voice keys (the record area and the
      * bottom row), or the voice keys again. Recording always shows the
@@ -1113,11 +1155,11 @@ public class RustInputMethodService extends InputMethodService {
             view = text;
         }
         switch (key) {
-            case KEY_VOICE: view.setOnClickListener(v -> showLayout(LAYOUT_VOICE)); break;
-            case KEY_LETTERS: view.setOnClickListener(v -> showLayout(LAYOUT_LETTERS)); break;
-            case KEY_NUMBERS: view.setOnClickListener(v -> showLayout(LAYOUT_NUMBERS)); break;
-            case KEY_SYMBOLS: view.setOnClickListener(v -> showLayout(LAYOUT_SYMBOLS)); break;
-            case KEY_EMOJI: view.setOnClickListener(v -> showLayout(LAYOUT_EMOJI)); break;
+            case KEY_VOICE: view.setOnClickListener(v -> switchLayout(LAYOUT_VOICE)); break;
+            case KEY_LETTERS: view.setOnClickListener(v -> switchLayout(LAYOUT_LETTERS)); break;
+            case KEY_NUMBERS: view.setOnClickListener(v -> switchLayout(LAYOUT_NUMBERS)); break;
+            case KEY_SYMBOLS: view.setOnClickListener(v -> switchLayout(LAYOUT_SYMBOLS)); break;
+            case KEY_EMOJI: view.setOnClickListener(v -> switchLayout(LAYOUT_EMOJI)); break;
             case KEY_SHIFT:
                 view.setOnClickListener(v -> {
                     long now = android.os.SystemClock.uptimeMillis();

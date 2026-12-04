@@ -242,7 +242,7 @@
     <string name="llm_bench_btn">Запустить тест</string>
     <string name="llm_bench_running">Выполняется… сначала загружается модель</string>
     <string name="metrics_title">Статистика использования</string>
-    <string name="metrics_desc">Считает, как проходит каждый шаг (распознавание, Auto Fix, голосовая правка): длина, время и отправляется ли текст без изменений. Никогда не сам текст и не приложение. Хранится годами (до 100 000 событий), только на этом телефоне.</string>
+    <string name="metrics_desc">Считает, как проходит каждый шаг (распознавание, Auto Fix, голосовая правка): длина, время и оставлен ли текст или исправлен. Никогда не сам текст и не приложение. Хранится годами (до 100 000 событий), только на этом телефоне.</string>
     <string name="metrics_copy">Копировать сводку</string>
     <string name="metrics_reset">Сбросить</string>
     <string name="metrics_reset_title">Сбросить статистику?</string>
@@ -262,6 +262,8 @@
     <string name="metrics_no_data">Нет данных за последние 7 дней.</string>
     <string name="metrics_step_transcription">Распознавание</string>
     <string name="metrics_step_voice_edit">Голосовая правка</string>
+    <string name="metrics_step_switches">Переключения клавиатуры (нажатия)</string>
+    <string name="metrics_switches">Голос %1$d · буквы %2$d · цифры %3$d · символы %4$d · эмодзи %5$d · буфер обмена %6$d · другая клавиатура %7$d</string>
     <string name="metrics_col_uses">Раз</string>
     <string name="metrics_col_words">Слов (сред.)</string>
     <string name="metrics_col_success">Успех</string>
@@ -269,5 +271,5 @@
     <string name="metrics_dictation_extra">Ничего не услышано %1$d · отменено %2$d · ошибок %3$d</string>
     <string name="metrics_applied">Применено %1$s</string>
     <string name="metrics_tok_s">%1$s токенов/с</string>
-    <string name="metrics_success_note">Успех: текст отправлен без последующих правок (для голосовой правки — первая правка текста). Время: ожидание текста после записи или время языковой модели.</string>
+    <string name="metrics_success_note">Успех: текст оставлен, отправлен он или нет (для голосовой правки — первая правка текста). Удаление, отмена или голосовая правка после — это исправление; дописывание, новая строка или Auto Fix после диктовки — нет. Время: ожидание текста после записи или время языковой модели.</string>
 </resources>

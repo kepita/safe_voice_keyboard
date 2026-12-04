@@ -13,6 +13,14 @@ import java.util.List;
  * step's event with that outcome. Several steps can be open in one field: a
  * later dictation continues the text (counted, not an edit), while an Auto
  * Fix or a voice edit counts as an edit of the steps before it.
+ *
+ * <p>Besides every edit, it counts corrections: changes that undo or fix the
+ * step's own text, so a step can be "kept" without being sent untouched.
+ * Typing more, a new line, a paste or a later dictation only add to the text;
+ * deleting what was typed after the step, or the space added after a
+ * dictation, isn't a correction either. Deleting the step's text, undo and a
+ * voice edit are; so is a later Auto Fix of an Auto Fix or voice edit (for a
+ * dictation, an Auto Fix is the usual clean-up, not a correction).
  */
 final class OutcomeTracker {
 
@@ -23,9 +31,29 @@ final class OutcomeTracker {
         final Metrics.Event event;
         final long since = SystemClock.elapsedRealtime();
         int keys, deletes, undos, pastes, autoFixes, voiceEdits, moreDictations;
+        int corrections;
+        /** Characters typed after the step that weren't deleted yet. */
+        int typedPending;
+        /** The space added after a dictation is still there to delete. */
+        boolean trailingSpace;
 
         Open(Metrics.Event event) {
             this.event = event;
+            trailingSpace = event.type == Metrics.Type.DICTATION;
+        }
+
+        /** One backspace: a correction only when it removes the step's own text. */
+        void delete(boolean selection, boolean spaceBefore) {
+            deletes++;
+            if (selection) {
+                corrections++;
+            } else if (typedPending > 0) {
+                typedPending--;
+            } else if (trailingSpace && spaceBefore) {
+                trailingSpace = false;
+            } else {
+                corrections++;
+            }
         }
 
         int edits() {
@@ -72,14 +100,27 @@ final class OutcomeTracker {
         lastOwnChange = SystemClock.uptimeMillis();
         for (Open o : open) {
             switch (kind) {
-                case KEY: o.keys++; break;
-                case DELETE: o.deletes++; break;
-                case UNDO: o.undos++; break;
+                case KEY: o.keys++; o.typedPending++; break;
+                case DELETE: o.delete(false, false); break;
+                case UNDO: o.undos++; o.corrections++; break;
                 case PASTE: o.pastes++; break;
-                case AUTO_FIX: o.autoFixes++; break;
-                case VOICE_EDIT: o.voiceEdits++; break;
+                case AUTO_FIX:
+                    o.autoFixes++;
+                    if (o.event.type != Metrics.Type.DICTATION) o.corrections++;
+                    break;
+                case VOICE_EDIT: o.voiceEdits++; o.corrections++; break;
             }
         }
+    }
+
+    /**
+     * The keyboard deleted one character, or the selection. {@code spaceBefore}:
+     * the character before the cursor was white space (only read at that
+     * moment, never kept).
+     */
+    void onDelete(boolean selection, boolean spaceBefore) {
+        lastOwnChange = SystemClock.uptimeMillis();
+        for (Open o : open) o.delete(selection, spaceBefore);
     }
 
     /**
@@ -108,6 +149,7 @@ final class OutcomeTracker {
             if (via != null) e.put("via", via);
             e.put("perfect", next == Metrics.Next.SUBMITTED && o.edits() == 0);
             e.put("edits", o.edits());
+            e.put("corrections", o.corrections);
             e.put("keys", o.keys);
             e.put("deletes", o.deletes);
             e.put("undos", o.undos);
