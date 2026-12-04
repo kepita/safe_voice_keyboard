@@ -4,9 +4,14 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
@@ -29,6 +34,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.ImageViewCompat;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -157,6 +163,9 @@ public class MainActivity extends AppCompatActivity {
     private void updateModelState() {
         boolean hasModel = ModelStore.hasAnyModel(this);
         findViewById(R.id.text_no_model).setVisibility(hasModel ? View.GONE : View.VISIBLE);
+        TextView activeModels = findViewById(R.id.text_active_models);
+        activeModels.setVisibility(hasModel ? View.VISIBLE : View.GONE);
+        if (hasModel) activeModels.setText(activeModelsText());
         // Only errors are shown; "Ready" and loading need no line of their own.
         statusText.setVisibility(hasModel && statusError ? View.VISIBLE : View.GONE);
         modelsButton.setText(hasModel ? R.string.btn_models : R.string.btn_add_model);
@@ -164,6 +173,36 @@ public class MainActivity extends AppCompatActivity {
                 getString(hasModel ? R.string.models_section : R.string.no_model_short));
         findViewById(R.id.img_llm_status).setVisibility(
                 LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
+    }
+
+    /** "International: <model>", and "English: <model>" when one is set, names in bold. */
+    private CharSequence activeModelsText() {
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        appendModelLine(text, R.string.model_choice_international,
+                modelDisplayName(ModelStore.ensureValidSelection(this)));
+        String english = ModelStore.ensureValidEnglishSelection(this);
+        if (!english.isEmpty()) {
+            appendModelLine(text, R.string.model_choice_english,
+                    modelDisplayName(ModelStore.ENGLISH_BUILTIN.equals(english) ? "" : english));
+        }
+        return text;
+    }
+
+    private void appendModelLine(SpannableStringBuilder text, int roleRes, String name) {
+        if (text.length() > 0) text.append('\n');
+        text.append(getString(R.string.main_model_role, getString(roleRes)));
+        int start = text.length();
+        text.append(name);
+        text.setSpan(new StyleSpan(Typeface.BOLD), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(MaterialColors.getColor(this,
+                com.google.android.material.R.attr.colorOnSurface, 0)),
+                start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** An imported file without ".gguf", or the bundled model's name for "". */
+    private String modelDisplayName(String fileName) {
+        if (fileName.isEmpty()) return getString(R.string.models_builtin);
+        return ModelStore.isGguf(fileName) ? fileName.substring(0, fileName.length() - 5) : fileName;
     }
 
     /**

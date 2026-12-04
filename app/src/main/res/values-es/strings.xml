@@ -70,6 +70,7 @@
     <string name="models_english_removed">Modelo inglés desactivado</string>
     <string name="model_choice_english">Inglés</string>
     <string name="model_choice_international">Internacional</string>
+    <string name="main_model_role">"%1$s: "</string>
     <string name="models_language_section">Idioma</string>
     <string name="models_language_desc">El idioma que se pasa al modelo. «Automático» deja que el modelo decida. Whisper y otros modelos a los que se puede indicar el idioma lo respetan; los modelos Parakeet siempre detectan el idioma por sí mismos e ignoran este ajuste. Los idiomas que el modelo activo no admite se ignoran.</string>
     <string name="models_language_auto">Automático</string>
