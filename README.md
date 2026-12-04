@@ -100,6 +100,7 @@ To measure how well the keyboard works, it counts how each step goes, and whethe
 - **Transcription**: each dictation is inserted, nothing heard, cancelled or failed; then success means it was kept. Kept: length (characters and words), recording time, wait for the text.
 - **Auto Fix**: each tap is applied, unchanged, nothing to fix, too long, failed, rejected (the answer looked wrong) or left out because the text changed meanwhile; success means the fixed text was kept. Kept: length, the model's time (load, read, write) and writing speed (tokens/s).
 - **Voice edit**: the same, plus the instruction's word count and recording time, and which voice edit it was on that text; success means the **first** voice edit on a text was enough (kept).
+- **Switches**: each time the keyboard changes what it shows (voice, letters, numbers, symbols, emoji, the clipboard list) or hands over to another keyboard, with where it came from and whether a key was tapped or it switched by itself (a number field, a new field, a recording starting). Which other keyboard is never kept.
 
 Each event also keeps the edits the keyboard made afterwards (typing, deleting, undo, paste, Auto Fix, voice edit), the speech model, the app version and build, and the date. It never keeps any text, nor which app you were in.
 
@@ -107,7 +108,7 @@ A **correction** is deleting the step's text, undo/redo, or a voice edit afterwa
 
 For that strict number, "sent" means the keyboard's Enter key sent, searched or went (or submitted a single-line field), or the field emptied itself right after, as chat apps do when you tap their own send button. Sending with an app's button in a field that doesn't empty itself can't be seen, so that counts as leaving the field.
 
-The metrics are on by default, also in release builds, and stay in the app's private storage for years (up to 100,000 events, then the oldest go; excluded from backups); the app has no internet access. In **Advanced**, a small dashboard shows the last 7 days' uses (all versions), average length, success rate and average time per step (a cancelled recording is neither a use nor a failure); a switch turns the metrics off; **Copy summary** copies each version's numbers; **Export CSV** saves every stored event to a file of your choice (one row per event, for a spreadsheet); and **Reset** deletes them. A random install ID, made on first use and not tied to the phone, tells exports from different installs apart; it stays the same through app updates (uninstalling, clearing the app's data or Reset makes a new one).
+The metrics are on by default, also in release builds, and stay in the app's private storage for years (up to 100,000 events, then the oldest go; excluded from backups); the app has no internet access. In **Advanced**, a small dashboard shows the last 7 days' uses (all versions), average length, success rate and average time per step (a cancelled recording is neither a use nor a failure), and the switches made with a key, per layout; a switch turns the metrics off; **Copy summary** copies each version's numbers; **Export CSV** saves every stored event to a file of your choice (one row per event, for a spreadsheet); and **Reset** deletes them. A random install ID, made on first use and not tied to the phone, tells exports from different installs apart; it stays the same through app updates (uninstalling, clearing the app's data or Reset makes a new one).
 
 ## Prerequisites
 
@@ -203,12 +204,12 @@ The built-in Parakeet TDT GGUF model (~485 MB) is automatically downloaded from 
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current fork version: 0.2.3-ultra.72.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
+**Current fork version: 0.2.3-ultra.73.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
 
 - A fork release is a tag `v<upstream version>-ultra.<N>`, e.g. `v0.2.3-ultra.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
 - A build of the tagged commit is version `0.2.3-ultra.1`. Commits after it build as `0.2.3-ultra.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-ultra.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.72 && git push origin v0.2.3-ultra.72`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
+- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.73 && git push origin v0.2.3-ultra.73`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
 - Without git or a fork tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 

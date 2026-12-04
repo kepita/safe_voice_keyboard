@@ -258,6 +258,8 @@
     <string name="metrics_no_data">Keine Daten in den letzten 7 Tagen.</string>
     <string name="metrics_step_transcription">Transkription</string>
     <string name="metrics_step_voice_edit">Sprachbearbeitung</string>
+    <string name="metrics_step_switches">Tastaturwechsel (Tippen)</string>
+    <string name="metrics_switches">Sprache %1$d · Buchstaben %2$d · Zahlen %3$d · Symbole %4$d · Emoji %5$d · Zwischenablage %6$d · andere Tastatur %7$d</string>
     <string name="metrics_col_uses">Nutzungen</string>
     <string name="metrics_col_words">Wörter (Ø)</string>
     <string name="metrics_col_success">Erfolg</string>

@@ -62,7 +62,18 @@ final class Metrics {
 
     // --- Fixed labels (the only text an event can hold) ---------------------
 
-    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT }
+    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH }
+
+    /** What the keyboard shows: a layout, the clipboard list, or another keyboard. */
+    enum Layout { VOICE, LETTERS, NUMBERS, SYMBOLS, EMOJI, CLIPBOARD, OTHER_KEYBOARD }
+
+    /** How a switch happened. */
+    enum SwitchedBy {
+        /** A tap on a key. */
+        KEY,
+        /** By itself: a number field, a new field, a recording starting. */
+        AUTO
+    }
 
     /** How a step ended right away. */
     enum Result {
@@ -243,6 +254,12 @@ final class Metrics {
         WORKER.execute(() -> append(app, line));
     }
 
+    /** The keyboard switched what it shows (never which other keyboard, nor the app). */
+    static void recordSwitch(Context ctx, Layout from, Layout to, SwitchedBy by) {
+        if (from == to) return;
+        record(ctx, new Event(Type.SWITCH).put("from", from).put("to", to).put("via", by));
+    }
+
     private static void append(Context app, String line) {
         File f = new File(app.getFilesDir(), LOG_FILE);
         try {
@@ -360,6 +377,16 @@ final class Metrics {
         final Step dictation = new Step();
         final Step autoFix = new Step();
         final Step voiceEdit = new Step();
+        /** Switches made with a key, by destination ({@link Layout} order). */
+        final int[] switchesByKey = new int[Layout.values().length];
+        /** Switches the keyboard made by itself, by destination. */
+        final int[] switchesAuto = new int[Layout.values().length];
+
+        int switchesByKeyTotal() {
+            int n = 0;
+            for (int c : switchesByKey) n += c;
+            return n;
+        }
     }
 
     /** Length groups' lower limits, in words. */
@@ -403,7 +430,12 @@ final class Metrics {
             String result = e.optString("result");
             boolean perfect = e.optBoolean("perfect", false);
             boolean kept = kept(e);
-            if ("dictation".equals(type)) {
+            if ("switch".equals(type)) {
+                int to = layoutIndex(e.optString("to"));
+                if (to < 0) continue;
+                if ("auto".equals(e.optString("via"))) st.switchesAuto[to]++;
+                else st.switchesByKey[to]++;
+            } else if ("dictation".equals(type)) {
                 Step s = st.dictation;
                 if ("cancelled".equals(result)) {
                     s.cancelled++;
@@ -455,6 +487,13 @@ final class Metrics {
         return st;
     }
 
+    private static int layoutIndex(String name) {
+        for (Layout l : Layout.values()) {
+            if (l.name().toLowerCase(Locale.ROOT).equals(name)) return l.ordinal();
+        }
+        return -1;
+    }
+
     /**
      * Whether the step's text was kept: no corrections afterwards. Events
      * from before the corrections count use their edits instead: deleting,
@@ -504,7 +543,7 @@ final class Metrics {
 
     /** CSV columns, in order. */
     private static final String[] COLUMNS = {
-            "date", "version", "build", "debug_mode", "type", "result", "next", "via", "perfect",
+            "date", "version", "build", "debug_mode", "type", "result", "from", "to", "next", "via", "perfect",
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
             "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "corrections", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "more_dictations", "secs_to_end", "auto_fix",
@@ -543,8 +582,22 @@ final class Metrics {
             dictationSummary(sb, st.dictation);
             llmSummary(sb, "Auto Fix", "result kept, no corrections afterwards", st.autoFix);
             llmSummary(sb, "Voice edit", "first voice edit kept, no corrections afterwards", st.voiceEdit);
+            switchSummary(sb, st);
         }
         return sb.toString();
+    }
+
+    private static void switchSummary(StringBuilder sb, Stats st) {
+        sb.append("Switches with a key: ").append(switchList(st.switchesByKey)).append('\n');
+        sb.append("  By itself: ").append(switchList(st.switchesAuto)).append('\n');
+    }
+
+    private static String switchList(int[] counts) {
+        List<String> parts = new ArrayList<>();
+        for (Layout l : Layout.values()) {
+            parts.add(l.name().toLowerCase(Locale.ROOT).replace('_', ' ') + " " + counts[l.ordinal()]);
+        }
+        return String.join(", ", parts);
     }
 
     private static void dictationSummary(StringBuilder sb, Step s) {

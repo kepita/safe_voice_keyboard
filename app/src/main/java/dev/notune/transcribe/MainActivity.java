@@ -417,6 +417,42 @@ public class MainActivity extends AppCompatActivity {
                 llmExtra(stats.autoFix));
         addStepBlock(box, getString(R.string.metrics_step_voice_edit), stats.voiceEdit,
                 llmExtra(stats.voiceEdit));
+        if (stats.switchesByKeyTotal() > 0) {
+            int[] k = stats.switchesByKey;
+            addTextBlock(box, getString(R.string.metrics_step_switches),
+                    getString(R.string.metrics_switches,
+                            k[Metrics.Layout.VOICE.ordinal()], k[Metrics.Layout.LETTERS.ordinal()],
+                            k[Metrics.Layout.NUMBERS.ordinal()], k[Metrics.Layout.SYMBOLS.ordinal()],
+                            k[Metrics.Layout.EMOJI.ordinal()], k[Metrics.Layout.CLIPBOARD.ordinal()],
+                            k[Metrics.Layout.OTHER_KEYBOARD.ordinal()]));
+        }
+    }
+
+    /** A titled block with one line of text (the layout switches). */
+    private void addTextBlock(android.widget.LinearLayout box, String title, String text) {
+        android.widget.LinearLayout block = new android.widget.LinearLayout(this);
+        block.setOrientation(android.widget.LinearLayout.VERTICAL);
+        block.setPadding(dp(12), dp(10), dp(12), dp(10));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(12));
+        bg.setColor(com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorSurfaceContainerHighest));
+        block.setBackground(bg);
+        TextView name = new TextView(this);
+        name.setText(title);
+        name.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
+        block.addView(name);
+        TextView body = new TextView(this);
+        body.setText(text);
+        body.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        body.setTextColor(com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        block.addView(body);
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        box.addView(block, params);
     }
 
     /** "Applied 90% · 18.2 tokens/s" for the language model's steps. */

@@ -260,6 +260,8 @@
     <string name="metrics_no_data">No hay datos de los últimos 7 días.</string>
     <string name="metrics_step_transcription">Transcripción</string>
     <string name="metrics_step_voice_edit">Edición por voz</string>
+    <string name="metrics_step_switches">Cambios de teclado (toques)</string>
+    <string name="metrics_switches">Voz %1$d · letras %2$d · números %3$d · símbolos %4$d · emoji %5$d · portapapeles %6$d · otro teclado %7$d</string>
     <string name="metrics_col_uses">Usos</string>
     <string name="metrics_col_words">Palabras (media)</string>
     <string name="metrics_col_success">Éxito</string>
