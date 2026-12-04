@@ -104,7 +104,7 @@ To measure how well the keyboard works, it counts how each step goes, and whethe
 
 Each event also keeps the edits the keyboard made afterwards (typing, deleting, undo, paste, Auto Fix, voice edit), the speech model, the app version and build, and the date. It never keeps any text, nor which app you were in.
 
-A **correction** is deleting the step's text, undo/redo, or a voice edit afterwards; for an Auto Fix or voice edit, another Auto Fix too. Typing more, a new line, a paste or another dictation only add to the text, and Auto Fix after a dictation is the usual clean-up, so none of these is a correction; neither is deleting what you typed after the step, or the space the keyboard adds after a dictation (to tell, the keyboard looks at the character before the cursor at that moment, without keeping it). Events from before this count (`corrections` column) use their deletes, undos and voice edits instead. The stricter number, sent with no edits of any kind (`perfect` column), is still in the summary.
+A **correction** is deleting the step's text, undoing it, or a voice edit afterwards; for an Auto Fix or voice edit, another Auto Fix too. Typing more, a new line, a paste or another dictation only add to the text, and Auto Fix after a dictation is the usual clean-up, so none of these is a correction; neither is deleting what you typed or dictated after the step, or the space the keyboard adds after a dictation (to tell, the keyboard looks at the character before the cursor at that moment, without keeping it). So when one dictation follows another, the first stays a success even if you then delete or undo the second. An undo takes back the latest step first, so it corrects that one only (the next undo in a row, the one before it); a redo corrects nothing. Events from before this count (`corrections` column) use their deletes, undos and voice edits instead. The stricter number, sent with no edits of any kind (`perfect` column), is still in the summary.
 
 For that strict number, "sent" means the keyboard's Enter key sent, searched or went (or submitted a single-line field), or the field emptied itself right after, as chat apps do when you tap their own send button. Sending with an app's button in a field that doesn't empty itself can't be seen, so that counts as leaving the field.
 
@@ -204,12 +204,12 @@ The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded fro
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current fork version: 0.2.3-ultra.78.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
+**Current fork version: 0.2.3-ultra.79.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
 
 - A fork release is a tag `v<upstream version>-ultra.<N>`, e.g. `v0.2.3-ultra.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
 - A build of the tagged commit is version `0.2.3-ultra.1`. Commits after it build as `0.2.3-ultra.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-ultra.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.78 && git push origin v0.2.3-ultra.78`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
+- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.79 && git push origin v0.2.3-ultra.79`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
 - Without git or a fork tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 

@@ -1420,7 +1420,7 @@ public class RustInputMethodService extends InputMethodService {
         if (ic == null) return;
         int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
         if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
-        outcomes.onEdit(Metrics.Edit.UNDO);
+        outcomes.onUndo(redo);
         long now = SystemClock.uptimeMillis();
         int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
         ic.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
@@ -1967,8 +1967,7 @@ public class RustInputMethodService extends InputMethodService {
         event.length(text);
         InputConnection ic = getCurrentInputConnection();
         if (inputActive && ic != null && isRecordingApp()) {
-            commitTranscribedText(ic, committed);
-            outcomes.start(event);
+            outcomes.start(event, commitTranscribedText(ic, committed));
         } else {
             // No editor is focused right now (common on long transcribes where
             // a web field in Firefox/Gemini dropped focus while we processed
@@ -1991,7 +1990,8 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // Commits transcribed text into the active input connection.
-    private void commitTranscribedText(InputConnection ic, String committed) {
+    /** Inserts a dictation's text; returns how many characters went in. */
+    private int commitTranscribedText(InputConnection ic, String committed) {
         // Keep the dictation apart from a word right before the cursor
         // ("hello wor" + "Weather" must not become "hello worWeather").
         CharSequence before = ic.getTextBeforeCursor(1, 0);
@@ -2002,6 +2002,7 @@ public class RustInputMethodService extends InputMethodService {
         sealUndoStep(ic);
         ic.commitText(committed, 1);
         sealUndoStep(ic);
+        return committed.length();
     }
 
     /**
@@ -2097,9 +2098,9 @@ public class RustInputMethodService extends InputMethodService {
         if (!isRecordingApp()) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
-            commitTranscribedText(ic, pendingCommitText);
+            int inserted = commitTranscribedText(ic, pendingCommitText);
             pendingCommitText = null;
-            if (pendingCommitEvent != null) outcomes.start(pendingCommitEvent);
+            if (pendingCommitEvent != null) outcomes.start(pendingCommitEvent, inserted);
             pendingCommitEvent = null;
         }
     }
