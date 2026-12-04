@@ -241,7 +241,7 @@
     <string name="llm_bench_btn">Lancer le benchmark</string>
     <string name="llm_bench_running">En cours… chargement du modèle d\'abord</string>
     <string name="metrics_title">Statistiques d\'utilisation</string>
-    <string name="metrics_desc">Compte comment se passe chaque étape (transcription, Auto Fix, édition vocale) : longueurs, durées, et si le texte est envoyé tel quel. Jamais le texte lui-même, ni l\'application. Conservé des années (jusqu\'à 100 000 événements), sur ce téléphone uniquement.</string>
+    <string name="metrics_desc">Compte comment se passe chaque étape (transcription, Auto Fix, édition vocale) : longueurs, durées, et si le texte est gardé ou corrigé. Jamais le texte lui-même, ni l\'application. Conservé des années (jusqu\'à 100 000 événements), sur ce téléphone uniquement.</string>
     <string name="metrics_copy">Copier le résumé</string>
     <string name="metrics_reset">Réinitialiser</string>
     <string name="metrics_reset_title">Réinitialiser les statistiques ?</string>
@@ -267,5 +267,5 @@
     <string name="metrics_dictation_extra">Rien entendu %1$d · annulées %2$d · erreurs %3$d</string>
     <string name="metrics_applied">Appliqué %1$s</string>
     <string name="metrics_tok_s">%1$s jetons/s</string>
-    <string name="metrics_success_note">Réussite : le texte a été envoyé sans modification ensuite (pour l\'édition vocale, la première sur un texte). Temps : l\'attente du texte après l\'enregistrement, ou le temps du modèle de langage.</string>
+    <string name="metrics_success_note">Réussite : le texte a été gardé, envoyé ou non (pour l\'édition vocale, la première sur un texte). L\'effacer, annuler ou une édition vocale ensuite est une correction ; écrire la suite, un retour à la ligne ou Auto Fix après une dictée n\'en est pas une. Temps : l\'attente du texte après l\'enregistrement, ou le temps du modèle de langage.</string>
 </resources>

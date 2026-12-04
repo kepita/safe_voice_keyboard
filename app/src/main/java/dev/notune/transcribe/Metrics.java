@@ -329,9 +329,11 @@ final class Metrics {
         int runs;
         /** Average words: a dictation's text, the text an Auto Fix or voice edit worked on. */
         double avgWords = Double.NaN;
-        /** Success (perfect: sent with no edits) out of {@link #successOf}. */
+        /** Success (kept: no corrections afterwards, sent or not) out of {@link #successOf}. */
         int success;
         int successOf;
+        /** The stricter count, out of {@link #successOf}: sent with no edits at all. */
+        int sent;
         /** Average seconds: wait for the text, or the model's time. */
         double avgSecs = Double.NaN;
         /** Language model writing speed (tokens per second), or NaN. */
@@ -342,8 +344,8 @@ final class Metrics {
         int applied;
         /** Dictations: nothing heard, error. Dictations and voice edits: recordings cancelled. */
         int empty, cancelled, error;
-        /** Dictations: perfect rate by length (under 10, 10-29, 30-79, 80+ words). */
-        final int[] byLengthPerfect = new int[4];
+        /** Dictations: kept rate by length (under 10, 10-29, 30-79, 80+ words). */
+        final int[] byLengthKept = new int[4];
         final int[] byLengthTotal = new int[4];
         /** Edits made after the step, by kind (keys, deletes, undos, pastes, Auto Fix, voice edit). */
         final long[] edits = new long[6];
@@ -380,14 +382,16 @@ final class Metrics {
     /**
      * The numbers per step for the given events. A cancelled recording
      * (dictation or voice edit) is only counted as cancelled: it is neither a
-     * use nor a failure, and isn't in any average.
+     * use nor a failure, and isn't in any average. Success means kept: no
+     * corrections afterwards (see {@link OutcomeTracker}), whether the text
+     * was sent or the field left; {@link Step#sent} keeps the stricter count.
      * <ul>
-     * <li>Transcription: success = inserted dictations sent with no edits,
-     * out of the inserted ones; speed = wait from stop to text.</li>
-     * <li>Auto Fix: success = taps whose result was sent with no edits, out
-     * of all taps with text; speed = the model's time.</li>
-     * <li>Voice edit: success = first voice edits on a text sent with no
-     * edits, out of all first voice edits; speed = the model's time.</li>
+     * <li>Transcription: success = inserted dictations kept, out of the
+     * inserted ones; speed = wait from stop to text.</li>
+     * <li>Auto Fix: success = taps whose result was kept, out of all taps
+     * with text; speed = the model's time.</li>
+     * <li>Voice edit: success = first voice edits on a text that were kept,
+     * out of all first voice edits; speed = the model's time.</li>
      * </ul>
      */
     static Stats stats(List<JSONObject> events) {
@@ -398,6 +402,7 @@ final class Metrics {
             String type = e.optString("type");
             String result = e.optString("result");
             boolean perfect = e.optBoolean("perfect", false);
+            boolean kept = kept(e);
             if ("dictation".equals(type)) {
                 Step s = st.dictation;
                 if ("cancelled".equals(result)) {
@@ -410,13 +415,14 @@ final class Metrics {
                 if (e.has("rec_s")) { d.rec += e.optDouble("rec_s"); d.nRec++; }
                 if (!"inserted".equals(result)) continue;
                 s.successOf++;
-                if (perfect) s.success++;
+                if (kept) s.success++;
+                if (perfect) s.sent++;
                 d.words += e.optInt("words"); d.nWords++;
                 if (e.has("wait_s")) { d.secs += e.optDouble("wait_s"); d.nSecs++; }
                 int g = 0;
                 while (g < LENGTH_LIMITS.length && e.optInt("words") >= LENGTH_LIMITS[g]) g++;
                 s.byLengthTotal[g]++;
-                if (perfect) s.byLengthPerfect[g]++;
+                if (kept) s.byLengthKept[g]++;
                 addEdits(s, e);
             } else if ("auto_fix".equals(type) || "voice_edit".equals(type)) {
                 boolean fix = "auto_fix".equals(type);
@@ -437,7 +443,8 @@ final class Metrics {
                 if (fix ? !"nothing".equals(result)
                         : e.optInt("nth", 1) == 1 && !"nothing".equals(result)) {
                     s.successOf++;
-                    if (perfect) s.success++;
+                    if (kept) s.success++;
+                    if (perfect) s.sent++;
                 }
                 addEdits(s, e);
             }
@@ -446,6 +453,19 @@ final class Metrics {
         f.finish(st.autoFix);
         v.finish(st.voiceEdit);
         return st;
+    }
+
+    /**
+     * Whether the step's text was kept: no corrections afterwards. Events
+     * from before the corrections count use their edits instead: deleting,
+     * undo and voice edits (and Auto Fix, after an Auto Fix or voice edit).
+     */
+    static boolean kept(JSONObject e) {
+        if (e.has("corrections")) return e.optInt("corrections") == 0;
+        if (!e.has("next")) return false; // never followed (not inserted)
+        long c = e.optLong("deletes") + e.optLong("undos") + e.optLong("voice_edits");
+        if (!"dictation".equals(e.optString("type"))) c += e.optLong("auto_fixes");
+        return c == 0;
     }
 
     private static void addEdits(Step s, JSONObject e) {
@@ -486,7 +506,7 @@ final class Metrics {
     private static final String[] COLUMNS = {
             "date", "version", "build", "debug_mode", "type", "result", "next", "via", "perfect",
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
-            "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "keys", "deletes", "undos",
+            "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "corrections", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "more_dictations", "secs_to_end", "auto_fix",
             "speech_model",
     };
@@ -521,8 +541,8 @@ final class Metrics {
             sb.append('\n').append("== ").append(entry.getKey()).append(" ==\n");
             Stats st = stats(entry.getValue());
             dictationSummary(sb, st.dictation);
-            llmSummary(sb, "Auto Fix", "sent with no edits after the fix", st.autoFix);
-            llmSummary(sb, "Voice edit", "first voice edit sent with no edits", st.voiceEdit);
+            llmSummary(sb, "Auto Fix", "result kept, no corrections afterwards", st.autoFix);
+            llmSummary(sb, "Voice edit", "first voice edit kept, no corrections afterwards", st.voiceEdit);
         }
         return sb.toString();
     }
@@ -533,15 +553,16 @@ final class Metrics {
                 .append(", error ").append(s.error).append("), cancelled recordings ")
                 .append(s.cancelled).append(" (not counted)\n");
         if (s.successOf == 0) return;
-        sb.append("  Perfect (sent with no edits): ").append(share(s.success, s.successOf)).append('\n');
+        sb.append("  Kept (no corrections afterwards, sent or not): ").append(share(s.success, s.successOf)).append('\n');
+        sb.append("  Sent with no edits at all (strict): ").append(share(s.sent, s.successOf)).append('\n');
         sb.append(String.format(Locale.ROOT, "  Average %.1f words | recording %.1f s | wait for the text %.1f s%n",
                 s.avgWords, nanToZero(s.avgRecSecs), nanToZero(s.avgSecs)));
         List<String> groups = new ArrayList<>();
         for (int g = 0; g < LENGTH_NAMES.length; g++) {
             if (s.byLengthTotal[g] == 0) continue;
-            groups.add(LENGTH_NAMES[g] + " " + share(s.byLengthPerfect[g], s.byLengthTotal[g]));
+            groups.add(LENGTH_NAMES[g] + " " + share(s.byLengthKept[g], s.byLengthTotal[g]));
         }
-        sb.append("  Perfect by length: ").append(String.join("; ", groups)).append('\n');
+        sb.append("  Kept by length: ").append(String.join("; ", groups)).append('\n');
         editsSummary(sb, s);
     }
 
@@ -554,6 +575,7 @@ final class Metrics {
         if (s.runs == 0) return;
         sb.append("  Success (").append(successName).append("): ").append(share(s.success, s.successOf))
                 .append('\n');
+        sb.append("  Sent with no edits at all (strict): ").append(share(s.sent, s.successOf)).append('\n');
         sb.append(String.format(Locale.ROOT, "  Average %.1f words | model time %.1f s | %.1f tok/s%n",
                 nanToZero(s.avgWords), nanToZero(s.avgSecs), nanToZero(s.avgTokPerSec)));
         editsSummary(sb, s);

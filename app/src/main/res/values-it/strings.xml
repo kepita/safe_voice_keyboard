@@ -241,7 +241,7 @@
     <string name="llm_bench_btn">Avvia benchmark</string>
     <string name="llm_bench_running">In corso… prima viene caricato il modello</string>
     <string name="metrics_title">Statistiche d\'uso</string>
-    <string name="metrics_desc">Conta come va ogni passaggio (trascrizione, Auto Fix, modifica vocale): lunghezze, tempi e se il testo viene inviato così com\'è. Mai il testo in sé, né l\'app. Conservate per anni (fino a 100.000 eventi), solo su questo telefono.</string>
+    <string name="metrics_desc">Conta come va ogni passaggio (trascrizione, Auto Fix, modifica vocale): lunghezze, tempi e se il testo viene mantenuto o corretto. Mai il testo in sé, né l\'app. Conservate per anni (fino a 100.000 eventi), solo su questo telefono.</string>
     <string name="metrics_copy">Copia riepilogo</string>
     <string name="metrics_reset">Azzera</string>
     <string name="metrics_reset_title">Azzerare le statistiche?</string>
@@ -267,5 +267,5 @@
     <string name="metrics_dictation_extra">Niente sentito %1$d · annullate %2$d · errori %3$d</string>
     <string name="metrics_applied">Applicato %1$s</string>
     <string name="metrics_tok_s">%1$s token/s</string>
-    <string name="metrics_success_note">Successo: il testo è stato inviato senza modifiche dopo (per la modifica vocale, la prima su un testo). Tempo: l\'attesa del testo dopo la registrazione, o il tempo del modello linguistico.</string>
+    <string name="metrics_success_note">Successo: il testo è stato mantenuto, inviato o no (per la modifica vocale, la prima su un testo). Cancellarlo, annullare o una modifica vocale dopo è una correzione; continuare a scrivere, andare a capo o Auto Fix dopo una dettatura no. Tempo: l\'attesa del testo dopo la registrazione, o il tempo del modello linguistico.</string>
 </resources>

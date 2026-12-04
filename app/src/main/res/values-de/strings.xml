@@ -240,7 +240,7 @@
     <string name="llm_bench_btn">Benchmark starten</string>
     <string name="llm_bench_running">Läuft… zuerst wird das Modell geladen</string>
     <string name="metrics_title">Nutzungsstatistik</string>
-    <string name="metrics_desc">Zählt, wie jeder Schritt verläuft (Transkription, Auto Fix, Sprachbearbeitung): Längen, Zeiten und ob der Text unverändert gesendet wird. Nie den Text selbst und nie die App. Wird jahrelang aufbewahrt (bis zu 100.000 Ereignisse), nur auf diesem Telefon.</string>
+    <string name="metrics_desc">Zählt, wie jeder Schritt verläuft (Transkription, Auto Fix, Sprachbearbeitung): Längen, Zeiten und ob der Text behalten oder korrigiert wird. Nie den Text selbst und nie die App. Wird jahrelang aufbewahrt (bis zu 100.000 Ereignisse), nur auf diesem Telefon.</string>
     <string name="metrics_copy">Zusammenfassung kopieren</string>
     <string name="metrics_reset">Zurücksetzen</string>
     <string name="metrics_reset_title">Statistik zurücksetzen?</string>
@@ -265,5 +265,5 @@
     <string name="metrics_dictation_extra">Nichts gehört %1$d · abgebrochen %2$d · Fehler %3$d</string>
     <string name="metrics_applied">Übernommen %1$s</string>
     <string name="metrics_tok_s">%1$s Tokens/s</string>
-    <string name="metrics_success_note">Erfolg: Der Text wurde danach ohne Änderungen gesendet (bei der Sprachbearbeitung die erste an einem Text). Zeit: das Warten auf den Text nach der Aufnahme oder die Zeit des Sprachmodells.</string>
+    <string name="metrics_success_note">Erfolg: Der Text wurde behalten, gesendet oder nicht (bei der Sprachbearbeitung die erste an einem Text). Ihn löschen, Rückgängig oder eine Sprachbearbeitung danach ist eine Korrektur; Weiterschreiben, eine neue Zeile oder Auto Fix nach einem Diktat nicht. Zeit: das Warten auf den Text nach der Aufnahme oder die Zeit des Sprachmodells.</string>
 </resources>

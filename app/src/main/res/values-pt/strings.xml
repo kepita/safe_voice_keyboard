@@ -241,7 +241,7 @@
     <string name="llm_bench_btn">Executar benchmark</string>
     <string name="llm_bench_running">Em andamento… carregando o modelo primeiro</string>
     <string name="metrics_title">Estatísticas de uso</string>
-    <string name="metrics_desc">Conta como corre cada etapa (transcrição, Auto Fix, edição por voz): tamanhos, tempos e se o texto é enviado como está. Nunca o texto em si, nem o app. Guardadas por anos (até 100.000 eventos), só neste celular.</string>
+    <string name="metrics_desc">Conta como corre cada etapa (transcrição, Auto Fix, edição por voz): tamanhos, tempos e se o texto é mantido ou corrigido. Nunca o texto em si, nem o app. Guardadas por anos (até 100.000 eventos), só neste celular.</string>
     <string name="metrics_copy">Copiar resumo</string>
     <string name="metrics_reset">Redefinir</string>
     <string name="metrics_reset_title">Redefinir as estatísticas?</string>
@@ -267,5 +267,5 @@
     <string name="metrics_dictation_extra">Nada ouvido %1$d · canceladas %2$d · erros %3$d</string>
     <string name="metrics_applied">Aplicado %1$s</string>
     <string name="metrics_tok_s">%1$s tokens/s</string>
-    <string name="metrics_success_note">Sucesso: o texto foi enviado sem alterações depois (na edição por voz, a primeira num texto). Tempo: a espera pelo texto após a gravação, ou o tempo do modelo de linguagem.</string>
+    <string name="metrics_success_note">Sucesso: o texto foi mantido, enviado ou não (na edição por voz, a primeira num texto). Apagá-lo, desfazer ou uma edição por voz depois é uma correção; continuar a escrever, uma nova linha ou Auto Fix após um ditado não é. Tempo: a espera pelo texto após a gravação, ou o tempo do modelo de linguagem.</string>
 </resources>

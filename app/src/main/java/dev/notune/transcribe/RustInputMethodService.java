@@ -372,7 +372,14 @@ public class RustInputMethodService extends InputMethodService {
     private void deleteBackward() {
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
-            outcomes.onEdit(Metrics.Edit.DELETE);
+            if (outcomes.isTracking()) {
+                // Only whether a selection or a space is deleted; the text isn't kept.
+                CharSequence selected = ic.getSelectedText(0);
+                CharSequence before = ic.getTextBeforeCursor(1, 0);
+                outcomes.onDelete(selected != null && selected.length() > 0,
+                        before != null && before.length() == 1
+                                && Character.isWhitespace(before.charAt(0)));
+            }
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
         }

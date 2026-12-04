@@ -269,7 +269,7 @@
     <string name="llm_prompt_reset" translatable="false">Reset</string>
     <string name="llm_prompt_saved" translatable="false">Instructions saved</string>
     <string name="metrics_title">Usage metrics</string>
-    <string name="metrics_desc">Counts how each step goes (transcription, Auto Fix, voice edit): lengths, timings, and whether the text is sent as it is. Never the text itself, nor the app. Kept for years (up to 100,000 events), on this phone only.</string>
+    <string name="metrics_desc">Counts how each step goes (transcription, Auto Fix, voice edit): lengths, timings, and whether the text is kept or corrected. Never the text itself, nor the app. Kept for years (up to 100,000 events), on this phone only.</string>
     <string name="metrics_copy">Copy summary</string>
     <string name="metrics_reset">Reset</string>
     <string name="metrics_reset_title">Reset the metrics?</string>
@@ -295,5 +295,5 @@
     <string name="metrics_dictation_extra">Nothing heard %1$d · cancelled %2$d · errors %3$d</string>
     <string name="metrics_applied">Applied %1$s</string>
     <string name="metrics_tok_s">%1$s tokens/s</string>
-    <string name="metrics_success_note">Success: the text was sent with no edits afterwards (for voice edit, the first one on a text). Time: the wait for the text after recording, or the language model\'s time.</string>
+    <string name="metrics_success_note">Success: the text was kept, sent or not (for voice edit, the first one on a text). Deleting it, undo or a voice edit afterwards is a correction; typing more, a new line or Auto Fix after a dictation isn\'t. Time: the wait for the text after recording, or the language model\'s time.</string>
 </resources>
