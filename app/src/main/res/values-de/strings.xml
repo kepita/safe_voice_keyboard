@@ -44,14 +44,6 @@
     <string name="models_section">Sprachmodell</string>
     <string name="models_active_section">Sprachmodelle</string>
     <string name="models_builtin_sub">In der App enthalten · 25 europäische Sprachen</string>
-    <string name="model_desc_parakeet110m">Nur Englisch, klein und schnell</string>
-    <string name="model_desc_sensevoice">Englisch, Chinesisch, Kantonesisch, Japanisch, Koreanisch; schnell</string>
-    <string name="model_desc_whisper_small">99 Sprachen, kompakt; übersetzt ins Englische</string>
-    <string name="model_desc_nemotron">40 Sprachen inkl. Chinesisch, Japanisch, Koreanisch, Arabisch, Hindi; mit Interpunktion</string>
-    <string name="model_desc_parakeet_unified_en">Nur Englisch, am genauesten für Englisch; empfohlenes englisches Modell</string>
-    <string name="model_desc_parakeet_ultra_q8">Parakeet Ultra mit höherer Präzision</string>
-    <string name="model_desc_whisper_turbo">99 Sprachen, am genauesten in dieser Liste; kann nicht übersetzen</string>
-    <string name="model_desc_browse">Alle transcribe.cpp-Modelle durchstöbern</string>
     <string name="models_desc">Das integrierte Modell funktioniert sofort. Du kannst auch jedes heruntergeladene transcribe.cpp-GGUF-Modell importieren. Die App bleibt vollständig offline; Downloads laufen über deinen Browser.</string>
     <string name="models_loading">Modell wird geladen…</string>
     <string name="models_import">Modelldatei importieren (.gguf)</string>
@@ -66,7 +58,6 @@
     <string name="models_import_bad_title">Kein GGUF-Modell</string>
     <string name="models_import_bad_body">Bitte wähle eine .gguf-Modelldatei für transcribe.cpp. Tippe auf „Wo gibt es Modelle?“ für Download-Links.</string>
     <string name="models_links">Wo gibt es Modelle?</string>
-    <string name="models_links_title">Modell-Downloads (öffnen im Browser)</string>
     <string name="models_no_browser">Kein Browser gefunden, um den Link zu öffnen.</string>
     <string name="models_delete">Modell löschen</string>
     <string name="models_delete_confirm">%1$s aus dem Speicher der App löschen?</string>
@@ -96,7 +87,6 @@
     <string name="btn_download_recommended">Empfohlenes Modell herunterladen (486 MB)</string>
     <string name="btn_add_model">Sprachmodell hinzufügen</string>
     <string name="models_desc_no_builtin">Importiere ein beliebiges heruntergeladenes transcribe.cpp-GGUF-Modell. Die App bleibt vollständig offline; Downloads laufen über deinen Browser.</string>
-    <string name="model_desc_recommended">Empfohlen · 25 europäische Sprachen, schnell und genau</string>
     <string name="voice_status_need_model">Für die Spracheingabe wird ein Sprachmodell benötigt.</string>
     <string name="no_model_short">Kein Sprachmodell installiert. Öffne Ultra Voice Keyboard, um eines hinzuzufügen.</string>
     <string name="voice_no_model">Noch kein Sprachmodell installiert. Tippe hier, um eines hinzuzufügen.</string>
@@ -268,4 +258,24 @@
     <string name="metrics_applied">Übernommen %1$s</string>
     <string name="metrics_tok_s">%1$s Tokens/s</string>
     <string name="metrics_success_note">Erfolg: Der Text wurde behalten, gesendet oder nicht (bei der Sprachbearbeitung die erste an einem Text). Ihn löschen, Rückgängig oder eine Sprachbearbeitung danach ist eine Korrektur; Weiterschreiben, eine neue Zeile oder Auto Fix nach einem Diktat nicht. Zeit: das Warten auf den Text nach der Aufnahme oder die Zeit des Sprachmodells.</string>
+    <string name="models_links_title">Modell herunterladen (öffnet im Browser)</string>
+    <string name="models_kind_english">Nur Englisch</string>
+    <string name="models_kind_international">International</string>
+    <string name="models_pick_hint">Wähle eine Kategorie, um unsere Empfehlungen zu sehen.</string>
+    <string name="models_callout_english">Keine Sprachverwechslungen</string>
+    <string name="models_callout_international">Automatische Spracherkennung</string>
+    <string name="model_tag_best">Beste</string>
+    <string name="model_tag_light">Leicht</string>
+    <string name="model_tag_extra_light">Sehr leicht</string>
+    <string name="models_other_name">Weitere Modelle</string>
+    <string name="models_other_desc">Die vollständige Liste auf Hugging Face ansehen</string>
+    <string name="model_desc_unified_best">Nur Englisch · am genauesten für Englisch; empfohlenes Englisch-Modell</string>
+    <string name="model_desc_unified_light">Nur Englisch · braucht weniger Speicher, fast gleich genau</string>
+    <string name="model_desc_parakeet110m">Nur Englisch · sehr klein und schnell, weniger genau</string>
+    <string name="model_desc_ultra_best">25 europäische Sprachen · am genauesten für diese; empfohlen</string>
+    <string name="model_desc_ultra_light">25 europäische Sprachen · braucht weniger Speicher, fast gleich genau</string>
+    <string name="model_desc_nemotron">32 Sprachen, u. a. Chinesisch, Japanisch, Koreanisch, Arabisch, Hindi · mit Satzzeichen</string>
+    <string name="model_desc_whisper_turbo">100 Sprachen · für Sprachen, die Parakeet nicht abdeckt; langsam auf Handys</string>
+    <string name="model_desc_whisper_small">99 Sprachen · kompakt, weniger genau</string>
+    <string name="model_desc_sensevoice">5 Sprachen: Englisch, Chinesisch, Kantonesisch, Japanisch, Koreanisch · schnell</string>
 </resources>

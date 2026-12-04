@@ -44,6 +44,8 @@ final class KnownModels {
                 "b68557be1e3c40207fd7c4bd9d63f1d3316b963f15325bfb0cc16a8bb0ffd181");
         add("parakeet-tdt-0.6b-v3-Q8_0.gguf", 739508576L,
                 "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7");
+        add("parakeet-unified-en-0.6b-Q8_0.gguf", 731357568L,
+                "4b50b6dd862bf6e346929aaf4f5eaacec003bfa3f56462d6c874b41ef2f38795");
         add("parakeet-unified-en-0.6b-Q4_K_M.gguf", 477274496L,
                 "a8bf3de2b393bd14ead5a858c3748d5e3b07a20fdeabdd3b498fba4f463fa929");
         add("parakeet-tdt-0.6b-v2-Q4_K_M.gguf", 475491840L,

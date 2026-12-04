@@ -44,14 +44,6 @@
     <string name="models_section">Речевая модель</string>
     <string name="models_active_section">Модели речи</string>
     <string name="models_builtin_sub">Встроена в приложение · 25 европейских языков</string>
-    <string name="model_desc_parakeet110m">Только английский, маленькая и быстрая</string>
-    <string name="model_desc_sensevoice">Английский, китайский, кантонский, японский, корейский; быстрая</string>
-    <string name="model_desc_whisper_small">99 языков, компактная; переводит на английский</string>
-    <string name="model_desc_nemotron">40 языков, вкл. китайский, японский, корейский, арабский, хинди; с пунктуацией</string>
-    <string name="model_desc_parakeet_unified_en">Только английский, самая точная для английского; рекомендуемая английская модель</string>
-    <string name="model_desc_parakeet_ultra_q8">Parakeet Ultra с более высокой точностью</string>
-    <string name="model_desc_whisper_turbo">99 языков, самая точная в этом списке; не переводит</string>
-    <string name="model_desc_browse">Все модели transcribe.cpp</string>
     <string name="models_desc">Встроенная модель работает сразу. Вы также можете импортировать любую скачанную модель GGUF для transcribe.cpp. Приложение остаётся полностью офлайн; загрузки выполняются в браузере.</string>
     <string name="models_loading">Загрузка модели…</string>
     <string name="models_import">Импортировать файл модели (.gguf)</string>
@@ -66,7 +58,6 @@
     <string name="models_import_bad_title">Это не модель GGUF</string>
     <string name="models_import_bad_body">Выберите файл модели .gguf для transcribe.cpp. Нажмите «Где взять модели» для ссылок на скачивание.</string>
     <string name="models_links">Где взять модели</string>
-    <string name="models_links_title">Загрузки моделей (открыть в браузере)</string>
     <string name="models_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="models_delete">Удалить модель</string>
     <string name="models_delete_confirm">Удалить %1$s из хранилища приложения?</string>
@@ -96,7 +87,6 @@
     <string name="btn_download_recommended">Скачать рекомендуемую модель (486 МБ)</string>
     <string name="btn_add_model">Добавить речевую модель</string>
     <string name="models_desc_no_builtin">Импортируйте любую скачанную модель GGUF для transcribe.cpp. Приложение остаётся полностью офлайн; загрузки выполняются в браузере.</string>
-    <string name="model_desc_recommended">Рекомендуется · 25 европейских языков, быстрая и точная</string>
     <string name="voice_status_need_model">Для голосового ввода нужна речевая модель.</string>
     <string name="no_model_short">Речевая модель не установлена. Откройте Ultra Voice Keyboard, чтобы добавить её.</string>
     <string name="voice_no_model">Речевая модель ещё не установлена. Нажмите здесь, чтобы добавить её.</string>
@@ -272,4 +262,24 @@
     <string name="metrics_applied">Применено %1$s</string>
     <string name="metrics_tok_s">%1$s токенов/с</string>
     <string name="metrics_success_note">Успех: текст оставлен, отправлен он или нет (для голосовой правки — первая правка текста). Удаление, отмена или голосовая правка после — это исправление; дописывание, новая строка или Auto Fix после диктовки — нет. Время: ожидание текста после записи или время языковой модели.</string>
+    <string name="models_links_title">Скачать модель (откроется в браузере)</string>
+    <string name="models_kind_english">Только английский</string>
+    <string name="models_kind_international">Многоязычные</string>
+    <string name="models_pick_hint">Выберите категорию, чтобы увидеть наши рекомендации.</string>
+    <string name="models_callout_english">Без путаницы языков</string>
+    <string name="models_callout_international">Автоматическое определение языка</string>
+    <string name="model_tag_best">Лучшая</string>
+    <string name="model_tag_light">Лёгкая</string>
+    <string name="model_tag_extra_light">Очень лёгкая</string>
+    <string name="models_other_name">Другие модели</string>
+    <string name="models_other_desc">Полный список на Hugging Face</string>
+    <string name="model_desc_unified_best">Только английский · самая точная для английского; рекомендуемая английская модель</string>
+    <string name="model_desc_unified_light">Только английский · меньше памяти, почти та же точность</string>
+    <string name="model_desc_parakeet110m">Только английский · очень маленькая и быстрая, менее точная</string>
+    <string name="model_desc_ultra_best">25 европейских языков · самая точная для них; рекомендуется</string>
+    <string name="model_desc_ultra_light">25 европейских языков · меньше памяти, почти та же точность</string>
+    <string name="model_desc_nemotron">32 языка, вкл. китайский, японский, корейский, арабский, хинди · с пунктуацией</string>
+    <string name="model_desc_whisper_turbo">100 языков · для языков, которых нет в Parakeet; медленно на телефонах</string>
+    <string name="model_desc_whisper_small">99 языков · компактная, менее точная</string>
+    <string name="model_desc_sensevoice">5 языков: английский, китайский, кантонский, японский, корейский · быстрая</string>
 </resources>
