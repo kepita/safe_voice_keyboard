@@ -260,7 +260,8 @@
     <string name="metrics_applied">Aplicado %1$s</string>
     <string name="metrics_tok_s">%1$s tokens/s</string>
     <string name="metrics_success_note">Éxito: el texto se conservó, enviado o no (en la edición por voz, la primera sobre un texto). Borrarlo, deshacer o una edición por voz después es una corrección; seguir escribiendo, una línea nueva o Auto Fix tras un dictado no lo es. Tiempo: la espera del texto tras grabar, o el tiempo del modelo de lenguaje.</string>
-    <string name="models_links_title">Descargar un modelo (se abre en el navegador)</string>
+    <string name="models_links_title">Descargar un modelo</string>
+    <string name="models_links_subtitle">Se abre en el navegador</string>
     <string name="models_kind_english">Solo inglés</string>
     <string name="models_kind_international">Internacional</string>
     <string name="models_pick_hint">Elige una categoría para ver nuestras recomendaciones.</string>

@@ -258,7 +258,8 @@
     <string name="metrics_applied">Übernommen %1$s</string>
     <string name="metrics_tok_s">%1$s Tokens/s</string>
     <string name="metrics_success_note">Erfolg: Der Text wurde behalten, gesendet oder nicht (bei der Sprachbearbeitung die erste an einem Text). Ihn löschen, Rückgängig oder eine Sprachbearbeitung danach ist eine Korrektur; Weiterschreiben, eine neue Zeile oder Auto Fix nach einem Diktat nicht. Zeit: das Warten auf den Text nach der Aufnahme oder die Zeit des Sprachmodells.</string>
-    <string name="models_links_title">Modell herunterladen (öffnet im Browser)</string>
+    <string name="models_links_title">Modell herunterladen</string>
+    <string name="models_links_subtitle">Öffnet sich im Browser</string>
     <string name="models_kind_english">Nur Englisch</string>
     <string name="models_kind_international">International</string>
     <string name="models_pick_hint">Wähle eine Kategorie, um unsere Empfehlungen zu sehen.</string>

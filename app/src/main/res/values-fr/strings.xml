@@ -260,7 +260,8 @@
     <string name="metrics_applied">Appliqué %1$s</string>
     <string name="metrics_tok_s">%1$s jetons/s</string>
     <string name="metrics_success_note">Réussite : le texte a été gardé, envoyé ou non (pour l\'édition vocale, la première sur un texte). L\'effacer, annuler ou une édition vocale ensuite est une correction ; écrire la suite, un retour à la ligne ou Auto Fix après une dictée n\'en est pas une. Temps : l\'attente du texte après l\'enregistrement, ou le temps du modèle de langage.</string>
-    <string name="models_links_title">Télécharger un modèle (s\'ouvre dans le navigateur)</string>
+    <string name="models_links_title">Télécharger un modèle</string>
+    <string name="models_links_subtitle">S\'ouvre dans votre navigateur</string>
     <string name="models_kind_english">Anglais uniquement</string>
     <string name="models_kind_international">International</string>
     <string name="models_pick_hint">Choisissez une catégorie pour voir nos recommandations.</string>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The speech model download list (ModelsActivity.showLinksDialog): pick
-     English only or International, then that kind's models appear below. -->
+     English only or International with a big button (item_model_pick), then
+     that kind's models appear below a compact switch. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -8,18 +9,25 @@
     android:orientation="vertical"
     android:paddingTop="24dp">
 
-    <!-- One line: smaller than a usual dialog title. -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="24dp"
         android:paddingEnd="24dp"
-        android:maxLines="1"
-        android:ellipsize="end"
         android:text="@string/models_links_title"
-        android:textAppearance="?attr/textAppearanceTitleMedium"
-        android:textSize="17sp"/>
+        android:textAppearance="?attr/textAppearanceHeadlineSmall"/>
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:text="@string/models_links_subtitle"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"/>
+
+    <!-- Hidden until a big button in item_model_pick picks the kind. -->
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/dl_kind"
         android:layout_width="match_parent"
@@ -28,6 +36,7 @@
         android:layout_marginEnd="24dp"
         android:layout_marginTop="24dp"
         android:layout_marginBottom="20dp"
+        android:visibility="gone"
         app:singleSelection="true"
         app:selectionRequired="true">
 

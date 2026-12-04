@@ -288,7 +288,8 @@
     <string name="metrics_applied">Applied %1$s</string>
     <string name="metrics_tok_s">%1$s tokens/s</string>
     <string name="metrics_success_note">Success: the text was kept, sent or not (for voice edit, the first one on a text). Deleting it, undo or a voice edit afterwards is a correction; typing more, a new line or Auto Fix after a dictation isn\'t. Time: the wait for the text after recording, or the language model\'s time.</string>
-    <string name="models_links_title">Download a model (opens in your browser)</string>
+    <string name="models_links_title">Download a model</string>
+    <string name="models_links_subtitle">Opens in your browser</string>
     <string name="models_kind_english">English only</string>
     <string name="models_kind_international">International</string>
     <string name="models_pick_hint">Select a category to see our recommendations.</string>

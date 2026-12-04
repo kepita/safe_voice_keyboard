@@ -414,14 +414,22 @@ public class ModelsActivity extends AppCompatActivity {
                     english ? R.string.models_callout_english : R.string.models_callout_international);
         });
         fillDownloadList(dialog, list, null, 0);
+        // The big buttons pick the first kind; the compact switch then shows
+        // so the other kind is one tap away.
+        View.OnClickListener pick = v -> {
+            kind.setVisibility(View.VISIBLE);
+            kind.check(v.getId() == R.id.pick_english ? R.id.dl_english : R.id.dl_international);
+        };
+        list.findViewById(R.id.pick_english).setOnClickListener(pick);
+        list.findViewById(R.id.pick_international).setOnClickListener(pick);
         dialog.show();
     }
 
-    /** One kind's models under its callout, or the hint while none is chosen. */
+    /** One kind's models under its callout, or the two big buttons while none is chosen. */
     private void fillDownloadList(AlertDialog dialog, LinearLayout list, ModelLink[] links, int calloutRes) {
         list.removeAllViews();
         if (links == null) {
-            getLayoutInflater().inflate(R.layout.item_model_hint, list, true);
+            getLayoutInflater().inflate(R.layout.item_model_pick, list, true);
         } else {
             View callout = getLayoutInflater().inflate(R.layout.item_model_callout, list, false);
             ((TextView) callout.findViewById(R.id.txt_callout)).setText(calloutRes);

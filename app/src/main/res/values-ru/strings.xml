@@ -262,7 +262,8 @@
     <string name="metrics_applied">Применено %1$s</string>
     <string name="metrics_tok_s">%1$s токенов/с</string>
     <string name="metrics_success_note">Успех: текст оставлен, отправлен он или нет (для голосовой правки — первая правка текста). Удаление, отмена или голосовая правка после — это исправление; дописывание, новая строка или Auto Fix после диктовки — нет. Время: ожидание текста после записи или время языковой модели.</string>
-    <string name="models_links_title">Скачать модель (откроется в браузере)</string>
+    <string name="models_links_title">Скачать модель</string>
+    <string name="models_links_subtitle">Откроется в браузере</string>
     <string name="models_kind_english">Только английский</string>
     <string name="models_kind_international">Многоязычные</string>
     <string name="models_pick_hint">Выберите категорию, чтобы увидеть наши рекомендации.</string>
