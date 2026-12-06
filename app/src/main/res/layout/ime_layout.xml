@@ -2,8 +2,9 @@
 <!-- The voice keyboard. The root paints colorSurface itself: an input
      method window has no themed background to rely on (hence Overdraw is
      ignored). Keys use android:tint, not app:tint: an IME isn't inflated by
-     AppCompat, which app:tint needs. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     AppCompat, which app:tint needs. The root sees every touch first, to
+     close the voice edit panel on any key tap. -->
+<dev.notune.transcribe.TouchWatchLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -483,6 +484,94 @@
                 android:contentDescription="@string/ime_paste"
                 tools:ignore="UseAppTint"/>
         </LinearLayout>
+        <!-- What a voice edit understood (VoiceEditPanel): its state and the
+             whole transcribed instruction, across the top of the keys. Hold
+             it to keep it, tap it (or any key) to close it. -->
+        <FrameLayout
+            android:id="@+id/ime_voice_edit_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:background="@drawable/bg_ime_panel"
+            android:elevation="3dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:id="@+id/ime_voice_edit_spinner"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:indeterminate="true"
+                        app:indicatorSize="16dp"
+                        app:trackThickness="2dp"
+                        app:indicatorColor="?attr/colorOnSecondaryContainer"/>
+
+                    <ImageView
+                        android:id="@+id/ime_voice_edit_state_icon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone"/>
+
+                    <TextView
+                        android:id="@+id/ime_voice_edit_state"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:textAppearance="?attr/textAppearanceLabelLarge"
+                        android:textColor="?attr/colorOnSecondaryContainer"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/ime_voice_edit_instruction"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:maxLines="7"
+                    android:ellipsize="end"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textSize="15sp"
+                    android:textColor="?attr/colorOnSecondaryContainer"/>
+
+                <TextView
+                    android:id="@+id/ime_voice_edit_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:alpha="0.8"
+                    android:text="@string/ime_voice_edit_hint"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSecondaryContainer"
+                    android:visibility="gone"/>
+            </LinearLayout>
+
+            <!-- The reading time left after the edit is applied. -->
+            <View
+                android:id="@+id/ime_voice_edit_timer"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_gravity="bottom"
+                android:background="?attr/colorOnSecondaryContainer"
+                android:visibility="gone"/>
+        </FrameLayout>
     </FrameLayout>
 
     <!-- Bottom key row: number pad, comma, space, full stop (hold for
@@ -597,4 +686,4 @@
         android:orientation="vertical"
         android:visibility="gone"/>
 
-</LinearLayout>
+</dev.notune.transcribe.TouchWatchLayout>

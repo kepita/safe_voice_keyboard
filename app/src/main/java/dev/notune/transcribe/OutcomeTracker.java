@@ -17,10 +17,12 @@ import java.util.List;
  * <p>Besides every edit, it counts corrections: changes that undo or fix the
  * step's own text, so a step can be "kept" without being sent untouched.
  * Typing more, a new line, a paste or a later dictation only add to the text;
- * deleting what was typed after the step, or the space added after a
- * dictation, isn't a correction either. Deleting the step's text, undo and a
- * voice edit are; so is a later Auto Fix of an Auto Fix or voice edit (for a
- * dictation, an Auto Fix is the usual clean-up, not a correction).
+ * deleting what was typed or dictated after the step, or the space added
+ * after a dictation, isn't a correction either. Deleting the step's text, undo
+ * and a voice edit are; so is a later Auto Fix of an Auto Fix or voice edit
+ * (for a dictation, an Auto Fix is the usual clean-up, not a correction). An
+ * undo takes back the latest step first, so it corrects that one only; the
+ * next undo in a row, the one before it.
  */
 final class OutcomeTracker {
 
@@ -32,7 +34,7 @@ final class OutcomeTracker {
         final long since = SystemClock.elapsedRealtime();
         int keys, deletes, undos, pastes, autoFixes, voiceEdits, moreDictations;
         int corrections;
-        /** Characters typed after the step that weren't deleted yet. */
+        /** Characters typed or dictated after the step that weren't deleted yet. */
         int typedPending;
         /** The space added after a dictation is still there to delete. */
         boolean trailingSpace;
@@ -66,6 +68,8 @@ final class OutcomeTracker {
     private long lastOwnChange = 0;
     /** Voice edits applied in this field since the last submit or leave. */
     private int voiceEdits = 0;
+    /** Undos in a row: which open step the next undo takes back (0 = the latest). */
+    private int undoDepth = 0;
 
     OutcomeTracker(Context context) {
         this.context = context.getApplicationContext();
@@ -86,8 +90,21 @@ final class OutcomeTracker {
      * as its own edit.
      */
     void start(Metrics.Event event) {
+        start(event, 0);
+    }
+
+    /**
+     * A dictation's text ({@code insertedChars} long, spaces included) just
+     * went into the field: it continues the steps before it, so deleting it
+     * later corrects only this dictation, not them.
+     */
+    void start(Metrics.Event event, int insertedChars) {
+        undoDepth = 0;
         if (event.type == Metrics.Type.DICTATION) {
-            for (Open o : open) o.moreDictations++;
+            for (Open o : open) {
+                o.moreDictations++;
+                o.typedPending += insertedChars;
+            }
         } else if (event.type == Metrics.Type.VOICE_EDIT) {
             voiceEdits++;
         }
@@ -98,11 +115,11 @@ final class OutcomeTracker {
     /** The keyboard changed the field's text (typed, deleted, undid, pasted, fixed…). */
     void onEdit(Metrics.Edit kind) {
         lastOwnChange = SystemClock.uptimeMillis();
+        undoDepth = 0;
         for (Open o : open) {
             switch (kind) {
                 case KEY: o.keys++; o.typedPending++; break;
                 case DELETE: o.delete(false, false); break;
-                case UNDO: o.undos++; o.corrections++; break;
                 case PASTE: o.pastes++; break;
                 case AUTO_FIX:
                     o.autoFixes++;
@@ -114,12 +131,31 @@ final class OutcomeTracker {
     }
 
     /**
+     * Undo (or redo) in the editor. Every open step counts it as an edit; an
+     * undo corrects the step it takes back (the latest one, then the one
+     * before it on the next undo in a row). A redo puts back what an undo
+     * took, so it corrects nothing.
+     */
+    void onUndo(boolean redo) {
+        lastOwnChange = SystemClock.uptimeMillis();
+        for (Open o : open) o.undos++;
+        if (redo) {
+            if (undoDepth > 0) undoDepth--;
+            return;
+        }
+        int target = open.size() - 1 - undoDepth;
+        if (target >= 0) open.get(target).corrections++;
+        undoDepth++;
+    }
+
+    /**
      * The keyboard deleted one character, or the selection. {@code spaceBefore}:
      * the character before the cursor was white space (only read at that
      * moment, never kept).
      */
     void onDelete(boolean selection, boolean spaceBefore) {
         lastOwnChange = SystemClock.uptimeMillis();
+        undoDepth = 0;
         for (Open o : open) o.delete(selection, spaceBefore);
     }
 
@@ -162,5 +198,6 @@ final class OutcomeTracker {
         }
         open.clear();
         voiceEdits = 0;
+        undoDepth = 0;
     }
 }

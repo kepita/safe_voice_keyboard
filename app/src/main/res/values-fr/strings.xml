@@ -215,6 +215,9 @@
     <string name="ime_voice_edit">Modifier le texte à la voix</string>
     <string name="ime_voice_edit_listening">Dites comment modifier le texte…</string>
     <string name="ime_voice_edit_running">Modification…</string>
+    <string name="ime_voice_edit_applied">Appliqué</string>
+    <string name="ime_voice_edit_hint">Maintenez pour le garder · touchez pour fermer</string>
+    <string name="ime_voice_edit_quoted">«\u00A0%1$s\u00A0»</string>
     <string name="ime_voice_edit_nothing">Rien à modifier</string>
     <string name="ime_voice_edit_failed">Impossible de modifier le texte</string>
     <string name="ime_cleanup">Auto Fix : corriger le texte avec le modèle de langage</string>
