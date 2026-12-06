@@ -137,14 +137,16 @@ public class TranscribeFileActivity extends AppCompatActivity {
         runOnUiThread(() -> {
             if (finished) return;
             resultArea.setVisibility(View.VISIBLE);
-            resultText.setText(text);
+            // Shared files use the international model: MULTI entries.
+            resultText.setText(Dictionary.apply(this, text, false).text);
         });
     }
 
     // Called from Rust with transcription result
-    public void onTextTranscribed(String text) {
+    public void onTextTranscribed(String transcribed) {
         runOnUiThread(() -> {
             finished = true;
+            String text = Dictionary.apply(this, transcribed, false).text;
             if (text == null || text.trim().isEmpty()) {
                 showError(getString(R.string.file_no_speech));
                 return;

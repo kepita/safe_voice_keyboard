@@ -179,8 +179,9 @@ public class RecognizeActivity extends AppCompatActivity {
     }
 
     // Called from Rust – keep same method name as IME for code reuse
-    public void onTextTranscribed(String text) {
+    public void onTextTranscribed(String transcribed) {
         runOnUiThread(() -> {
+            String text = Dictionary.apply(this, transcribed, Dictionary.englishNow(this)).text;
             if (text == null || text.trim().isEmpty()) {
                 // Nothing was recognized (e.g. auto-stop after silence only).
                 // Say so: otherwise the panel just vanishes as if it broke.

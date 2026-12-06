@@ -267,4 +267,44 @@
     <string name="model_desc_whisper_turbo">100 Sprachen · für Sprachen, die Parakeet nicht abdeckt; langsam auf Handys</string>
     <string name="model_desc_whisper_small">99 Sprachen · kompakt, weniger genau</string>
     <string name="model_desc_sensevoice">5 Sprachen: Englisch, Chinesisch, Kantonesisch, Japanisch, Koreanisch · schnell</string>
+
+    <!-- Dictionary -->
+    <string name="dictionary_title">Wörterbuch</string>
+    <string name="dictionary_card_desc">Wörter in Ihrer Schreibweise und Wörter, die nie geschrieben werden. Nach jedem Diktat korrigiert; bleibt auf diesem Telefon.</string>
+    <string name="dictionary_card_summary">Meine Wörter: %1$d · Nie schreiben: %2$d</string>
+    <string name="btn_dictionary_open">Wörterbuch öffnen</string>
+    <string name="dictionary_tab_words">Meine Wörter (%1$d)</string>
+    <string name="dictionary_tab_never">Nie schreiben (%1$d)</string>
+    <string name="dictionary_words_intro">Genau so geschrieben, wie Sie sie eintippen, in jedem Diktat. Unter Auch gehört als fügen Sie hinzu, was das Sprachmodell stattdessen schreibt.</string>
+    <string name="dictionary_never_intro">Wörter oder Ausdrücke, die nie geschrieben werden: entfernt oder durch Ihren Text ersetzt.</string>
+    <string name="dictionary_filter_all">Alle</string>
+    <string name="dictionary_filter_english">Englisch</string>
+    <string name="dictionary_filter_international">International</string>
+    <string name="dictionary_search">Suchen</string>
+    <string name="dictionary_empty_words">Noch keine Wörter. Fügen Sie Namen, Orte oder Begriffe hinzu, die das Sprachmodell falsch schreibt.</string>
+    <string name="dictionary_empty_never">Noch nichts. Fügen Sie Füllwörter oder Ausdrücke hinzu, die nie geschrieben werden sollen.</string>
+    <string name="dictionary_no_match">Keine Treffer.</string>
+    <string name="dictionary_add_word">Wort hinzufügen</string>
+    <string name="dictionary_add_never">Ausdruck hinzufügen</string>
+    <string name="dictionary_edit_word">Wort bearbeiten</string>
+    <string name="dictionary_edit_never">Ausdruck bearbeiten</string>
+    <string name="dictionary_word">Wort</string>
+    <string name="dictionary_word_helper">Genau so geschrieben, mit Groß- und Kleinschreibung</string>
+    <string name="dictionary_heard_as">Auch gehört als</string>
+    <string name="dictionary_heard_as_helper">Was das Sprachmodell schreibt, durch Kommas getrennt</string>
+    <string name="dictionary_heard_as_line">Gehört als: %1$s</string>
+    <string name="dictionary_phrase">Wort oder Ausdruck</string>
+    <string name="dictionary_remove">Entfernen</string>
+    <string name="dictionary_replace">Ersetzen</string>
+    <string name="dictionary_replacement">Ersetzen durch</string>
+    <string name="dictionary_removed_line">Entfernt</string>
+    <string name="dictionary_replaced_line">Ersetzt durch: %1$s</string>
+    <string name="dictionary_languages">Sprachen</string>
+    <string name="dictionary_all_languages">Alle Sprachen</string>
+    <string name="dictionary_save">Speichern</string>
+    <string name="dictionary_delete_named">%1$s löschen</string>
+    <string name="dictionary_deleted">„%1$s“ gelöscht</string>
+    <string name="dictionary_duplicate">Schon in Ihrem Wörterbuch</string>
+    <string name="dictionary_required">Erforderlich</string>
+    <string name="dictionary_save_failed">Wörterbuch konnte nicht gespeichert werden</string>
 </resources>

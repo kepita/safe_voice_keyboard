@@ -1640,9 +1640,12 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // Called from Rust
-    public void onTextTranscribed(String text) {
+    public void onTextTranscribed(String transcribed) {
         mainHandler.post(() -> {
             dictationInFlight = false;
+            // The user's dictionary first, for the switch position that transcribed it.
+            Dictionary.Fixed fixed = Dictionary.apply(this, transcribed, Dictionary.englishNow(this));
+            String text = fixed.text;
             if (voiceEditPending) {
                 // The recording was an instruction for the voice edit key.
                 voiceEditPending = false;
@@ -1662,7 +1665,8 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             dictationEvent = dictationEvent(Metrics.Result.INSERTED, true)
-                    .put("auto_fix", LlmStore.isCleanupEnabled(this));
+                    .put("auto_fix", LlmStore.isCleanupEnabled(this))
+                    .put("dict_fixes", fixed.fixes);
             if (LlmStore.isCleanupEnabled(this)) {
                 // Let the language model clean the text up first; on failure
                 // or timeout it comes back unchanged.

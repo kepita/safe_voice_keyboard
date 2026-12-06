@@ -269,4 +269,44 @@
     <string name="model_desc_whisper_turbo">100 langues · pour les langues que Parakeet ne couvre pas ; lent sur téléphone</string>
     <string name="model_desc_whisper_small">99 langues · compact, moins précis</string>
     <string name="model_desc_sensevoice">5 langues : anglais, chinois, cantonais, japonais, coréen · rapide</string>
+
+    <!-- Dictionary -->
+    <string name="dictionary_title">Dictionnaire</string>
+    <string name="dictionary_card_desc">Les mots écrits à votre façon, et ceux à ne jamais écrire. Corrigés après chaque dictée ; restent sur ce téléphone.</string>
+    <string name="dictionary_card_summary">Mes mots : %1$d · Ne jamais écrire : %2$d</string>
+    <string name="btn_dictionary_open">Ouvrir le dictionnaire</string>
+    <string name="dictionary_tab_words">Mes mots (%1$d)</string>
+    <string name="dictionary_tab_never">Ne jamais écrire (%1$d)</string>
+    <string name="dictionary_words_intro">Écrits exactement comme vous les tapez, dans chaque dictée. Sous Aussi entendu comme, ajoutez ce que le modèle vocal écrit à la place.</string>
+    <string name="dictionary_never_intro">Mots ou expressions jamais écrits : supprimés, ou remplacés par votre texte.</string>
+    <string name="dictionary_filter_all">Tous</string>
+    <string name="dictionary_filter_english">Anglais</string>
+    <string name="dictionary_filter_international">International</string>
+    <string name="dictionary_search">Rechercher</string>
+    <string name="dictionary_empty_words">Aucun mot pour l’instant. Ajoutez les noms, lieux ou termes que le modèle vocal écrit mal.</string>
+    <string name="dictionary_empty_never">Rien pour l’instant. Ajoutez les mots de remplissage ou expressions à ne jamais écrire.</string>
+    <string name="dictionary_no_match">Aucun résultat.</string>
+    <string name="dictionary_add_word">Ajouter un mot</string>
+    <string name="dictionary_add_never">Ajouter une expression</string>
+    <string name="dictionary_edit_word">Modifier le mot</string>
+    <string name="dictionary_edit_never">Modifier l’expression</string>
+    <string name="dictionary_word">Mot</string>
+    <string name="dictionary_word_helper">Écrit exactement ainsi, majuscules comprises</string>
+    <string name="dictionary_heard_as">Aussi entendu comme</string>
+    <string name="dictionary_heard_as_helper">Ce que le modèle vocal écrit, séparé par des virgules</string>
+    <string name="dictionary_heard_as_line">Entendu comme : %1$s</string>
+    <string name="dictionary_phrase">Mot ou expression</string>
+    <string name="dictionary_remove">Supprimer</string>
+    <string name="dictionary_replace">Remplacer</string>
+    <string name="dictionary_replacement">Remplacer par</string>
+    <string name="dictionary_removed_line">Supprimé</string>
+    <string name="dictionary_replaced_line">Remplacé par : %1$s</string>
+    <string name="dictionary_languages">Langues</string>
+    <string name="dictionary_all_languages">Toutes les langues</string>
+    <string name="dictionary_save">Enregistrer</string>
+    <string name="dictionary_delete_named">Supprimer %1$s</string>
+    <string name="dictionary_deleted">« %1$s » supprimé</string>
+    <string name="dictionary_duplicate">Déjà dans votre dictionnaire</string>
+    <string name="dictionary_required">Obligatoire</string>
+    <string name="dictionary_save_failed">Impossible d’enregistrer le dictionnaire</string>
 </resources>

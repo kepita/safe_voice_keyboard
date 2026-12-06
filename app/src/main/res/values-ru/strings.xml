@@ -271,4 +271,44 @@
     <string name="model_desc_whisper_turbo">100 языков · для языков, которых нет в Parakeet; медленно на телефонах</string>
     <string name="model_desc_whisper_small">99 языков · компактная, менее точная</string>
     <string name="model_desc_sensevoice">5 языков: английский, китайский, кантонский, японский, корейский · быстрая</string>
+
+    <!-- Dictionary -->
+    <string name="dictionary_title">Словарь</string>
+    <string name="dictionary_card_desc">Слова в вашем написании и слова, которые никогда не пишутся. Исправляются после каждой диктовки; остаются на этом телефоне.</string>
+    <string name="dictionary_card_summary">Мои слова: %1$d · Никогда не писать: %2$d</string>
+    <string name="btn_dictionary_open">Открыть словарь</string>
+    <string name="dictionary_tab_words">Мои слова (%1$d)</string>
+    <string name="dictionary_tab_never">Никогда не писать (%1$d)</string>
+    <string name="dictionary_words_intro">Пишутся точно так, как вы их вводите, в каждой диктовке. В поле «Слышится как» добавьте, что вместо них пишет речевая модель.</string>
+    <string name="dictionary_never_intro">Слова или фразы, которые никогда не пишутся: удаляются или заменяются вашим текстом.</string>
+    <string name="dictionary_filter_all">Все</string>
+    <string name="dictionary_filter_english">Английский</string>
+    <string name="dictionary_filter_international">Международная</string>
+    <string name="dictionary_search">Поиск</string>
+    <string name="dictionary_empty_words">Слов пока нет. Добавьте имена, места или термины, которые речевая модель пишет неправильно.</string>
+    <string name="dictionary_empty_never">Пока пусто. Добавьте слова-паразиты или фразы, которые не нужно писать.</string>
+    <string name="dictionary_no_match">Ничего не найдено.</string>
+    <string name="dictionary_add_word">Добавить слово</string>
+    <string name="dictionary_add_never">Добавить фразу</string>
+    <string name="dictionary_edit_word">Изменить слово</string>
+    <string name="dictionary_edit_never">Изменить фразу</string>
+    <string name="dictionary_word">Слово</string>
+    <string name="dictionary_word_helper">Пишется именно так, с учётом регистра</string>
+    <string name="dictionary_heard_as">Слышится как</string>
+    <string name="dictionary_heard_as_helper">Что пишет речевая модель, через запятую</string>
+    <string name="dictionary_heard_as_line">Слышится как: %1$s</string>
+    <string name="dictionary_phrase">Слово или фраза</string>
+    <string name="dictionary_remove">Удалять</string>
+    <string name="dictionary_replace">Заменять</string>
+    <string name="dictionary_replacement">Заменить на</string>
+    <string name="dictionary_removed_line">Удаляется</string>
+    <string name="dictionary_replaced_line">Заменяется на: %1$s</string>
+    <string name="dictionary_languages">Языки</string>
+    <string name="dictionary_all_languages">Все языки</string>
+    <string name="dictionary_save">Сохранить</string>
+    <string name="dictionary_delete_named">Удалить %1$s</string>
+    <string name="dictionary_deleted">«%1$s» удалено</string>
+    <string name="dictionary_duplicate">Уже есть в словаре</string>
+    <string name="dictionary_required">Обязательное поле</string>
+    <string name="dictionary_save_failed">Не удалось сохранить словарь</string>
 </resources>
