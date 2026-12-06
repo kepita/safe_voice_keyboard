@@ -5,7 +5,6 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.res.ColorStateList;
-import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
@@ -42,7 +41,7 @@ final class VoiceEditPanel {
     private final TextView hint;
     private final View timer;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Rect hit = new Rect();
+    private final int[] onScreen = new int[2];
 
     private ValueAnimator countdown;
     private boolean held;
@@ -150,8 +149,11 @@ final class VoiceEditPanel {
      */
     void onKeyboardTouch(MotionEvent e) {
         if (!isShown() || e.getActionMasked() != MotionEvent.ACTION_DOWN) return;
-        panel.getGlobalVisibleRect(hit);
-        if (!hit.contains((int) e.getRawX(), (int) e.getRawY())) hide();
+        // Both on screen: the keyboard's own window starts lower down, so
+        // window coordinates would put every touch outside the panel.
+        panel.getLocationOnScreen(onScreen);
+        float x = e.getRawX() - onScreen[0], y = e.getRawY() - onScreen[1];
+        if (x < 0 || y < 0 || x >= panel.getWidth() || y >= panel.getHeight()) hide();
     }
 
     /** The finger stayed on the panel: stop the countdown until it lifts. */
