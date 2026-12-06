@@ -65,6 +65,8 @@ public class RustInputMethodService extends InputMethodService {
     private View recordCircle;
     /** Spins around the record button while a request is being processed. */
     private View recordProgress;
+    /** What a voice edit understood, across the top of the keys. */
+    private VoiceEditPanel voiceEditPanel;
     // Discards the running recording; only visible while recording.
     private View cancelButton;
     private View cleanupButton;
@@ -189,6 +191,8 @@ public class RustInputMethodService extends InputMethodService {
                     new ContextThemeWrapper(night, R.style.AppTheme));
             View view = LayoutInflater.from(themed).inflate(R.layout.ime_layout, null);
             inputView = view;
+            voiceEditPanel = new VoiceEditPanel(view);
+            ((TouchWatchLayout) view).setTouchListener(voiceEditPanel::onKeyboardTouch);
 
             // Keep the keys above the navigation bar: pad the bottom by its
             // height. When the keyboard starts cold, Android 16 can size the
@@ -666,6 +670,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowHidden();
         windowVisible = false;
         showClipboardPanel(false);
+        if (voiceEditPanel != null) voiceEditPanel.hide();
         dismissPunctuation();
         if (isRecording) {
             if (isStopOnHideEnabled()) {
@@ -1906,6 +1911,7 @@ public class RustInputMethodService extends InputMethodService {
         voiceEditRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.ime_voice_edit_running);
+        if (voiceEditPanel != null) voiceEditPanel.showEditing(instruction);
         long editStarted = SystemClock.elapsedRealtime();
         LlmEngine.edit(this, original, instruction.trim(), (result, error) -> {
             voiceEditRunning = false;
@@ -1916,6 +1922,7 @@ public class RustInputMethodService extends InputMethodService {
                 Metrics.record(this, edit.put("result",
                         error != null ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_voice_edit_failed);
+                if (voiceEditPanel != null) voiceEditPanel.showFailed(R.string.ime_voice_edit_failed);
                 return;
             }
             edit.put("out_chars", edited.trim().length());
@@ -1923,6 +1930,7 @@ public class RustInputMethodService extends InputMethodService {
             if (now == null || !replaceIfUnchanged(now, selection, original, edited.trim())) {
                 Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
+                if (voiceEditPanel != null) voiceEditPanel.showFailed(R.string.ime_cleanup_changed);
                 return;
             }
             outcomes.onEdit(Metrics.Edit.VOICE_EDIT);
@@ -1930,6 +1938,7 @@ public class RustInputMethodService extends InputMethodService {
             // Followed until sent or left: was the first voice edit enough?
             outcomes.start(edit);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+            if (voiceEditPanel != null) voiceEditPanel.showApplied(instruction);
         });
     }
 
