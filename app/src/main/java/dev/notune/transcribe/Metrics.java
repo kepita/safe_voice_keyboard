@@ -387,6 +387,12 @@ final class Metrics {
             for (int c : switchesByKey) n += c;
             return n;
         }
+
+        int switchesAutoTotal() {
+            int n = 0;
+            for (int c : switchesAuto) n += c;
+            return n;
+        }
     }
 
     /** Length groups' lower limits, in words. */

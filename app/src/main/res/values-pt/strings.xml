@@ -224,8 +224,22 @@
     <string name="metrics_no_data">Não há dados dos últimos 7 dias.</string>
     <string name="metrics_step_transcription">Transcrição</string>
     <string name="metrics_step_voice_edit">Edição por voz</string>
-    <string name="metrics_step_switches">Trocas de teclado (toques)</string>
-    <string name="metrics_switches">Voz %1$d · letras %2$d · números %3$d · símbolos %4$d · emoji %5$d · área de transferência %6$d · outro teclado %7$d</string>
+    <string name="metrics_step_switches">Trocas de teclado</string>
+    <string name="metrics_switch_by_key">Por tecla %1$d · %2$s</string>
+    <string name="metrics_switch_auto">Automático %1$d · %2$s</string>
+    <string name="metrics_switch_col_to">Para</string>
+    <string name="metrics_switch_col_key">Tecla</string>
+    <string name="metrics_switch_col_auto">Auto</string>
+    <!-- In Metrics.Layout order -->
+    <string-array name="metrics_layouts">
+        <item>Voz</item>
+        <item>Letras</item>
+        <item>Números</item>
+        <item>Símbolos</item>
+        <item>Emoji</item>
+        <item>Área de transferência</item>
+        <item>Outro teclado</item>
+    </string-array>
     <string name="metrics_col_uses">Usos</string>
     <string name="metrics_col_words">Palavras (média)</string>
     <string name="metrics_col_success">Sucesso</string>
