@@ -16,8 +16,13 @@ import android.util.Log;
  * background ("Record in background"). Android silences the mic for apps
  * that aren't in the foreground, so without this, everything said after
  * switching to another app is lost. Holding a microphone-type foreground
- * service (with its notification) for the duration of the recording keeps
- * the capture running; the recording itself stays in the keyboard.
+ * service for the duration of the recording keeps the capture running; the
+ * recording itself stays in the keyboard.
+ *
+ * Android requires a foreground service to have a notification, so it gets
+ * a bare one. The app doesn't hold the notification permission, so from
+ * Android 13 it isn't shown: the system's own microphone indicator and its
+ * active-apps list already show that the mic is on.
  *
  * Must be started while the keyboard is on screen (Android doesn't allow
  * starting a microphone foreground service from the background), so the
@@ -71,7 +76,6 @@ public class BackgroundRecordingService extends Service {
         }
         return new Notification.Builder(this, CHANNEL_ID)
                 .setContentTitle(getString(R.string.bg_recording_title))
-                .setContentText(getString(R.string.bg_recording_text))
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setOngoing(true)
                 .build();

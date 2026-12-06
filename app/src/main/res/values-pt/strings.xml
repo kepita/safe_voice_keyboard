@@ -7,23 +7,9 @@
     <string name="desc_ime">Prefere um teclado dedicado? Ative o teclado Ultra Voice Keyboard e alterne para ele no seletor de teclados quando quiser a entrada de voz como teclado próprio.</string>
     <string name="btn_ime_settings">Abrir configurações do teclado</string>
 
-    <string name="section_subs">Legendas ao vivo</string>
-    <string name="desc_subs">Exiba legendas para qualquer áudio reproduzido no seu dispositivo. Após iniciar, escolha \'Compartilhar a tela inteira\' para melhores resultados.</string>
-    <string name="subs_unsupported">As legendas ao vivo precisam do Android 10 ou mais recente: versões anteriores não permitem que apps capturem o áudio de outros apps.</string>
-    <string name="btn_subs_start">Iniciar legendas ao vivo</string>
-    <string name="btn_subs_advanced">Pular a caixa de permissão (avançado)</string>
-    <string name="subs_link_desc">Legendas para o áudio reproduzido no seu dispositivo e suas configurações</string>
-    <string name="btn_subs_open">Abrir legendas ao vivo</string>
-    <string name="subs_advanced_title">Pular a caixa de captura de tela</string>
-    <string name="subs_advanced_body">O Android normalmente mostra uma caixa «Iniciar gravação ou transmissão?» sempre que as legendas iniciam. Usuários avançados podem aprová-la uma vez via adb; depois as legendas iniciam instantaneamente:\n\n1. Ative as opções do desenvolvedor e a depuração USB, e conecte o dispositivo a um computador com adb.\n\n2. Execute:\n\n%1$s\n\nPronto: a configuração sobrevive a reinicializações, e a depuração USB pode ser desativada depois. O app em si não muda: o Android apenas concede a caixa automaticamente.\n\nPara desfazer:\n\n%2$s\n\nObservação: isto depende de um comportamento não documentado do Android (o app-op PROJECT_MEDIA). Em alguns dispositivos (por exemplo, certas versões Xiaomi/Samsung) pode não funcionar ou ser redefinido pelo sistema; a caixa normal é sempre o recurso alternativo.</string>
-    <string name="subs_advanced_copy">Copiar comando</string>
-    <string name="subs_advanced_copied">Comando copiado</string>
-
-
     <string name="section_settings">Configurações</string>
     <string name="setting_auto_record">Iniciar gravação automaticamente</string>
     <string name="setting_auto_record_desc">Começar a gravar automaticamente quando o teclado abre</string>
-
 
     <string name="setting_pause_audio">Pausar áudio</string>
     <string name="setting_pause_audio_desc">Pausar o áudio durante a gravação</string>
@@ -33,12 +19,6 @@
 
     <string name="setting_auto_stop">Parada automática após silêncio</string>
     <string name="setting_auto_stop_desc">Fechar a janela de entrada de voz automaticamente ~2 segundos após você parar de falar</string>
-
-    <string name="setting_subtitle_lines">Comprimento das legendas</string>
-    <string name="setting_subtitle_lines_desc">Quantas linhas as legendas ao vivo mostram; o texto mais antigo rola para fora</string>
-    <string name="subtitle_lines_2">2 linhas</string>
-    <string name="subtitle_lines_4">4 linhas</string>
-    <string name="subtitle_lines_all">Todas</string>
 
     <string name="models_title">Modelos de voz</string>
     <string name="models_section">Modelo de voz</string>
@@ -61,7 +41,7 @@
     <string name="models_no_browser">Nenhum navegador encontrado para abrir o link.</string>
     <string name="models_delete">Excluir modelo</string>
     <string name="models_delete_confirm">Excluir %1$s do armazenamento do app?</string>
-    <string name="models_roles_hint">Toque em Internacional no modelo a usar em todo o lado. Opcionalmente, toque em Inglês num segundo modelo só de inglês (p. ex. Parakeet Unified EN 0.6B, em «Onde obter modelos»): o teclado de voz e o painel de entrada de voz mostram então um seletor Internacional / Inglês durante o ditado. As legendas ao vivo, os ficheiros partilhados e o serviço de voz do sistema usam sempre o modelo internacional. Após cada ditado, o modelo que não usou é descarregado para poupar memória, por isso o primeiro ditado depois de mudar demora um pouco mais.</string>
+    <string name="models_roles_hint">Toque em Internacional no modelo a usar em todo o lado. Opcionalmente, toque em Inglês num segundo modelo só de inglês (p. ex. Parakeet Unified EN 0.6B, em «Onde obter modelos»): o teclado de voz e o painel de entrada de voz mostram então um seletor Internacional / Inglês durante o ditado. Os ficheiros partilhados e o serviço de voz do sistema usam sempre o modelo internacional. Após cada ditado, o modelo que não usou é descarregado para poupar memória, por isso o primeiro ditado depois de mudar demora um pouco mais.</string>
     <string name="models_use_as_title">Usar %1$s como</string>
     <string name="models_use_as_international">Internacional: o modelo principal, usado em todo o lado</string>
     <string name="models_use_as_english">Inglês: escolha-o durante o ditado</string>
@@ -75,15 +55,13 @@
     <string name="models_language_desc">O idioma passado ao modelo. «Automático» deixa o modelo decidir. O Whisper e outros modelos aos quais se pode indicar o idioma o respeitam; os modelos Parakeet sempre detectam o idioma sozinhos e ignoram esta configuração. Idiomas não suportados pelo modelo ativo são ignorados.</string>
     <string name="models_language_auto">Automático</string>
     <string name="models_language_saved">Idioma salvo</string>
-    <string name="models_translate">Traduzir para inglês</string>
-    <string name="models_translate_desc">Para modelos compatíveis (p. ex. Whisper): a fala em qualquer idioma vira texto em inglês, inclusive nas legendas ao vivo. Os demais modelos ignoram.</string>
     <string name="btn_models">Gerenciar modelos de voz</string>
     <string name="models_threads_section">Threads da CPU</string>
     <string name="models_threads_desc">Threads usadas na transcrição. “Automático” escolhe um valor conforme a CPU deste aparelho. Se a transcrição estiver lenta, teste outros valores; mais threads nem sempre é mais rápido.</string>
     <string name="models_threads_auto">Automático</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Nenhum modelo de voz instalado</string>
-    <string name="no_model_main">A entrada de voz, as legendas ao vivo e a transcrição de arquivos precisam de um modelo de voz. Toque em «Adicionar um modelo de voz» para baixar um no navegador e importá-lo.</string>
+    <string name="no_model_main">A entrada de voz e a transcrição de arquivos precisam de um modelo de voz. Toque em «Adicionar um modelo de voz» para baixar um no navegador e importá-lo.</string>
     <string name="no_model_steps">1. Toque em «Baixar modelo recomendado». Seu navegador baixa o Parakeet Ultra (486 MB, 25 idiomas europeus).\n2. Quando o download terminar, toque em «Importar arquivo de modelo» abaixo e escolha o arquivo .gguf baixado (geralmente em Downloads).\n\nO app em si permanece offline; só o navegador baixa o arquivo. Depois de importar, você pode apagá-lo dos Downloads.</string>
     <string name="btn_download_recommended">Baixar modelo recomendado (486 MB)</string>
     <string name="btn_add_model">Adicionar um modelo de voz</string>
@@ -125,7 +103,7 @@
     <string name="voice_help_title">Configuração da entrada de voz</string>
     <string name="voice_help_body">Como usar\n• Abra qualquer app e toque no microfone de um teclado/app compatível. Um pequeno painel aparece, você fala, toca para parar, e o texto é inserido. (Ative «Parada automática após silêncio» nas configurações para que pare sozinho.)\n\nQuais teclados abrem o painel de voz\n• O Microsoft SwiftKey (não é de código aberto) e a busca por voz de sites abrem o painel diretamente.\n• O AnySoftKeyboard é o caminho de código aberto para o painel: sua tecla de microfone o abre desde que nenhum teclado de voz esteja ativado no sistema.\n\nOutros teclados de código aberto\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard e Unexpected Keyboard não abrem o painel: a tecla de microfone deles alterna para o teclado «Ultra Voice Keyboard». Ative-o uma vez (veja «Alternativa: teclado de voz»), fale lá e volte com a tecla de troca de teclado. O FUTO Keyboard traz sua própria entrada de voz.\n• O Gboard só usa a entrada de voz do Google e não pode usar este app de forma alguma.\n\nSe a entrada de voz do próprio SwiftKey abrir\n• Configurações → Entrada avançada → desative «Entrada de voz multimodal».\n• Depois toque no microfone novamente e escolha «Ultra Voice Keyboard».\n\nSe o Android perguntar qual app usar\n• Escolha «Ultra Voice Keyboard» e toque em «Sempre».\n\nSe outro app sempre abrir\n• Abra Configurações → Apps → esse app → «Abrir por padrão» → Limpar padrões, e tente novamente.</string>
 
-    <!-- Voice panel, keyboard, file transcription and live subtitles -->
+    <!-- Voice panel, keyboard and file transcription -->
     <string name="voice_listening">Ouvindo… (toque para parar)</string>
     <string name="voice_no_speech">Nenhuma fala reconhecida</string>
     <string name="voice_processing">Processando…</string>
@@ -179,16 +157,8 @@
     <string name="file_no_audio">Nenhum arquivo de áudio recebido</string>
     <string name="file_decode_error">Não foi possível decodificar este arquivo de áudio</string>
     <string name="file_no_speech">Nenhuma fala reconhecida neste arquivo</string>
-    <string name="subs_waiting">Aguardando áudio…</string>
-    <string name="subs_notification_title">Legendas ao vivo ativas</string>
-    <string name="subs_notification_text">Legendando o áudio reproduzido neste dispositivo</string>
     <string name="bg_recording_channel">Gravação em segundo plano</string>
     <string name="bg_recording_title">O teclado de voz está ouvindo</string>
-    <string name="bg_recording_text">Volte ao app em que estava escrevendo e toque para parar</string>
-    <string name="subs_stop">Parar</string>
-    <string name="subs_grant_overlay">Permita “Sobrepor a outros apps”</string>
-    <string name="subs_overlay_required">As legendas ao vivo precisam da permissão “Sobrepor a outros apps”</string>
-    <string name="subs_capture_denied">A captura de tela foi negada</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modelo de linguagem</string>

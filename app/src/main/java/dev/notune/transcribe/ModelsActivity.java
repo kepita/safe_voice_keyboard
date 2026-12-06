@@ -168,15 +168,6 @@ public class ModelsActivity extends AppCompatActivity {
 
         setupLanguageSpinner();
 
-        com.google.android.material.materialswitch.MaterialSwitch translateSwitch =
-                findViewById(R.id.switch_translate);
-        translateSwitch.setChecked(!readConfig("model_translate").isEmpty());
-        translateSwitch.setOnCheckedChangeListener((btn, checked) -> {
-            writeConfig("model_translate", checked ? "1" : "");
-            setStatus(getString(R.string.models_loading));
-            reloadModelNative(this);
-        });
-
         benchButton = findViewById(R.id.btn_benchmark);
         benchResultText = findViewById(R.id.text_bench_result);
         benchButton.setOnClickListener(v -> runBenchmark());
@@ -722,7 +713,7 @@ public class ModelsActivity extends AppCompatActivity {
      * Transcribes the bundled test clip through the active model and shows the
      * speed as a real-time factor. The clip is a fixed English recording so
      * results are comparable across models and devices; the run uses the
-     * current model settings (language hint, translate).
+     * current model settings (language hint).
      */
     private void runBenchmark() {
         benchRunning = true;

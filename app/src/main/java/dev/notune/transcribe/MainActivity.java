@@ -108,10 +108,6 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_llm).setOnClickListener(v ->
                 startActivity(new Intent(this, LlmActivity.class)));
 
-        // Live subtitles and their settings have their own page.
-        findViewById(R.id.btn_subs_open).setOnClickListener(v ->
-                startActivity(new Intent(this, SubtitlesActivity.class)));
-
         modelsButton = findViewById(R.id.btn_models);
         modelsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));

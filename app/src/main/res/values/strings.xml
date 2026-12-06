@@ -7,24 +7,10 @@
     <string name="section_ime_enable">Enable keyboard</string>
     <string name="desc_ime">Prefer a dedicated keyboard? Enable the Ultra Voice Keyboard keyboard, then switch to it from your keyboard switcher when you want voice input as its own keyboard.</string>
     <string name="btn_ime_settings">Open Keyboard Settings</string>
-    
-    <string name="section_subs">Live Subtitles</string>
-    <string name="desc_subs">Display subtitles for any audio playing on your device. After starting, select \'Share entire screen\' for best results.</string>
-    <string name="subs_unsupported">Live subtitles need Android 10 or newer: older versions don\'t let apps capture the audio other apps play.</string>
-    <string name="btn_subs_start">Start Live Subtitles</string>
-    <string name="btn_subs_advanced">Skip the permission dialog (advanced)</string>
-    <string name="subs_link_desc">Subtitles for audio playing on your device, and their settings</string>
-    <string name="btn_subs_open">Open Live Subtitles</string>
-    <string name="subs_advanced_title">Skip the screen-capture dialog</string>
-    <string name="subs_advanced_body">Android normally shows a “Start recording or casting?” dialog every time subtitles start. Advanced users can pre-approve it once via adb, so subtitles start instantly from then on:\n\n1. Enable Developer options and USB debugging, connect your device to a computer with adb installed.\n\n2. Run:\n\n%1$s\n\nThat\'s it: the setting survives reboots, and you can turn USB debugging back off afterwards. The app itself doesn\'t change: Android just auto-grants the dialog.\n\nTo undo it:\n\n%2$s\n\nNote: this relies on undocumented Android behavior (the PROJECT_MEDIA app-op). On some devices (e.g. certain Xiaomi/Samsung builds) it may not work or may get reset by the system; the normal dialog is always the fallback.</string>
-    <string name="subs_advanced_copy">Copy command</string>
-    <string name="subs_advanced_copied">Command copied</string>
-    
-    
+
     <string name="section_settings">Settings</string>
     <string name="setting_auto_record">Auto-start recording</string>
     <string name="setting_auto_record_desc">Automatically begin recording when the keyboard opens</string>
-
 
     <string name="setting_pause_audio">Pause audio</string>
     <string name="setting_pause_audio_desc">Pause audio while recording</string>
@@ -34,12 +20,6 @@
 
     <string name="setting_auto_stop">Auto-stop after silence</string>
     <string name="setting_auto_stop_desc">End the voice input popup automatically ~2 seconds after you stop speaking</string>
-
-    <string name="setting_subtitle_lines">Subtitle length</string>
-    <string name="setting_subtitle_lines_desc">How many lines the live subtitles show; older text scrolls away</string>
-    <string name="subtitle_lines_2">2 lines</string>
-    <string name="subtitle_lines_4">4 lines</string>
-    <string name="subtitle_lines_all">All</string>
 
     <string name="recognition_service_label" translatable="false">Ultra Voice Keyboard</string>
 
@@ -66,7 +46,7 @@
     <string name="models_no_browser">No browser found to open the link.</string>
     <string name="models_delete">Delete model</string>
     <string name="models_delete_confirm">Delete %1$s from the app\'s storage?</string>
-    <string name="models_roles_hint">Tap International on the model to use everywhere. Optionally tap English on a second, English-only model (e.g. Parakeet Unified EN 0.6B from “Where to get models”): the voice keyboard and the voice-input panel then show an International / English switch while you dictate. Live subtitles, shared files and the system speech service always use the International model. After each dictation, the model you didn\'t use is unloaded to save memory, so the first dictation after switching takes a moment longer.</string>
+    <string name="models_roles_hint">Tap International on the model to use everywhere. Optionally tap English on a second, English-only model (e.g. Parakeet Unified EN 0.6B from “Where to get models”): the voice keyboard and the voice-input panel then show an International / English switch while you dictate. Shared files and the system speech service always use the International model. After each dictation, the model you didn\'t use is unloaded to save memory, so the first dictation after switching takes a moment longer.</string>
     <string name="models_use_as_title">Use %1$s as</string>
     <string name="models_use_as_international">International: the main model, used everywhere</string>
     <string name="models_use_as_english">English: switch to it while dictating</string>
@@ -80,15 +60,13 @@
     <string name="models_language_desc">The language passed to the model. “Automatic” lets the model decide. Whisper and other models that can be told the language follow it; Parakeet models always detect the language themselves and ignore this setting. Languages the active model doesn\'t support are ignored.</string>
     <string name="models_language_auto">Automatic</string>
     <string name="models_language_saved">Language saved</string>
-    <string name="models_translate">Translate to English</string>
-    <string name="models_translate_desc">For models that support it (e.g. Whisper): speech in any language becomes English text, including in live subtitles. Ignored by other models.</string>
     <string name="btn_models">Manage speech models</string>
     <string name="models_threads_section">CPU threads</string>
     <string name="models_threads_desc">Threads used for transcription. “Automatic” picks a value based on this device\'s CPU. If transcription is slow, try different values; more threads is not always faster.</string>
     <string name="models_threads_auto">Automatic</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No speech model installed</string>
-    <string name="no_model_main">Voice input, live subtitles and file transcription need a speech model. Tap “Add a speech model” to download one in your browser and import it.</string>
+    <string name="no_model_main">Voice input and file transcription need a speech model. Tap “Add a speech model” to download one in your browser and import it.</string>
     <string name="no_model_steps">1. Tap “Download recommended model”. Your browser downloads Parakeet Ultra (486 MB, 25 European languages).\n2. When the download has finished, tap “Import model file” below and pick the downloaded .gguf file (usually in Downloads).\n\nThe app itself stays offline; only your browser downloads the file. You can delete it from Downloads after importing.</string>
     <string name="btn_download_recommended">Download recommended model (486 MB)</string>
     <string name="btn_add_model">Add a speech model</string>
@@ -132,7 +110,7 @@
     <string name="voice_help_title">Voice input setup</string>
     <string name="voice_help_body">How to use it\n• Open any app and tap the microphone on a supported keyboard/app. A small panel slides up, you speak, tap to stop, and the text is inserted. (Enable “Auto-stop after silence” in the settings to have it stop by itself.)\n\nWhich keyboards open the voice panel\n• Microsoft SwiftKey (not open source) and website voice search open the panel directly.\n• AnySoftKeyboard is the open-source way to get the panel: its mic key opens it as long as no voice keyboard is enabled on your system.\n\nOther open-source keyboards\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard and Unexpected Keyboard don\'t open the panel: their mic key switches to the “Ultra Voice Keyboard” keyboard instead. Enable it once (see “Alternative: Voice keyboard”), speak there, and use its keyboard-switch key to go back. FUTO Keyboard ships its own voice input.\n• Gboard only uses Google\'s own voice typing and can\'t use this app at all.\n\nIf SwiftKey\'s own voice typing opens instead\n• Settings → Rich input → turn off “Multi-modal voice typing”.\n• Then tap the mic again and pick “Ultra Voice Keyboard”.\n\nIf Android asks which app to use\n• Choose “Ultra Voice Keyboard” and tap “Always”.\n\nIf another app always opens instead\n• Open Settings → Apps → that app → “Open by default” → Clear defaults, then try again.</string>
 
-    <!-- Voice panel, keyboard, file transcription and live subtitles -->
+    <!-- Voice panel, keyboard and file transcription -->
     <string name="voice_listening">Listening… (tap to stop)</string>
     <string name="voice_no_speech">No speech recognized</string>
     <string name="voice_processing">Processing…</string>
@@ -193,17 +171,8 @@
     <string name="file_no_audio">No audio file received</string>
     <string name="file_decode_error">Could not decode this audio file</string>
     <string name="file_no_speech">No speech recognized in this file</string>
-    <string name="subs_waiting">Waiting for audio…</string>
-    <string name="subs_notification_title">Live subtitles active</string>
-    <string name="subs_notification_text">Captioning audio played on this device</string>
     <string name="bg_recording_channel">Background recording</string>
     <string name="bg_recording_title">Voice keyboard is listening</string>
-    <string name="bg_recording_text">Go back to the app you were typing in and tap to stop</string>
-    <string name="subs_placeholder" translatable="false">…</string>
-    <string name="subs_stop">Stop</string>
-    <string name="subs_grant_overlay">Please allow “Display over other apps”</string>
-    <string name="subs_overlay_required">Live subtitles need the “Display over other apps” permission</string>
-    <string name="subs_capture_denied">Screen capture was denied</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Language model</string>
