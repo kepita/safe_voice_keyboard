@@ -159,7 +159,6 @@
     <string name="file_no_speech">Aucune parole reconnue dans ce fichier</string>
     <string name="bg_recording_channel">Enregistrement en arrière-plan</string>
     <string name="bg_recording_title">Le clavier vocal écoute</string>
-    <string name="bg_recording_text">Revenez à l\'application où vous écriviez et touchez pour arrêter</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modèle de langage</string>

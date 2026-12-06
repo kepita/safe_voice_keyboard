@@ -160,7 +160,6 @@
     <string name="file_no_speech">В этом файле речь не распознана</string>
     <string name="bg_recording_channel">Запись в фоне</string>
     <string name="bg_recording_title">Голосовая клавиатура слушает</string>
-    <string name="bg_recording_text">Вернитесь в приложение, где вы печатали, и нажмите, чтобы остановить</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Языковая модель</string>

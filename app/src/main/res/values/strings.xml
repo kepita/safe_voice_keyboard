@@ -173,7 +173,6 @@
     <string name="file_no_speech">No speech recognized in this file</string>
     <string name="bg_recording_channel">Background recording</string>
     <string name="bg_recording_title">Voice keyboard is listening</string>
-    <string name="bg_recording_text">Go back to the app you were typing in and tap to stop</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Language model</string>

@@ -813,7 +813,7 @@ public class RustInputMethodService extends InputMethodService {
                 dictationInFlight = !voiceEditPending;
             }
             // Capture is over (stopped, cancelled or failed): the mic no
-            // longer needs keeping open, drop the notification.
+            // longer needs keeping open, stop the service.
             BackgroundRecordingService.stop(this);
             statusView.setText(R.string.voice_processing);
             if (micLevelView != null) micLevelView.setLevel(0f);

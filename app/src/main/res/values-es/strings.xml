@@ -159,7 +159,6 @@
     <string name="file_no_speech">No se reconoció voz en este archivo</string>
     <string name="bg_recording_channel">Grabación en segundo plano</string>
     <string name="bg_recording_title">El teclado de voz está escuchando</string>
-    <string name="bg_recording_text">Vuelve a la app en la que escribías y toca para detener</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modelo de lenguaje</string>

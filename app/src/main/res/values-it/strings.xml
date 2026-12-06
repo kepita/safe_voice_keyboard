@@ -159,7 +159,6 @@
     <string name="file_no_speech">Nessun parlato riconosciuto in questo file</string>
     <string name="bg_recording_channel">Registrazione in background</string>
     <string name="bg_recording_title">La tastiera vocale è in ascolto</string>
-    <string name="bg_recording_text">Torna all\'app in cui stavi scrivendo e tocca per fermare</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Modello linguistico</string>

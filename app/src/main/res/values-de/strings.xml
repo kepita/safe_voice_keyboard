@@ -158,7 +158,6 @@
     <string name="file_no_speech">In dieser Datei wurde keine Sprache erkannt</string>
     <string name="bg_recording_channel">Aufnahme im Hintergrund</string>
     <string name="bg_recording_title">Sprachtastatur hört zu</string>
-    <string name="bg_recording_text">Kehre zur App zurück, in der du geschrieben hast, und tippe zum Beenden</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Sprachmodell</string>
