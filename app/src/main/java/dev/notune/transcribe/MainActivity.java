@@ -452,42 +452,175 @@ public class MainActivity extends AppCompatActivity {
                 llmExtra(stats.autoFix));
         addStepBlock(box, getString(R.string.metrics_step_voice_edit), stats.voiceEdit,
                 llmExtra(stats.voiceEdit));
-        if (stats.switchesByKeyTotal() > 0) {
-            int[] k = stats.switchesByKey;
-            addTextBlock(box, getString(R.string.metrics_step_switches),
-                    getString(R.string.metrics_switches,
-                            k[Metrics.Layout.VOICE.ordinal()], k[Metrics.Layout.LETTERS.ordinal()],
-                            k[Metrics.Layout.NUMBERS.ordinal()], k[Metrics.Layout.SYMBOLS.ordinal()],
-                            k[Metrics.Layout.EMOJI.ordinal()], k[Metrics.Layout.CLIPBOARD.ordinal()],
-                            k[Metrics.Layout.OTHER_KEYBOARD.ordinal()]));
+        if (stats.switchesByKeyTotal() + stats.switchesAutoTotal() > 0) {
+            addSwitchBlock(box, stats);
         }
     }
 
-    /** A titled block with one line of text (the layout switches). */
-    private void addTextBlock(android.widget.LinearLayout box, String title, String text) {
+    /**
+     * The layout switches: the total, a bar splitting it into switches made
+     * with a key and those the keyboard made by itself, then a row per layout
+     * switched to (none for layouts without switches) with both counts.
+     */
+    private void addSwitchBlock(android.widget.LinearLayout box, Metrics.Stats stats) {
+        int keyColor = com.google.android.material.color.MaterialColors.getColor(box,
+                androidx.appcompat.R.attr.colorPrimary);
+        int autoColor = com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorTertiary);
+        int onVariant = com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int byKey = stats.switchesByKeyTotal();
+        int auto = stats.switchesAutoTotal();
+        int total = byKey + auto;
+
         android.widget.LinearLayout block = new android.widget.LinearLayout(this);
         block.setOrientation(android.widget.LinearLayout.VERTICAL);
         block.setPadding(dp(12), dp(10), dp(12), dp(10));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setCornerRadius(dp(12));
-        bg.setColor(com.google.android.material.color.MaterialColors.getColor(box,
-                com.google.android.material.R.attr.colorSurfaceContainerHighest));
-        block.setBackground(bg);
+        block.setBackground(rounded(com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorSurfaceContainerHighest), 12));
+
+        // Title, with the total on the right.
+        android.widget.LinearLayout header = new android.widget.LinearLayout(this);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView name = new TextView(this);
-        name.setText(title);
+        name.setText(R.string.metrics_step_switches);
         name.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
-        block.addView(name);
-        TextView body = new TextView(this);
-        body.setText(text);
-        body.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-        body.setTextColor(com.google.android.material.color.MaterialColors.getColor(box,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        block.addView(body);
+        header.addView(name, new android.widget.LinearLayout.LayoutParams(
+                0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView totalView = smallText(String.valueOf(total), onVariant);
+        header.addView(totalView);
+        block.addView(header);
+
+        // The split: by key, then automatic.
+        android.widget.LinearLayout split = new android.widget.LinearLayout(this);
+        split.setWeightSum(total);
+        addBarPart(split, byKey, keyColor, 5, auto > 0);
+        addBarPart(split, auto, autoColor, 5, false);
+        android.widget.LinearLayout.LayoutParams splitParams = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, dp(10));
+        splitParams.topMargin = dp(8);
+        splitParams.bottomMargin = dp(6);
+        block.addView(split, splitParams);
+
+        // Legend.
+        String keyText = getString(R.string.metrics_switch_by_key, byKey, percent((double) byKey / total));
+        String autoText = getString(R.string.metrics_switch_auto, auto, percent((double) auto / total));
+        android.widget.LinearLayout legendRow = new android.widget.LinearLayout(this);
+        legendRow.setOrientation(android.widget.LinearLayout.VERTICAL);
+        legendRow.addView(legendItem(keyText, keyColor, onVariant));
+        legendRow.addView(legendItem(autoText, autoColor, onVariant));
+        block.addView(legendRow);
+
+        // A row per layout: name, bar (both parts on one scale), counts.
+        android.widget.TableLayout table = new android.widget.TableLayout(this);
+        table.setColumnStretchable(1, true);
+        table.setColumnShrinkable(0, true);
+        String colKey = getString(R.string.metrics_switch_col_key);
+        String colAuto = getString(R.string.metrics_switch_col_auto);
+        table.addView(tableRow(smallText(getString(R.string.metrics_switch_col_to), onVariant),
+                new View(this), numberText(colKey, onVariant), numberText(colAuto, onVariant)));
+        String[] layouts = getResources().getStringArray(R.array.metrics_layouts);
+        int max = 0;
+        for (Metrics.Layout l : Metrics.Layout.values()) {
+            max = Math.max(max, stats.switchesByKey[l.ordinal()] + stats.switchesAuto[l.ordinal()]);
+        }
+        StringBuilder spoken = new StringBuilder(getString(R.string.metrics_step_switches))
+                .append(": ").append(total).append(". ").append(keyText).append(". ").append(autoText);
+        for (Metrics.Layout l : Metrics.Layout.values()) {
+            int k = stats.switchesByKey[l.ordinal()];
+            int a = stats.switchesAuto[l.ordinal()];
+            if (k + a == 0) continue;
+            String layout = l.ordinal() < layouts.length ? layouts[l.ordinal()] : l.name();
+            android.widget.LinearLayout bar = new android.widget.LinearLayout(this);
+            bar.setWeightSum(max);
+            addBarPart(bar, k, keyColor, 4, a > 0);
+            addBarPart(bar, a, autoColor, 4, false);
+            TextView label = smallText(layout, 0);
+            label.setPadding(0, 0, dp(8), 0);
+            TextView keyCount = numberText(k == 0 ? "–" : String.valueOf(k), keyColor);
+            TextView autoCount = numberText(a == 0 ? "–" : String.valueOf(a), autoColor);
+            table.addView(tableRow(label, bar, keyCount, autoCount));
+            spoken.append(". ").append(layout).append(": ").append(colKey).append(' ').append(k)
+                    .append(", ").append(colAuto).append(' ').append(a);
+        }
+        android.widget.LinearLayout.LayoutParams tableParams = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        tableParams.topMargin = dp(6);
+        block.addView(table, tableParams);
+
+        // Read as one item by screen readers.
+        block.setContentDescription(spoken);
+        block.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        for (int i = 0; i < block.getChildCount(); i++) {
+            block.getChildAt(i).setImportantForAccessibility(
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+
         android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(8);
         box.addView(block, params);
+    }
+
+    /** One part of a bar, as wide as its share of the bar's weight sum. */
+    private void addBarPart(android.widget.LinearLayout bar, int weight, int color, int radiusDp,
+                            boolean gapAfter) {
+        if (weight <= 0) return;
+        View part = new View(this);
+        part.setBackground(rounded(color, radiusDp));
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, weight);
+        if (gapAfter) lp.setMarginEnd(dp(2));
+        bar.addView(part, lp);
+    }
+
+    private android.graphics.drawable.GradientDrawable rounded(int color, int radiusDp) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(radiusDp));
+        bg.setColor(color);
+        return bg;
+    }
+
+    /** "■ By key 88 · 56%": a colour square, then the text. */
+    private TextView legendItem(String text, int color, int textColor) {
+        TextView item = smallText(text, textColor);
+        android.graphics.drawable.GradientDrawable square = rounded(color, 3);
+        square.setSize(dp(10), dp(10));
+        item.setCompoundDrawablesRelativeWithIntrinsicBounds(square, null, null, null);
+        item.setCompoundDrawablePadding(dp(6));
+        return item;
+    }
+
+    /** Body-small text; {@code color} 0 keeps the theme's text colour. */
+    private TextView smallText(String text, int color) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        if (color != 0) view.setTextColor(color);
+        return view;
+    }
+
+    private TextView numberText(String text, int color) {
+        TextView view = smallText(text, color);
+        view.setGravity(android.view.Gravity.END);
+        view.setFontFeatureSettings("tnum");
+        view.setPadding(dp(10), 0, 0, 0);
+        return view;
+    }
+
+    private android.widget.TableRow tableRow(View label, View bar, View key, View auto) {
+        android.widget.TableRow row = new android.widget.TableRow(this);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(2), 0, dp(2));
+        row.addView(label);
+        android.widget.TableRow.LayoutParams barParams = new android.widget.TableRow.LayoutParams(0, dp(8));
+        barParams.gravity = android.view.Gravity.CENTER_VERTICAL;
+        row.addView(bar, barParams);
+        row.addView(key);
+        row.addView(auto);
+        return row;
     }
 
     /** "Applied 90% · 18.2 tokens/s" for the language model's steps. */

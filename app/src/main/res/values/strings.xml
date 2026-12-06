@@ -251,8 +251,22 @@
     <string name="metrics_step_transcription">Transcription</string>
     <string name="metrics_step_auto_fix" translatable="false">Auto Fix</string>
     <string name="metrics_step_voice_edit">Voice edit</string>
-    <string name="metrics_step_switches">Layout switches (taps)</string>
-    <string name="metrics_switches">Voice %1$d · letters %2$d · numbers %3$d · symbols %4$d · emoji %5$d · clipboard %6$d · other keyboard %7$d</string>
+    <string name="metrics_step_switches">Layout switches</string>
+    <string name="metrics_switch_by_key">By key %1$d · %2$s</string>
+    <string name="metrics_switch_auto">Automatic %1$d · %2$s</string>
+    <string name="metrics_switch_col_to">To</string>
+    <string name="metrics_switch_col_key">Key</string>
+    <string name="metrics_switch_col_auto">Auto</string>
+    <!-- In Metrics.Layout order -->
+    <string-array name="metrics_layouts">
+        <item>Voice</item>
+        <item>Letters</item>
+        <item>Numbers</item>
+        <item>Symbols</item>
+        <item>Emoji</item>
+        <item>Clipboard</item>
+        <item>Other keyboard</item>
+    </string-array>
     <string name="metrics_col_uses">Uses</string>
     <string name="metrics_col_words">Avg words</string>
     <string name="metrics_col_success">Success</string>

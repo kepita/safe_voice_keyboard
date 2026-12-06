@@ -226,8 +226,22 @@
     <string name="metrics_no_data">Нет данных за последние 7 дней.</string>
     <string name="metrics_step_transcription">Распознавание</string>
     <string name="metrics_step_voice_edit">Голосовая правка</string>
-    <string name="metrics_step_switches">Переключения клавиатуры (нажатия)</string>
-    <string name="metrics_switches">Голос %1$d · буквы %2$d · цифры %3$d · символы %4$d · эмодзи %5$d · буфер обмена %6$d · другая клавиатура %7$d</string>
+    <string name="metrics_step_switches">Переключения клавиатуры</string>
+    <string name="metrics_switch_by_key">Клавишей %1$d · %2$s</string>
+    <string name="metrics_switch_auto">Автоматически %1$d · %2$s</string>
+    <string name="metrics_switch_col_to">Куда</string>
+    <string name="metrics_switch_col_key">Клав.</string>
+    <string name="metrics_switch_col_auto">Авто</string>
+    <!-- In Metrics.Layout order -->
+    <string-array name="metrics_layouts">
+        <item>Голос</item>
+        <item>Буквы</item>
+        <item>Цифры</item>
+        <item>Символы</item>
+        <item>Эмодзи</item>
+        <item>Буфер обмена</item>
+        <item>Другая клавиатура</item>
+    </string-array>
     <string name="metrics_col_uses">Раз</string>
     <string name="metrics_col_words">Слов (сред.)</string>
     <string name="metrics_col_success">Успех</string>
