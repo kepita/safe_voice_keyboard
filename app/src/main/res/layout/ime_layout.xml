@@ -16,7 +16,7 @@
 
     <!-- Main area (196 dp): the record area, or the clipboard list in its
          place, with the clipboard and paste keys on top of both. Left
-         column: settings/switch keyboard, model/cancel, symbols, letters/
+         column: settings/model, switch keyboard/cancel, symbols, letters/
          emoji. Right column: clipboard/paste, undo/redo, clean-up/voice
          edit, Select all/backspace (enter is right below, in the bottom
          row). -->
@@ -29,15 +29,27 @@
         <FrameLayout
             android:id="@+id/ime_record_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clickable="true"
-            android:focusable="true">
+            android:layout_height="match_parent">
 
             <dev.notune.transcribe.MicLevelView
                 android:id="@+id/ime_mic_level"
                 android:layout_width="196dp"
                 android:layout_height="196dp"
                 android:layout_gravity="center"/>
+
+            <!-- The record button's tap target: the middle column only, so the
+                 empty spots between the keys (where the cancel key shows while
+                 recording) do nothing. The circle, mic and status draw on top
+                 of it and let touches through. -->
+            <View
+                android:id="@+id/ime_record_target"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="128dp"
+                android:layout_marginEnd="128dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/section_ime"/>
 
             <View
                 android:id="@+id/ime_record_circle"
@@ -65,7 +77,7 @@
                 android:layout_height="44dp"
                 android:src="@drawable/ic_mic"
                 android:layout_gravity="center"
-                android:contentDescription="@string/section_ime"/>
+                android:importantForAccessibility="no"/>
 
             <!-- Keys are 56 x 40 dp in rows at 0, 52, 104 and 156 dp (12 dp
                  apart, as is the bottom row), so the record button has room
@@ -73,7 +85,10 @@
                  app:tint: the keyboard isn't inflated by AppCompat, which
                  app:tint needs. -->
 
-            <!-- Top left: settings, then switch to another keyboard. -->
+            <!-- Top left: settings, then the English / international model:
+                 shows the current one (EN or MULTI) and switches on tap, until
+                 the recording stops. Only shown while an English model is
+                 installed. -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -93,41 +108,39 @@
                     android:contentDescription="@string/ime_settings"
                     tools:ignore="UseAppTint"/>
 
-                <ImageView
-                    android:id="@+id/ime_switch_keyboard"
+                <TextView
+                    android:id="@+id/ime_model_key"
                     android:layout_width="56dp"
                     android:layout_height="40dp"
                     android:layout_marginStart="8dp"
-                    android:src="@drawable/ic_keyboard_switch"
-                    android:scaleType="centerInside"
+                    android:gravity="center"
                     android:background="@drawable/bg_ime_key"
-                    android:tint="?attr/colorOnSurfaceVariant"
-                    tools:ignore="UseAppTint"
                     android:clickable="true"
                     android:focusable="true"
-                    android:contentDescription="@string/ime_switch_keyboard"/>
+                    android:text="@string/ime_model_english_short"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone"/>
             </LinearLayout>
 
-            <!-- English / international model: shows the current one (EN or
-                 MULTI) and switches on tap, until the recording stops. Only
-                 shown while an English model is installed. -->
-            <TextView
-                android:id="@+id/ime_model_key"
+            <!-- Switch to another keyboard: second row, left. -->
+            <ImageView
+                android:id="@+id/ime_switch_keyboard"
                 android:layout_width="56dp"
                 android:layout_height="40dp"
                 android:layout_gravity="start|top"
                 android:layout_marginTop="52dp"
-                android:gravity="center"
+                android:src="@drawable/ic_keyboard_switch"
+                android:scaleType="centerInside"
                 android:background="@drawable/bg_ime_key"
+                android:tint="?attr/colorOnSurfaceVariant"
+                tools:ignore="UseAppTint"
                 android:clickable="true"
                 android:focusable="true"
-                android:text="@string/ime_model_english_short"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone"/>
+                android:contentDescription="@string/ime_switch_keyboard"/>
 
             <!-- Discard the running recording (nothing is transcribed), next
-                 to the model key. Only visible while recording. -->
+                 to the switch-keyboard key. Only visible while recording. -->
             <ImageView
                 android:id="@+id/ime_cancel"
                 android:layout_width="56dp"

@@ -65,6 +65,8 @@ public class RustInputMethodService extends InputMethodService {
     private View recordCircle;
     /** Spins around the record button while a request is being processed. */
     private View recordProgress;
+    /** The record button's tap target (the middle column of the record area). */
+    private View recordTarget;
     /** What a voice edit understood, across the top of the keys. */
     private VoiceEditPanel voiceEditPanel;
     // Discards the running recording; only visible while recording.
@@ -215,6 +217,7 @@ public class RustInputMethodService extends InputMethodService {
             micLevelView = view.findViewById(R.id.ime_mic_level);
             recordCircle = view.findViewById(R.id.ime_record_circle);
             recordProgress = view.findViewById(R.id.ime_record_progress);
+            recordTarget = view.findViewById(R.id.ime_record_target);
             cancelButton = view.findViewById(R.id.ime_cancel);
             cancelButton.setOnClickListener(v -> cancelCapture());
             cleanupButton = view.findViewById(R.id.ime_cleanup);
@@ -329,8 +332,8 @@ public class RustInputMethodService extends InputMethodService {
 
             enterButton.setOnClickListener(v -> pressEnter());
 
-            recordContainer.setOnClickListener(v -> {
-                if (!recordContainer.isEnabled()) return;
+            recordTarget.setOnClickListener(v -> {
+                if (!recordTarget.isEnabled()) return;
 
                 // Check microphone permission
                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
@@ -1617,9 +1620,9 @@ public class RustInputMethodService extends InputMethodService {
         // extracting the model, mic busy), and the next attempt retries.
         // Never while recording: the button is how the user stops, and a
         // model still loading in the background must not block that.
-        if (recordContainer != null) {
+        if (recordTarget != null) {
             boolean disable = !isRecording && (isTranscribing || isWaiting);
-            recordContainer.setEnabled(!disable);
+            recordTarget.setEnabled(!disable);
             // Dim the record button only: the keys around it keep working.
             float alpha = disable ? 0.5f : 1.0f;
             if (recordCircle != null) recordCircle.setAlpha(alpha);
