@@ -11,9 +11,7 @@
 
 android.permission.RECORD_AUDIO
 android.permission.FOREGROUND_SERVICE
-android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION
 android.permission.FOREGROUND_SERVICE_MICROPHONE
-android.permission.SYSTEM_ALERT_WINDOW
 android.permission.POST_NOTIFICATIONS
 
 # androidx.core's own signature permission for unexported dynamic receivers.

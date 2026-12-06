@@ -7,23 +7,9 @@
     <string name="desc_ime">Lieber eine eigene Tastatur? Aktiviere die Offline-Voice-Input-Tastatur und wechsle über den Tastaturumschalter zu ihr, wenn du Spracheingabe als eigene Tastatur nutzen möchtest.</string>
     <string name="btn_ime_settings">Tastatureinstellungen öffnen</string>
 
-    <string name="section_subs">Live-Untertitel</string>
-    <string name="desc_subs">Untertitel für jede Audiowiedergabe auf deinem Gerät anzeigen. Wähle nach dem Start \'Gesamten Bildschirm teilen\' für beste Ergebnisse.</string>
-    <string name="subs_unsupported">Live-Untertitel benötigen Android 10 oder neuer: Ältere Versionen erlauben Apps nicht, den Ton anderer Apps aufzunehmen.</string>
-    <string name="btn_subs_start">Live-Untertitel starten</string>
-    <string name="btn_subs_advanced">Berechtigungsdialog überspringen (fortgeschritten)</string>
-    <string name="subs_link_desc">Untertitel für Audio, das auf deinem Gerät läuft, und ihre Einstellungen</string>
-    <string name="btn_subs_open">Live-Untertitel öffnen</string>
-    <string name="subs_advanced_title">Bildschirmaufnahme-Dialog überspringen</string>
-    <string name="subs_advanced_body">Android zeigt normalerweise bei jedem Start der Untertitel einen „Aufnahme oder Übertragung starten?“-Dialog. Fortgeschrittene Nutzer können ihn einmalig per adb vorab genehmigen, danach starten die Untertitel sofort:\n\n1. Aktiviere die Entwickleroptionen und USB-Debugging und verbinde dein Gerät mit einem Computer mit adb.\n\n2. Führe aus:\n\n%1$s\n\nDas war\'s: Die Einstellung übersteht Neustarts, und USB-Debugging kann danach wieder deaktiviert werden. Die App selbst ändert sich nicht: Android genehmigt den Dialog nur automatisch.\n\nRückgängig machen:\n\n%2$s\n\nHinweis: Dies beruht auf undokumentiertem Android-Verhalten (dem PROJECT_MEDIA-App-Op). Auf manchen Geräten (z. B. bestimmten Xiaomi-/Samsung-Versionen) funktioniert es evtl. nicht oder wird vom System zurückgesetzt; der normale Dialog bleibt immer der Fallback.</string>
-    <string name="subs_advanced_copy">Befehl kopieren</string>
-    <string name="subs_advanced_copied">Befehl kopiert</string>
-
-
     <string name="section_settings">Einstellungen</string>
     <string name="setting_auto_record">Aufnahme automatisch starten</string>
     <string name="setting_auto_record_desc">Aufnahme automatisch beginnen, wenn die Tastatur geöffnet wird</string>
-
 
     <string name="setting_pause_audio">Audio pausieren</string>
     <string name="setting_pause_audio_desc">Audio während der Aufnahme pausieren</string>
@@ -33,12 +19,6 @@
 
     <string name="setting_auto_stop">Auto-Stopp bei Stille</string>
     <string name="setting_auto_stop_desc">Spracheingabe-Popup automatisch ~2 Sekunden nach dem Sprechende beenden</string>
-
-    <string name="setting_subtitle_lines">Untertitellänge</string>
-    <string name="setting_subtitle_lines_desc">Wie viele Zeilen die Live-Untertitel anzeigen; älterer Text scrollt weg</string>
-    <string name="subtitle_lines_2">2 Zeilen</string>
-    <string name="subtitle_lines_4">4 Zeilen</string>
-    <string name="subtitle_lines_all">Alle</string>
 
     <string name="models_title">Sprachmodelle</string>
     <string name="models_section">Sprachmodell</string>
@@ -61,7 +41,7 @@
     <string name="models_no_browser">Kein Browser gefunden, um den Link zu öffnen.</string>
     <string name="models_delete">Modell löschen</string>
     <string name="models_delete_confirm">%1$s aus dem Speicher der App löschen?</string>
-    <string name="models_roles_hint">Tippe beim Modell, das überall verwendet werden soll, auf „International“. Optional tippst du bei einem zweiten, rein englischen Modell (z. B. Parakeet Unified EN 0.6B aus „Wo gibt es Modelle?“) auf „Englisch“: Die Sprachtastatur und das Spracheingabe-Fenster zeigen dann beim Diktieren einen Schalter International / Englisch. Live-Untertitel, geteilte Dateien und der Spracherkennungsdienst des Systems verwenden immer das internationale Modell. Nach jedem Diktat wird das nicht benutzte Modell entladen, um Speicher zu sparen; das erste Diktat nach einem Wechsel dauert daher etwas länger.</string>
+    <string name="models_roles_hint">Tippe beim Modell, das überall verwendet werden soll, auf „International“. Optional tippst du bei einem zweiten, rein englischen Modell (z. B. Parakeet Unified EN 0.6B aus „Wo gibt es Modelle?“) auf „Englisch“: Die Sprachtastatur und das Spracheingabe-Fenster zeigen dann beim Diktieren einen Schalter International / Englisch. Geteilte Dateien und der Spracherkennungsdienst des Systems verwenden immer das internationale Modell. Nach jedem Diktat wird das nicht benutzte Modell entladen, um Speicher zu sparen; das erste Diktat nach einem Wechsel dauert daher etwas länger.</string>
     <string name="models_use_as_title">%1$s verwenden als</string>
     <string name="models_use_as_international">International: das Hauptmodell, überall verwendet</string>
     <string name="models_use_as_english">Englisch: beim Diktieren umschalten</string>
@@ -75,15 +55,13 @@
     <string name="models_language_desc">Die an das Modell übergebene Sprache. „Automatisch“ lässt das Modell entscheiden. Whisper und andere Modelle, denen man die Sprache vorgeben kann, halten sich daran; Parakeet-Modelle erkennen die Sprache immer selbst und ignorieren diese Einstellung. Sprachen, die das aktive Modell nicht unterstützt, werden ignoriert.</string>
     <string name="models_language_auto">Automatisch</string>
     <string name="models_language_saved">Sprache gespeichert</string>
-    <string name="models_translate">In Englisch übersetzen</string>
-    <string name="models_translate_desc">Für Modelle, die es unterstützen (z. B. Whisper): Sprache in beliebiger Sprache wird zu englischem Text, auch bei Live-Untertiteln. Andere Modelle ignorieren dies.</string>
     <string name="btn_models">Sprachmodelle verwalten</string>
     <string name="models_threads_section">CPU-Threads</string>
     <string name="models_threads_desc">Threads für die Transkription. „Automatisch“ wählt einen Wert passend zur CPU dieses Geräts. Ist die Transkription langsam, probiere andere Werte; mehr Threads sind nicht immer schneller.</string>
     <string name="models_threads_auto">Automatisch</string>
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">Kein Sprachmodell installiert</string>
-    <string name="no_model_main">Spracheingabe, Live-Untertitel und Dateitranskription brauchen ein Sprachmodell. Tippe auf „Sprachmodell hinzufügen“, um eines im Browser herunterzuladen und zu importieren.</string>
+    <string name="no_model_main">Spracheingabe und Dateitranskription brauchen ein Sprachmodell. Tippe auf „Sprachmodell hinzufügen“, um eines im Browser herunterzuladen und zu importieren.</string>
     <string name="no_model_steps">1. Tippe auf „Empfohlenes Modell herunterladen“. Dein Browser lädt Parakeet Ultra herunter (486 MB, 25 europäische Sprachen).\n2. Wenn der Download fertig ist, tippe unten auf „Modelldatei importieren“ und wähle die heruntergeladene .gguf-Datei aus (meist unter Downloads).\n\nDie App selbst bleibt offline; nur dein Browser lädt die Datei herunter. Nach dem Import kannst du sie aus den Downloads löschen.</string>
     <string name="btn_download_recommended">Empfohlenes Modell herunterladen (486 MB)</string>
     <string name="btn_add_model">Sprachmodell hinzufügen</string>
@@ -125,7 +103,7 @@
     <string name="voice_help_title">Einrichtung der Spracheingabe</string>
     <string name="voice_help_body">So funktioniert es\n• Öffne eine beliebige App und tippe auf das Mikrofon einer unterstützten Tastatur/App. Ein kleines Panel erscheint, du sprichst, tippst zum Stoppen, und der Text wird eingefügt. (Aktiviere „Auto-Stopp bei Stille“ in den Einstellungen, damit es von selbst stoppt.)\n\nWelche Tastaturen öffnen das Sprach-Panel\n• Microsoft SwiftKey (nicht Open Source) und die Sprachsuche auf Websites öffnen das Panel direkt.\n• AnySoftKeyboard ist der Open-Source-Weg zum Panel: Seine Mikrofontaste öffnet es, solange auf deinem System keine Sprach-Tastatur aktiviert ist.\n\nAndere Open-Source-Tastaturen\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard und Unexpected Keyboard öffnen das Panel nicht: Ihre Mikrofontaste wechselt stattdessen zur „Ultra Voice Keyboard“-Tastatur. Aktiviere sie einmal (siehe „Alternative: Sprach-Tastatur“), sprich dort und kehre über deren Tastaturwechsel-Taste zurück. FUTO Keyboard bringt eine eigene Spracheingabe mit.\n• Gboard nutzt nur Googles eigene Spracheingabe und kann diese App gar nicht verwenden.\n\nFalls SwiftKeys eigene Spracheingabe öffnet\n• Einstellungen → Rich-Eingabe → „Multimodale Spracheingabe“ deaktivieren.\n• Tippe dann erneut auf das Mikrofon und wähle „Ultra Voice Keyboard“.\n\nFalls Android fragt, welche App verwendet werden soll\n• Wähle „Ultra Voice Keyboard“ und tippe auf „Immer“.\n\nFalls immer eine andere App öffnet\n• Öffne Einstellungen → Apps → diese App → „Standardmäßig öffnen“ → Standardeinstellungen löschen, und versuche es erneut.</string>
 
-    <!-- Voice panel, keyboard, file transcription and live subtitles -->
+    <!-- Voice panel, keyboard and file transcription -->
     <string name="voice_listening">Ich höre zu… (zum Beenden tippen)</string>
     <string name="voice_no_speech">Keine Sprache erkannt</string>
     <string name="voice_processing">Wird verarbeitet…</string>
@@ -178,16 +156,9 @@
     <string name="file_no_audio">Keine Audiodatei erhalten</string>
     <string name="file_decode_error">Diese Audiodatei konnte nicht dekodiert werden</string>
     <string name="file_no_speech">In dieser Datei wurde keine Sprache erkannt</string>
-    <string name="subs_waiting">Warte auf Audio…</string>
-    <string name="subs_notification_title">Live-Untertitel aktiv</string>
-    <string name="subs_notification_text">Untertitelt den Ton, der auf diesem Gerät abgespielt wird</string>
     <string name="bg_recording_channel">Aufnahme im Hintergrund</string>
     <string name="bg_recording_title">Sprachtastatur hört zu</string>
     <string name="bg_recording_text">Kehre zur App zurück, in der du geschrieben hast, und tippe zum Beenden</string>
-    <string name="subs_stop">Beenden</string>
-    <string name="subs_grant_overlay">Bitte erlaube „Über anderen Apps einblenden“</string>
-    <string name="subs_overlay_required">Live-Untertitel benötigen die Berechtigung „Über anderen Apps einblenden“</string>
-    <string name="subs_capture_denied">Bildschirmaufnahme wurde abgelehnt</string>
 
     <!-- On-device language model (LlmActivity) -->
     <string name="llm_title">Sprachmodell</string>

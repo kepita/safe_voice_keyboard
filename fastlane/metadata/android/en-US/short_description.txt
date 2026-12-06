@@ -1,1 +1,1 @@
-Private, offline speech-to-text for your keyboard, with live subtitles
+Private, offline speech-to-text for your keyboard, with a voice keyboard

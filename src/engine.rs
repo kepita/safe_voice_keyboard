@@ -25,10 +25,6 @@ const ACTIVE_MODEL_FILE: &str = "active_model";
 /// File in filesDir with an optional language hint — a locale like `en-US`
 /// or `auto`. Absent or empty = let the model autodetect.
 const MODEL_LANGUAGE_FILE: &str = "model_language";
-/// Marker file in filesDir: when present, models that support translation
-/// (e.g. Whisper) translate speech to English instead of transcribing it.
-/// Ignored by models without translation support.
-const MODEL_TRANSLATE_FILE: &str = "model_translate";
 /// Optional file in filesDir with the CPU thread count for inference.
 /// Absent/invalid/0 = default (all cores).
 const MODEL_THREADS_FILE: &str = "model_threads";
@@ -85,53 +81,17 @@ pub fn exceeds_one_run(samples: &[f32]) -> bool {
 pub struct Engine {
     session: transcribe_cpp::Session,
     language: Option<String>,
-    task: transcribe_cpp::Task,
     /// Family-specific decode options attached to every run; `None` for
     /// models that don't take the whisper run extension.
     run_ext: Option<transcribe_cpp::RunExtension>,
-    /// Status reported once loading succeeded; carries a warning when the
-    /// translate setting can't do what the user expects with this model.
-    ready_status: &'static str,
 }
 
 impl Engine {
-    fn load(
-        model_path: &Path,
-        language: Option<String>,
-        translate: bool,
-        threads: i32,
-    ) -> Result<Engine, String> {
+    fn load(model_path: &Path, language: Option<String>, threads: i32) -> Result<Engine, String> {
         if !model_path.is_file() {
             return Err(format!("model file not found: {}", model_path.display()));
         }
         let model = transcribe_cpp::Model::load(model_path).map_err(|e| e.to_string())?;
-        // Translation is gated on the model's capabilities: models without it
-        // (e.g. Parakeet) silently keep transcribing, so the setting can stay
-        // on while switching models.
-        let supports_translate = model
-            .capabilities()
-            .map(|c| c.supports_translate)
-            .unwrap_or(false);
-        let task = if translate && supports_translate {
-            transcribe_cpp::Task::Translate
-        } else {
-            if translate {
-                log::info!("translate requested but unsupported by this model; transcribing");
-            }
-            transcribe_cpp::Task::Transcribe
-        };
-        // Silently doing something other than what the translate switch says
-        // looks like a bug (still-untranslated subtitles), so say it in the
-        // status. Whisper Turbo is special-cased: it advertises translation
-        // but was distilled without translation data — verified on-device to
-        // keep transcribing German as German with task=Translate.
-        let ready_status = if translate && task == transcribe_cpp::Task::Transcribe {
-            "Ready (this model can't translate)"
-        } else if translate && model.variant().contains("turbo") {
-            "Ready (note: Whisper Turbo translates poorly; use another Whisper)"
-        } else {
-            "Ready"
-        };
         // Whisper's stock recipe re-decodes a chunk at up to five higher
         // temperatures when its quality gates fail, so one noisy chunk can
         // cost several full decodes. For an interactive app a single greedy
@@ -153,9 +113,8 @@ impl Engine {
         };
 
         log::info!(
-            "engine: {} threads, task {:?}, single-pass decode: {}",
+            "engine: {} threads, single-pass decode: {}",
             threads,
-            task,
             run_ext.is_some()
         );
         let options = transcribe_cpp::SessionOptions {
@@ -166,9 +125,7 @@ impl Engine {
         Ok(Engine {
             session,
             language,
-            task,
             run_ext,
-            ready_status,
         })
     }
 
@@ -205,7 +162,7 @@ impl Engine {
         loop {
             let opts = transcribe_cpp::RunOptions {
                 language: self.language.clone(),
-                task: self.task,
+                task: transcribe_cpp::Task::Transcribe,
                 family: self.run_ext.clone(),
                 ..Default::default()
             };
@@ -279,7 +236,6 @@ struct EngineConfig {
     /// under the same name also reloads.
     model_stamp: Option<(u64, Option<SystemTime>)>,
     language: Option<String>,
-    translate: bool,
     threads: Option<i32>,
 }
 
@@ -290,7 +246,7 @@ impl EngineConfig {
         let threads = read_config(&files_dir.join(MODEL_THREADS_FILE))
             .and_then(|s| s.parse::<i32>().ok())
             .filter(|&n| n > 0);
-        let (active_model, language, translate) = match slot {
+        let (active_model, language) = match slot {
             Slot::Main => (
                 read_config(&files_dir.join(ACTIVE_MODEL_FILE)),
                 // Absent/empty or "auto" = no hint (the model's automatic
@@ -298,13 +254,11 @@ impl EngineConfig {
                 // (Engine::run).
                 read_config(&files_dir.join(MODEL_LANGUAGE_FILE))
                     .filter(|l| !l.eq_ignore_ascii_case("auto")),
-                files_dir.join(MODEL_TRANSLATE_FILE).exists(),
             ),
             Slot::English => {
                 let name = read_config(&files_dir.join(ENGLISH_MODEL_FILE))?;
                 let model = (name != ENGLISH_MODEL_BUILTIN).then_some(name);
-                // English speech to English text: translating is moot.
-                (model, Some(ENGLISH_LANGUAGE.to_string()), false)
+                (model, Some(ENGLISH_LANGUAGE.to_string()))
             }
         };
         let model_stamp = active_model.as_ref().and_then(|name| {
@@ -315,7 +269,6 @@ impl EngineConfig {
             active_model,
             model_stamp,
             language,
-            translate,
             threads,
         })
     }
@@ -387,37 +340,9 @@ pub fn get_engine_slot(slot: Slot) -> Option<Arc<Mutex<Engine>>> {
     slot.state().engine.lock().unwrap().clone()
 }
 
-/// Number of voice-input transcriptions (keyboard, popup, speech service,
-/// shared files) waiting for or using the engine. All features share one
-/// engine, which runs one transcription at a time, so live subtitles yield to
-/// these: a subtitle job doesn't start while one is pending, and voice input
-/// waits for at most the subtitle run already in flight.
-static INTERACTIVE: Lazy<(Mutex<usize>, Condvar)> = Lazy::new(|| (Mutex::new(0), Condvar::new()));
-
-struct InteractiveTurn;
-
-impl InteractiveTurn {
-    fn begin() -> InteractiveTurn {
-        *INTERACTIVE.0.lock().unwrap() += 1;
-        InteractiveTurn
-    }
-}
-
-impl Drop for InteractiveTurn {
-    fn drop(&mut self) {
-        let (lock, cvar) = &*INTERACTIVE;
-        let mut pending = lock.lock().unwrap();
-        *pending -= 1;
-        if *pending == 0 {
-            cvar.notify_all();
-        }
-    }
-}
-
-/// Transcribes for someone waiting on the result (voice input, a shared
-/// file, the benchmark): takes precedence over live subtitles.
+/// Transcribes on the shared engine (voice input, a shared file, the
+/// benchmark); see [`transcribe_guarded`].
 pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
-    let _turn = InteractiveTurn::begin();
     transcribe_guarded(engine, samples)
 }
 
@@ -442,21 +367,6 @@ pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Resu
         samples
     };
     transcribe_shared(engine, samples)
-}
-
-/// Transcribes live subtitles: waits while voice input needs the engine.
-pub fn transcribe_background(
-    engine: &Arc<Mutex<Engine>>,
-    samples: Vec<f32>,
-) -> Result<String, String> {
-    {
-        let (lock, cvar) = &*INTERACTIVE;
-        let mut pending = lock.lock().unwrap();
-        while *pending > 0 {
-            pending = cvar.wait(pending).unwrap();
-        }
-    }
-    transcribe_guarded(engine, samples)
 }
 
 /// Runs a transcription on the shared engine. Two layers of hardening keep a
@@ -510,10 +420,8 @@ pub fn reset(slot: Slot) {
 }
 
 /// After voice input transcribed with `used`, unloads the other slot's model
-/// so only one model sits in memory. Kept when:
-/// - it is the main model and live subtitles are running (they use it);
-/// - it is loading right now: someone (e.g. the next recording, switched to
-///   that model) just asked for it.
+/// so only one model sits in memory. Kept while it is loading: someone (e.g.
+/// the next recording, switched to that model) just asked for it.
 /// Users still holding the engine (a transcription in flight) keep it alive
 /// through their `Arc` until they finish; the memory is freed after that.
 pub fn release_other(used: Slot) {
@@ -521,9 +429,6 @@ pub fn release_other(used: Slot) {
         Slot::Main => Slot::English,
         Slot::English => Slot::Main,
     };
-    if other == Slot::Main && crate::subtitle::is_running() {
-        return;
-    }
     let st = other.state();
     let mut state = st.load.0.lock().unwrap();
     if *state == LoadState::Loading || st.engine.lock().unwrap().is_none() {
@@ -770,19 +675,17 @@ fn do_load(env: &mut JNIEnv, context: &JObject, slot: Slot) -> Result<(), String
     };
     let st = slot.state();
     let language = config.language.clone();
-    let translate = config.translate;
     let threads = config.threads.unwrap_or_else(performance_core_count);
     let has_builtin = assets::has_builtin_model(env, context);
 
     if let Some(name) = config.active_model.clone() {
         let path = files_dir.join("models").join(&name);
         notify_status(env, context, &format!("Loading model {}...", name));
-        match Engine::load(&path, language.clone(), translate, threads) {
+        match Engine::load(&path, language.clone(), threads) {
             Ok(engine) => {
-                let status = engine.ready_status;
                 *st.engine.lock().unwrap() = Some(Arc::new(Mutex::new(engine)));
                 *st.loaded_config.lock().unwrap() = Some((files_dir, config));
-                notify_status(env, context, status);
+                notify_status(env, context, "Ready");
                 return Ok(());
             }
             Err(e) => {
@@ -817,12 +720,11 @@ fn do_load(env: &mut JNIEnv, context: &JObject, slot: Slot) -> Result<(), String
 
     notify_status(env, context, "Loading model...");
 
-    match Engine::load(&path, language, translate, threads) {
+    match Engine::load(&path, language, threads) {
         Ok(engine) => {
-            let status = engine.ready_status;
             *st.engine.lock().unwrap() = Some(Arc::new(Mutex::new(engine)));
             *st.loaded_config.lock().unwrap() = Some((files_dir, config));
-            notify_status(env, context, status);
+            notify_status(env, context, "Ready");
             Ok(())
         }
         Err(e) => {

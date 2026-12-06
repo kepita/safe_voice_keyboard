@@ -1,6 +1,6 @@
 # Offline Voice Input (Android)
 
-An offline, privacy-focused speech-to-text tool for Android, built with Rust. Tap the microphone on the keyboard you already use — your speech is transcribed entirely on-device and typed into any app. Also includes live subtitles and an optional dedicated voice keyboard.
+An offline, privacy-focused speech-to-text tool for Android, built with Rust. Tap the microphone on the keyboard you already use — your speech is transcribed entirely on-device and typed into any app. Also includes an optional dedicated voice keyboard.
 
 [<img src="https://i.ibb.co/q0mdc4Z/get-it-on-github.png"
 alt="Get it on GitHub"
@@ -16,7 +16,6 @@ height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%2
 
 - **Voice input in any app:** Tap the microphone on the keyboard you already use (SwiftKey, etc.) or a website's voice search, and your speech is transcribed straight into the text field. The app registers as your device's speech-to-text provider.
 - **100% offline & private:** The Parakeet model runs entirely on-device — no audio ever leaves your phone, and no network is required.
-- **Live Subtitles:** Real-time captions for any audio/video playing on your device.
 - **Optional voice keyboard:** A built-in keyboard you can switch to for voice input wherever you prefer it.
 - **Supported Languages:** Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish, Russian, Ukrainian.
 - **Custom models:** Import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (Whisper, Nemotron streaming, Canary, more Parakeet variants, …) from a downloaded file — the app stays fully offline; downloads happen in your browser.
@@ -27,7 +26,6 @@ height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%2
 <p float="left">
   <img src=".screenshots/screenshot_home.png" width="30%" />
   <img src=".screenshots/screenshot_recording.png" width="30%" />
-  <img src=".screenshots/screenshot_subtitles.png" width="30%" />
 </p>
 
 ## Usage
@@ -61,31 +59,13 @@ Prefer voice input as its own keyboard? Enable the **Offline Voice Input** keybo
 
 Around the record button (only its column starts a recording; the empty spots between the keys do nothing): settings and the speech model (EN / MULTI) top left, the keyboard switcher below them with the cancel key next to it while recording, then the layout keys: **#+=** (symbols), **ABC** (letters, QWERTY: double-tap shift for caps lock, hold A, E, I, O or U for accents such as é, è, à, ö, ü) and 😊 (emoji), with **123** (number pad) below them. On the right: clipboard and paste, undo and redo, Auto Fix (✨) and voice edit, Select all and backspace. The bottom row has comma, space, and a full stop that offers ! ? ; : and more when held. Every other layout has the mic key at its bottom left to come back to voice; number and phone fields open on the number pad.
 
-### Live subtitles
-
-Tap **Start Live Subtitles** and choose *Share entire screen* to get real-time, on-device captions for any audio or video playing on your device.
-
-**Advanced: skip the screen-capture dialog.** Android shows a "Start recording or casting?" consent dialog every time subtitles start. You can pre-approve it once via adb — after that, subtitles start instantly and the setting survives reboots (USB debugging can be turned off again afterwards):
-
-```bash
-adb shell appops set --user 0 dev.notune.transcribe PROJECT_MEDIA allow
-```
-
-To undo it:
-
-```bash
-adb shell appops set --user 0 dev.notune.transcribe PROJECT_MEDIA default
-```
-
-This relies on the undocumented `PROJECT_MEDIA` app-op; on some OEM builds it may not work or may get reset by the system — the normal dialog remains the fallback. The same instructions are shown in-app under *Skip the permission dialog (advanced)*.
-
 ### Custom speech models
 
 The built-in Parakeet model works out of the box. (The F-Droid build has no built-in model, since F-Droid builds everything from source: on first start, the app shows how to download the same model in your browser and import it. The F-Droid build is reproducible and carries the same signature as the GitHub releases, which also include it as `…_fdroid.apk`, so you can switch between the GitHub/Obtainium and F-Droid versions without reinstalling.) Under **Manage speech models** you can additionally import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model: download a `.gguf` file in your browser (the in-app *Where to get models* dialog opens on two big buttons, **English only** and **International**, then lists direct links: each Parakeet in a **Best** (Q8_0) and a **Light** (Q4_K_M, less memory, nearly the same accuracy) version, Parakeet Unified EN and Parakeet Ultra first, the number of languages on every line, plus e.g. a tiny 135 MB English-only Parakeet, the Nemotron 3.5 streaming model with punctuation, or Whisper large-v3-turbo for languages Parakeet doesn't cover), then import it via the system file picker and select it. Each listed download shows the site it comes from, and importing a listed model checks its SHA-256 against the published one (`KnownModels.java`), so a broken download is caught right away instead of giving wrong results later. The app itself needs no internet permission — model files are simply copied into the app's private storage. An optional language hint (e.g. `en-US`, or `auto`) can be set for imported models.
 
 #### English + international model
 
-Besides the main (international) model, you can pick an optional **English model** under *Manage speech models* — e.g. the English-only Parakeet Unified EN 0.6B (the most accurate for English, under the NVIDIA Open Model License; listed under *Where to get models*), or the built-in model if your main model is another one. Each model in the list has **International** and **English** chips to set its role, and after importing a model the app asks which role it takes. With an English model set, the voice keyboard and the voice-input panel show an **International / English** switch. You can flip it any time until you stop the recording: the model selected at that moment transcribes, and the choice is remembered for the next recording. The other model starts loading as soon as you switch, so it's usually ready when you stop speaking. Live subtitles, shared files and the system speech service always use the international model. To save memory, only one model stays loaded: after each dictation the other one is unloaded (the international model stays while live subtitles run), so the first dictation after switching takes a moment longer.
+Besides the main (international) model, you can pick an optional **English model** under *Manage speech models* — e.g. the English-only Parakeet Unified EN 0.6B (the most accurate for English, under the NVIDIA Open Model License; listed under *Where to get models*), or the built-in model if your main model is another one. Each model in the list has **International** and **English** chips to set its role, and after importing a model the app asks which role it takes. With an English model set, the voice keyboard and the voice-input panel show an **International / English** switch. You can flip it any time until you stop the recording: the model selected at that moment transcribes, and the choice is remembered for the next recording. The other model starts loading as soon as you switch, so it's usually ready when you stop speaking. Shared files and the system speech service always use the international model. To save memory, only one model stays loaded: after each dictation the other one is unloaded, so the first dictation after switching takes a moment longer.
 
 ### Language model (optional): Auto Fix for dictations
 
