@@ -1273,17 +1273,20 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Marker file: keep the full stop that ends a dictation (off by default). */
     static final String FINAL_FULL_STOP = "final_full_stop";
+    /** Marker file: the full stop key types a bare "." (the space after it is on by default). */
+    static final String FULL_STOP_SPACE_OFF = "full_stop_space_off";
 
     /**
      * The full stop key: ". " with a space after it. A single space right
      * before the cursor goes first (the one after a dictation, or after the
      * previous full stop), so "word" + . + . + . types "word... ". Web
-     * addresses, e-mail and password fields get a bare ".".
+     * addresses, e-mail and password fields get a bare ".", and so does
+     * every field with the setting turned off.
      */
     private void typeFullStop() {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        if (plainPunctuationField()) {
+        if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
             commitKey(".");
             return;
         }
