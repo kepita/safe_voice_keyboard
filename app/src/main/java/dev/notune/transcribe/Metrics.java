@@ -164,6 +164,7 @@ final class Metrics {
             put("write_s", r.answerSecs);
             put("tokens", r.answerTokens);
             if (r.answerSecs > 0) put("tok_s", r.answerTokens / r.answerSecs);
+            put("dict_fixes", r.dictFixes);
             return this;
         }
 

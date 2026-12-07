@@ -195,6 +195,77 @@ final class Dictionary {
         return name.substring(0, 1).toUpperCase(Locale.getDefault()) + name.substring(1);
     }
 
+    // --- Language model instructions ------------------------------------------------
+
+    /** Up to this many entries, the language model gets them all; above it, only those in the text. */
+    static final int PROMPT_ALL_MAX = 100;
+
+    /**
+     * The dictionary's part of the Auto Fix and voice edit instructions, for
+     * the EN or MULTI switch position: "" without entries. With up to
+     * {@link #PROMPT_ALL_MAX} entries it is the same for every text, so the
+     * model keeps it read with the instructions; above that only the entries
+     * found in {@code text} go in ({@code text} null, when reading ahead: none).
+     */
+    static String promptBlock(Context ctx, boolean english, String text) {
+        return promptBlock(load(ctx), english, text);
+    }
+
+    static String promptBlock(Data data, boolean english, String text) {
+        List<Word> words = new ArrayList<>();
+        for (Word w : data.words) {
+            if (appliesTo(w.languages, english)) words.add(w);
+        }
+        List<Never> never = new ArrayList<>();
+        for (Never n : data.never) {
+            if (appliesTo(n.languages, english)) never.add(n);
+        }
+        if (words.size() + never.size() > PROMPT_ALL_MAX) {
+            if (text == null) return "";
+            words.removeIf(w -> !mentioned(text, w.word, w.heardAs));
+            never.removeIf(n -> !mentioned(text, n.phrase, new ArrayList<>()));
+        }
+        StringBuilder sb = new StringBuilder();
+        if (!words.isEmpty()) {
+            sb.append("\n\nThe user's dictionary: always write these words exactly as spelled here, "
+                    + "capitals included, also where the text has them misspelled or split into "
+                    + "several words (in brackets, how they were transcribed before): ");
+            for (int i = 0; i < words.size(); i++) {
+                Word w = words.get(i);
+                if (i > 0) sb.append("; ");
+                sb.append(w.word);
+                if (!w.heardAs.isEmpty()) sb.append(" (").append(String.join(", ", w.heardAs)).append(')');
+            }
+            sb.append('.');
+        }
+        if (!never.isEmpty()) {
+            sb.append(words.isEmpty() ? "\n\n" : "\n").append("Never write these words or phrases: ");
+            for (int i = 0; i < never.size(); i++) {
+                Never n = never.get(i);
+                if (i > 0) sb.append("; ");
+                sb.append('"').append(n.phrase).append('"');
+                if (n.replacement.isEmpty()) sb.append(" (leave it out)");
+                else sb.append(" (write \"").append(n.replacement).append("\" instead)");
+            }
+            sb.append('.');
+        }
+        return sb.toString();
+    }
+
+    /** True if the word, or one of its other spellings, is in the text. */
+    private static boolean mentioned(String text, String word, List<String> others) {
+        List<String> phrases = new ArrayList<>(others);
+        phrases.add(word);
+        for (String phrase : phrases) {
+            String key = key(phrase);
+            if (key.isEmpty()) continue;
+            Pattern p = Pattern.compile("(?<!" + LETTER + ")" + pattern(phrase, key) + "(?!" + LETTER + ")",
+                    Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            if (p.matcher(text).find()) return true;
+        }
+        return false;
+    }
+
     // --- Fixing texts ----------------------------------------------------------------
 
     private static final String LETTER = "[\\p{L}\\p{M}\\p{N}]";
