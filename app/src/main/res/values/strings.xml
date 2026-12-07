@@ -340,4 +340,7 @@
     <string name="dictionary_duplicate">Already in your dictionary</string>
     <string name="dictionary_required">Required</string>
     <string name="dictionary_save_failed">Couldn’t save the dictionary</string>
+
+    <!-- Two messages on two lines (a message and its hint), in either order a translation needs. -->
+    <string name="two_lines" translatable="false">%1$s\n%2$s</string>
 </resources>
