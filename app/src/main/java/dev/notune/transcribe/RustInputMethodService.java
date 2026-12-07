@@ -339,8 +339,8 @@ public class RustInputMethodService extends InputMethodService {
                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                         != PackageManager.PERMISSION_GRANTED) {
                     if (statusView != null) {
-                        statusView.setText(getString(R.string.ime_need_mic) + "\n"
-                                + getString(R.string.ime_need_mic_hint));
+                        statusView.setText(getString(R.string.two_lines,
+                                getString(R.string.ime_need_mic), getString(R.string.ime_need_mic_hint)));
                     }
                     return;
                 }
@@ -1368,7 +1368,8 @@ public class RustInputMethodService extends InputMethodService {
                 first.setColor((onAccent & 0x00FFFFFF) | 0x1F000000);
                 key.setBackground(first);
             }
-            if (ripple.resourceId != 0) key.setForeground(ctx.getDrawable(ripple.resourceId));
+            if (ripple.resourceId != 0) key.setForeground(
+                    androidx.appcompat.content.res.AppCompatResources.getDrawable(ctx, ripple.resourceId));
             key.setClickable(true);
             key.setFocusable(true);
             key.setOnClickListener(v -> {
@@ -1654,8 +1655,8 @@ public class RustInputMethodService extends InputMethodService {
             } else if (lastStatus.equals("Canceled")) {
                 statusView.setText(R.string.ime_recording_discarded);
             } else if (noModel) {
-                statusView.setText(getString(R.string.no_model_title) + "\n"
-                        + getString(R.string.ime_no_model_hint));
+                statusView.setText(getString(R.string.two_lines,
+                        getString(R.string.no_model_title), getString(R.string.ime_no_model_hint)));
             } else {
                 statusView.setText(R.string.ime_tap_to_record);
             }
