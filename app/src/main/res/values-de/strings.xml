@@ -19,6 +19,8 @@
 
     <string name="setting_auto_stop">Auto-Stopp bei Stille</string>
     <string name="setting_auto_stop_desc">Spracheingabe-Popup automatisch ~2 Sekunden nach dem Sprechende beenden</string>
+    <string name="setting_final_full_stop">Punkt am Ende von Diktaten</string>
+    <string name="setting_final_full_stop_desc">Aus: Die Sprachtastatur lässt den Schlusspunkt weg. Die Punkt-Taste fügt einen mit Leerzeichen ein; erneut tippen für … ohne Leerzeichen</string>
 
     <string name="models_title">Sprachmodelle</string>
     <string name="models_section">Sprachmodell</string>
