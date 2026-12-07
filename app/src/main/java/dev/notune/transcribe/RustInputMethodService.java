@@ -974,6 +974,8 @@ public class RustInputMethodService extends InputMethodService {
 
     /** What the full stop's long press offers. */
     private static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
+    /** Marks of the hold strip that get a space after them, like the full stop. */
+    private static final String SPACED_MARKS = "!?;:…";
 
     /** What a vowel's long press offers on the letters keyboard (French, Dutch, German…). */
     private static final java.util.Map<String, String[]> ACCENTS = new java.util.HashMap<>();
@@ -1326,12 +1328,20 @@ public class RustInputMethodService extends InputMethodService {
                 || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD;
     }
 
-    /** Tap: a full stop. Hold: ! ? ; : and more, above the key. */
+    /**
+     * Tap: a full stop. Hold: ! ? ; : and more, above the key. ! ? ; : and …
+     * are spaced like the full stop; ' " and - go in bare, since they sit
+     * inside words or open a quote. (The space before is removed in every
+     * language for now, French included, until there is a language setting.)
+     */
     private void bindDotKey(View key) {
         key.setContentDescription(getString(R.string.ime_dot));
         key.setOnClickListener(v -> typePunctuation("."));
         key.setOnLongClickListener(v -> {
-            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, this::commitKey);
+            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, mark -> {
+                if (mark.length() == 1 && SPACED_MARKS.contains(mark)) typePunctuation(mark);
+                else commitKey(mark);
+            });
             return true;
         });
     }
