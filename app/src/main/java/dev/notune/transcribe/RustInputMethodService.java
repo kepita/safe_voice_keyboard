@@ -2084,11 +2084,19 @@ public class RustInputMethodService extends InputMethodService {
     // Commits transcribed text into the active input connection.
     /** Inserts a dictation's text; returns how many characters went in. */
     private int commitTranscribedText(InputConnection ic, String committed) {
-        // Keep the dictation apart from a word right before the cursor
-        // ("hello wor" + "Weather" must not become "hello worWeather").
         CharSequence before = ic.getTextBeforeCursor(1, 0);
-        if (before != null && before.length() > 0
-                && !Character.isWhitespace(before.charAt(before.length() - 1))) {
+        char last = before != null && before.length() > 0 ? before.charAt(before.length() - 1) : 0;
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (editor != null && RAW_DICTATION.equals(editor.privateImeOptions)) {
+            // A list of spellings (the dictionary's "Also heard as"): one per
+            // dictation, without the space or the punctuation after it, and
+            // after a comma if the field already has one ("hoy land, goy land").
+            committed = committed.trim().replaceAll("[.!?…]+$", "");
+            if (last == ',') committed = " " + committed;
+            else if (last != 0 && !Character.isWhitespace(last)) committed = ", " + committed;
+        } else if (last != 0 && !Character.isWhitespace(last)) {
+            // Keep the dictation apart from a word right before the cursor
+            // ("hello wor" + "Weather" must not become "hello worWeather").
             committed = " " + committed;
         }
         sealUndoStep(ic);
