@@ -122,6 +122,8 @@ public class MainActivity extends AppCompatActivity {
         bindMarkerSwitch(R.id.switch_pause_audio, SettingsMigration.PAUSE_AUDIO_OFF, true);
         bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
         bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
+        bindMarkerSwitch(R.id.switch_final_full_stop, RustInputMethodService.FINAL_FULL_STOP, false);
+        bindMarkerSwitch(R.id.switch_full_stop_space, RustInputMethodService.FULL_STOP_SPACE_OFF, true);
 
         // Theme: one row showing the current choice; tapping it opens a picker.
         themeValueText = findViewById(R.id.text_theme_value);

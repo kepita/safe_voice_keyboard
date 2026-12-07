@@ -1255,10 +1255,56 @@ public class RustInputMethodService extends InputMethodService {
         return frame;
     }
 
+    /** Marker file: keep the full stop that ends a dictation (off by default). */
+    static final String FINAL_FULL_STOP = "final_full_stop";
+    /** Marker file: the full stop key types a bare "." (the space after it is on by default). */
+    static final String FULL_STOP_SPACE_OFF = "full_stop_space_off";
+
+    /**
+     * The full stop key: ". " with a space after it. A single space right
+     * before the cursor goes first (the one after a dictation, or after the
+     * previous full stop), so "word" + . + . + . types "word... ". Web
+     * addresses, e-mail and password fields get a bare ".", and so does
+     * every field with the setting turned off.
+     */
+    private void typeFullStop() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
+            commitKey(".");
+            return;
+        }
+        outcomes.onEdit(Metrics.Edit.KEY);
+        ic.beginBatchEdit();
+        CharSequence selected = ic.getSelectedText(0);
+        CharSequence before = ic.getTextBeforeCursor(2, 0);
+        if ((selected == null || selected.length() == 0) && before != null && before.length() == 2
+                && before.charAt(1) == ' ' && !Character.isWhitespace(before.charAt(0))) {
+            ic.deleteSurroundingText(1, 0);
+        }
+        ic.commitText(". ", 1);
+        ic.endBatchEdit();
+    }
+
+    /** True for fields where a full stop is part of the text: web addresses, e-mail, passwords. */
+    private boolean plainPunctuationField() {
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (info == null) return false;
+        int type = info.inputType;
+        if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return true;
+        int variation = type & EditorInfo.TYPE_MASK_VARIATION;
+        return variation == EditorInfo.TYPE_TEXT_VARIATION_URI
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+    }
+
     /** Tap: a full stop. Hold: ! ? ; : and more, above the key. */
     private void bindDotKey(View key) {
         key.setContentDescription(getString(R.string.ime_dot));
-        key.setOnClickListener(v -> commitKey("."));
+        key.setOnClickListener(v -> typeFullStop());
         key.setOnLongClickListener(v -> {
             showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, this::commitKey);
             return true;
@@ -1972,6 +2018,9 @@ public class RustInputMethodService extends InputMethodService {
     private void deliverDictation(String text) {
         dictationCleaning = false;
         updateCleanupKey();
+        // The full stop that ends a dictation is left out unless asked for:
+        // the full stop key adds it ("Hello world" + . = "Hello world. ").
+        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) text = dropFinalFullStop(text);
         String committed = text + " ";
         Metrics.Event event = dictationEvent != null ? dictationEvent
                 : dictationEvent(Metrics.Result.INSERTED, false);
@@ -1999,6 +2048,13 @@ public class RustInputMethodService extends InputMethodService {
             pendingSwitchBack = false;
             switchAwayFromVoiceKeyboard();
         }
+    }
+
+    /** "Hello world." → "Hello world"; an ellipsis, "?" or "!" stays. */
+    static String dropFinalFullStop(String text) {
+        String t = text.replaceAll("\\s+$", "");
+        if (t.endsWith(".") && !t.endsWith("..")) return t.substring(0, t.length() - 1);
+        return text;
     }
 
     // Commits transcribed text into the active input connection.
