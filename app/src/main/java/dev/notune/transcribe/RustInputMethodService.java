@@ -753,12 +753,15 @@ public class RustInputMethodService extends InputMethodService {
             mainHandler.removeCallbacks(checkAlreadyClean);
             mainHandler.post(checkAlreadyClean);
         }
-        // Number and phone fields start on the number pad, others on voice.
+        // Number and phone fields start on the number pad, fields that ask
+        // for letters (the dictionary's) on letters, others on voice.
         if (!restarting && !isRecording) {
             int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
-            switchLayout(inputClass == EditorInfo.TYPE_CLASS_NUMBER
-                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS : LAYOUT_VOICE,
-                    Metrics.SwitchedBy.AUTO);
+            int layout = inputClass == EditorInfo.TYPE_CLASS_NUMBER
+                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS
+                    : info != null && OPEN_ON_LETTERS.equals(info.privateImeOptions) ? LAYOUT_LETTERS
+                    : LAYOUT_VOICE;
+            switchLayout(layout, Metrics.SwitchedBy.AUTO);
         }
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
@@ -891,6 +894,12 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // --- Other layouts: number pad, letters, symbols, emoji ------------------
+
+    /**
+     * privateImeOptions of a field that should open on the letters layout:
+     * the dictionary's fields, where words are typed in their exact spelling.
+     */
+    static final String OPEN_ON_LETTERS = "dev.notune.transcribe.openOnLetters";
 
     static final int LAYOUT_VOICE = 0;
     static final int LAYOUT_NUMBERS = 1;

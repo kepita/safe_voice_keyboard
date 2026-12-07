@@ -94,6 +94,7 @@ public class DictionaryActivity extends AppCompatActivity {
         });
 
         TextInputEditText searchEdit = findViewById(R.id.edit_dict_search);
+        searchEdit.setPrivateImeOptions(RustInputMethodService.OPEN_ON_LETTERS);
         searchEdit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -394,6 +395,8 @@ public class DictionaryActivity extends AppCompatActivity {
         TextInputEditText edit = new TextInputEditText(layout.getContext());
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         edit.setMaxLines(1);
+        // Exact spellings are typed: this app's keyboard opens on letters here.
+        edit.setPrivateImeOptions(RustInputMethodService.OPEN_ON_LETTERS);
         edit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
