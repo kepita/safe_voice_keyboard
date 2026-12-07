@@ -2092,8 +2092,18 @@ public class RustInputMethodService extends InputMethodService {
             // dictation, without the space or the punctuation after it, and
             // after a comma if the field already has one ("hoy land, goy land").
             committed = committed.trim().replaceAll("[.!?…]+$", "");
-            if (last == ',') committed = " " + committed;
-            else if (last != 0 && !Character.isWhitespace(last)) committed = ", " + committed;
+            // Spaces right before the cursor (typed, or left by an older
+            // version) don't count: "hoy land " + "goy land" is two spellings.
+            CharSequence tail = ic.getTextBeforeCursor(100, 0);
+            String text = tail == null ? "" : tail.toString();
+            String trimmed = text.replaceAll("\\s+$", "");
+            int spaces = text.length() - trimmed.length();
+            if (!trimmed.isEmpty() && !trimmed.endsWith(",")) {
+                if (spaces > 0) ic.deleteSurroundingText(spaces, 0);
+                committed = ", " + committed;
+            } else if (trimmed.endsWith(",") && spaces == 0) {
+                committed = " " + committed;
+            }
         } else if (last != 0 && !Character.isWhitespace(last)) {
             // Keep the dictation apart from a word right before the cursor
             // ("hello wor" + "Weather" must not become "hello worWeather").
