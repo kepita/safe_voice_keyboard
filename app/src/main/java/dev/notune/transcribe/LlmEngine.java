@@ -159,9 +159,16 @@ final class LlmEngine {
         /** Guessed tokens the model kept, and all guessed tokens. */
         final int guessesKept;
         final int guessesMade;
+        /** Words the user's dictionary fixed in the answer. */
+        final int dictFixes;
 
         Result(String text, double[] stats) {
+            this(text, stats, 0);
+        }
+
+        Result(String text, double[] stats, int dictFixes) {
             this.text = text;
+            this.dictFixes = dictFixes;
             this.loadSecs = stats != null && stats.length > 0 ? stats[0] : 0;
             this.promptTokens = stats != null && stats.length > 1 ? (int) stats[1] : 0;
             this.promptSecs = stats != null && stats.length > 2 ? stats[2] : 0;
@@ -233,8 +240,8 @@ final class LlmEngine {
                 if (model != null && libraryLoaded()) {
                     nativeLoad(model.getAbsolutePath());
                     // Two sets are kept, the latest read first: Auto Fix last.
-                    nativePrefill(editPrompt(app), threads());
-                    nativePrefill(prompt(app), threads());
+                    nativePrefill(withDictionary(app, editPrompt(app), null), threads());
+                    nativePrefill(withDictionary(app, prompt(app), null), threads());
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "Language model warm-up failed", t);
@@ -261,9 +268,10 @@ final class LlmEngine {
             Result result = null;
             Exception error = null;
             try {
-                result = runPrompt(app, editPrompt(app),
+                result = runPrompt(app,
+                        withDictionary(app, editPrompt(app), text + "\n" + instruction),
                         "Text:\n" + text + "\n\nInstruction: " + instruction,
-                        Math.max(64, Math.min(1500, text.length() / 2 + 128)));
+                        Math.max(64, Math.min(1500, text.length() / 2 + 128)), true);
             } catch (Exception e) {
                 Log.w(TAG, "Voice edit failed", e);
                 error = e;
@@ -302,7 +310,8 @@ final class LlmEngine {
                 for (int i = 0; i < BENCH_CASES.length; i++) {
                     int index = i;
                     MAIN.post(() -> listener.onProgress(index));
-                    results.add(runCleanup(app, BENCH_CASES[i].text));
+                    // Without the user's dictionary: the same work on every phone.
+                    results.add(runCleanup(app, BENCH_CASES[i].text, false));
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Benchmark failed", e);
@@ -323,7 +332,7 @@ final class LlmEngine {
             Result result = null;
             Exception error = null;
             try {
-                result = runCleanup(app, text);
+                result = runCleanup(app, text, true);
             } catch (Exception e) {
                 Log.w(TAG, "Clean-up failed", e);
                 error = e;
@@ -484,14 +493,29 @@ final class LlmEngine {
         UNLOAD.run();
     }
 
-    private static Result runCleanup(Context context, String text) throws Exception {
+    private static Result runCleanup(Context context, String text, boolean dictionary)
+            throws Exception {
         // About 1 token per 3-4 characters; leave room for a slightly longer text.
         int maxTokens = Math.max(32, Math.min(1500, text.length() / 2 + 32));
-        return runPrompt(context, prompt(context), text, maxTokens);
+        String system = dictionary ? withDictionary(context, prompt(context), text) : prompt(context);
+        return runPrompt(context, system, text, maxTokens, dictionary);
     }
 
-    private static Result runPrompt(Context context, String system, String user, int maxTokens)
-            throws Exception {
+    /**
+     * The instructions followed by the user's dictionary, for the EN / MULTI
+     * switch position (see {@link Dictionary#promptBlock}); {@code text} null
+     * when reading ahead.
+     */
+    static String withDictionary(Context context, String system, String text) {
+        return system + Dictionary.promptBlock(context, Dictionary.englishNow(context), text);
+    }
+
+    /**
+     * Runs one request. With {@code dictionary}, the answer then gets the
+     * same dictionary fixes as a transcription, in case the model missed one.
+     */
+    private static Result runPrompt(Context context, String system, String user, int maxTokens,
+                                    boolean dictionary) throws Exception {
         if (!libraryLoaded()) {
             throw new IllegalStateException("The language model library isn't available");
         }
@@ -500,8 +524,14 @@ final class LlmEngine {
         nativeLoad(model.getAbsolutePath());
         int[] lookup = lookup(context);
         nativeSetLookup(lookup[0], lookup[1]);
-        String answer = nativeGenerate(system, user, maxTokens, threads());
-        return new Result(stripQuotes(answer), nativeStats());
+        String answer = stripQuotes(nativeGenerate(system, user, maxTokens, threads()));
+        int fixes = 0;
+        if (dictionary) {
+            Dictionary.Fixed fixed = Dictionary.apply(context, answer, Dictionary.englishNow(context));
+            answer = fixed.text;
+            fixes = fixed.fixes;
+        }
+        return new Result(answer, nativeStats(), fixes);
     }
 
     /** Guessing choices for debug builds: {max guesses, min match}; 0 = off. */
