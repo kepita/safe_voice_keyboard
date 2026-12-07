@@ -108,6 +108,10 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_llm).setOnClickListener(v ->
                 startActivity(new Intent(this, LlmActivity.class)));
 
+        // The user's dictionary has its own page too.
+        findViewById(R.id.btn_dictionary).setOnClickListener(v ->
+                startActivity(new Intent(this, DictionaryActivity.class)));
+
         modelsButton = findViewById(R.id.btn_models);
         modelsButton.setOnClickListener(v ->
                 startActivity(new Intent(this, ModelsActivity.class)));
@@ -148,10 +152,23 @@ public class MainActivity extends AppCompatActivity {
         updateVoiceInputStatus();
         updateKeyboardStatus();
         updateModelState();
+        updateDictionarySummary();
         refreshMetrics();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
         initNative(this);
+    }
+
+    /** The dictionary card's counts, once it has any entry. */
+    private void updateDictionarySummary() {
+        Dictionary.Data dict = Dictionary.load(this);
+        TextView summary = findViewById(R.id.text_dictionary_summary);
+        boolean any = !dict.words.isEmpty() || !dict.never.isEmpty();
+        summary.setVisibility(any ? View.VISIBLE : View.GONE);
+        if (any) {
+            summary.setText(getString(R.string.dictionary_card_summary,
+                    dict.words.size(), dict.never.size()));
+        }
     }
 
     /**

@@ -58,6 +58,14 @@
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="false" />
 
+        <!-- The user's dictionary: My words and Never write -->
+        <activity
+            android:name=".DictionaryActivity"
+            android:label="@string/dictionary_title"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+
         <!-- RecognizerIntent entry point (for SwiftKey chooser) -->
         <activity
             android:name=".RecognizeActivity"

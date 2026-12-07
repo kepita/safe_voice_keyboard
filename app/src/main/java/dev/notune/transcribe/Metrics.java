@@ -553,7 +553,7 @@ final class Metrics {
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
             "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "corrections", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "more_dictations", "secs_to_end", "auto_fix",
-            "speech_model",
+            "dict_fixes", "speech_model",
     };
 
     /**

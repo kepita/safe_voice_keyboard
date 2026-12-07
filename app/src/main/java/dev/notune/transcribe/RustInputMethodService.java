@@ -753,12 +753,15 @@ public class RustInputMethodService extends InputMethodService {
             mainHandler.removeCallbacks(checkAlreadyClean);
             mainHandler.post(checkAlreadyClean);
         }
-        // Number and phone fields start on the number pad, others on voice.
+        // Number and phone fields start on the number pad, fields that ask
+        // for letters (the dictionary's) on letters, others on voice.
         if (!restarting && !isRecording) {
             int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
-            switchLayout(inputClass == EditorInfo.TYPE_CLASS_NUMBER
-                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS : LAYOUT_VOICE,
-                    Metrics.SwitchedBy.AUTO);
+            int layout = inputClass == EditorInfo.TYPE_CLASS_NUMBER
+                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS
+                    : info != null && OPEN_ON_LETTERS.equals(info.privateImeOptions) ? LAYOUT_LETTERS
+                    : LAYOUT_VOICE;
+            switchLayout(layout, Metrics.SwitchedBy.AUTO);
         }
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
@@ -891,6 +894,19 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // --- Other layouts: number pad, letters, symbols, emoji ------------------
+
+    /**
+     * privateImeOptions of a field that should open on the letters layout:
+     * the dictionary's fields, where words are typed in their exact spelling.
+     */
+    static final String OPEN_ON_LETTERS = "dev.notune.transcribe.openOnLetters";
+
+    /**
+     * privateImeOptions of a field whose dictations are inserted as
+     * transcribed, without the dictionary: its "Also heard as" field, where
+     * a dictation shows how the speech model writes a word.
+     */
+    static final String RAW_DICTATION = "dev.notune.transcribe.rawDictation";
 
     static final int LAYOUT_VOICE = 0;
     static final int LAYOUT_NUMBERS = 1;
@@ -1687,9 +1703,15 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // Called from Rust
-    public void onTextTranscribed(String text) {
+    public void onTextTranscribed(String transcribed) {
         mainHandler.post(() -> {
             dictationInFlight = false;
+            // The user's dictionary first, for the switch position that transcribed it.
+            EditorInfo editor = getCurrentInputEditorInfo();
+            boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions);
+            Dictionary.Fixed fixed = raw ? new Dictionary.Fixed(transcribed, 0)
+                    : Dictionary.apply(this, transcribed, Dictionary.englishNow(this));
+            String text = fixed.text;
             if (voiceEditPending) {
                 // The recording was an instruction for the voice edit key.
                 voiceEditPending = false;
@@ -1709,7 +1731,8 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             dictationEvent = dictationEvent(Metrics.Result.INSERTED, true)
-                    .put("auto_fix", LlmStore.isCleanupEnabled(this));
+                    .put("auto_fix", LlmStore.isCleanupEnabled(this))
+                    .put("dict_fixes", fixed.fixes);
             if (LlmStore.isCleanupEnabled(this)) {
                 // Let the language model clean the text up first; on failure
                 // or timeout it comes back unchanged.
@@ -2061,11 +2084,29 @@ public class RustInputMethodService extends InputMethodService {
     // Commits transcribed text into the active input connection.
     /** Inserts a dictation's text; returns how many characters went in. */
     private int commitTranscribedText(InputConnection ic, String committed) {
-        // Keep the dictation apart from a word right before the cursor
-        // ("hello wor" + "Weather" must not become "hello worWeather").
         CharSequence before = ic.getTextBeforeCursor(1, 0);
-        if (before != null && before.length() > 0
-                && !Character.isWhitespace(before.charAt(before.length() - 1))) {
+        char last = before != null && before.length() > 0 ? before.charAt(before.length() - 1) : 0;
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (editor != null && RAW_DICTATION.equals(editor.privateImeOptions)) {
+            // A list of spellings (the dictionary's "Also heard as"): one per
+            // dictation, without the space or the punctuation after it, and
+            // after a comma if the field already has one ("hoy land, goy land").
+            committed = committed.trim().replaceAll("[.!?…]+$", "");
+            // Spaces right before the cursor (typed, or left by an older
+            // version) don't count: "hoy land " + "goy land" is two spellings.
+            CharSequence tail = ic.getTextBeforeCursor(100, 0);
+            String text = tail == null ? "" : tail.toString();
+            String trimmed = text.replaceAll("\\s+$", "");
+            int spaces = text.length() - trimmed.length();
+            if (!trimmed.isEmpty() && !trimmed.endsWith(",")) {
+                if (spaces > 0) ic.deleteSurroundingText(spaces, 0);
+                committed = ", " + committed;
+            } else if (trimmed.endsWith(",") && spaces == 0) {
+                committed = " " + committed;
+            }
+        } else if (last != 0 && !Character.isWhitespace(last)) {
+            // Keep the dictation apart from a word right before the cursor
+            // ("hello wor" + "Weather" must not become "hello worWeather").
             committed = " " + committed;
         }
         sealUndoStep(ic);

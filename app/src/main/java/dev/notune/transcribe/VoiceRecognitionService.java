@@ -179,7 +179,9 @@ public class VoiceRecognitionService extends RecognitionService {
             post(Callback::endOfSpeech, false);
         }
 
-        public void onResults(String text) {
+        public void onResults(String transcribed) {
+            // The user's dictionary; this service uses the international model.
+            String text = Dictionary.apply(VoiceRecognitionService.this, transcribed, false).text;
             post(cb -> {
                 ArrayList<String> hypotheses = new ArrayList<>();
                 hypotheses.add(text);
