@@ -326,7 +326,7 @@ public class RustInputMethodService extends InputMethodService {
             view.findViewById(R.id.ime_letters_key).setOnClickListener(v -> switchLayout(LAYOUT_LETTERS));
             view.findViewById(R.id.ime_symbols_key).setOnClickListener(v -> switchLayout(LAYOUT_SYMBOLS));
             view.findViewById(R.id.ime_emoji_key).setOnClickListener(v -> switchLayout(LAYOUT_EMOJI));
-            view.findViewById(R.id.ime_comma).setOnClickListener(v -> commitKey(","));
+            view.findViewById(R.id.ime_comma).setOnClickListener(v -> typePunctuation(","));
             bindDotKey(view.findViewById(R.id.ime_dot));
             showLayout(layoutMode);
 
@@ -1212,7 +1212,11 @@ public class RustInputMethodService extends InputMethodService {
             case KEY_ENTER: view.setOnClickListener(v -> pressEnter()); break;
             case KEY_DOT: break; // bound in createDotKey
             default:
-                view.setOnClickListener(v -> typeLetter(key));
+                // The letters' comma behaves like the full stop key (a space after it).
+                view.setOnClickListener(v -> {
+                    if (",".equals(key) && layoutMode == LAYOUT_LETTERS) typePunctuation(",");
+                    else typeLetter(key);
+                });
                 String[] accents = layoutMode == LAYOUT_LETTERS ? ACCENTS.get(key) : null;
                 if (accents != null) {
                     view.setOnLongClickListener(v -> {
@@ -1273,22 +1277,23 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Marker file: keep the full stop that ends a dictation (off by default). */
     static final String FINAL_FULL_STOP = "final_full_stop";
-    /** Marker file: the full stop key types a bare "." (the space after it is on by default). */
+    /** Marker file: the full stop and comma keys type a bare mark (the space after it is on by default). */
     static final String FULL_STOP_SPACE_OFF = "full_stop_space_off";
 
     /**
-     * The full stop key: ". " with a space after it. A single space right
-     * before the cursor goes first (the one after a dictation, or after the
-     * previous full stop), so "word" + . + . + . types "word... ". If a space
-     * (or a new line) already follows the cursor, only "." goes in. Web
-     * addresses, e-mail and password fields get a bare ".", and so does
+     * The full stop and comma keys (voice and letters layouts): the mark with
+     * a space after it. A single space right before the cursor goes first
+     * (the one after a dictation, or after the previous mark), so "word" +
+     * . + . + . types "word... " and "word" + , types "word, ". If a space
+     * (or a new line) already follows the cursor, only the mark goes in. Web
+     * addresses, e-mail and password fields get the bare mark, and so does
      * every field with the setting turned off.
      */
-    private void typeFullStop() {
+    private void typePunctuation(String mark) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
-            commitKey(".");
+            commitKey(mark);
             return;
         }
         outcomes.onEdit(Metrics.Edit.KEY);
@@ -1302,7 +1307,7 @@ public class RustInputMethodService extends InputMethodService {
         // No second space when one already follows the cursor ("word| next").
         CharSequence after = ic.getTextAfterCursor(1, 0);
         boolean spaceAfter = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
-        ic.commitText(spaceAfter ? "." : ". ", 1);
+        ic.commitText(spaceAfter ? mark : mark + " ", 1);
         ic.endBatchEdit();
     }
 
@@ -1324,7 +1329,7 @@ public class RustInputMethodService extends InputMethodService {
     /** Tap: a full stop. Hold: ! ? ; : and more, above the key. */
     private void bindDotKey(View key) {
         key.setContentDescription(getString(R.string.ime_dot));
-        key.setOnClickListener(v -> typeFullStop());
+        key.setOnClickListener(v -> typePunctuation("."));
         key.setOnLongClickListener(v -> {
             showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, this::commitKey);
             return true;
