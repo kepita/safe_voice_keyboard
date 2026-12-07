@@ -20,7 +20,7 @@
     <string name="setting_auto_stop">Arrêt automatique après un silence</string>
     <string name="setting_auto_stop_desc">Fermer automatiquement la fenêtre de saisie vocale ~2 secondes après la fin de la parole</string>
     <string name="setting_final_full_stop">Point à la fin des dictées</string>
-    <string name="setting_final_full_stop_desc">Désactivé : le clavier vocal omet le point final ; la touche point l’ajoute</string>
+    <string name="setting_final_full_stop_desc">Désactivé : les dictées et Auto Fix omettent le point final ; la touche point l’ajoute</string>
     <string name="setting_full_stop_space">Espace après la ponctuation</string>
     <string name="setting_full_stop_space_desc">Le point, la virgule, ! ? ; : et … ajoutent une espace après eux, à la place de celle d’avant ; touchez encore le point pour … sans espaces</string>
 
