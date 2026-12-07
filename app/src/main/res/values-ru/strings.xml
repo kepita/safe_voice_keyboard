@@ -295,7 +295,7 @@
     <string name="dictionary_word">Слово</string>
     <string name="dictionary_word_helper">Пишется именно так, с учётом регистра</string>
     <string name="dictionary_heard_as">Слышится как</string>
-    <string name="dictionary_heard_as_helper">Что пишет речевая модель, через запятую</string>
+    <string name="dictionary_heard_as_helper">Продиктуйте слово, чтобы увидеть, как его пишет речевая модель, или введите его; несколько — через запятую</string>
     <string name="dictionary_heard_as_line">Слышится как: %1$s</string>
     <string name="dictionary_phrase">Слово или фраза</string>
     <string name="dictionary_remove">Удалять</string>

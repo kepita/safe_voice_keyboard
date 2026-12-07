@@ -293,7 +293,7 @@
     <string name="dictionary_word">Parola</string>
     <string name="dictionary_word_helper">Scritta esattamente così, maiuscole comprese</string>
     <string name="dictionary_heard_as">Sentito anche come</string>
-    <string name="dictionary_heard_as_helper">Cosa scrive il modello vocale, separato da virgole</string>
+    <string name="dictionary_heard_as_helper">Detta la parola per vedere come la scrive il modello vocale, o digitala; separane più di una con virgole</string>
     <string name="dictionary_heard_as_line">Sentito come: %1$s</string>
     <string name="dictionary_phrase">Parola o frase</string>
     <string name="dictionary_remove">Rimuovi</string>

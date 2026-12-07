@@ -291,7 +291,7 @@
     <string name="dictionary_word">Wort</string>
     <string name="dictionary_word_helper">Genau so geschrieben, mit Groß- und Kleinschreibung</string>
     <string name="dictionary_heard_as">Auch gehört als</string>
-    <string name="dictionary_heard_as_helper">Was das Sprachmodell schreibt, durch Kommas getrennt</string>
+    <string name="dictionary_heard_as_helper">Diktieren Sie das Wort, um zu sehen, wie das Sprachmodell es schreibt, oder tippen Sie es; mehrere durch Kommas trennen</string>
     <string name="dictionary_heard_as_line">Gehört als: %1$s</string>
     <string name="dictionary_phrase">Wort oder Ausdruck</string>
     <string name="dictionary_remove">Entfernen</string>

@@ -901,6 +901,13 @@ public class RustInputMethodService extends InputMethodService {
      */
     static final String OPEN_ON_LETTERS = "dev.notune.transcribe.openOnLetters";
 
+    /**
+     * privateImeOptions of a field whose dictations are inserted as
+     * transcribed, without the dictionary: its "Also heard as" field, where
+     * a dictation shows how the speech model writes a word.
+     */
+    static final String RAW_DICTATION = "dev.notune.transcribe.rawDictation";
+
     static final int LAYOUT_VOICE = 0;
     static final int LAYOUT_NUMBERS = 1;
     static final int LAYOUT_LETTERS = 2;
@@ -1653,7 +1660,10 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(() -> {
             dictationInFlight = false;
             // The user's dictionary first, for the switch position that transcribed it.
-            Dictionary.Fixed fixed = Dictionary.apply(this, transcribed, Dictionary.englishNow(this));
+            EditorInfo editor = getCurrentInputEditorInfo();
+            boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions);
+            Dictionary.Fixed fixed = raw ? new Dictionary.Fixed(transcribed, 0)
+                    : Dictionary.apply(this, transcribed, Dictionary.englishNow(this));
             String text = fixed.text;
             if (voiceEditPending) {
                 // The recording was an instruction for the voice edit key.

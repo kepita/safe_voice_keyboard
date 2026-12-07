@@ -270,6 +270,9 @@ public class DictionaryActivity extends AppCompatActivity {
         LinearLayout form = form();
         TextInputLayout wordLayout = field(form, R.string.dictionary_word, R.string.dictionary_word_helper);
         TextInputLayout heardLayout = field(form, R.string.dictionary_heard_as, R.string.dictionary_heard_as_helper);
+        // Dictate here to catch how the speech model writes the word: voice
+        // first, and kept as transcribed (the dictionary doesn't fix it).
+        heardLayout.getEditText().setPrivateImeOptions(RustInputMethodService.RAW_DICTATION);
         List<String> languages = new ArrayList<>(word == null ? new ArrayList<>() : word.languages);
         languagesButton(form, languages);
         if (word != null) {

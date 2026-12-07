@@ -155,10 +155,13 @@ final class Dictionary {
         return out;
     }
 
-    /** Splits a comma-separated list of spellings, as typed. */
+    /**
+     * Splits a list of spellings, as typed (commas) or dictated (each
+     * dictation ends a sentence: "Hoy land. Goy land.").
+     */
     static List<String> splitList(String text) {
         Set<String> out = new LinkedHashSet<>();
-        for (String s : text.split("[,;\\n]")) {
+        for (String s : text.split("[,;\\n]|[.!?\u2026](?=\\s|$)")) {
             s = s.trim().replaceAll("\\s+", " ");
             if (!s.isEmpty()) out.add(s);
         }

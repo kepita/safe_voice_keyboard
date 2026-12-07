@@ -320,7 +320,7 @@
     <string name="dictionary_word">Word</string>
     <string name="dictionary_word_helper">Spelled exactly like this, capitals included</string>
     <string name="dictionary_heard_as">Also heard as</string>
-    <string name="dictionary_heard_as_helper">How the speech model writes it, separated by commas</string>
+    <string name="dictionary_heard_as_helper">Dictate the word to catch how the speech model writes it, or type it; separate several with commas</string>
     <string name="dictionary_heard_as_line">Heard as: %1$s</string>
     <string name="dictionary_phrase">Word or phrase</string>
     <string name="dictionary_remove">Remove</string>

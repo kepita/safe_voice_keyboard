@@ -293,7 +293,7 @@
     <string name="dictionary_word">Palabra</string>
     <string name="dictionary_word_helper">Escrita exactamente así, con mayúsculas</string>
     <string name="dictionary_heard_as">También se oye como</string>
-    <string name="dictionary_heard_as_helper">Lo que escribe el modelo de voz, separado por comas</string>
+    <string name="dictionary_heard_as_helper">Dicta la palabra para ver cómo la escribe el modelo de voz, o tecléala; separa varias con comas</string>
     <string name="dictionary_heard_as_line">Se oye como: %1$s</string>
     <string name="dictionary_phrase">Palabra o frase</string>
     <string name="dictionary_remove">Quitar</string>

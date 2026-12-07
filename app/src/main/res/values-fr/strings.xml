@@ -293,7 +293,7 @@
     <string name="dictionary_word">Mot</string>
     <string name="dictionary_word_helper">Écrit exactement ainsi, majuscules comprises</string>
     <string name="dictionary_heard_as">Aussi entendu comme</string>
-    <string name="dictionary_heard_as_helper">Ce que le modèle vocal écrit, séparé par des virgules</string>
+    <string name="dictionary_heard_as_helper">Dictez le mot pour voir comment le modèle vocal l’écrit, ou tapez-le ; séparez-en plusieurs par des virgules</string>
     <string name="dictionary_heard_as_line">Entendu comme : %1$s</string>
     <string name="dictionary_phrase">Mot ou expression</string>
     <string name="dictionary_remove">Supprimer</string>
