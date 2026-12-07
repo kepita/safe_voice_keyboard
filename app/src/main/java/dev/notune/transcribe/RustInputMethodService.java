@@ -1279,7 +1279,8 @@ public class RustInputMethodService extends InputMethodService {
     /**
      * The full stop key: ". " with a space after it. A single space right
      * before the cursor goes first (the one after a dictation, or after the
-     * previous full stop), so "word" + . + . + . types "word... ". Web
+     * previous full stop), so "word" + . + . + . types "word... ". If a space
+     * (or a new line) already follows the cursor, only "." goes in. Web
      * addresses, e-mail and password fields get a bare ".", and so does
      * every field with the setting turned off.
      */
@@ -1298,7 +1299,10 @@ public class RustInputMethodService extends InputMethodService {
                 && before.charAt(1) == ' ' && !Character.isWhitespace(before.charAt(0))) {
             ic.deleteSurroundingText(1, 0);
         }
-        ic.commitText(". ", 1);
+        // No second space when one already follows the cursor ("word| next").
+        CharSequence after = ic.getTextAfterCursor(1, 0);
+        boolean spaceAfter = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
+        ic.commitText(spaceAfter ? "." : ". ", 1);
         ic.endBatchEdit();
     }
 
