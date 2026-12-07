@@ -20,6 +20,8 @@
 
     <string name="setting_auto_stop">Auto-stop after silence</string>
     <string name="setting_auto_stop_desc">End the voice input popup automatically ~2 seconds after you stop speaking</string>
+    <string name="setting_final_full_stop">Full stop at the end of dictations</string>
+    <string name="setting_final_full_stop_desc">Off: the voice keyboard leaves out the final full stop. The full stop key adds one with a space; tap it again for … without spaces</string>
 
     <string name="recognition_service_label" translatable="false">Ultra Voice Keyboard</string>
 

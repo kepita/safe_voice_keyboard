@@ -19,6 +19,8 @@
 
     <string name="setting_auto_stop">Parada automática tras silencio</string>
     <string name="setting_auto_stop_desc">Cerrar la ventana de entrada de voz automáticamente ~2 segundos después de dejar de hablar</string>
+    <string name="setting_final_full_stop">Punto al final de los dictados</string>
+    <string name="setting_final_full_stop_desc">Desactivado: el teclado de voz omite el punto final. La tecla de punto añade uno con un espacio; tócala otra vez para … sin espacios</string>
 
     <string name="models_title">Modelos de voz</string>
     <string name="models_section">Modelo de voz</string>
