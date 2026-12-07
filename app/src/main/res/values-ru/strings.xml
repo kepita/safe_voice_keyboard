@@ -20,7 +20,7 @@
     <string name="setting_auto_stop">Автостоп при тишине</string>
     <string name="setting_auto_stop_desc">Автоматически закрывать окно голосового ввода примерно через 2 секунды после окончания речи</string>
     <string name="setting_final_full_stop">Точка в конце диктовки</string>
-    <string name="setting_final_full_stop_desc">Выкл.: голосовая клавиатура не ставит точку в конце; её добавляет клавиша точки</string>
+    <string name="setting_final_full_stop_desc">Выкл.: диктовка и Auto Fix не ставят точку в конце; её добавляет клавиша точки</string>
     <string name="setting_full_stop_space">Пробел после знаков препинания</string>
     <string name="setting_full_stop_space_desc">Точка, запятая, ! ? ; : и … добавляют пробел после себя вместо пробела перед ними; нажмите точку ещё раз для … без пробелов</string>
 

@@ -20,7 +20,7 @@
     <string name="setting_auto_stop">Arresto automatico dopo il silenzio</string>
     <string name="setting_auto_stop_desc">Chiudi la finestra di immissione vocale automaticamente ~2 secondi dopo la fine del parlato</string>
     <string name="setting_final_full_stop">Punto alla fine delle dettature</string>
-    <string name="setting_final_full_stop_desc">Disattivato: la tastiera vocale omette il punto finale; il tasto punto lo aggiunge</string>
+    <string name="setting_final_full_stop_desc">Disattivato: le dettature e Auto Fix omettono il punto finale; il tasto punto lo aggiunge</string>
     <string name="setting_full_stop_space">Spazio dopo la punteggiatura</string>
     <string name="setting_full_stop_space_desc">Punto, virgola, ! ? ; : e … aggiungono uno spazio dopo, al posto di quello prima; tocca di nuovo il punto per … senza spazi</string>
 

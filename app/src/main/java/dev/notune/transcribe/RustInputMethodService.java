@@ -1825,6 +1825,16 @@ public class RustInputMethodService extends InputMethodService {
             if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
             return;
         }
+        // Like a dictation, the result ends without the model's full stop
+        // unless the setting asks for it, or the text already had one, or
+        // more text follows the selection (the full stop ends a sentence there).
+        boolean atEnd = !selection;
+        if (selection) {
+            CharSequence after = ic.getTextAfterCursor(64, 0);
+            atEnd = after == null || after.toString().trim().isEmpty();
+        }
+        final boolean dropFullStop = atEnd && !original.trim().endsWith(".")
+                && !new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists();
         cleanupRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.voice_cleaning);
@@ -1851,18 +1861,19 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             fix.put("out_chars", cleaned.trim().length());
+            String fixed = dropFullStop ? dropFinalFullStop(cleaned).trim() : cleaned.trim();
             InputConnection now = getCurrentInputConnection();
-            if (now == null || !replaceIfUnchanged(now, selection, original, cleaned.trim())) {
+            if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 return;
             }
             outcomes.onEdit(Metrics.Edit.AUTO_FIX);
-            fix.put("result", cleaned.trim().equals(original.trim())
+            fix.put("result", fixed.equals(original.trim())
                     ? Metrics.Result.UNCHANGED : Metrics.Result.APPLIED);
             // Followed until sent or left: was it sent with no other edits?
             outcomes.start(fix);
-            rememberCleaned(cleaned.trim());
+            rememberCleaned(fixed);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
         });
     }
