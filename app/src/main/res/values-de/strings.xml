@@ -21,8 +21,8 @@
     <string name="setting_auto_stop_desc">Spracheingabe-Popup automatisch ~2 Sekunden nach dem Sprechende beenden</string>
     <string name="setting_final_full_stop">Punkt am Ende von Diktaten</string>
     <string name="setting_final_full_stop_desc">Aus: Die Sprachtastatur lässt den Schlusspunkt weg; die Punkt-Taste fügt ihn ein</string>
-    <string name="setting_full_stop_space">Leerzeichen nach Punkt</string>
-    <string name="setting_full_stop_space_desc">Die Punkt-Taste fügt danach ein Leerzeichen ein, statt des Leerzeichens davor; erneut tippen für … ohne Leerzeichen</string>
+    <string name="setting_full_stop_space">Leerzeichen nach Satzzeichen</string>
+    <string name="setting_full_stop_space_desc">Punkt, Komma, ! ? ; : und … fügen danach ein Leerzeichen ein, statt des Leerzeichens davor; Punkt erneut tippen für … ohne Leerzeichen</string>
 
     <string name="models_title">Sprachmodelle</string>
     <string name="models_section">Sprachmodell</string>

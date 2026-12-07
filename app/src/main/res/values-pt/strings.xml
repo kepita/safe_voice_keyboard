@@ -21,8 +21,8 @@
     <string name="setting_auto_stop_desc">Fechar a janela de entrada de voz automaticamente ~2 segundos após você parar de falar</string>
     <string name="setting_final_full_stop">Ponto final nos ditados</string>
     <string name="setting_final_full_stop_desc">Desativado: o teclado de voz omite o ponto final; a tecla de ponto o adiciona</string>
-    <string name="setting_full_stop_space">Espaço após o ponto</string>
-    <string name="setting_full_stop_space_desc">A tecla de ponto adiciona um espaço depois, no lugar do anterior; toque de novo para … sem espaços</string>
+    <string name="setting_full_stop_space">Espaço após a pontuação</string>
+    <string name="setting_full_stop_space_desc">O ponto, a vírgula, ! ? ; : e … adicionam um espaço depois, no lugar do anterior; toque de novo no ponto para … sem espaços</string>
 
     <string name="models_title">Modelos de voz</string>
     <string name="models_section">Modelo de voz</string>
