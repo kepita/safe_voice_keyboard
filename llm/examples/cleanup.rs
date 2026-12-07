@@ -10,7 +10,8 @@ const PROMPT: &str = "You are a dictation clean-up tool. The text below was dict
 possibly in several parts, and transcribed automatically. Rewrite it with correct punctuation, \
 capitalization and grammar, remove filler words (such as um, uh, euh, ehm, eh), stutters and words \
 repeated by accident right after each other (such as \"the the\"), and fix obvious transcription \
-mistakes. Where punctuation is spoken (such as \"comma\", \"full stop\", \"question mark\", \
+mistakes, also where a real word was written for a similar-sounding one that fits the meaning (such \
+as \"whether\" for \"weather\"); keep the spelling of correct words. Where punctuation is spoken (such as \"comma\", \"full stop\", \"question mark\", \
 \"exclamation mark\"), write the symbol in its place; for \"new line\", start a new line. Keep every \
 sentence, even one that repeats, corrects or contradicts an earlier one: never drop or merge parts \
 of the text. Keep each part in the language it was said in, and keep the original wording and \
