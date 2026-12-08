@@ -2134,15 +2134,81 @@ public class RustInputMethodService extends InputMethodService {
             } else if (trimmed.endsWith(",") && spaces == 0) {
                 committed = " " + committed;
             }
-        } else if (last != 0 && !Character.isWhitespace(last)) {
-            // Keep the dictation apart from a word right before the cursor
-            // ("hello wor" + "Weather" must not become "hello worWeather").
-            committed = " " + committed;
+        } else {
+            // A dictation that continues a sentence starts in lower case
+            // ("Hello world" + "How are you" = "Hello world how are you").
+            CharSequence tail = ic.getTextBeforeCursor(100, 0);
+            committed = continueSentence(tail == null ? "" : tail.toString(), committed,
+                    this::capitalizedDictionaryWords);
+            if (last != 0 && !Character.isWhitespace(last)) {
+                // Keep the dictation apart from a word right before the cursor
+                // ("hello wor" + "Weather" must not become "hello worWeather").
+                committed = " " + committed;
+            }
         }
         sealUndoStep(ic);
         ic.commitText(committed, 1);
         sealUndoStep(ic);
         return committed.length();
+    }
+
+    /** Closing marks that may follow a sentence's end: "Yes." or (see below.) */
+    private static final String CLOSING = ")]}\"'”’»";
+
+    /**
+     * The dictation with its first letter in lower case when the text before
+     * it ({@code before}) doesn't end a sentence: not empty, no new line after
+     * it, and not ending with . ! ? or … (closing quotes and brackets aside).
+     * The first word keeps its capital when it is "I" (I'm, I'll…), has
+     * another capital (PDF, iPhone), or begins one of {@code keep}'s keys
+     * (the user's dictionary words that start with a capital: Coolblue,
+     * New York), read only when needed.
+     */
+    static String continueSentence(String before, String dictation,
+                                   java.util.function.Supplier<java.util.Set<String>> keep) {
+        String trimmed = before.replaceAll("\\s+$", "");
+        if (trimmed.isEmpty() || before.substring(trimmed.length()).indexOf('\n') >= 0) return dictation;
+        int end = trimmed.length();
+        while (end > 0 && CLOSING.indexOf(trimmed.charAt(end - 1)) >= 0) end--;
+        if (end == 0) return dictation;
+        char mark = trimmed.charAt(end - 1);
+        if (mark == '.' || mark == '!' || mark == '?' || mark == '…') return dictation;
+        // The first word, after any opening quote or bracket.
+        int start = 0;
+        while (start < dictation.length() && !Character.isLetter(dictation.codePointAt(start))) {
+            start += Character.charCount(dictation.codePointAt(start));
+        }
+        if (start >= dictation.length()) return dictation;
+        int stop = start;
+        while (stop < dictation.length() && !Character.isWhitespace(dictation.charAt(stop))) stop++;
+        String word = dictation.substring(start, stop);
+        int first = word.codePointAt(0);
+        if (!Character.isUpperCase(first)) return dictation;
+        if (word.equals("I") || word.startsWith("I'") || word.startsWith("I’")) return dictation;
+        String rest = word.substring(Character.charCount(first));
+        for (int i = 0; i < rest.length(); i++) {
+            if (Character.isUpperCase(rest.charAt(i))) return dictation;
+        }
+        // A dictionary word, of one word or more ("Coolblue", "New York").
+        String wordKey = Dictionary.key(word);
+        String textKey = Dictionary.key(dictation.substring(start, Math.min(dictation.length(), start + 80)));
+        for (String k : keep.get()) {
+            if (k.startsWith(wordKey) && textKey.startsWith(k)) return dictation;
+        }
+        return dictation.substring(0, start)
+                + new String(Character.toChars(Character.toLowerCase(first)))
+                + dictation.substring(start + Character.charCount(first));
+    }
+
+    /** Keys of the dictionary's words that start with a capital (Coolblue, Gooiland). */
+    private java.util.Set<String> capitalizedDictionaryWords() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (Dictionary.Word w : Dictionary.load(this).words) {
+            if (w.word != null && !w.word.isEmpty() && Character.isUpperCase(w.word.codePointAt(0))) {
+                keys.add(Dictionary.key(w.word));
+            }
+        }
+        return keys;
     }
 
     /**
