@@ -42,13 +42,23 @@ final class LlmEngine {
      * language". Grammar and spoken punctuation ("comma", "new line"…) come
      * from the user's own instructions; "write the symbol in its place" kept
      * the words around it best (other wordings dropped "right?" or a sentence).
+     * Told only to fix "obvious transcription mistakes", it fixed exact
+     * sound-alikes (whether/weather, by/buy) but kept "the plain was delayed";
+     * naming "a real word written for a similar-sounding one" fixes that too.
+     * Longer wordings (with several English examples) made Gemma 4 E2B
+     * translate French dictations and drop "new line"; "keep the spelling"
+     * stops it changing British spelling (neighbours) to American. Near
+     * sound-alikes still stay ("her noise seems stuffed"): no wording tried
+     * got Gemma 4 E2B or Qwen3.5 2B to fix them.
      */
     static final String DEFAULT_PROMPT =
             "You are a dictation clean-up tool. The text below was dictated by voice, possibly "
             + "in several parts, and transcribed automatically. Rewrite it with correct "
             + "punctuation, capitalization and grammar, remove filler words (such as um, uh, "
             + "euh, ehm, eh), stutters and words repeated by accident right after each other "
-            + "(such as \"the the\"), and fix obvious transcription mistakes. Where punctuation "
+            + "(such as \"the the\"), and fix obvious transcription mistakes, also where a real "
+            + "word was written for a similar-sounding one that fits the meaning (such as "
+            + "\"whether\" for \"weather\"); keep the spelling of correct words. Where punctuation "
             + "is spoken (such as \"comma\", \"full stop\", \"question mark\", \"exclamation "
             + "mark\"), write the symbol in its place; for \"new line\", start a new line. Keep "
             + "every sentence, even one that repeats, corrects or contradicts an earlier one: "
