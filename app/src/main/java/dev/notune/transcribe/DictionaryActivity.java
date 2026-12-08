@@ -303,9 +303,15 @@ public class DictionaryActivity extends AppCompatActivity {
             Dictionary.Word w = word != null ? word : new Dictionary.Word();
             w.word = text;
             w.heardAs = new ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            seen.add(text.toLowerCase(Locale.ROOT));
             for (String heard : Dictionary.splitList(heardLayout.getEditText().getText().toString())) {
-                // The word itself is always matched; no need to keep it twice.
-                if (!Dictionary.key(heard).isEmpty() && !Dictionary.key(heard).equals(key)) w.heardAs.add(heard);
+                // A spelling that only differs in spaces ("cool blue" for
+                // "Coolblue") is kept too: the word already matches it, but
+                // it shows in the list and in the language model's hint.
+                // The word itself, or the same spelling twice, is not.
+                if (Dictionary.key(heard).isEmpty() || !seen.add(heard.toLowerCase(Locale.ROOT))) continue;
+                w.heardAs.add(heard);
             }
             w.languages = languages;
             if (word == null) data.words.add(w);
