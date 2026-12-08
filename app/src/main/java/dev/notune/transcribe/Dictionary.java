@@ -333,7 +333,10 @@ final class Dictionary {
             for (String heard : w.heardAs) {
                 String k = key(heard);
                 if (k.isEmpty()) continue;
-                patterns.put(k, pattern(heard, k));
+                // Same letters as the word ("cool blue" for "Coolblue"): both
+                // spellings match, which matters for short, strictly matched words.
+                String p = pattern(heard, k);
+                patterns.merge(k, p, (a, b) -> a.equals(b) ? a : a + "|" + b);
                 replacements.put(k, w.word);
             }
         }
