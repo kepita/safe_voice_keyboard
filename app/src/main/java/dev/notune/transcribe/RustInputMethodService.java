@@ -88,6 +88,9 @@ public class RustInputMethodService extends InputMethodService {
     /** The voice edit's target: the selection, or the whole field's text. */
     private String voiceEditOriginal;
     private boolean voiceEditSelection;
+    /** The text before the voice edit's selection ("" for the whole field). */
+    private String voiceEditBefore = "";
+    private boolean voiceEditDropFullStop;
     private boolean voiceEditRunning = false;
     /** A finished dictation is with the language model (release builds' clean-up). */
     private boolean dictationCleaning = false;
@@ -1825,16 +1828,8 @@ public class RustInputMethodService extends InputMethodService {
             if (statusView != null) statusView.setText(R.string.ime_cleanup_too_long);
             return;
         }
-        // Like a dictation, the result ends without the model's full stop
-        // unless the setting asks for it, or the text already had one, or
-        // more text follows the selection (the full stop ends a sentence there).
-        boolean atEnd = !selection;
-        if (selection) {
-            CharSequence after = ic.getTextAfterCursor(64, 0);
-            atEnd = after == null || after.toString().trim().isEmpty();
-        }
-        final boolean dropFullStop = atEnd && !original.trim().endsWith(".")
-                && !new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists();
+        final boolean dropFullStop = dropsFinalFullStop(ic, selection, original);
+        final String before = textBeforeSelection(ic, selection);
         cleanupRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.voice_cleaning);
@@ -1861,7 +1856,9 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             fix.put("out_chars", cleaned.trim().length());
-            String fixed = dropFullStop ? dropFinalFullStop(cleaned).trim() : cleaned.trim();
+            String fixed = continueSentence(before,
+                    dropFullStop ? dropFinalFullStop(cleaned).trim() : cleaned.trim(),
+                    this::capitalizedDictionaryWords);
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
@@ -1974,6 +1971,8 @@ public class RustInputMethodService extends InputMethodService {
                     new android.view.inputmethod.ExtractedTextRequest(), 0);
             voiceEditOriginal = et != null && et.text != null ? et.text.toString() : "";
         }
+        voiceEditBefore = textBeforeSelection(ic, voiceEditSelection);
+        voiceEditDropFullStop = dropsFinalFullStop(ic, voiceEditSelection, voiceEditOriginal);
         if (voiceEditOriginal.trim().isEmpty()) {
             recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.NOTHING, voiceEditOriginal);
             if (statusView != null) statusView.setText(R.string.ime_voice_edit_nothing);
@@ -2000,6 +1999,8 @@ public class RustInputMethodService extends InputMethodService {
         updateRecordButtonUI(false);
         String original = voiceEditOriginal;
         boolean selection = voiceEditSelection;
+        String before = voiceEditBefore;
+        boolean dropFullStop = voiceEditDropFullStop;
         voiceEditOriginal = null;
         if (instruction == null || instruction.trim().isEmpty() || original == null) {
             recordVoiceEditEnd(Metrics.Result.EMPTY, true, original);
@@ -2029,20 +2030,48 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             edit.put("out_chars", edited.trim().length());
+            // Like Auto Fix: no final full stop unless asked for, and a
+            // selection that continues a sentence keeps its lower-case start.
+            String fixed = continueSentence(before,
+                    dropFullStop ? dropFinalFullStop(edited).trim() : edited.trim(),
+                    this::capitalizedDictionaryWords);
             InputConnection now = getCurrentInputConnection();
-            if (now == null || !replaceIfUnchanged(now, selection, original, edited.trim())) {
+            if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
                 if (voiceEditPanel != null) voiceEditPanel.showFailed(R.string.ime_cleanup_changed);
                 return;
             }
             outcomes.onEdit(Metrics.Edit.VOICE_EDIT);
-            if (edited.trim().equals(original.trim())) edit.put("result", Metrics.Result.UNCHANGED);
+            if (fixed.equals(original.trim())) edit.put("result", Metrics.Result.UNCHANGED);
             // Followed until sent or left: was the first voice edit enough?
             outcomes.start(edit);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
             if (voiceEditPanel != null) voiceEditPanel.showApplied(instruction);
         });
+    }
+
+    /**
+     * Whether an Auto Fix or voice edit answer goes in without the model's
+     * final full stop: like a dictation, unless the setting asks for it, the
+     * text already ended with one, or more text follows the selection (the
+     * full stop ends a sentence there).
+     */
+    private boolean dropsFinalFullStop(InputConnection ic, boolean selection, String original) {
+        boolean atEnd = !selection;
+        if (selection) {
+            CharSequence after = ic.getTextAfterCursor(64, 0);
+            atEnd = after == null || after.toString().trim().isEmpty();
+        }
+        return atEnd && !original.trim().endsWith(".")
+                && !new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists();
+    }
+
+    /** The text before the selection, for {@link #continueSentence}; "" for the whole field. */
+    private static String textBeforeSelection(InputConnection ic, boolean selection) {
+        if (!selection) return "";
+        CharSequence before = ic.getTextBeforeCursor(100, 0);
+        return before == null ? "" : before.toString();
     }
 
     /** Puts {@code cleaned} in place of {@code original} if it is still there unchanged. */
