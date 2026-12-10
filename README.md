@@ -182,13 +182,13 @@ The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded fro
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current fork version: 0.2.3-svk.1.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag. (Before the rename to Safe Voice Keyboard, with its new application ID `io.github.kepita.safevoicekeyboard`, versions were `0.2.3-ultra.N` up to `ultra.96`; the new ID is a separate app, so numbering started again at 1.)
+**Current version: 0.3.1.** It isn't tagged yet, so builds use it as the fallback (see below) until the release tag. (Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard; from 0.3.1 the app has its own numbers.)
 
-- A fork release is a tag `v<upstream version>-svk.<N>`, e.g. `v0.2.3-svk.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
-- A build of the tagged commit is version `0.2.3-svk.1`. Commits after it build as `0.2.3-svk.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
-- The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-svk.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.2.3-svk.1 && git push origin v0.2.3-svk.1`. After moving to a new upstream version, start again at `svk.1`, e.g. `v0.2.4-svk.1`.
-- Without git or a fork tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
+- A release is a tag `v<MAJOR.MINOR.PATCH>`, e.g. `v0.3.1`. Pushing the tag builds the release on GitHub. Raise PATCH for fixes and MINOR for new features.
+- A build of the tagged commit is version `0.3.1`. Commits after it build as `0.3.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
+- The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100`, so `0.3.1` → `30100`, above the earlier `0.2.3-svk.N` builds, so updates always install. MINOR and PATCH go up to 99.
+- To release, tag the commit and push the tag: `git tag v0.3.1 && git push origin v0.3.1`.
+- Without git or a release tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 
 ### Privacy and security checks
