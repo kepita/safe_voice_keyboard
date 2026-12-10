@@ -45,6 +45,10 @@ final class LlmEngine {
      * Told only to fix "obvious transcription mistakes", it fixed exact
      * sound-alikes (whether/weather, by/buy) but kept "the plain was delayed";
      * naming "a real word written for a similar-sounding one" fixes that too.
+     * Without "the replacement must sound like the word written", it picked
+     * a word that fits the meaning instead ("new running closes" became
+     * "running shoes", not "clothes"); "(British or American)" keeps that
+     * clause from turning "neighbours" into "neighbors".
      * Longer wordings (with several English examples) made Gemma 4 E2B
      * translate French dictations and drop "new line"; "keep the spelling"
      * stops it changing British spelling (neighbours) to American. Near
@@ -58,7 +62,9 @@ final class LlmEngine {
             + "euh, ehm, eh), stutters and words repeated by accident right after each other "
             + "(such as \"the the\"), and fix obvious transcription mistakes, also where a real "
             + "word was written for a similar-sounding one that fits the meaning (such as "
-            + "\"whether\" for \"weather\"); keep the spelling of correct words. Where punctuation "
+            + "\"whether\" for \"weather\", \"closes\" for \"clothes\"); the replacement must "
+            + "sound like the word written. Keep the spelling of correct words as it is (British "
+            + "or American). Where punctuation "
             + "is spoken (such as \"comma\", \"full stop\", \"question mark\", \"exclamation "
             + "mark\"), write the symbol in its place; for \"new line\", start a new line. Keep "
             + "every sentence, even one that repeats, corrects or contradicts an earlier one: "
