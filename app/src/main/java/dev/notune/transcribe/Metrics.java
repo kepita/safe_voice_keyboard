@@ -564,7 +564,7 @@ final class Metrics {
     static String summary(Context ctx) {
         List<JSONObject> events = events(ctx);
         StringBuilder sb = new StringBuilder();
-        sb.append("Ultra Voice Keyboard usage metrics (counts and timings only, never text)\n");
+        sb.append("Safe Voice Keyboard usage metrics (counts and timings only, never text)\n");
         sb.append("Install: ").append(installId(ctx)).append('\n');
         sb.append("Exported: ").append(day(new Date())).append(", app ").append(versionName(ctx))
                 .append(LlmEngine.isDebugBuild(ctx) ? " (debug)" : " (release)").append('\n');

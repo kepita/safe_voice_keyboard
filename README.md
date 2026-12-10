@@ -1,16 +1,8 @@
-# Offline Voice Input (Android)
+# Safe Voice Keyboard (Android)
 
-An offline, privacy-focused speech-to-text tool for Android, built with Rust. Tap the microphone on the keyboard you already use — your speech is transcribed entirely on-device and typed into any app. Also includes an optional dedicated voice keyboard.
+An offline, privacy-focused speech-to-text keyboard for Android, built with Rust. Your speech is transcribed entirely on-device and typed into any app: with its own voice keyboard, or from the microphone of the keyboard you already use. Optional on-device language model for Auto Fix and editing by voice, and a personal dictionary. Nothing leaves your phone.
 
-[<img src="https://i.ibb.co/q0mdc4Z/get-it-on-github.png"
-alt="Get it on GitHub"
-height="80">](https://github.com/notune/android_transcribe_app/releases/latest)
-[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
-alt="Get it on Google Play"
-height="80">](https://play.google.com/store/apps/details?id=dev.notune.transcribe)
-[<img src=".github/badges/get-it-on-obtainium.png"
-alt="Get it on Obtainium"
-height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.notune.transcribe%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fnotune%2Fandroid_transcribe_app%22%2C%22author%22%3A%22notune%22%2C%22name%22%3A%22Offline%20Voice%20Input%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22fdroid%5C%22%2C%5C%22invertAPKFilter%5C%22%3Atrue%7D%22%7D)
+Safe Voice Keyboard is a fork of [Offline Voice Input](https://github.com/notune/android_transcribe_app) by notune. Download it from this repository's [releases](https://github.com/kepita/safe_voice_keyboard/releases).
 
 ## Features
 
@@ -190,12 +182,12 @@ The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded fro
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current fork version: 0.2.3-ultra.82.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag.
+**Current fork version: 0.2.3-svk.1.** It isn't tagged yet, so builds use it as the fallback (see below) until the first release tag. (Before the rename to Safe Voice Keyboard, with its new application ID `io.github.kepita.safevoicekeyboard`, versions were `0.2.3-ultra.N` up to `ultra.96`; the new ID is a separate app, so numbering started again at 1.)
 
-- A fork release is a tag `v<upstream version>-ultra.<N>`, e.g. `v0.2.3-ultra.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
-- A build of the tagged commit is version `0.2.3-ultra.1`. Commits after it build as `0.2.3-ultra.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
-- The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-ultra.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.2.3-ultra.82 && git push origin v0.2.3-ultra.82`. After moving to a new upstream version, start again at `ultra.1`, e.g. `v0.2.4-ultra.1`.
+- A fork release is a tag `v<upstream version>-svk.<N>`, e.g. `v0.2.3-svk.1` (based on upstream 0.2.3, fork release 1). Pushing the tag builds the release on GitHub.
+- A build of the tagged commit is version `0.2.3-svk.1`. Commits after it build as `0.2.3-svk.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
+- The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100 + N`, so `0.2.3-svk.1` → `20301`. It grows with every fork release and every new upstream base, so updates always install. MINOR, PATCH and N go up to 99.
+- To release, tag the commit and push the tag: `git tag v0.2.3-svk.1 && git push origin v0.2.3-svk.1`. After moving to a new upstream version, start again at `svk.1`, e.g. `v0.2.4-svk.1`.
 - Without git or a fork tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 

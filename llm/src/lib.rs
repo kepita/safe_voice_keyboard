@@ -1,4 +1,4 @@
-//! On-device language model for Ultra Voice Keyboard (llama.cpp via
+//! On-device language model for Safe Voice Keyboard (llama.cpp via
 //! `llama-cpp-2`), used to clean up dictated text.
 //!
 //! This is its own shared library (`libultra_llm.so`): llama.cpp bundles a
