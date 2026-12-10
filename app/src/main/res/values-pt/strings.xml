@@ -198,7 +198,6 @@
     <string name="ime_cleanup_nothing">Nada para corrigir</string>
     <string name="ime_cleanup_too_long">Texto demais para corrigir de uma vez; selecione uma parte</string>
     <string name="ime_cleanup_failed">O Auto Fix não conseguiu corrigir o texto</string>
-    <string name="ime_cleanup_dropped">O Auto Fix deixou o texto como estava: a resposta omitia uma parte dele</string>
     <string name="ime_cleanup_changed">O texto mudou nesse meio-tempo, então ficou como estava</string>
     <string name="llm_bench_title">Benchmark</string>
     <string name="llm_bench_desc">Carrega o modelo do zero e depois aplica o Auto Fix a seis ditados típicos em inglês e francês (curto, 30 s, 60 s). Compartilhe os resultados para comparar modelos e celulares.</string>

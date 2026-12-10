@@ -92,9 +92,9 @@ final class Metrics {
         TOO_LONG,
         /** The language model failed. */
         FAILED,
-        /** The model's answer looked wrong, so it was not used. */
+        /** The model gave no answer (Auto Fix), or one that looked wrong (voice edit), so it was not used. */
         REJECTED,
-        /** Auto Fix: the answer left out a large part of the text, so it was not used. */
+        /** Auto Fix before 0.3.1 only: the answer left out a large part of the text, so it was not used. */
         DROPPED,
         /** The text changed while the model worked, so it was left as it was. */
         CHANGED

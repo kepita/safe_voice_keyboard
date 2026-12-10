@@ -1841,18 +1841,12 @@ public class RustInputMethodService extends InputMethodService {
                     .put("secs", (SystemClock.elapsedRealtime() - fixStarted) / 1000.0)
                     .llm(result);
             String cleaned = result != null ? result.text : null;
-            if (error != null || !LlmEngine.isPlausible(original, cleaned)) {
-                // An answer that leaves out part of the text (e.g. a dictation
-                // a later one repeated) is never put in its place.
-                boolean dropped = error == null && cleaned != null && !cleaned.trim().isEmpty()
-                        && !LlmEngine.keepsTheText(original, cleaned);
-                if (cleaned != null) fix.put("out_chars", cleaned.trim().length());
-                Metrics.record(this, fix.put("result", error != null ? Metrics.Result.FAILED
-                        : dropped ? Metrics.Result.DROPPED : Metrics.Result.REJECTED));
-                if (statusView != null) {
-                    statusView.setText(dropped ? R.string.ime_cleanup_dropped
-                            : R.string.ime_cleanup_failed);
-                }
+            // Any answer goes in: the model decides, and Undo brings the text
+            // back. Only a failure or an empty answer leaves it as it is.
+            if (error != null || cleaned == null || cleaned.trim().isEmpty()) {
+                Metrics.record(this, fix.put("result", error != null
+                        ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
+                if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);
                 return;
             }
             fix.put("out_chars", cleaned.trim().length());

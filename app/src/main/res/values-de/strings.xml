@@ -197,7 +197,6 @@
     <string name="ime_cleanup_nothing">Nichts zu korrigieren</string>
     <string name="ime_cleanup_too_long">Zu viel Text auf einmal; markiere einen Teil</string>
     <string name="ime_cleanup_failed">Auto Fix konnte den Text nicht korrigieren</string>
-    <string name="ime_cleanup_dropped">Auto Fix hat den Text unverändert gelassen: Die Antwort ließ einen Teil davon weg</string>
     <string name="ime_cleanup_changed">Der Text hat sich inzwischen geändert und bleibt daher, wie er ist</string>
     <string name="llm_bench_title">Benchmark</string>
     <string name="llm_bench_desc">Lädt das Modell neu und wendet dann Auto Fix auf sechs typische Diktate auf Englisch und Französisch an (kurz, 30 s, 60 s). Teile die Ergebnisse, um Modelle und Telefone zu vergleichen.</string>

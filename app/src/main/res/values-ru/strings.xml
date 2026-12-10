@@ -199,7 +199,6 @@
     <string name="ime_cleanup_nothing">Нечего исправлять</string>
     <string name="ime_cleanup_too_long">Слишком много текста за раз; выделите часть</string>
     <string name="ime_cleanup_failed">Auto Fix не смог исправить текст</string>
-    <string name="ime_cleanup_dropped">Auto Fix оставил текст без изменений: в ответе пропала его часть</string>
     <string name="ime_cleanup_changed">Текст за это время изменился, поэтому он оставлен как есть</string>
     <string name="llm_bench_title">Тест скорости</string>
     <string name="llm_bench_desc">Загружает модель с нуля, затем применяет Auto Fix к шести типичным диктовкам на английском и французском (короткая, 30 с, 60 с). Поделитесь результатами, чтобы сравнить модели и телефоны.</string>
