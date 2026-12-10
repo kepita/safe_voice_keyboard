@@ -62,7 +62,10 @@ final class Metrics {
 
     // --- Fixed labels (the only text an event can hold) ---------------------
 
-    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH }
+    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH, AB_FIX }
+
+    /** Auto Fix A/B (debug): which answer went into the field. */
+    enum Pick { A, B, NEITHER }
 
     /** What the keyboard shows: a layout, the clipboard list, or another keyboard. */
     enum Layout { VOICE, LETTERS, NUMBERS, SYMBOLS, EMOJI, CLIPBOARD, OTHER_KEYBOARD }
@@ -373,11 +376,18 @@ final class Metrics {
         }
     }
 
+    /** Auto Fix A/B (debug): picks, and each side's average model time without loading. */
+    static final class Ab {
+        int runs, pickedA, pickedB, neither;
+        double avgSecsA = Double.NaN, avgSecsB = Double.NaN;
+    }
+
     static final class Stats {
         int events;
         final Step dictation = new Step();
         final Step autoFix = new Step();
         final Step voiceEdit = new Step();
+        final Ab ab = new Ab();
         /** Switches made with a key, by destination ({@link Layout} order). */
         final int[] switchesByKey = new int[Layout.values().length];
         /** Switches the keyboard made by itself, by destination. */
@@ -431,13 +441,24 @@ final class Metrics {
     static Stats stats(List<JSONObject> events) {
         Stats st = new Stats();
         Sums d = new Sums(), f = new Sums(), v = new Sums();
+        double abA = 0, abB = 0;
+        int nA = 0, nB = 0;
         for (JSONObject e : events) {
             st.events++;
             String type = e.optString("type");
             String result = e.optString("result");
             boolean perfect = e.optBoolean("perfect", false);
             boolean kept = kept(e);
-            if ("switch".equals(type)) {
+            if ("ab_fix".equals(type)) {
+                Ab ab = st.ab;
+                ab.runs++;
+                String picked = e.optString("picked");
+                if ("a".equals(picked)) ab.pickedA++;
+                else if ("b".equals(picked)) ab.pickedB++;
+                else ab.neither++;
+                if (e.has("a_s")) { abA += e.optDouble("a_s"); nA++; }
+                if (e.has("b_s")) { abB += e.optDouble("b_s"); nB++; }
+            } else if ("switch".equals(type)) {
                 int to = layoutIndex(e.optString("to"));
                 if (to < 0) continue;
                 if ("auto".equals(e.optString("via"))) st.switchesAuto[to]++;
@@ -488,6 +509,8 @@ final class Metrics {
                 addEdits(s, e);
             }
         }
+        if (nA > 0) st.ab.avgSecsA = abA / nA;
+        if (nB > 0) st.ab.avgSecsB = abB / nB;
         d.finish(st.dictation);
         f.finish(st.autoFix);
         v.finish(st.voiceEdit);
@@ -554,7 +577,7 @@ final class Metrics {
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
             "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "corrections", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "more_dictations", "secs_to_end", "auto_fix",
-            "dict_fixes", "speech_model",
+            "dict_fixes", "speech_model", "picked", "a_s", "b_s", "a_out_chars", "b_out_chars",
     };
 
     /**

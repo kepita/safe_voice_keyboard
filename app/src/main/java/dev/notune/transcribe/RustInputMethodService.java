@@ -24,6 +24,7 @@ import android.view.ContextThemeWrapper;
 import android.os.SystemClock;
 import java.io.File;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.MaterialColors;
@@ -69,6 +70,10 @@ public class RustInputMethodService extends InputMethodService {
     private View recordTarget;
     /** What a voice edit understood, across the top of the keys. */
     private VoiceEditPanel voiceEditPanel;
+    /** Auto Fix A/B (debug mode): both answers over the keys. */
+    private AbPanel abPanel;
+    /** The A/B Auto Fix shown in {@link #abPanel}, or null. */
+    private AbRun currentAb;
     // Discards the running recording; only visible while recording.
     private View cancelButton;
     private View cleanupButton;
@@ -197,7 +202,21 @@ public class RustInputMethodService extends InputMethodService {
             View view = LayoutInflater.from(themed).inflate(R.layout.ime_layout, null);
             inputView = view;
             voiceEditPanel = new VoiceEditPanel(view);
-            ((TouchWatchLayout) view).setTouchListener(voiceEditPanel::onKeyboardTouch);
+            abPanel = new AbPanel(view, new AbPanel.Listener() {
+                @Override
+                public void onPick(boolean b) {
+                    applyAb(b);
+                }
+
+                @Override
+                public void onClose() {
+                    closeAb();
+                }
+            });
+            ((TouchWatchLayout) view).setTouchListener(e -> {
+                voiceEditPanel.onKeyboardTouch(e);
+                abPanel.onKeyboardTouch(e);
+            });
 
             // Keep the keys above the navigation bar: pad the bottom by its
             // height. When the keyboard starts cold, Android 16 can size the
@@ -677,6 +696,7 @@ public class RustInputMethodService extends InputMethodService {
         windowVisible = false;
         showClipboardPanel(false);
         if (voiceEditPanel != null) voiceEditPanel.hide();
+        if (abPanel != null) abPanel.hide();
         dismissPunctuation();
         if (isRecording) {
             if (isStopOnHideEnabled()) {
@@ -1830,6 +1850,10 @@ public class RustInputMethodService extends InputMethodService {
         }
         final boolean dropFullStop = dropsFinalFullStop(ic, selection, original);
         final String before = textBeforeSelection(ic, selection);
+        if (LlmEngine.isAbMode(this) && abPanel != null) {
+            startAb(new AbRun(selection, original, before, dropFullStop));
+            return;
+        }
         cleanupRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.voice_cleaning);
@@ -1867,6 +1891,112 @@ public class RustInputMethodService extends InputMethodService {
             rememberCleaned(fixed);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
         });
+    }
+
+    // --- Auto Fix A/B (debug mode) -----------------------------------------------------
+
+    /** One A/B Auto Fix: what it works on, and the two answers as they arrive. */
+    private static final class AbRun {
+        final boolean selection;
+        final String original;
+        final String before;
+        final boolean dropFullStop;
+        /** A's and B's answers (null until done, or without an answer) and model times. */
+        final String[] answers = new String[2];
+        final double[] secs = {Double.NaN, Double.NaN};
+        final boolean[] done = new boolean[2];
+        double loadSecs;
+        AtomicBoolean stop;
+
+        AbRun(boolean selection, String original, String before, boolean dropFullStop) {
+            this.selection = selection;
+            this.original = original;
+            this.before = before;
+            this.dropFullStop = dropFullStop;
+        }
+
+        /** The event, with both times so far: never any text. */
+        Metrics.Event event(Metrics.Pick pick) {
+            Metrics.Event e = new Metrics.Event(Metrics.Type.AB_FIX).length(original)
+                    .put("picked", pick).put("load_s", loadSecs);
+            if (!Double.isNaN(secs[0])) e.put("a_s", secs[0]);
+            if (!Double.isNaN(secs[1])) e.put("b_s", secs[1]);
+            if (answers[0] != null) e.put("a_out_chars", answers[0].trim().length());
+            if (answers[1] != null) e.put("b_out_chars", answers[1].trim().length());
+            return e;
+        }
+    }
+
+    /** Runs A then B on the text and shows each answer in the panel as it arrives. */
+    private void startAb(AbRun run) {
+        if (currentAb != null) closeAb();
+        currentAb = run;
+        cleanupRunning = true;
+        updateCleanupKey();
+        if (statusView != null) statusView.setText(R.string.voice_cleaning);
+        abPanel.show();
+        run.stop = LlmEngine.cleanUpAb(this, run.original, (b, result, error) -> {
+            if (currentAb != run) return;
+            int i = b ? 1 : 0;
+            String answer = error == null && result != null ? result.text : null;
+            run.done[i] = true;
+            run.answers[i] = answer == null || answer.trim().isEmpty() ? null : answer;
+            if (result != null) {
+                run.secs[i] = LlmEngine.modelSecs(result);
+                run.loadSecs += result.loadSecs;
+            }
+            abPanel.setResult(b, run.answers[i], run.secs[i]);
+            if (b) abFinished();
+        });
+    }
+
+    /** The model is done with the A/B run (both answers, a pick or a close). */
+    private void abFinished() {
+        cleanupRunning = false;
+        updateCleanupKey();
+        if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+    }
+
+    /** Stops what's left of the run: B, if it's still being written. */
+    private void stopAb(AbRun run) {
+        run.stop.set(true);
+        if (!run.done[1]) LlmEngine.cancel();
+    }
+
+    /** A card was tapped: its answer goes in, if the text hasn't changed meanwhile. */
+    private void applyAb(boolean b) {
+        AbRun run = currentAb;
+        if (run == null) return;
+        currentAb = null;
+        stopAb(run);
+        abFinished();
+        String answer = run.answers[b ? 1 : 0];
+        Metrics.Event event = run.event(b ? Metrics.Pick.B : Metrics.Pick.A);
+        String fixed = continueSentence(run.before,
+                run.dropFullStop ? dropFinalFullStop(answer).trim() : answer.trim(),
+                this::capitalizedDictionaryWords);
+        InputConnection now = getCurrentInputConnection();
+        if (now == null || !replaceIfUnchanged(now, run.selection, run.original, fixed)) {
+            Metrics.record(this, event.put("result", Metrics.Result.CHANGED));
+            abPanel.showChanged();
+            return;
+        }
+        outcomes.onEdit(Metrics.Edit.AUTO_FIX);
+        event.put("result", fixed.equals(run.original.trim())
+                ? Metrics.Result.UNCHANGED : Metrics.Result.APPLIED);
+        outcomes.start(event);
+        rememberCleaned(fixed);
+        abPanel.showApplied(b);
+    }
+
+    /** The panel closed without a pick: nothing changes; the event says "neither". */
+    private void closeAb() {
+        AbRun run = currentAb;
+        if (run == null) return;
+        currentAb = null;
+        stopAb(run);
+        abFinished();
+        Metrics.record(this, run.event(Metrics.Pick.NEITHER));
     }
 
     /** Remembers a clean-up result; the key stays greyed out while it's the text. */

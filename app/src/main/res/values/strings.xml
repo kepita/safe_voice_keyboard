@@ -234,6 +234,31 @@
     <string name="llm_prompt_save" translatable="false">Save</string>
     <string name="llm_prompt_reset" translatable="false">Reset</string>
     <string name="llm_prompt_saved" translatable="false">Instructions saved</string>
+    <!-- Auto Fix A/B (debug mode only) -->
+    <string name="ab_switch_title" translatable="false">Auto Fix A/B (debug)</string>
+    <string name="ab_switch_desc" translatable="false">The ✨ key runs the Auto Fix instructions (A) and the second instructions (B) on the same text and shows both over the keys; tap one to use it. Each shows the model\'s time without loading; the dashboard keeps the picks and average times.</string>
+    <string name="ab_prompt_title" translatable="false">Second Auto Fix instructions, B (debug)</string>
+    <string name="ab_prompt_desc" translatable="false">Used by Auto Fix A/B only. Reset restores the built-in ones (reword and summarize, each part in its own language).</string>
+    <string name="ab_title_writing" translatable="false">Auto Fix A/B: %1$s is writing</string>
+    <string name="ab_title_choose" translatable="false">Auto Fix A/B: tap one to use it</string>
+    <string name="ab_hint" translatable="false">Stays until you choose · tap elsewhere or a key to close</string>
+    <string name="ab_card_label" translatable="false">%1$s · %2$s</string>
+    <string name="ab_label_a" translatable="false">Auto Fix</string>
+    <string name="ab_label_b" translatable="false">Second instructions</string>
+    <string name="ab_writing" translatable="false">writing… %1$d s</string>
+    <string name="ab_waiting" translatable="false">waiting for A</string>
+    <string name="ab_failed" translatable="false">no answer</string>
+    <string name="ab_show_all" translatable="false">Show all</string>
+    <string name="ab_show_less" translatable="false">Show less</string>
+    <string name="ab_applied" translatable="false">%1$s applied · Undo puts your text back</string>
+    <string name="ab_changed" translatable="false">The text changed meanwhile, so it was left as it is</string>
+    <plurals name="ab_words" translatable="false">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <string name="ab_dashboard_title" translatable="false">Auto Fix A/B</string>
+    <string name="ab_dashboard_line" translatable="false">%1$s picked %2$d of %3$d · avg %4$s</string>
+    <string name="ab_dashboard_neither" translatable="false">Neither: %1$d of %2$d</string>
     <string name="metrics_title">Usage metrics</string>
     <string name="metrics_desc">Counts how each step goes (transcription, Auto Fix, voice edit): lengths, timings, and whether the text is kept or corrected. Never the text itself, nor the app. Kept for years (up to 100,000 events), on this phone only.</string>
     <string name="metrics_copy">Copy summary</string>
