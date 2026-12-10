@@ -59,9 +59,11 @@ jobs:
           ~/.cargo/registry
           ~/.cargo/git
           target
-        key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+        # v2 since the repo rename: the old target/ held llama.cpp's CMake
+        # builds tied to the old folder path. Raise it if that happens again.
+        key: ${{ runner.os }}-cargo-v2-${{ hashFiles('**/Cargo.lock') }}
         restore-keys: |
-          ${{ runner.os }}-cargo-
+          ${{ runner.os }}-cargo-v2-
 
     - name: Cache Gradle
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
