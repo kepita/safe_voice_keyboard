@@ -251,7 +251,7 @@ public class LlmActivity extends AppCompatActivity {
             version = "?";
         }
         File model = LlmStore.selectedFile(this);
-        sb.append("Ultra Voice Keyboard ").append(version).append(" - language model benchmark\n");
+        sb.append("Safe Voice Keyboard ").append(version).append(" - language model benchmark\n");
         sb.append("Phone: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(", Android ").append(Build.VERSION.RELEASE)
                 .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
@@ -324,7 +324,7 @@ public class LlmActivity extends AppCompatActivity {
         if (benchReport == null) return;
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Ultra Voice Keyboard - language model benchmark")
+                .putExtra(Intent.EXTRA_SUBJECT, "Safe Voice Keyboard - language model benchmark")
                 .putExtra(Intent.EXTRA_TEXT, benchReport);
         startActivity(Intent.createChooser(send, getString(R.string.llm_bench_share)));
     }

@@ -414,7 +414,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_metrics_copy).setOnClickListener(v -> copyMetricsSummary());
         findViewById(R.id.btn_metrics_export).setOnClickListener(v -> {
             try {
-                exportMetrics.launch("ultra-voice-metrics-" + Metrics.day(new java.util.Date()) + ".csv");
+                exportMetrics.launch("safe-voice-metrics-" + Metrics.day(new java.util.Date()) + ".csv");
             } catch (android.content.ActivityNotFoundException e) {
                 snackbar(getString(R.string.metrics_export_failed));
             }

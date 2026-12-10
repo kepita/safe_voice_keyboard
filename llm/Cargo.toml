@@ -2,7 +2,7 @@
 name = "ultra_llm"
 version = "0.1.0"
 edition = "2021"
-description = "On-device language model (llama.cpp) for Ultra Voice Keyboard, as its own library"
+description = "On-device language model (llama.cpp) for Safe Voice Keyboard, as its own library"
 
 [lib]
 # A separate shared library: llama.cpp bundles its own copy of ggml, which
