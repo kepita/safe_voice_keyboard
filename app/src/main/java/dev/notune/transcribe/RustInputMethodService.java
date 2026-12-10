@@ -1901,18 +1901,28 @@ public class RustInputMethodService extends InputMethodService {
         final String original;
         final String before;
         final boolean dropFullStop;
-        /** A's and B's answers (null until done, or without an answer) and model times. */
+        /**
+         * A's and B's final texts, as they would go into the field (null until
+         * done, or without an answer), and model times.
+         */
         final String[] answers = new String[2];
         final double[] secs = {Double.NaN, Double.NaN};
         final boolean[] done = new boolean[2];
         double loadSecs;
         AtomicBoolean stop;
+        /** Both final texts are the same: shown as one card. */
+        boolean same;
 
         AbRun(boolean selection, String original, String before, boolean dropFullStop) {
             this.selection = selection;
             this.original = original;
             this.before = before;
             this.dropFullStop = dropFullStop;
+        }
+
+        /** The final text is the field's text as it is: nothing would change. */
+        boolean noChange(String text) {
+            return text != null && text.equals(original.trim());
         }
 
         /** The event, with both times so far: never any text. */
@@ -1940,13 +1950,31 @@ public class RustInputMethodService extends InputMethodService {
             int i = b ? 1 : 0;
             String answer = error == null && result != null ? result.text : null;
             run.done[i] = true;
-            run.answers[i] = answer == null || answer.trim().isEmpty() ? null : answer;
+            // The card shows, and compares, the text that would go in: the
+            // same finishing as a normal Auto Fix.
+            run.answers[i] = answer == null || answer.trim().isEmpty() ? null
+                    : continueSentence(run.before,
+                            run.dropFullStop ? dropFinalFullStop(answer).trim() : answer.trim(),
+                            this::capitalizedDictionaryWords);
             if (result != null) {
                 run.secs[i] = LlmEngine.modelSecs(result);
                 run.loadSecs += result.loadSecs;
             }
-            abPanel.setResult(b, run.answers[i], run.secs[i]);
-            if (b) abFinished();
+            abPanel.setResult(b, run.answers[i], run.secs[i], run.noChange(run.answers[i]));
+            if (!b) return;
+            abFinished();
+            if (run.answers[0] == null || !run.answers[0].equals(run.answers[1])) return;
+            if (run.noChange(run.answers[0])) {
+                // Nothing to pick: the run ends here, whatever closes the panel.
+                currentAb = null;
+                abPanel.showNoEdit(run.secs[0], run.secs[1]);
+                Metrics.record(this, run.event(Metrics.Pick.NO_EDIT)
+                        .put("result", Metrics.Result.UNCHANGED));
+                rememberCleaned(run.answers[0]);
+            } else {
+                run.same = true;
+                abPanel.showSame(run.secs[0], run.secs[1]);
+            }
         });
     }
 
@@ -1970,11 +1998,17 @@ public class RustInputMethodService extends InputMethodService {
         currentAb = null;
         stopAb(run);
         abFinished();
-        String answer = run.answers[b ? 1 : 0];
-        Metrics.Event event = run.event(b ? Metrics.Pick.B : Metrics.Pick.A);
-        String fixed = continueSentence(run.before,
-                run.dropFullStop ? dropFinalFullStop(answer).trim() : answer.trim(),
-                this::capitalizedDictionaryWords);
+        // Already finished when it arrived: it goes in as the card shows it.
+        String fixed = run.answers[b ? 1 : 0];
+        Metrics.Event event = run.event(run.same ? Metrics.Pick.SAME
+                : b ? Metrics.Pick.B : Metrics.Pick.A);
+        if (run.noChange(fixed)) {
+            // "No change" picked: the field keeps its text, untouched.
+            Metrics.record(this, event.put("result", Metrics.Result.UNCHANGED));
+            rememberCleaned(fixed);
+            abPanel.showKept(b);
+            return;
+        }
         InputConnection now = getCurrentInputConnection();
         if (now == null || !replaceIfUnchanged(now, run.selection, run.original, fixed)) {
             Metrics.record(this, event.put("result", Metrics.Result.CHANGED));
@@ -1986,7 +2020,7 @@ public class RustInputMethodService extends InputMethodService {
                 ? Metrics.Result.UNCHANGED : Metrics.Result.APPLIED);
         outcomes.start(event);
         rememberCleaned(fixed);
-        abPanel.showApplied(b);
+        abPanel.showApplied(b, run.same);
     }
 
     /** The panel closed without a pick: nothing changes; the event says "neither". */

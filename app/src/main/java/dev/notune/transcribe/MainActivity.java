@@ -494,6 +494,8 @@ public class MainActivity extends AppCompatActivity {
                 abSecs(ab.avgSecsA)), onVariant));
         block.addView(smallText(getString(R.string.ab_dashboard_line, "B", ab.pickedB, ab.runs,
                 abSecs(ab.avgSecsB)), onVariant));
+        block.addView(smallText(getString(R.string.ab_dashboard_same, ab.same, ab.runs), onVariant));
+        block.addView(smallText(getString(R.string.ab_dashboard_no_edit, ab.noEdit, ab.runs), onVariant));
         block.addView(smallText(getString(R.string.ab_dashboard_neither, ab.neither, ab.runs), onVariant));
         android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT,

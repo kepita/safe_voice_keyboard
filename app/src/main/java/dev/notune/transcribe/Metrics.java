@@ -64,8 +64,12 @@ final class Metrics {
 
     enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH, AB_FIX }
 
-    /** Auto Fix A/B (debug): which answer went into the field. */
-    enum Pick { A, B, NEITHER }
+    /**
+     * Auto Fix A/B (debug): which answer went into the field. SAME: both gave
+     * the same final text, shown as one card, and it was tapped. NO_EDIT: both
+     * left the text as it is, so there was nothing to pick.
+     */
+    enum Pick { A, B, SAME, NO_EDIT, NEITHER }
 
     /** What the keyboard shows: a layout, the clipboard list, or another keyboard. */
     enum Layout { VOICE, LETTERS, NUMBERS, SYMBOLS, EMOJI, CLIPBOARD, OTHER_KEYBOARD }
@@ -378,7 +382,7 @@ final class Metrics {
 
     /** Auto Fix A/B (debug): picks, and each side's average model time without loading. */
     static final class Ab {
-        int runs, pickedA, pickedB, neither;
+        int runs, pickedA, pickedB, same, noEdit, neither;
         double avgSecsA = Double.NaN, avgSecsB = Double.NaN;
     }
 
@@ -455,6 +459,8 @@ final class Metrics {
                 String picked = e.optString("picked");
                 if ("a".equals(picked)) ab.pickedA++;
                 else if ("b".equals(picked)) ab.pickedB++;
+                else if ("same".equals(picked)) ab.same++;
+                else if ("no_edit".equals(picked)) ab.noEdit++;
                 else ab.neither++;
                 if (e.has("a_s")) { abA += e.optDouble("a_s"); nA++; }
                 if (e.has("b_s")) { abB += e.optDouble("b_s"); nB++; }

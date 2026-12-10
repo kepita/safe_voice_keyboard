@@ -27,8 +27,11 @@ import java.util.Locale;
  * Auto Fix A/B (debug mode): both answers over the keys, in the voice edit
  * panel's place and look. Each card shows its answer (about four lines, then
  * Show all) and the model's time without loading; a waiting card counts up.
- * Tapping a ready card puts it in the field. The panel stays until a card is
- * picked, or a touch elsewhere on the keyboard closes it (picking neither).
+ * The cards show the final text, as it would go into the field. Tapping a
+ * ready card puts it in the field. The panel stays until a card is picked, or
+ * a touch elsewhere on the keyboard closes it (picking neither). When both
+ * answers are the same, one card shows both times; when both are the text as
+ * it already is, one grey card says so, with nothing to pick.
  */
 final class AbPanel {
 
@@ -43,6 +46,9 @@ final class AbPanel {
     private static final int COLLAPSED_LINES = 4;
     private static final int COLOR_A = 0xFF4FB3A9;
     private static final int COLOR_B = 0xFFE0A43A;
+    private static final int COLOR_NONE = 0xFF5C5C68;
+    private static final int ON_NONE = 0xFFE4E1E9;
+    private static final float DIMMED = 0.6f;
     private static final long APPLIED_SHOWN_MS = 2500;
 
     private final View panel;
@@ -112,21 +118,61 @@ final class AbPanel {
         handler.postDelayed(tick, 1000);
     }
 
-    /** An answer arrived: its text and the model's time, or null text if there is none. */
-    void setResult(boolean b, String answer, double secs) {
+    /**
+     * An answer arrived: its final text and the model's time, or null text if
+     * there is none. {@code noChange}: the text is the field's text as it is.
+     */
+    void setResult(boolean b, String answer, double secs, boolean noChange) {
         if (!choosing) return;
         Card card = b ? cardB : cardA;
         if (answer == null || answer.trim().isEmpty()) card.failed();
-        else card.ready(answer.trim(), secs);
+        else card.ready(answer.trim(), secs, noChange);
         if (!b) cardB.waitFrom(SystemClock.elapsedRealtime());
         updateTitle();
     }
 
-    /** The picked answer went into the field: say so briefly, then close. */
-    void showApplied(boolean b) {
+    /** A and B wrote the same final text: one card, both times; tapping it picks it. */
+    void showSame(double secsA, double secsB) {
+        if (!choosing) return;
+        Context ctx = panel.getContext();
+        cardB.view.setVisibility(View.GONE);
+        cardA.merge(ctx.getString(R.string.ab_same_label, secs(secsA), secs(secsB)), false);
+        title.setText(R.string.ab_title_same);
+        hint.setText(R.string.ab_hint_same);
+    }
+
+    /**
+     * A and B both left the text as it is: one grey card with both times and
+     * Close. Nothing to pick, so closing it isn't "neither".
+     */
+    void showNoEdit(double secsA, double secsB) {
+        if (!choosing) return;
         choosing = false;
         handler.removeCallbacksAndMessages(null);
-        showMessage(panel.getContext().getString(R.string.ab_applied, b ? "B" : "A"));
+        Context ctx = panel.getContext();
+        cardB.view.setVisibility(View.GONE);
+        cardA.merge(ctx.getString(R.string.ab_no_edit_label, secs(secsA), secs(secsB)), true);
+        spinner.setVisibility(View.GONE);
+        title.setText(R.string.ab_title_no_edit);
+        hint.setVisibility(View.GONE);
+    }
+
+    /** The picked answer went into the field: say so briefly, then close. */
+    void showApplied(boolean b, boolean same) {
+        Context ctx = panel.getContext();
+        showBriefly(same ? ctx.getString(R.string.ab_same_applied)
+                : ctx.getString(R.string.ab_applied, b ? "B" : "A"));
+    }
+
+    /** A "No change" card was picked: the field keeps its text. */
+    void showKept(boolean b) {
+        showBriefly(panel.getContext().getString(R.string.ab_kept, b ? "B" : "A"));
+    }
+
+    private void showBriefly(String message) {
+        choosing = false;
+        handler.removeCallbacksAndMessages(null);
+        showMessage(message);
         handler.postDelayed(this::hide, APPLIED_SHOWN_MS);
     }
 
@@ -179,6 +225,10 @@ final class AbPanel {
         }
     }
 
+    private static String secs(double secs) {
+        return Double.isNaN(secs) ? "–" : String.format(Locale.ROOT, "%.1f s", secs);
+    }
+
     private int onPanel() {
         return MaterialColors.getColor(panel, com.google.android.material.R.attr.colorOnSecondaryContainer);
     }
@@ -199,7 +249,11 @@ final class AbPanel {
     private final class Card {
         private final boolean b;
         private LinearLayout view;
+        private TextView badge;
+        private TextView badgeB;
         private TextView label;
+        private TextView note;
+        private TextView close;
         private TextView body;
         private LinearLayout more;
         private TextView words;
@@ -232,15 +286,14 @@ final class AbPanel {
 
             LinearLayout tag = new LinearLayout(ctx);
             tag.setGravity(Gravity.CENTER_VERTICAL);
-            TextView badge = text(ctx, com.google.android.material.R.style.TextAppearance_Material3_LabelMedium,
-                    0xFF111111);
-            badge.setText(b ? "B" : "A");
-            badge.setGravity(Gravity.CENTER);
-            GradientDrawable badgeBg = new GradientDrawable();
-            badgeBg.setCornerRadius(dp(5));
-            badgeBg.setColor(b ? COLOR_B : COLOR_A);
-            badge.setBackground(badgeBg);
+            badge = badge(ctx, b);
             tag.addView(badge, new LinearLayout.LayoutParams(dp(18), dp(18)));
+            // B's badge next to A's, for the one card of a same answer or no edit.
+            badgeB = badge(ctx, true);
+            LinearLayout.LayoutParams badgeBParams = new LinearLayout.LayoutParams(dp(18), dp(18));
+            badgeBParams.setMarginStart(dp(3));
+            badgeB.setVisibility(View.GONE);
+            tag.addView(badgeB, badgeBParams);
             label = text(ctx, com.google.android.material.R.style.TextAppearance_Material3_LabelMedium,
                     MaterialColors.getColor(panel, com.google.android.material.R.attr.colorOnSurfaceVariant));
             label.setSingleLine(true);
@@ -269,6 +322,23 @@ final class AbPanel {
             more.addView(toggle);
             more.setVisibility(View.GONE);
             view.addView(more);
+
+            note = text(ctx, com.google.android.material.R.style.TextAppearance_Material3_LabelSmall,
+                    MaterialColors.getColor(panel, com.google.android.material.R.attr.colorOnSurfaceVariant));
+            note.setPadding(0, dp(4), 0, 0);
+            note.setVisibility(View.GONE);
+            view.addView(note);
+
+            close = text(ctx, com.google.android.material.R.style.TextAppearance_Material3_LabelLarge,
+                    MaterialColors.getColor(panel, androidx.appcompat.R.attr.colorPrimary));
+            close.setText(R.string.ab_close);
+            close.setPadding(dp(10), dp(6), dp(10), dp(6));
+            close.setOnClickListener(v -> hide());
+            close.setVisibility(View.GONE);
+            LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            closeParams.gravity = Gravity.END;
+            view.addView(close, closeParams);
 
             view.setOnClickListener(v -> {
                 if (ready && choosing) {
@@ -300,13 +370,37 @@ final class AbPanel {
             label.setText(ctx.getString(R.string.ab_card_label, name, state));
         }
 
-        void ready(String answer, double secs) {
+        private TextView badge(Context ctx, boolean forB) {
+            TextView t = text(ctx, com.google.android.material.R.style.TextAppearance_Material3_LabelMedium,
+                    0xFF111111);
+            t.setText(forB ? "B" : "A");
+            t.setGravity(Gravity.CENTER);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(5));
+            bg.setColor(forB ? COLOR_B : COLOR_A);
+            t.setBackground(bg);
+            return t;
+        }
+
+        private void grey(TextView t) {
+            ((GradientDrawable) t.getBackground()).setColor(COLOR_NONE);
+            t.setTextColor(ON_NONE);
+        }
+
+        void ready(String answer, double secs, boolean noChange) {
             ready = true;
             since = -1;
             Context ctx = panel.getContext();
             label.setText(ctx.getString(R.string.ab_card_label,
-                    ctx.getString(b ? R.string.ab_label_b : R.string.ab_label_a),
-                    String.format(Locale.ROOT, "%.1f s", secs)));
+                    ctx.getString(noChange ? R.string.ab_no_change_label
+                            : b ? R.string.ab_label_b : R.string.ab_label_a),
+                    secs(secs)));
+            if (noChange) {
+                grey(badge);
+                body.setAlpha(DIMMED);
+                note.setText(R.string.ab_no_change_detail);
+                note.setVisibility(View.VISIBLE);
+            }
             body.setText(answer);
             body.setVisibility(View.VISIBLE);
             words.setText(ctx.getResources().getQuantityString(R.plurals.ab_words,
@@ -324,6 +418,33 @@ final class AbPanel {
             TypedValue ripple = new TypedValue();
             ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
             view.setForeground(AppCompatResources.getDrawable(ctx, ripple.resourceId));
+        }
+
+        /**
+         * Becomes the one card for both: both badges and {@code text} as its
+         * label. {@code none}: no edit, greyed, with Close and nothing to pick.
+         */
+        void merge(String text, boolean none) {
+            label.setText(text);
+            badgeB.setVisibility(View.VISIBLE);
+            if (!none) {
+                // A was perhaps "No change" alone; together they're the same answer.
+                ((GradientDrawable) badge.getBackground()).setColor(COLOR_A);
+                badge.setTextColor(0xFF111111);
+                body.setAlpha(1f);
+                note.setVisibility(View.GONE);
+                return;
+            }
+            grey(badge);
+            grey(badgeB);
+            body.setAlpha(DIMMED);
+            note.setText(R.string.ab_no_edit_detail);
+            note.setVisibility(View.VISIBLE);
+            close.setVisibility(View.VISIBLE);
+            ready = false;
+            view.setClickable(false);
+            view.setFocusable(false);
+            view.setForeground(null);
         }
 
         void failed() {

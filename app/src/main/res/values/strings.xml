@@ -251,6 +251,17 @@
     <string name="ab_show_all" translatable="false">Show all</string>
     <string name="ab_show_less" translatable="false">Show less</string>
     <string name="ab_applied" translatable="false">%1$s applied · Undo puts your text back</string>
+    <string name="ab_title_same" translatable="false">Auto Fix A/B: same answer</string>
+    <string name="ab_hint_same" translatable="false">A and B wrote the same final text · tap it to use it</string>
+    <string name="ab_same_label" translatable="false">Same answer · A %1$s · B %2$s</string>
+    <string name="ab_same_applied" translatable="false">A and B applied (same answer) · Undo puts your text back</string>
+    <string name="ab_title_no_edit" translatable="false">Auto Fix A/B: nothing to change</string>
+    <string name="ab_no_edit_label" translatable="false">No changes · A %1$s · B %2$s</string>
+    <string name="ab_no_edit_detail" translatable="false">A and B both left your text as it is</string>
+    <string name="ab_no_change_label" translatable="false">No change</string>
+    <string name="ab_no_change_detail" translatable="false">Same as your text · tap to keep it</string>
+    <string name="ab_kept" translatable="false">%1$s picked · your text stays as it is</string>
+    <string name="ab_close" translatable="false">Close</string>
     <string name="ab_changed" translatable="false">The text changed meanwhile, so it was left as it is</string>
     <plurals name="ab_words" translatable="false">
         <item quantity="one">%d word</item>
@@ -258,6 +269,8 @@
     </plurals>
     <string name="ab_dashboard_title" translatable="false">Auto Fix A/B</string>
     <string name="ab_dashboard_line" translatable="false">%1$s picked %2$d of %3$d · avg %4$s</string>
+    <string name="ab_dashboard_same" translatable="false">Same answer: %1$d of %2$d</string>
+    <string name="ab_dashboard_no_edit" translatable="false">No edit: %1$d of %2$d</string>
     <string name="ab_dashboard_neither" translatable="false">Neither: %1$d of %2$d</string>
     <string name="metrics_title">Usage metrics</string>
     <string name="metrics_desc">Counts how each step goes (transcription, Auto Fix, voice edit): lengths, timings, and whether the text is kept or corrected. Never the text itself, nor the app. Kept for years (up to 100,000 events), on this phone only.</string>
