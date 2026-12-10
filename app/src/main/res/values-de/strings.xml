@@ -311,4 +311,29 @@
     <string name="dictionary_duplicate">Schon in Ihrem Wörterbuch</string>
     <string name="dictionary_required">Erforderlich</string>
     <string name="dictionary_save_failed">Wörterbuch konnte nicht gespeichert werden</string>
+    <string name="dictionary_export">Wörterbuch exportieren…</string>
+    <string name="dictionary_import">Wörterbuch importieren…</string>
+    <string name="dictionary_exported">Wörterbuch exportiert</string>
+    <string name="dictionary_export_failed">Wörterbuch konnte nicht exportiert werden</string>
+    <string name="dictionary_export_empty">Das Wörterbuch ist leer</string>
+    <string name="dictionary_import_title">Wörterbuch importieren</string>
+    <string name="dictionary_import_holds">%1$s enthält %2$s und %3$s.</string>
+    <string name="dictionary_import_add">Zu meinem Wörterbuch hinzufügen</string>
+    <string name="dictionary_import_add_detail">Neue Wörter und Ausdrücke kommen hinzu; vorhandene Wörter erhalten neue „Auch gehört als“-Schreibweisen. Nichts wird entfernt.</string>
+    <string name="dictionary_import_replace">Mein Wörterbuch ersetzen</string>
+    <string name="dictionary_import_replace_detail">Ihre %1$s und %2$s werden durch die der Datei ersetzt.</string>
+    <string name="dictionary_import_action">Importieren</string>
+    <string name="dictionary_import_bad">Diese Datei ist kein Wörterbuch</string>
+    <string name="dictionary_imported">%1$s und %2$s hinzugefügt</string>
+    <string name="dictionary_imported_updated">%1$s und %2$s hinzugefügt, %3$s aktualisiert</string>
+    <string name="dictionary_import_nothing">Nichts Neues in dieser Datei</string>
+    <string name="dictionary_replaced">Wörterbuch ersetzt: %1$s und %2$s</string>
+    <plurals name="dictionary_words_count">
+        <item quantity="one">%d Wort</item>
+        <item quantity="other">%d Wörter</item>
+    </plurals>
+    <plurals name="dictionary_phrases_count">
+        <item quantity="one">%d Ausdruck</item>
+        <item quantity="other">%d Ausdrücke</item>
+    </plurals>
 </resources>

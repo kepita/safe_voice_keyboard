@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dictionary screen's ⋮ menu: export to and import from a JSON file. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_dict_export"
+        android:title="@string/dictionary_export"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_dict_import"
+        android:title="@string/dictionary_import"
+        app:showAsAction="never" />
+</menu>
