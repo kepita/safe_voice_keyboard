@@ -313,4 +313,31 @@
     <string name="dictionary_duplicate">Já está no seu dicionário</string>
     <string name="dictionary_required">Obrigatório</string>
     <string name="dictionary_save_failed">Não foi possível salvar o dicionário</string>
+    <string name="dictionary_export">Exportar dicionário…</string>
+    <string name="dictionary_import">Importar dicionário…</string>
+    <string name="dictionary_exported">Dicionário exportado</string>
+    <string name="dictionary_export_failed">Não foi possível exportar o dicionário</string>
+    <string name="dictionary_export_empty">O dicionário está vazio</string>
+    <string name="dictionary_import_title">Importar dicionário</string>
+    <string name="dictionary_import_holds">%1$s contém %2$s e %3$s.</string>
+    <string name="dictionary_import_add">Adicionar ao meu dicionário</string>
+    <string name="dictionary_import_add_detail">Palavras e frases novas são adicionadas; as palavras que você já tem recebem as novas grafias de “Também ouvido como”. Nada é removido.</string>
+    <string name="dictionary_import_replace">Substituir meu dicionário</string>
+    <string name="dictionary_import_replace_detail">Suas %1$s e %2$s são substituídas pelas do arquivo.</string>
+    <string name="dictionary_import_action">Importar</string>
+    <string name="dictionary_import_bad">Esse arquivo não é um dicionário</string>
+    <string name="dictionary_imported">Adicionadas %1$s e %2$s</string>
+    <string name="dictionary_imported_updated">Adicionadas %1$s e %2$s, atualizadas %3$s</string>
+    <string name="dictionary_import_nothing">Nada de novo nesse arquivo</string>
+    <string name="dictionary_replaced">Dicionário substituído: %1$s e %2$s</string>
+    <plurals name="dictionary_words_count">
+        <item quantity="one">%d palavra</item>
+        <item quantity="other">%d palavras</item>
+        <item quantity="many">%d palavras</item>
+    </plurals>
+    <plurals name="dictionary_phrases_count">
+        <item quantity="one">%d frase</item>
+        <item quantity="other">%d frases</item>
+        <item quantity="many">%d frases</item>
+    </plurals>
 </resources>

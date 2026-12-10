@@ -313,4 +313,31 @@
     <string name="dictionary_duplicate">Già nel tuo dizionario</string>
     <string name="dictionary_required">Obbligatorio</string>
     <string name="dictionary_save_failed">Impossibile salvare il dizionario</string>
+    <string name="dictionary_export">Esporta dizionario…</string>
+    <string name="dictionary_import">Importa dizionario…</string>
+    <string name="dictionary_exported">Dizionario esportato</string>
+    <string name="dictionary_export_failed">Impossibile esportare il dizionario</string>
+    <string name="dictionary_export_empty">Il dizionario è vuoto</string>
+    <string name="dictionary_import_title">Importa dizionario</string>
+    <string name="dictionary_import_holds">%1$s contiene %2$s e %3$s.</string>
+    <string name="dictionary_import_add">Aggiungi al mio dizionario</string>
+    <string name="dictionary_import_add_detail">Le parole e le frasi nuove vengono aggiunte; le parole che hai già ricevono le nuove grafie «Sentito anche come». Non viene rimosso nulla.</string>
+    <string name="dictionary_import_replace">Sostituisci il mio dizionario</string>
+    <string name="dictionary_import_replace_detail">Le tue %1$s e %2$s vengono sostituite da quelle del file.</string>
+    <string name="dictionary_import_action">Importa</string>
+    <string name="dictionary_import_bad">Questo file non è un dizionario</string>
+    <string name="dictionary_imported">Aggiunte %1$s e %2$s</string>
+    <string name="dictionary_imported_updated">Aggiunte %1$s e %2$s, aggiornate %3$s</string>
+    <string name="dictionary_import_nothing">Niente di nuovo in questo file</string>
+    <string name="dictionary_replaced">Dizionario sostituito: %1$s e %2$s</string>
+    <plurals name="dictionary_words_count">
+        <item quantity="one">%d parola</item>
+        <item quantity="other">%d parole</item>
+        <item quantity="many">%d parole</item>
+    </plurals>
+    <plurals name="dictionary_phrases_count">
+        <item quantity="one">%d frase</item>
+        <item quantity="other">%d frasi</item>
+        <item quantity="many">%d frasi</item>
+    </plurals>
 </resources>

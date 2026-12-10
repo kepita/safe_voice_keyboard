@@ -7,12 +7,16 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +32,8 @@ import java.util.regex.Pattern;
  *
  * <p>Stored in {@code dictionary.json} in filesDir, on the phone only: the
  * backup rules leave it out, and metrics only count fixes, never the words.
+ * The user can export it to a file of their choice and import one
+ * ({@link #write}, {@link #read}, {@link #merge}).
  *
  * <p>{@link #apply} runs after every transcription as one find-and-replace:
  * matching ignores capitals and the spaces or hyphens between words ("Hoy
@@ -84,57 +90,21 @@ final class Dictionary {
     // --- Storage ---------------------------------------------------------------------
 
     static Data load(Context ctx) {
-        Data data = new Data();
         File f = new File(ctx.getFilesDir(), FILE);
-        if (!f.exists()) return data;
+        if (!f.exists()) return new Data();
         try {
-            JSONObject root = new JSONObject(
-                    new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
-            JSONArray words = root.optJSONArray("words");
-            for (int i = 0; words != null && i < words.length(); i++) {
-                JSONObject o = words.getJSONObject(i);
-                Word w = new Word();
-                w.word = o.optString("word").trim();
-                w.heardAs = strings(o.optJSONArray("heard_as"));
-                w.languages = strings(o.optJSONArray("languages"));
-                if (!w.word.isEmpty()) data.words.add(w);
-            }
-            JSONArray never = root.optJSONArray("never");
-            for (int i = 0; never != null && i < never.length(); i++) {
-                JSONObject o = never.getJSONObject(i);
-                Never n = new Never();
-                n.phrase = o.optString("phrase").trim();
-                n.replacement = o.optString("replacement").trim();
-                n.languages = strings(o.optJSONArray("languages"));
-                if (!n.phrase.isEmpty()) data.never.add(n);
-            }
+            return parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
         } catch (IOException | JSONException e) {
             Log.e(TAG, "Failed to read " + FILE, e);
+            return new Data();
         }
-        return data;
     }
 
     static boolean save(Context ctx, Data data) {
         try {
-            JSONArray words = new JSONArray();
-            for (Word w : data.words) {
-                words.put(new JSONObject()
-                        .put("word", w.word)
-                        .put("heard_as", new JSONArray(w.heardAs))
-                        .put("languages", new JSONArray(w.languages)));
-            }
-            JSONArray never = new JSONArray();
-            for (Never n : data.never) {
-                never.put(new JSONObject()
-                        .put("phrase", n.phrase)
-                        .put("replacement", n.replacement)
-                        .put("languages", new JSONArray(n.languages)));
-            }
-            JSONObject root = new JSONObject().put("version", 1)
-                    .put("words", words).put("never", never);
             File f = new File(ctx.getFilesDir(), FILE);
             File tmp = new File(ctx.getFilesDir(), FILE + ".tmp");
-            Files.write(tmp.toPath(), root.toString(1).getBytes(StandardCharsets.UTF_8));
+            Files.write(tmp.toPath(), toJson(data).getBytes(StandardCharsets.UTF_8));
             if (!tmp.renameTo(f)) throw new IOException("rename failed");
             synchronized (Dictionary.class) {
                 cache = new Compiled[2];
@@ -144,6 +114,158 @@ final class Dictionary {
             Log.e(TAG, "Failed to write " + FILE, e);
             return false;
         }
+    }
+
+    /** The dictionary from its JSON, as stored or exported; entries without text are skipped. */
+    static Data parse(String json) throws JSONException {
+        Data data = new Data();
+        JSONObject root = new JSONObject(json);
+        JSONArray words = root.optJSONArray("words");
+        for (int i = 0; words != null && i < words.length(); i++) {
+            JSONObject o = words.getJSONObject(i);
+            Word w = new Word();
+            w.word = o.optString("word").trim();
+            w.heardAs = strings(o.optJSONArray("heard_as"));
+            w.languages = strings(o.optJSONArray("languages"));
+            if (!w.word.isEmpty()) data.words.add(w);
+        }
+        JSONArray never = root.optJSONArray("never");
+        for (int i = 0; never != null && i < never.length(); i++) {
+            JSONObject o = never.getJSONObject(i);
+            Never n = new Never();
+            n.phrase = o.optString("phrase").trim();
+            n.replacement = o.optString("replacement").trim();
+            n.languages = strings(o.optJSONArray("languages"));
+            if (!n.phrase.isEmpty()) data.never.add(n);
+        }
+        return data;
+    }
+
+    /** The dictionary as JSON: the stored file, and the exported one. */
+    static String toJson(Data data) throws JSONException {
+        JSONArray words = new JSONArray();
+        for (Word w : data.words) {
+            words.put(new JSONObject()
+                    .put("word", w.word)
+                    .put("heard_as", new JSONArray(w.heardAs))
+                    .put("languages", new JSONArray(w.languages)));
+        }
+        JSONArray never = new JSONArray();
+        for (Never n : data.never) {
+            never.put(new JSONObject()
+                    .put("phrase", n.phrase)
+                    .put("replacement", n.replacement)
+                    .put("languages", new JSONArray(n.languages)));
+        }
+        JSONObject root = new JSONObject().put("version", 1)
+                .put("words", words).put("never", never);
+        return root.toString(1);
+    }
+
+    /** A separate copy, for Undo. */
+    static Data copy(Data data) {
+        try {
+            return parse(toJson(data));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // --- Export and import -----------------------------------------------------------
+
+    /** Files larger than this are not a dictionary. */
+    static final int IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+
+    /** Writes an export file: the same JSON as the stored dictionary. */
+    static void write(Data data, OutputStream out) throws IOException {
+        try {
+            out.write(toJson(data).getBytes(StandardCharsets.UTF_8));
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /**
+     * Reads a file to import, with its entries merged by spelling (see
+     * {@link #merge}). Throws if it isn't a dictionary: too large, not JSON,
+     * or with neither a {@code words} nor a {@code never} list.
+     */
+    static Data read(InputStream in) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            bytes.write(buf, 0, n);
+            if (bytes.size() > IMPORT_MAX_BYTES) throw new IOException("too large");
+        }
+        try {
+            String json = bytes.toString("UTF-8");
+            JSONObject root = new JSONObject(json);
+            if (root.optJSONArray("words") == null && root.optJSONArray("never") == null) {
+                throw new IOException("no words or never list");
+            }
+            Data clean = new Data();
+            merge(clean, parse(json));
+            return clean;
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** What {@link #merge} changed. */
+    static final class Merged {
+        int wordsAdded;
+        int phrasesAdded;
+        int wordsUpdated;
+    }
+
+    /**
+     * Adds {@code from}'s entries to {@code into}, matching by {@link #key}:
+     * a new word or phrase is added; a word already there keeps its spelling
+     * and languages and gains the new heard-as spellings; a phrase already
+     * there is kept as it is. Nothing is removed.
+     */
+    static Merged merge(Data into, Data from) {
+        Merged m = new Merged();
+        Map<String, Word> words = new HashMap<>();
+        for (Word w : into.words) words.putIfAbsent(key(w.word), w);
+        for (Word w : from.words) {
+            String k = key(w.word);
+            if (k.isEmpty()) continue;
+            Word have = words.get(k);
+            boolean added = have == null;
+            if (added) {
+                have = new Word();
+                have.word = w.word;
+                have.languages = new ArrayList<>(w.languages);
+                into.words.add(have);
+                words.put(k, have);
+                m.wordsAdded++;
+            }
+            Set<String> seen = new HashSet<>();
+            seen.add(have.word.toLowerCase(Locale.ROOT));
+            for (String h : have.heardAs) seen.add(h.toLowerCase(Locale.ROOT));
+            boolean changed = false;
+            for (String h : w.heardAs) {
+                if (key(h).isEmpty() || !seen.add(h.toLowerCase(Locale.ROOT))) continue;
+                have.heardAs.add(h);
+                changed = true;
+            }
+            if (changed && !added) m.wordsUpdated++;
+        }
+        Set<String> phrases = new HashSet<>();
+        for (Never n : into.never) phrases.add(key(n.phrase));
+        for (Never n : from.never) {
+            String k = key(n.phrase);
+            if (k.isEmpty() || !phrases.add(k)) continue;
+            Never copy = new Never();
+            copy.phrase = n.phrase;
+            copy.replacement = n.replacement;
+            copy.languages = new ArrayList<>(n.languages);
+            into.never.add(copy);
+            m.phrasesAdded++;
+        }
+        return m;
     }
 
     private static List<String> strings(JSONArray a) {
