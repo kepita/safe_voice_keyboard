@@ -182,7 +182,7 @@ The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded fro
 
 Versions come from git tags; there's no version number to edit by hand.
 
-**Current version: 0.3.1.** It isn't tagged yet, so builds use it as the fallback (see below) until the release tag. (Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard; from 0.3.1 the app has its own numbers.)
+**Current version: 0.3.2.** It isn't tagged yet, so builds use it as the fallback (see below) until the release tag. (Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard; from 0.3.1 the app has its own numbers.)
 
 - A release is a tag `v<MAJOR.MINOR.PATCH>`, e.g. `v0.3.1`. Pushing the tag builds the release on GitHub. Raise PATCH for fixes and MINOR for new features.
 - A build of the tagged commit is version `0.3.1`. Commits after it build as `0.3.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.

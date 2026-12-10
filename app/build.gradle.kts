@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // "-dev.<commits since the tag>+<commit>" so test builds can't pass for a
 // release. Without git or a release tag (e.g. a shallow clone), the fallback
 // is used: keep it at the latest release.
-val fallbackVersion = "0.3.1"
+val fallbackVersion = "0.3.2"
 
 fun gitDescribe(): String? = try {
     val out = providers.exec {
