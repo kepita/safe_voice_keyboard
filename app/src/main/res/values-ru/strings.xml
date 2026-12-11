@@ -199,7 +199,6 @@
     <string name="ime_cleanup_nothing">Нечего исправлять</string>
     <string name="ime_cleanup_too_long">Слишком много текста за раз; выделите часть</string>
     <string name="ime_cleanup_failed">Auto Fix не смог исправить текст</string>
-    <string name="ime_cleanup_dropped">Auto Fix оставил текст без изменений: в ответе пропала его часть</string>
     <string name="ime_cleanup_changed">Текст за это время изменился, поэтому он оставлен как есть</string>
     <string name="llm_bench_title">Тест скорости</string>
     <string name="llm_bench_desc">Загружает модель с нуля, затем применяет Auto Fix к шести типичным диктовкам на английском и французском (короткая, 30 с, 60 с). Поделитесь результатами, чтобы сравнить модели и телефоны.</string>
@@ -315,4 +314,33 @@
     <string name="dictionary_duplicate">Уже есть в словаре</string>
     <string name="dictionary_required">Обязательное поле</string>
     <string name="dictionary_save_failed">Не удалось сохранить словарь</string>
+    <string name="dictionary_export">Экспорт словаря…</string>
+    <string name="dictionary_import">Импорт словаря…</string>
+    <string name="dictionary_exported">Словарь экспортирован</string>
+    <string name="dictionary_export_failed">Не удалось экспортировать словарь</string>
+    <string name="dictionary_export_empty">Словарь пуст</string>
+    <string name="dictionary_import_title">Импорт словаря</string>
+    <string name="dictionary_import_holds">В файле %1$s: %2$s и %3$s.</string>
+    <string name="dictionary_import_add">Добавить в мой словарь</string>
+    <string name="dictionary_import_add_detail">Новые слова и фразы добавляются; к уже имеющимся словам добавляются новые варианты «Слышится как». Ничего не удаляется.</string>
+    <string name="dictionary_import_replace">Заменить мой словарь</string>
+    <string name="dictionary_import_replace_detail">Ваши %1$s и %2$s заменяются содержимым файла.</string>
+    <string name="dictionary_import_action">Импортировать</string>
+    <string name="dictionary_import_bad">Этот файл не является словарём</string>
+    <string name="dictionary_imported">Добавлено: %1$s и %2$s</string>
+    <string name="dictionary_imported_updated">Добавлено: %1$s и %2$s, обновлено: %3$s</string>
+    <string name="dictionary_import_nothing">В этом файле нет ничего нового</string>
+    <string name="dictionary_replaced">Словарь заменён: %1$s и %2$s</string>
+    <plurals name="dictionary_words_count">
+        <item quantity="one">%d слово</item>
+        <item quantity="few">%d слова</item>
+        <item quantity="many">%d слов</item>
+        <item quantity="other">%d слова</item>
+    </plurals>
+    <plurals name="dictionary_phrases_count">
+        <item quantity="one">%d фраза</item>
+        <item quantity="few">%d фразы</item>
+        <item quantity="many">%d фраз</item>
+        <item quantity="other">%d фразы</item>
+    </plurals>
 </resources>

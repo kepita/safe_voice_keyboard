@@ -17,7 +17,9 @@ import java.util.List;
  *     they are several GB and can be downloaded again);
  *   - {@code llm_model}: the selected file's name;
  *   - {@code llm_prompt}: custom clean-up instructions (debug builds only);
- *   - {@code llm_edit_prompt}: custom voice edit instructions (debug builds only).
+ *   - {@code llm_edit_prompt}: custom voice edit instructions (debug builds only);
+ *   - {@code llm_prompt_b}: custom second Auto Fix instructions for A/B (debug builds only);
+ *   - {@code llm_ab}: marker file, Auto Fix A/B on (debug builds only).
  */
 final class LlmStore {
     private static final String TAG = "LlmStore";
@@ -27,6 +29,10 @@ final class LlmStore {
     private static final String PROMPT_FILE = "llm_prompt";
     /** Custom voice edit instructions (debug builds only; see LlmEngine.editPrompt). */
     private static final String EDIT_PROMPT_FILE = "llm_edit_prompt";
+    /** Custom second Auto Fix instructions, B (debug builds only; see LlmEngine.promptB). */
+    private static final String PROMPT_B_FILE = "llm_prompt_b";
+    /** Marker file: Auto Fix A/B on (debug builds only; see LlmEngine.isAbMode). */
+    private static final String AB_FILE = "llm_ab";
     /** Guessing setting, "max,minMatch" (debug builds only; see LlmEngine.lookup). */
     private static final String LOOKUP_FILE = "llm_lookup";
 
@@ -133,6 +139,42 @@ final class LlmStore {
             Files.write(f.toPath(), value.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             Log.e(TAG, "Failed to write " + LOOKUP_FILE, e);
+        }
+    }
+
+    /** Custom second Auto Fix instructions (B), or "" for the built-in ones. */
+    static String customPromptB(Context ctx) {
+        return read(new File(ctx.getFilesDir(), PROMPT_B_FILE));
+    }
+
+    static void setCustomPromptB(Context ctx, String prompt) {
+        File f = new File(ctx.getFilesDir(), PROMPT_B_FILE);
+        if (prompt == null || prompt.trim().isEmpty()) {
+            f.delete();
+            return;
+        }
+        try {
+            Files.write(f.toPath(), prompt.trim().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to write " + PROMPT_B_FILE, e);
+        }
+    }
+
+    /** The Auto Fix A/B switch (off by default). */
+    static boolean isAbOn(Context ctx) {
+        return new File(ctx.getFilesDir(), AB_FILE).exists();
+    }
+
+    static void setAbOn(Context ctx, boolean on) {
+        File f = new File(ctx.getFilesDir(), AB_FILE);
+        if (!on) {
+            f.delete();
+            return;
+        }
+        try {
+            f.createNewFile();
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to create " + AB_FILE, e);
         }
     }
 

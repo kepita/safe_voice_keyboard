@@ -474,6 +474,38 @@ public class MainActivity extends AppCompatActivity {
         if (stats.switchesByKeyTotal() + stats.switchesAutoTotal() > 0) {
             addSwitchBlock(box, stats);
         }
+        if (stats.ab.runs > 0) addAbBlock(box, stats.ab);
+    }
+
+    /** Auto Fix A/B (debug): how often each side was picked, and its average model time. */
+    private void addAbBlock(android.widget.LinearLayout box, Metrics.Ab ab) {
+        int onVariant = com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        android.widget.LinearLayout block = new android.widget.LinearLayout(this);
+        block.setOrientation(android.widget.LinearLayout.VERTICAL);
+        block.setPadding(dp(12), dp(10), dp(12), dp(10));
+        block.setBackground(rounded(com.google.android.material.color.MaterialColors.getColor(box,
+                com.google.android.material.R.attr.colorSurfaceContainerHighest), 12));
+        TextView name = new TextView(this);
+        name.setText(R.string.ab_dashboard_title);
+        name.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
+        block.addView(name);
+        block.addView(smallText(getString(R.string.ab_dashboard_line, "A", ab.pickedA, ab.runs,
+                abSecs(ab.avgSecsA)), onVariant));
+        block.addView(smallText(getString(R.string.ab_dashboard_line, "B", ab.pickedB, ab.runs,
+                abSecs(ab.avgSecsB)), onVariant));
+        block.addView(smallText(getString(R.string.ab_dashboard_same, ab.same, ab.runs), onVariant));
+        block.addView(smallText(getString(R.string.ab_dashboard_no_edit, ab.noEdit, ab.runs), onVariant));
+        block.addView(smallText(getString(R.string.ab_dashboard_neither, ab.neither, ab.runs), onVariant));
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        box.addView(block, params);
+    }
+
+    private static String abSecs(double secs) {
+        return Double.isNaN(secs) ? "–" : String.format(java.util.Locale.ROOT, "%.1f s", secs);
     }
 
     /**
@@ -823,6 +855,16 @@ public class MainActivity extends AppCompatActivity {
         bindDebugPrompt(R.id.edit_llm_prompt, R.id.btn_llm_prompt_save, R.id.btn_llm_prompt_reset,
                 LlmEngine.prompt(this), LlmEngine.DEFAULT_PROMPT,
                 value -> LlmStore.setCustomPrompt(this, value));
+        bindDebugPrompt(R.id.edit_llm_prompt_b, R.id.btn_llm_prompt_b_save,
+                R.id.btn_llm_prompt_b_reset,
+                LlmEngine.promptB(this), LlmEngine.DEFAULT_PROMPT_B,
+                value -> LlmStore.setCustomPromptB(this, value));
+        CompoundButton abSwitch = findViewById(R.id.switch_llm_ab);
+        abSwitch.setChecked(LlmStore.isAbOn(this));
+        abSwitch.setOnCheckedChangeListener((button, on) -> {
+            LlmStore.setAbOn(this, on);
+            LlmEngine.warmUp(this); // read B's instructions ahead, or voice edit's again
+        });
         bindDebugPrompt(R.id.edit_llm_edit_prompt, R.id.btn_llm_edit_prompt_save,
                 R.id.btn_llm_edit_prompt_reset,
                 LlmEngine.editPrompt(this), LlmEngine.EDIT_PROMPT,

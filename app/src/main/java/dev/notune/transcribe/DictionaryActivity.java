@@ -1,11 +1,15 @@
 package dev.notune.transcribe;
 
 import android.content.res.ColorStateList;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -13,8 +17,12 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -23,12 +31,17 @@ import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,9 +51,13 @@ import java.util.Locale;
  * The user's dictionary ({@link Dictionary}): two tabs, My words and Never
  * write. Each list can be filtered to what applies with the EN or the MULTI
  * switch position, and searched. Tap a row to edit it, ✕ to delete it (with
- * Undo); the button at the bottom adds one.
+ * Undo); the button at the bottom adds one. The ⋮ menu exports the dictionary
+ * to a JSON file and imports one (added to the dictionary, or replacing it,
+ * with Undo), through Android's file picker: no permission needed.
  */
 public class DictionaryActivity extends AppCompatActivity {
+
+    private static final String TAG = "DictionaryActivity";
 
     private static final int FILTER_ALL = 0;
     private static final int FILTER_ENGLISH = 1;
@@ -68,6 +85,24 @@ public class DictionaryActivity extends AppCompatActivity {
         emptyText = findViewById(R.id.text_dict_empty);
         list = findViewById(R.id.list_dict);
         addButton = findViewById(R.id.fab_dict_add);
+
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.inflateMenu(R.menu.menu_dictionary);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_dict_export) {
+                export();
+                return true;
+            }
+            if (item.getItemId() == R.id.action_dict_import) {
+                try {
+                    pickImport.launch(new String[] {"application/json", "text/plain", "application/octet-stream"});
+                } catch (android.content.ActivityNotFoundException e) {
+                    snack(getString(R.string.dictionary_import_bad));
+                }
+                return true;
+            }
+            return false;
+        });
 
         tabs.addTab(tabs.newTab());
         tabs.addTab(tabs.newTab());
@@ -261,6 +296,161 @@ public class DictionaryActivity extends AppCompatActivity {
                     .setAnchorView(addButton).show();
         }
         refresh();
+    }
+
+    private void snack(String text) {
+        Snackbar.make(list, text, Snackbar.LENGTH_LONG).setAnchorView(addButton).show();
+    }
+
+    // --- Export and import -----------------------------------------------------------
+
+    private void export() {
+        if (data.words.isEmpty() && data.never.isEmpty()) {
+            snack(getString(R.string.dictionary_export_empty));
+            return;
+        }
+        try {
+            exportFile.launch("safe-voice-dictionary-" + Metrics.day(new java.util.Date()) + ".json");
+        } catch (android.content.ActivityNotFoundException e) {
+            snack(getString(R.string.dictionary_export_failed));
+        }
+    }
+
+    private final ActivityResultLauncher<String> exportFile = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("application/json"), uri -> {
+                if (uri == null) return;
+                Dictionary.Data snapshot = Dictionary.copy(data);
+                android.content.Context app = getApplicationContext();
+                new Thread(() -> {
+                    boolean ok;
+                    try (OutputStream out = app.getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new IOException("no output stream");
+                        Dictionary.write(snapshot, out);
+                        ok = true;
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "Exporting the dictionary failed", e);
+                        ok = false;
+                    }
+                    boolean done = ok;
+                    runOnUiThread(() -> {
+                        if (isDestroyed()) return;
+                        snack(getString(done ? R.string.dictionary_exported : R.string.dictionary_export_failed));
+                    });
+                }).start();
+            });
+
+    private final ActivityResultLauncher<String[]> pickImport = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                android.content.Context app = getApplicationContext();
+                new Thread(() -> {
+                    Dictionary.Data file;
+                    try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+                        if (in == null) throw new IOException("no input stream");
+                        file = Dictionary.read(in);
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "Not a dictionary file", e);
+                        file = null;
+                    }
+                    String name = displayName(app, uri);
+                    Dictionary.Data read = file;
+                    runOnUiThread(() -> {
+                        if (isDestroyed()) return;
+                        if (read == null) snack(getString(R.string.dictionary_import_bad));
+                        else askImport(read, name);
+                    });
+                }).start();
+            });
+
+    /** The picked file's name, for the dialog; "" if the provider has none. */
+    private static String displayName(android.content.Context ctx, Uri uri) {
+        try (Cursor c = ctx.getContentResolver().query(uri,
+                new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "No file name", e);
+        }
+        String last = uri.getLastPathSegment();
+        return last == null ? "" : last;
+    }
+
+    private String words(int n) {
+        return getResources().getQuantityString(R.plurals.dictionary_words_count, n, n);
+    }
+
+    private String phrases(int n) {
+        return getResources().getQuantityString(R.plurals.dictionary_phrases_count, n, n);
+    }
+
+    /** Add or replace: asked unless the dictionary is empty (then the file is just added). */
+    private void askImport(Dictionary.Data file, String name) {
+        if (data.words.isEmpty() && data.never.isEmpty()) {
+            importFile(file, false);
+            return;
+        }
+        RadioGroup group = new RadioGroup(this);
+        group.setPadding(dp(24), dp(4), dp(24), 0);
+        MaterialRadioButton add = importOption(group, getString(R.string.dictionary_import_add),
+                getString(R.string.dictionary_import_add_detail));
+        importOption(group, getString(R.string.dictionary_import_replace),
+                getString(R.string.dictionary_import_replace_detail,
+                        words(data.words.size()), phrases(data.never.size())));
+        group.check(add.getId());
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dictionary_import_title)
+                .setMessage(getString(R.string.dictionary_import_holds, name,
+                        words(file.words.size()), phrases(file.never.size())))
+                .setView(group)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.dictionary_import_action,
+                        (d, w) -> importFile(file, group.getCheckedRadioButtonId() != add.getId()))
+                .show();
+    }
+
+    /** A choice with its explanation below it; tapping the explanation picks it too. */
+    private MaterialRadioButton importOption(RadioGroup group, String title, String detail) {
+        MaterialRadioButton button = new MaterialRadioButton(this);
+        button.setId(View.generateViewId());
+        button.setText(title);
+        group.addView(button);
+        TextView text = new TextView(this);
+        text.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        text.setTextColor(MaterialColors.getColor(group,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+        text.setText(detail);
+        text.setPadding(dp(32), 0, 0, dp(8));
+        text.setOnClickListener(v -> group.check(button.getId()));
+        group.addView(text, new RadioGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return button;
+    }
+
+    private void importFile(Dictionary.Data file, boolean replace) {
+        Dictionary.Data before = Dictionary.copy(data);
+        String message;
+        if (replace) {
+            data = Dictionary.copy(file);
+            message = getString(R.string.dictionary_replaced,
+                    words(data.words.size()), phrases(data.never.size()));
+        } else {
+            Dictionary.Merged m = Dictionary.merge(data, file);
+            if (m.wordsAdded + m.phrasesAdded + m.wordsUpdated == 0) {
+                snack(getString(R.string.dictionary_import_nothing));
+                return;
+            }
+            message = m.wordsUpdated == 0
+                    ? getString(R.string.dictionary_imported, words(m.wordsAdded), phrases(m.phrasesAdded))
+                    : getString(R.string.dictionary_imported_updated,
+                            words(m.wordsAdded), phrases(m.phrasesAdded), words(m.wordsUpdated));
+        }
+        saveAndRefresh();
+        Snackbar.make(list, message, Snackbar.LENGTH_LONG)
+                .setAnchorView(addButton)
+                .setAction(R.string.ime_undo, v -> {
+                    data = before;
+                    saveAndRefresh();
+                })
+                .show();
     }
 
     // --- Editing ---------------------------------------------------------------------

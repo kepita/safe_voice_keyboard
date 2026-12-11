@@ -198,7 +198,6 @@
     <string name="ime_cleanup_nothing">Rien à corriger</string>
     <string name="ime_cleanup_too_long">Trop de texte à corriger d\'un coup ; sélectionnez-en une partie</string>
     <string name="ime_cleanup_failed">Auto Fix n\'a pas pu corriger le texte</string>
-    <string name="ime_cleanup_dropped">Auto Fix a laissé le texte tel quel : sa réponse en omettait une partie</string>
     <string name="ime_cleanup_changed">Le texte a changé entre-temps, il a donc été laissé tel quel</string>
     <string name="llm_bench_title">Benchmark</string>
     <string name="llm_bench_desc">Charge le modèle depuis zéro, puis passe Auto Fix sur six dictées typiques en anglais et en français (courte, 30 s, 60 s). Partagez les résultats pour comparer modèles et téléphones.</string>
@@ -313,4 +312,31 @@
     <string name="dictionary_duplicate">Déjà dans votre dictionnaire</string>
     <string name="dictionary_required">Obligatoire</string>
     <string name="dictionary_save_failed">Impossible d’enregistrer le dictionnaire</string>
+    <string name="dictionary_export">Exporter le dictionnaire…</string>
+    <string name="dictionary_import">Importer un dictionnaire…</string>
+    <string name="dictionary_exported">Dictionnaire exporté</string>
+    <string name="dictionary_export_failed">Impossible d’exporter le dictionnaire</string>
+    <string name="dictionary_export_empty">Le dictionnaire est vide</string>
+    <string name="dictionary_import_title">Importer un dictionnaire</string>
+    <string name="dictionary_import_holds">%1$s contient %2$s et %3$s.</string>
+    <string name="dictionary_import_add">Ajouter à mon dictionnaire</string>
+    <string name="dictionary_import_add_detail">Les nouveaux mots et expressions sont ajoutés ; les mots que vous avez déjà reçoivent les nouvelles graphies « Aussi entendu comme ». Rien n’est supprimé.</string>
+    <string name="dictionary_import_replace">Remplacer mon dictionnaire</string>
+    <string name="dictionary_import_replace_detail">Vos %1$s et %2$s sont remplacés par ceux du fichier.</string>
+    <string name="dictionary_import_action">Importer</string>
+    <string name="dictionary_import_bad">Ce fichier n’est pas un dictionnaire</string>
+    <string name="dictionary_imported">Ajouté : %1$s et %2$s</string>
+    <string name="dictionary_imported_updated">Ajouté : %1$s et %2$s ; mis à jour : %3$s</string>
+    <string name="dictionary_import_nothing">Rien de nouveau dans ce fichier</string>
+    <string name="dictionary_replaced">Dictionnaire remplacé : %1$s et %2$s</string>
+    <plurals name="dictionary_words_count">
+        <item quantity="one">%d mot</item>
+        <item quantity="other">%d mots</item>
+        <item quantity="many">%d mots</item>
+    </plurals>
+    <plurals name="dictionary_phrases_count">
+        <item quantity="one">%d expression</item>
+        <item quantity="other">%d expressions</item>
+        <item quantity="many">%d expressions</item>
+    </plurals>
 </resources>
