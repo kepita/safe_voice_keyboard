@@ -138,7 +138,11 @@ public class RustInputMethodService extends InputMethodService {
     private static final long REPEAT_INITIAL_DELAY = 400; // ms before repeat starts
     private static final long REPEAT_INTERVAL = 50; // ms between repeats
     private Runnable backspaceRepeatRunnable;
-    private Runnable spaceRepeatRunnable;
+    private Runnable spaceHoldRunnable;
+    /** The space bar was held long enough to open the settings: its lift types nothing. */
+    private boolean spaceHeld;
+    /** Holding the space bar this long opens the settings. */
+    private static final long SPACE_HOLD_MS = 800;
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
     // Whether an editor is currently focused/started for input. Tracked via
@@ -283,16 +287,14 @@ public class RustInputMethodService extends InputMethodService {
             switchKeyboardButton = view.findViewById(R.id.ime_switch_keyboard);
             modelKey = view.findViewById(R.id.ime_model_key);
             modelKey.setOnClickListener(v -> switchModel());
+            // Held, it leaves for the other keyboard, like the switch key.
+            modelKey.setOnLongClickListener(v -> {
+                onSwitchKeyboardKey();
+                return true;
+            });
             refreshModelKey();
 
-            switchKeyboardButton.setOnClickListener(v -> {
-                if (isRecording) {
-                    pendingSwitchBack = true;
-                    finishCapture();
-                } else {
-                    switchAwayFromVoiceKeyboard();
-                }
-            });
+            switchKeyboardButton.setOnClickListener(v -> onSwitchKeyboardKey());
 
             // Key repeat runnable for backspace
             backspaceRepeatRunnable = new Runnable() {
@@ -303,13 +305,10 @@ public class RustInputMethodService extends InputMethodService {
                 }
             };
 
-            // Key repeat runnable for space
-            spaceRepeatRunnable = new Runnable() {
-                @Override
-                public void run() {
-                    insertSpace();
-                    mainHandler.postDelayed(this, REPEAT_INTERVAL);
-                }
+            // Space held: the app's settings (and no space).
+            spaceHoldRunnable = () -> {
+                spaceHeld = true;
+                openSettings();
             };
 
             // Touch drives the key repeat; the click listeners serve
@@ -332,20 +331,28 @@ public class RustInputMethodService extends InputMethodService {
             backspaceButton.setOnClickListener(v -> deleteBackward());
 
 
+            // Tap: a space, when the finger lifts. Hold: the settings.
             spaceTouch = (v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
-                        insertSpace();
-                        mainHandler.postDelayed(spaceRepeatRunnable, REPEAT_INITIAL_DELAY);
+                        spaceHeld = false;
+                        v.setPressed(true);
+                        mainHandler.postDelayed(spaceHoldRunnable, SPACE_HOLD_MS);
                         return true;
                     case MotionEvent.ACTION_UP:
+                        mainHandler.removeCallbacks(spaceHoldRunnable);
+                        v.setPressed(false);
+                        if (!spaceHeld) insertSpace();
+                        return true;
                     case MotionEvent.ACTION_CANCEL:
-                        mainHandler.removeCallbacks(spaceRepeatRunnable);
+                        mainHandler.removeCallbacks(spaceHoldRunnable);
+                        v.setPressed(false);
                         return true;
                 }
                 return false;
             };
             spaceButton.setOnTouchListener(spaceTouch);
+            spaceButton.setContentDescription(getString(R.string.big_space_desc));
             spaceButton.setOnClickListener(v -> insertSpace());
 
             // Number pad and the 123 key that opens it.
@@ -529,6 +536,16 @@ public class RustInputMethodService extends InputMethodService {
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
             }
+        }
+    }
+
+    /** The switch-keyboard key, or EN / MULTI held: a recording is written first. */
+    private void onSwitchKeyboardKey() {
+        if (isRecording) {
+            pendingSwitchBack = true;
+            finishCapture();
+        } else {
+            switchAwayFromVoiceKeyboard();
         }
     }
 
@@ -953,7 +970,8 @@ public class RustInputMethodService extends InputMethodService {
         modelKey.setText(english
                 ? R.string.ime_model_english_short : R.string.ime_model_international_short);
         modelKey.setContentDescription(getString(english
-                ? R.string.model_choice_english : R.string.model_choice_international));
+                ? R.string.model_choice_english : R.string.model_choice_international)
+                + ". " + getString(R.string.ime_model_hold_desc));
         refreshBigKeys();
     }
 
@@ -1226,7 +1244,7 @@ public class RustInputMethodService extends InputMethodService {
         switch (key) {
             case KEY_VOICE: icon = R.drawable.ic_mic; description = R.string.ime_layout_voice; break;
             case KEY_EMOJI: icon = R.drawable.ic_emoji; description = R.string.ime_layout_emoji; break;
-            case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.ime_space; break;
+            case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.big_space_desc; break;
             case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
             case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
             case KEY_SHIFT:
@@ -1757,6 +1775,11 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void openSettings() {
             RustInputMethodService.this.openSettings();
+        }
+
+        @Override
+        public void switchKeyboard() {
+            onSwitchKeyboardKey();
         }
     }
 

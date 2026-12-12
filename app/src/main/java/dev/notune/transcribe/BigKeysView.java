@@ -80,6 +80,8 @@ final class BigKeysView extends FrameLayout {
         void anyKey();
         /** The space bar was held: the app's settings. */
         void openSettings();
+        /** EN / MULTI held (or the corner key, without it): the other keyboard. */
+        void switchKeyboard();
     }
 
     static final int SPEAK_IDLE = 0;
@@ -239,6 +241,11 @@ final class BigKeysView extends FrameLayout {
             closeExtras();
             host.switchModel();
         });
+        modelKey.setOnLongClickListener(v -> {
+            closeExtras();
+            host.switchKeyboard();
+            return true;
+        });
         modelKey.setVisibility(GONE);
         grid.add(modelKey, 4, 1, 2, 1);
 
@@ -309,6 +316,14 @@ final class BigKeysView extends FrameLayout {
         nextKey.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 14));
         nextKey.setColors(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
         nextKey.setOnClickListener(v -> nextLayout());
+        // Without the EN / MULTI key (one voice model), the corner key held
+        // leaves for the other keyboard.
+        nextKey.setOnLongClickListener(v -> {
+            if (modelOffered) return false;
+            closeExtras();
+            host.switchKeyboard();
+            return true;
+        });
         grid.add(nextKey, 0, 5, 1, 1);
 
         TextView space = textKey(getResources().getString(R.string.big_space),
@@ -476,13 +491,16 @@ final class BigKeysView extends FrameLayout {
 
     /** EN / MULTI in the 6th reply's place while both voice models are installed. */
     void setModel(boolean offered, boolean english, boolean enabled) {
+        boolean changed = modelOffered != offered;
         modelOffered = offered;
+        if (changed) updateNextLabel();
         modelKey.setVisibility(offered ? VISIBLE : GONE);
         if (lastReply != null) lastReply.setVisibility(offered ? GONE : VISIBLE);
         styleModelHalf(modelEnglish, english);
         styleModelHalf(modelMulti, !english);
         modelKey.setContentDescription(getResources().getString(english
-                ? R.string.big_model_english : R.string.big_model_multi));
+                ? R.string.big_model_english : R.string.big_model_multi)
+                + " " + getResources().getString(R.string.ime_model_hold_desc));
         modelKey.setEnabled(enabled);
         modelKey.setAlpha(enabled ? 1f : 0.5f);
     }
@@ -627,7 +645,9 @@ final class BigKeysView extends FrameLayout {
 
     private void updateNextLabel() {
         nextKey.setLabel(nextLabel());
-        nextKey.setContentDescription(getResources().getString(R.string.big_next_layout, nextLabel()));
+        String description = getResources().getString(R.string.big_next_layout, nextLabel());
+        nextKey.setContentDescription(modelOffered ? description
+                : description + ". " + getResources().getString(R.string.ime_model_hold_desc));
         board.invalidate();
     }
 
@@ -1262,6 +1282,12 @@ final class BigKeysView extends FrameLayout {
             typedOnPress = false;
             host.openSettings();
         };
+        /** The corner key held, without the EN / MULTI key: the other keyboard. */
+        private final Runnable switchKeyboard = () -> {
+            cancel();
+            typedOnPress = false;
+            host.switchKeyboard();
+        };
 
         Board(Context c) {
             super(c);
@@ -1285,6 +1311,7 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(repeat);
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
+            handler.removeCallbacks(switchKeyboard);
             pressedRow = -1;
             pressedKey = -1;
             accents = null;
@@ -1412,10 +1439,13 @@ final class BigKeysView extends FrameLayout {
             pressedKey = k;
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
+            handler.removeCallbacks(switchKeyboard);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])) {
                 handler.postDelayed(showAccents, ACCENT_MS);
             } else if (K_SPACE.equals(values[r][k])) {
                 handler.postDelayed(openSettings, SETTINGS_HOLD_MS);
+            } else if (K_NEXT.equals(values[r][k]) && !modelOffered && liftToType) {
+                handler.postDelayed(switchKeyboard, SETTINGS_HOLD_MS);
             }
             invalidate();
         }

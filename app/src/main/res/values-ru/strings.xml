@@ -399,6 +399,7 @@
     <string name="big_model_multi">Голосовая модель: многоязычная. Нажмите для английской.</string>
     <string name="big_next_layout">Следующая клавиатура: %1$s</string>
     <string name="big_board_desc">Клавиши: нажмите, сдвиньте на нужную, отпустите для ввода</string>
+    <string name="ime_model_hold_desc">Удерживайте, чтобы сменить клавиатуру</string>
     <string name="big_keys_multi_language">Язык с MULTI</string>
     <string name="big_keys_multi_language_desc">Слова крупных клавиш и голос чтения, когда голосовой ввод в режиме MULTI. EN всегда на английском.</string>
     <string name="big_keys_replies_for">Ответы для</string>

@@ -391,6 +391,7 @@
     <string name="big_model_multi">Sprachmodell: mehrsprachig. Tippen für Englisch.</string>
     <string name="big_next_layout">Nächste Tastatur: %1$s</string>
     <string name="big_board_desc">Tasten: drücken, zur richtigen Taste gleiten, loslassen zum Tippen</string>
+    <string name="ime_model_hold_desc">Halten, um die Tastatur zu wechseln</string>
     <string name="big_keys_multi_language">Sprache mit MULTI</string>
     <string name="big_keys_multi_language_desc">Die Wörter der großen Tasten und die Vorlesestimme, wenn die Spracheingabe auf MULTI steht. EN ist immer Englisch.</string>
     <string name="big_keys_replies_for">Antworten für</string>

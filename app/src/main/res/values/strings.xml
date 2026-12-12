@@ -466,6 +466,7 @@
     <string name="big_keys_azerty" translatable="false">AZERTY</string>
     <string name="big_keys_qwerty" translatable="false">QWERTY</string>
     <!-- The speak screen's quick replies until the user writes their own: short and everyday. -->
+    <string name="ime_model_hold_desc">Hold to switch keyboard</string>
     <string name="big_keys_multi_language">Language with MULTI</string>
     <string name="big_keys_multi_language_desc">The Big keys\' words and reading voice when voice input is on MULTI. EN always uses English.</string>
     <string name="big_keys_replies_for">Replies for</string>

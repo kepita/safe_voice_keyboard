@@ -395,6 +395,7 @@
     <string name="big_model_multi">Modelo de voz: multilingue. Toque para inglês.</string>
     <string name="big_next_layout">Teclado seguinte: %1$s</string>
     <string name="big_board_desc">Teclas: prima, deslize até à tecla certa, solte para escrever</string>
+    <string name="ime_model_hold_desc">Mantenha para mudar de teclado</string>
     <string name="big_keys_multi_language">Idioma com MULTI</string>
     <string name="big_keys_multi_language_desc">As palavras das teclas grandes e a voz de leitura quando a entrada de voz está em MULTI. EN usa sempre inglês.</string>
     <string name="big_keys_replies_for">Respostas para</string>
