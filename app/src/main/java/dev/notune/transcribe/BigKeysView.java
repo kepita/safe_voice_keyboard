@@ -98,6 +98,8 @@ final class BigKeysView extends FrameLayout {
     private static final String K_SPACE = "{space}";
     private static final String K_ENTER = "{enter}";
     private static final String K_NEXT = "{next}";
+    /** The symbols' other page. */
+    private static final String K_PAGE = "{page}";
 
     private static final String[][] AZERTY = {
             {"a", "z", "e", "r", "t", "y", "u", "i", "o", "p"},
@@ -117,11 +119,18 @@ final class BigKeysView extends FrameLayout {
             {"7", "8", "9", K_ENTER},
             {K_NEXT, ",", "0", "."},
     };
+    /** The symbols, on two pages: the everyday ones first. */
     private static final String[][] SYMBOL_ROWS = {
-            {"@", "€", "%", "&", "#"},
-            {"-", "_", "/", ":", ";"},
-            {"(", ")", "\"", "+", K_BACK},
-            {K_NEXT, "*", K_SPACE + "@2", K_ENTER},
+            {"@", "#", "€", "$", "%", "&", "*"},
+            {"-", "+", "=", "/", ":", ";", "_"},
+            {"(", ")", "\"", "'", "!", "?", K_BACK},
+            {K_NEXT + "@1.5", K_PAGE + "@1.2", ",", ".", K_SPACE + "@2", K_ENTER + "@1.3"},
+    };
+    private static final String[][] SYMBOL_ROWS_2 = {
+            {"[", "]", "{", "}", "<", ">", "\\"},
+            {"|", "~", "^", "`", "£", "¥", "§"},
+            {"°", "…", "«", "»", "¿", "¡", K_BACK},
+            {K_NEXT + "@1.5", K_PAGE + "@1.2", "×", "÷", K_SPACE + "@2", K_ENTER + "@1.3"},
     };
 
     /** "key@width": a width only when a number follows the @, so the @ key itself survives. */
@@ -171,6 +180,8 @@ final class BigKeysView extends FrameLayout {
     private final TextView lastReply;
 
     private int layout = VOICE;
+    /** The symbols page shown: 0 (everyday) or 1 (more). */
+    private int symbolPage;
     private int speakState = SPEAK_IDLE;
     private CharSequence speakNote;
     private CharSequence editInstruction;
@@ -419,6 +430,7 @@ final class BigKeysView extends FrameLayout {
         layout = mode;
         grid.setVisibility(mode == VOICE ? VISIBLE : GONE);
         board.setVisibility(mode == VOICE ? GONE : VISIBLE);
+        symbolPage = 0;
         if (mode != VOICE) board.setRows(mode == LETTERS ? letterRows : mode == NUMBERS ? NUMBER_ROWS : SYMBOL_ROWS);
         updateNextLabel();
     }
@@ -1460,6 +1472,10 @@ final class BigKeysView extends FrameLayout {
                 case K_NEXT:
                     nextLayout();
                     break;
+                case K_PAGE:
+                    symbolPage = 1 - symbolPage;
+                    setRows(symbolPage == 0 ? SYMBOL_ROWS : SYMBOL_ROWS_2);
+                    break;
                 case K_SPACE:
                     host.type(" ");
                     break;
@@ -1489,6 +1505,7 @@ final class BigKeysView extends FrameLayout {
             switch (v) {
                 case K_SPACE: return getResources().getString(R.string.big_space);
                 case K_NEXT: return nextLabel();
+                case K_PAGE: return symbolPage == 0 ? "1/2" : "2/2";
                 case K_ENTER: return null;
                 case K_BACK: return null;
                 case K_SHIFT: return null;
@@ -1526,10 +1543,10 @@ final class BigKeysView extends FrameLayout {
                     } else if (v.equals(K_ENTER)) {
                         bg = colorAttr(com.google.android.material.R.attr.colorPrimaryContainer);
                         fg = colorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer);
-                    } else if (v.equals(K_NEXT) || (v.equals(K_SHIFT) && shift)) {
+                    } else if (v.equals(K_NEXT) || v.equals(K_PAGE) || (v.equals(K_SHIFT) && shift)) {
                         bg = colorAttr(com.google.android.material.R.attr.colorSecondaryContainer);
                         fg = colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer);
-                    } else if (v.startsWith("{")) {
+                    } else if (v.length() > 1 && v.startsWith("{")) {
                         bg = fnBg;
                     } else {
                         bg = keyBg;
