@@ -180,15 +180,16 @@ The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded fro
 
 ### Versioning
 
-Versions come from git tags; there's no version number to edit by hand.
+The version is set by hand in `app/build.gradle.kts` (`appVersion`):
 
-**Current version: 0.3.2.** It isn't tagged yet, so builds use it as the fallback (see below) until the release tag. (Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard; from 0.3.1 the app has its own numbers.)
+- **Every new feature gets the next MINOR**: 0.4, 0.5, … up to 0.99.
+- **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, in its own "Version x.y.z" commit.
 
-- A release is a tag `v<MAJOR.MINOR.PATCH>`, e.g. `v0.3.1`. Pushing the tag builds the release on GitHub. Raise PATCH for fixes and MINOR for new features.
-- A build of the tagged commit is version `0.3.1`. Commits after it build as `0.3.1-dev.3+abc1234` (3 commits later, at commit `abc1234`), and debug builds add `-debug`. The app shows its version at the bottom of the home screen.
-- The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100`, so `0.3.1` → `30100`, above the earlier `0.2.3-svk.N` builds, so updates always install. MINOR and PATCH go up to 99.
-- To release, tag the commit and push the tag: `git tag v0.3.1 && git push origin v0.3.1`.
-- Without git or a release tag (e.g. a shallow clone or a source download), the build uses `fallbackVersion` in `app/build.gradle.kts`. Keep it at the latest release.
+**Current version: 0.4.0** (Big keys). Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
+
+- Debug builds add `-debug`. The app shows its version at the bottom of the home screen.
+- The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100`, so `0.4.0` → `40000`, above the earlier builds, so updates always install. MINOR and PATCH go up to 99.
+- A release is a tag `v<version>` on a commit with that version, e.g. `git tag v0.4.0 && git push origin v0.4.0`. Pushing the tag builds the release on GitHub, and the build fails if the tag and the version differ.
 - `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
 
 ### Privacy and security checks

@@ -16,7 +16,7 @@ jobs:
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
-        # Full history and tags: the version comes from git describe.
+        # Full history (the version itself is set in app/build.gradle.kts).
         fetch-depth: 0
 
     - name: Set up JDK 17
@@ -118,6 +118,11 @@ jobs:
       run: |
         VERSION_NAME=$(./gradlew -q printVersionName)
         echo "Detected Version: $VERSION_NAME"
+        # A release tag must name the version the build carries.
+        if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$VERSION_NAME" ]]; then
+          echo "::error::Tag $GITHUB_REF_NAME doesn't match the version v$VERSION_NAME in app/build.gradle.kts (README \"Versioning\")."
+          exit 1
+        fi
         echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
 
     - name: Rename Artifacts
@@ -171,12 +176,12 @@ jobs:
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
-        # Full history and tags: the version comes from git describe.
+        # Full history (the version itself is set in app/build.gradle.kts).
         fetch-depth: 0
 
     - name: Read Version
       run: |
-        # Same values the build uses (git tags, see app/build.gradle.kts).
+        # Same values the build uses (set in app/build.gradle.kts).
         echo "VERSION_NAME=$(./gradlew -q printVersionName)" >> $GITHUB_ENV
         echo "VERSION_CODE=$(./gradlew -q printVersionCode)" >> $GITHUB_ENV
 
