@@ -32,7 +32,15 @@ final class BigKeysPrefs {
     private static final String LIFT_TO_TYPE = "lift_to_type";
     private static final String START_ON_SPEAK = "start_on_speak";
     private static final String READ_ALOUD = "read_aloud";
-    private static final String REPLY = "reply_";
+    /** Replies of the first Big keys build, before each voice model had its own: read as MULTI's. */
+    private static final String OLD_REPLY = "reply_";
+    private static final String REPLY_EN = "reply_en_";
+    private static final String REPLY_MULTI = "reply_multi_";
+    private static final String MULTI_LANGUAGE = "multi_language";
+
+    /** The languages Big keys can speak: the app's translations. */
+    static final String[] LANGUAGES = {"en", "fr", "de", "es", "it", "pt", "ru"};
+    static final String DEFAULT_MULTI_LANGUAGE = "fr";
     private static final String EMOJI = "emoji_";
 
     private BigKeysPrefs() {}
@@ -65,26 +73,55 @@ final class BigKeysPrefs {
         return load(c).getProperty(READ_ALOUD, "true").equals("true");
     }
 
+    /** The language of Big keys with the MULTI voice model (French unless chosen otherwise). */
+    static String multiLanguage(Context c) {
+        String v = load(c).getProperty(MULTI_LANGUAGE, DEFAULT_MULTI_LANGUAGE);
+        for (String l : LANGUAGES) {
+            if (l.equals(v)) return v;
+        }
+        return DEFAULT_MULTI_LANGUAGE;
+    }
+
+    static void setMultiLanguage(Context c, String language) {
+        Properties p = load(c);
+        p.setProperty(MULTI_LANGUAGE, language);
+        save(c, p);
+    }
+
+    /** Big keys' words follow the voice model: English for EN, the MULTI language otherwise. */
+    static Locale locale(Context c, boolean english) {
+        return Locale.forLanguageTag(english ? "en" : multiLanguage(c));
+    }
+
+    /** A context whose texts are in Big keys' language for this voice model. */
+    static Context localized(Context base, Locale locale) {
+        android.content.res.Configuration config =
+                new android.content.res.Configuration(base.getResources().getConfiguration());
+        config.setLocale(locale);
+        config.setLayoutDirection(locale);
+        return base.createConfigurationContext(config);
+    }
+
     /**
-     * The six quick replies: the user's own, or the defaults of the
-     * language the context's resources are in.
+     * The six quick replies of a voice model (each has its own): the user's
+     * own, or the defaults of the language {@code c}'s resources are in.
      */
-    static String[] replies(Context c) {
+    static String[] replies(Context c, boolean english) {
         Properties p = load(c);
         String[] defaults = c.getResources().getStringArray(R.array.big_keys_default_replies);
         String[] out = new String[REPLY_COUNT];
         for (int i = 0; i < REPLY_COUNT; i++) {
-            String v = p.getProperty(REPLY + i);
-            out[i] = v != null && !v.trim().isEmpty() ? v.trim()
-                    : i < defaults.length ? defaults[i] : "";
+            String v = own(p, english, i);
+            out[i] = v != null ? v : i < defaults.length ? defaults[i] : "";
         }
         return out;
     }
 
-    /** True once the user has typed their own text for this reply. */
-    static boolean isOwnReply(Context c, int i) {
-        String v = load(c).getProperty(REPLY + i);
-        return v != null && !v.trim().isEmpty();
+    /** The user's own text for a reply, or null for the default. */
+    private static String own(Properties p, boolean english, int i) {
+        String v = p.getProperty((english ? REPLY_EN : REPLY_MULTI) + i);
+        if (v == null && !english) v = p.getProperty(OLD_REPLY + i);
+        return v != null && !v.trim().isEmpty() ? v.trim() : null;
     }
 
     static String[] emoji(Context c) {
@@ -104,10 +141,12 @@ final class BigKeysPrefs {
     static void setReadAloud(Context c, boolean on) { set(c, READ_ALOUD, on); }
 
     /** An empty text goes back to the default reply. */
-    static void setReply(Context c, int i, String text) {
+    static void setReply(Context c, boolean english, int i, String text) {
         Properties p = load(c);
-        if (text == null || text.trim().isEmpty()) p.remove(REPLY + i);
-        else p.setProperty(REPLY + i, text.trim());
+        String key = (english ? REPLY_EN : REPLY_MULTI) + i;
+        if (text == null || text.trim().isEmpty()) p.remove(key);
+        else p.setProperty(key, text.trim());
+        if (!english) p.remove(OLD_REPLY + i);
         save(c, p);
     }
 

@@ -354,7 +354,7 @@
     <string name="big_keys_start_speak_desc">El teclado se abre en la pantalla Hablar.</string>
     <string name="big_keys_speak_screen">Pantalla Hablar</string>
     <string name="big_keys_replies">Respuestas rápidas</string>
-    <string name="big_keys_replies_hint">Seis frases, una tecla cada una, en este orden. Deje una vacía para recuperar la sugerencia. Con los dos modelos de voz instalados, la 6.ª deja su sitio a la tecla EN / MULTI.</string>
+    <string name="big_keys_replies_hint">Seis frases, una tecla cada una, en este orden. Cada modelo de voz, EN y MULTI, tiene las suyas, en su idioma. Deje una vacía para recuperar la sugerencia. Con los dos modelos de voz instalados, la 6.ª deja su sitio a la tecla EN / MULTI.</string>
     <string name="big_keys_reply_n">Respuesta rápida %1$d</string>
     <string name="big_keys_emoji">Emojis favoritos</string>
     <string name="big_keys_emoji_hint">Toque uno para cambiarlo.</string>
@@ -395,6 +395,10 @@
     <string name="big_model_multi">Modelo de voz: multilingüe. Toque para inglés.</string>
     <string name="big_next_layout">Teclado siguiente: %1$s</string>
     <string name="big_board_desc">Teclas: pulse, deslice hasta la tecla correcta, suelte para escribir</string>
+    <string name="big_keys_multi_language">Idioma con MULTI</string>
+    <string name="big_keys_multi_language_desc">Las palabras de las teclas grandes y la voz de lectura cuando la entrada de voz está en MULTI. EN siempre usa inglés.</string>
+    <string name="big_keys_replies_for">Respuestas para</string>
+    <string name="big_space_desc">Espacio. Mantenga para los ajustes</string>
     <string-array name="big_keys_default_replies">
         <item>Sí</item>
         <item>No</item>

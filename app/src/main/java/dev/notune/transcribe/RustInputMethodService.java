@@ -74,6 +74,10 @@ public class RustInputMethodService extends InputMethodService {
     private BigKeysView bigKeys;
     /** The Big keys settings the view was built with (rebuilt when they change). */
     private long bigKeysStamp;
+    /** The voice model the Big keys were built for (their language follows it). */
+    private boolean bigKeysEnglish;
+    /** The Big keys' language; null while they are off. */
+    private Locale bigKeysLocale;
     /** Auto Fix A/B (debug mode): both answers over the keys. */
     private AbPanel abPanel;
     /** The A/B Auto Fix shown in {@link #abPanel}, or null. */
@@ -201,8 +205,7 @@ public class RustInputMethodService extends InputMethodService {
             // You dynamic color — matching the app.
             Context night = ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this));
             viewIsNight = ThemePrefs.isNight(night);
-            Context themed = DynamicColors.wrapContextIfAvailable(
-                    new ContextThemeWrapper(night, R.style.AppTheme));
+            Context themed = themed(night);
             View view = LayoutInflater.from(themed).inflate(R.layout.ime_layout, null);
             inputView = view;
             voiceEditPanel = new VoiceEditPanel(view);
@@ -348,7 +351,7 @@ public class RustInputMethodService extends InputMethodService {
             // Number pad and the 123 key that opens it.
             // The other layouts, and the keys that open them.
             panel = view.findViewById(R.id.ime_panel);
-            setUpBigKeys((LinearLayout) view);
+            setUpBigKeys((LinearLayout) view, night);
             view.findViewById(R.id.ime_layout_switch).setOnClickListener(v -> switchLayout(LAYOUT_NUMBERS));
             view.findViewById(R.id.ime_letters_key).setOnClickListener(v -> switchLayout(LAYOUT_LETTERS));
             view.findViewById(R.id.ime_symbols_key).setOnClickListener(v -> switchLayout(LAYOUT_SYMBOLS));
@@ -782,16 +785,14 @@ public class RustInputMethodService extends InputMethodService {
         // (long-lived) keyboard service stayed alive, so it matches the app
         // setting.
         // Also when Big keys was turned on or off, or its settings changed.
+        // Big keys also follow the voice model's language, which may have been
+        // switched in the app.
         if (inputView != null
                 && (ThemePrefs.isNight(ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this))) != viewIsNight
                         || BigKeysPrefs.isEnabled(this) != (bigKeys != null)
-                        || (bigKeys != null && BigKeysPrefs.stamp(this) != bigKeysStamp))) {
-            View rebuilt = onCreateInputView();
-            setInputView(rebuilt);
-            // The window already dispatched its insets to the old view; ask
-            // for a new pass so the replacement gets its navigation-bar
-            // padding (otherwise the bottom key row is cut off).
-            rebuilt.requestApplyInsets();
+                        || (bigKeys != null && (BigKeysPrefs.stamp(this) != bigKeysStamp
+                                || ModelStore.startWithEnglish(this) != bigKeysEnglish)))) {
+            rebuildInputView();
         }
         // The English model may have been added or removed in the app.
         if (!isRecording) refreshModelKey();
@@ -913,6 +914,31 @@ public class RustInputMethodService extends InputMethodService {
             Log.e(TAG, "setModelChoice failed", t);
         }
         refreshModelKey();
+        // Big keys speak the model's language: redraw them in it.
+        // (Posted: the key that was tapped belongs to the view being replaced.)
+        if (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish) {
+            mainHandler.post(() -> {
+                if (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish) rebuildInputView();
+            });
+        }
+    }
+
+    /** Builds the keyboard's view again (theme, Big keys settings or language changed). */
+    private void rebuildInputView() {
+        View rebuilt = onCreateInputView();
+        setInputView(rebuilt);
+        // The window already dispatched its insets to the old view; ask
+        // for a new pass so the replacement gets its navigation-bar
+        // padding (otherwise the bottom key row is cut off).
+        rebuilt.requestApplyInsets();
+    }
+
+    /**
+     * The keyboard's look: Material 3, with Material You dynamic color, on a
+     * night-aware context.
+     */
+    private static Context themed(Context night) {
+        return DynamicColors.wrapContextIfAvailable(new ContextThemeWrapper(night, R.style.AppTheme));
     }
 
     /**
@@ -1513,17 +1539,24 @@ public class RustInputMethodService extends InputMethodService {
      * With Big keys on: its view in place of the usual keys (which stay, hidden,
      * so everything that updates them keeps working), as tall as the setting.
      */
-    private void setUpBigKeys(LinearLayout root) {
+    private void setUpBigKeys(LinearLayout root, Context night) {
         bigKeys = null;
+        bigKeysLocale = null;
         bigKeysStamp = BigKeysPrefs.stamp(this);
         if (!BigKeysPrefs.isEnabled(this)) return;
+        // Their words follow the voice model: English for EN, French (or the
+        // chosen language) for MULTI.
+        bigKeysEnglish = ModelStore.startWithEnglish(this);
+        bigKeysLocale = BigKeysPrefs.locale(this, bigKeysEnglish);
+        Context keys = themed(BigKeysPrefs.localized(night, bigKeysLocale));
         float dp = getResources().getDisplayMetrics().density;
         int pad = Math.round(6 * dp);
         root.setPadding(pad, pad, pad, pad);
         int screen = getResources().getDisplayMetrics().heightPixels;
         float share = BigKeysPrefs.isLarge(this) ? 0.44f : 0.36f;
         int height = Math.round(Math.max(screen * share - 2 * pad, 220 * dp));
-        bigKeys = new BigKeysView(root.getContext(), new BigKeysHost(), height);
+        bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysEnglish, height);
+        bigKeys.setEnterLabel(bigEnterLabel(getCurrentInputEditorInfo()));
         root.addView(bigKeys);
         root.findViewById(R.id.ime_main_area).setVisibility(View.GONE);
         root.findViewById(R.id.ime_bottom_row).setVisibility(View.GONE);
@@ -1550,7 +1583,7 @@ public class RustInputMethodService extends InputMethodService {
             String status = statusView.getText().toString();
             if (!status.isEmpty() && !status.equals(getString(R.string.ime_tap_to_record))
                     && !status.equals(getString(R.string.voice_processing))) {
-                note = status;
+                note = bigNote(status);
             }
         }
         bigKeys.setSpeak(state, note);
@@ -1560,6 +1593,35 @@ public class RustInputMethodService extends InputMethodService {
         boolean offered = ModelStore.hasEnglishModel(this);
         bigKeys.setModel(offered, offered && ModelStore.useEnglish(this),
                 modelKey == null || modelKey.isEnabled());
+    }
+
+    /** Messages that can show under the Big keys' Speak key. */
+    private static final int[] BIG_NOTES = {
+            R.string.voice_no_speech, R.string.ime_recording_discarded, R.string.ime_paste_empty,
+            R.string.ime_need_mic, R.string.ime_voice_edit_nothing, R.string.ime_voice_edit_failed,
+            R.string.ime_cleanup_changed, R.string.ime_cleanup_too_long,
+    };
+
+    /**
+     * A status message (in the phone's language) in the Big keys' language.
+     * Others, such as the engine's own errors, are shown as they are.
+     */
+    private String bigNote(String status) {
+        android.content.res.Resources keys = bigKeys.getResources();
+        for (int id : BIG_NOTES) {
+            if (status.equals(getString(id))) return keys.getString(id);
+        }
+        if (status.equals(getString(R.string.two_lines, getString(R.string.ime_need_mic),
+                getString(R.string.ime_need_mic_hint)))) {
+            return keys.getString(R.string.two_lines, keys.getString(R.string.ime_need_mic),
+                    keys.getString(R.string.ime_need_mic_hint));
+        }
+        if (status.equals(getString(R.string.two_lines, getString(R.string.no_model_title),
+                getString(R.string.ime_no_model_hint)))) {
+            return keys.getString(R.string.two_lines, keys.getString(R.string.no_model_title),
+                    keys.getString(R.string.ime_no_model_hint));
+        }
+        return status;
     }
 
     /** The Big keys send key's name: the editor's action, or Enter. */
@@ -1581,7 +1643,7 @@ public class RustInputMethodService extends InputMethodService {
      * phone ? and ! get the narrow no-break space before them ("Oui ?").
      */
     private void typeBigMark(String mark) {
-        boolean french = "fr".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+        boolean french = bigKeysLocale != null && "fr".equals(bigKeysLocale.getLanguage());
         if (!french || !("?".equals(mark) || "!".equals(mark)) || plainPunctuationField()) {
             typePunctuation(mark);
             return;
@@ -1690,6 +1752,11 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void anyKey() {
             dismissPunctuation();
+        }
+
+        @Override
+        public void openSettings() {
+            RustInputMethodService.this.openSettings();
         }
     }
 

@@ -78,6 +78,8 @@ final class BigKeysView extends FrameLayout {
         void clipboardShown(boolean shown);
         /** A key was touched: closes what the keyboard had open. */
         void anyKey();
+        /** The space bar was held: the app's settings. */
+        void openSettings();
     }
 
     static final int SPEAK_IDLE = 0;
@@ -134,6 +136,8 @@ final class BigKeysView extends FrameLayout {
     private static final long FLASH_MS = 1800;
     private static final long REPEAT_DELAY_MS = 400;
     private static final long REPEAT_MS = 60;
+    /** Holding the space bar this long opens the settings. */
+    private static final long SETTINGS_HOLD_MS = 800;
 
     private final Host host;
     private final float dp;
@@ -141,6 +145,8 @@ final class BigKeysView extends FrameLayout {
     private final boolean readAloud;
     private final boolean liftToType;
     private final String[][] letterRows;
+    /** The language of these keys: English with the EN voice model, the MULTI language otherwise. */
+    private final Locale locale;
 
     private final Grid grid;
     private final Board board;
@@ -172,12 +178,15 @@ final class BigKeysView extends FrameLayout {
     private boolean modelOffered;
 
     /**
-     * @param height the whole keyboard's height in pixels (Normal or
-     *               Large): every layout has the same.
+     * @param ctx     a context in the keys' language (see {@link BigKeysPrefs#locale})
+     * @param english the EN voice model is in use: its own quick replies
+     * @param height  the whole keyboard's height in pixels (Normal or
+     *                Large): every layout has the same.
      */
-    BigKeysView(Context ctx, Host host, int height) {
+    BigKeysView(Context ctx, Host host, boolean english, int height) {
         super(ctx);
         this.host = host;
+        locale = getResources().getConfiguration().getLocales().get(0);
         dp = getResources().getDisplayMetrics().density;
         readAloud = BigKeysPrefs.readAloud(ctx);
         liftToType = BigKeysPrefs.liftToType(ctx);
@@ -189,7 +198,7 @@ final class BigKeysView extends FrameLayout {
         addView(grid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         float cell = (height - 5 * 6 * dp) / 6f;
 
-        String[] replies = BigKeysPrefs.replies(ctx);
+        String[] replies = BigKeysPrefs.replies(ctx, english);
         TextView last = null;
         for (int i = 0; i < replies.length; i++) {
             String reply = replies[i];
@@ -294,6 +303,12 @@ final class BigKeysView extends FrameLayout {
         TextView space = textKey(getResources().getString(R.string.big_space),
                 colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
                 colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant), cell * 0.28f, false);
+        space.setContentDescription(getResources().getString(R.string.big_space_desc));
+        space.setOnLongClickListener(v -> {
+            closeExtras();
+            host.openSettings();
+            return true;
+        });
         space.setOnClickListener(v -> {
             closeExtras();
             InputConnection ic = host.ic();
@@ -805,7 +820,7 @@ final class BigKeysView extends FrameLayout {
                     flashReadKey(R.string.big_read_unavailable);
                     return;
                 }
-                tts.setLanguage(Locale.getDefault());
+                tts.setLanguage(locale);
                 tts.setOnUtteranceProgressListener(new Progress());
                 if (readPending) {
                     readPending = false;
@@ -1229,6 +1244,12 @@ final class BigKeysView extends FrameLayout {
             }
         };
         private final Runnable showAccents = this::openAccents;
+        /** The space bar held: the settings, and the finger's lift types nothing. */
+        private final Runnable openSettings = () -> {
+            cancel();
+            typedOnPress = false;
+            host.openSettings();
+        };
 
         Board(Context c) {
             super(c);
@@ -1236,7 +1257,8 @@ final class BigKeysView extends FrameLayout {
             text.setTextAlign(Paint.Align.CENTER);
             setClickable(true);
             setFocusable(true);
-            setContentDescription(getResources().getString(R.string.big_board_desc));
+            setContentDescription(getResources().getString(R.string.big_board_desc) + ". "
+                    + getResources().getString(R.string.big_space_desc));
         }
 
         void setRows(String[][] r) {
@@ -1250,6 +1272,7 @@ final class BigKeysView extends FrameLayout {
         void cancel() {
             handler.removeCallbacks(repeat);
             handler.removeCallbacks(showAccents);
+            handler.removeCallbacks(openSettings);
             pressedRow = -1;
             pressedKey = -1;
             accents = null;
@@ -1376,8 +1399,11 @@ final class BigKeysView extends FrameLayout {
             pressedRow = r;
             pressedKey = k;
             handler.removeCallbacks(showAccents);
+            handler.removeCallbacks(openSettings);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])) {
                 handler.postDelayed(showAccents, ACCENT_MS);
+            } else if (K_SPACE.equals(values[r][k])) {
+                handler.postDelayed(openSettings, SETTINGS_HOLD_MS);
             }
             invalidate();
         }
@@ -1452,7 +1478,7 @@ final class BigKeysView extends FrameLayout {
 
         private void typeLetter(String v) {
             boolean capital = shift && layout == LETTERS;
-            host.type(capital ? v.toUpperCase(Locale.getDefault()) : v);
+            host.type(capital ? v.toUpperCase(locale) : v);
             if (capital) {
                 shift = false;
                 invalidate();
@@ -1466,7 +1492,7 @@ final class BigKeysView extends FrameLayout {
                 case K_ENTER: return null;
                 case K_BACK: return null;
                 case K_SHIFT: return null;
-                default: return shift && layout == LETTERS ? v.toUpperCase(Locale.getDefault()) : v;
+                default: return shift && layout == LETTERS ? v.toUpperCase(locale) : v;
             }
         }
 
@@ -1592,7 +1618,7 @@ final class BigKeysView extends FrameLayout {
                     canvas.drawRoundRect(tmp, radius, radius, fill);
                     fg = colorAttr(com.google.android.material.R.attr.colorOnPrimary);
                 }
-                String a = shift ? accents[i].toUpperCase(Locale.getDefault()) : accents[i];
+                String a = shift ? accents[i].toUpperCase(locale) : accents[i];
                 drawText(canvas, a, r, fg, Math.min(r.height() * 0.45f, r.width() * 0.6f));
             }
         }

@@ -156,6 +156,14 @@ android {
     // so the base module stays under the 200 MB Play Store limit. Only the
     // standard flavor is built as a bundle.
     assetPacks += listOf(":model_assets")
+
+    // Big keys speak the voice model's language (French for MULTI), not only
+    // the phone's: every translation must be installed, so no language splits.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 // For APK builds (assemble/install), asset packs are ignored by AGP so we

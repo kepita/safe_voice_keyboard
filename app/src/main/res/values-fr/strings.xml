@@ -354,7 +354,7 @@
     <string name="big_keys_start_speak_desc">Le clavier s\'ouvre sur l\'écran Parler.</string>
     <string name="big_keys_speak_screen">Écran Parler</string>
     <string name="big_keys_replies">Réponses rapides</string>
-    <string name="big_keys_replies_hint">Six phrases, une touche chacune, dans cet ordre. Videz-en une pour retrouver la suggestion. Quand les deux modèles vocaux sont installés, la 6e laisse sa place à la touche EN / MULTI.</string>
+    <string name="big_keys_replies_hint">Six phrases, une touche chacune, dans cet ordre. Chaque modèle vocal, EN et MULTI, a les siennes, dans sa langue. Videz-en une pour retrouver la suggestion. Quand les deux modèles vocaux sont installés, la 6e laisse sa place à la touche EN / MULTI.</string>
     <string name="big_keys_reply_n">Réponse rapide %1$d</string>
     <string name="big_keys_emoji">Émojis favoris</string>
     <string name="big_keys_emoji_hint">Touchez-en un pour le changer.</string>
@@ -395,6 +395,10 @@
     <string name="big_model_multi">Modèle vocal : multilingue. Touchez pour anglais.</string>
     <string name="big_next_layout">Clavier suivant : %1$s</string>
     <string name="big_board_desc">Touches : appuyez, glissez jusqu\'à la bonne touche, relâchez pour taper</string>
+    <string name="big_keys_multi_language">Langue avec MULTI</string>
+    <string name="big_keys_multi_language_desc">Les mots des grandes touches et la voix de lecture quand la saisie vocale est sur MULTI. EN est toujours en anglais.</string>
+    <string name="big_keys_replies_for">Réponses pour</string>
+    <string name="big_space_desc">Espace. Maintenez pour les réglages</string>
     <string-array name="big_keys_default_replies">
         <item>Oui</item>
         <item>Non</item>

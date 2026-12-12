@@ -358,7 +358,7 @@
     <string name="big_keys_start_speak_desc">Клавиатура открывается на экране «Говорить».</string>
     <string name="big_keys_speak_screen">Экран «Говорить»</string>
     <string name="big_keys_replies">Быстрые ответы</string>
-    <string name="big_keys_replies_hint">Шесть фраз, по клавише на каждую, в этом порядке. Оставьте пустой, чтобы вернуть подсказку. Если установлены обе голосовые модели, 6-я уступает место клавише EN / MULTI.</string>
+    <string name="big_keys_replies_hint">Шесть фраз, по клавише на каждую, в этом порядке. У каждой голосовой модели, EN и MULTI, свои, на её языке. Оставьте пустой, чтобы вернуть подсказку. Если установлены обе голосовые модели, 6-я уступает место клавише EN / MULTI.</string>
     <string name="big_keys_reply_n">Быстрый ответ %1$d</string>
     <string name="big_keys_emoji">Любимые эмодзи</string>
     <string name="big_keys_emoji_hint">Нажмите, чтобы сменить.</string>
@@ -399,6 +399,10 @@
     <string name="big_model_multi">Голосовая модель: многоязычная. Нажмите для английской.</string>
     <string name="big_next_layout">Следующая клавиатура: %1$s</string>
     <string name="big_board_desc">Клавиши: нажмите, сдвиньте на нужную, отпустите для ввода</string>
+    <string name="big_keys_multi_language">Язык с MULTI</string>
+    <string name="big_keys_multi_language_desc">Слова крупных клавиш и голос чтения, когда голосовой ввод в режиме MULTI. EN всегда на английском.</string>
+    <string name="big_keys_replies_for">Ответы для</string>
+    <string name="big_space_desc">Пробел. Удерживайте для настроек</string>
     <string-array name="big_keys_default_replies">
         <item>Да</item>
         <item>Нет</item>

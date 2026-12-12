@@ -421,7 +421,7 @@
     <string name="big_keys_start_speak_desc">The keyboard opens on the Speak screen.</string>
     <string name="big_keys_speak_screen">Speak screen</string>
     <string name="big_keys_replies">Quick replies</string>
-    <string name="big_keys_replies_hint">Six phrases, one key each, in this order. Leave one empty to get the suggestion back. When both voice models are installed, the 6th makes room for the EN / MULTI key.</string>
+    <string name="big_keys_replies_hint">Six phrases, one key each, in this order. Each voice model, EN and MULTI, has its own six, in its language. Leave one empty to get the suggestion back. When both voice models are installed, the 6th makes room for the EN / MULTI key.</string>
     <string name="big_keys_reply_n">Quick reply %1$d</string>
     <string name="big_keys_emoji">Favourite emoji</string>
     <string name="big_keys_emoji_hint">Tap one to change it.</string>
@@ -466,6 +466,10 @@
     <string name="big_keys_azerty" translatable="false">AZERTY</string>
     <string name="big_keys_qwerty" translatable="false">QWERTY</string>
     <!-- The speak screen's quick replies until the user writes their own: short and everyday. -->
+    <string name="big_keys_multi_language">Language with MULTI</string>
+    <string name="big_keys_multi_language_desc">The Big keys\' words and reading voice when voice input is on MULTI. EN always uses English.</string>
+    <string name="big_keys_replies_for">Replies for</string>
+    <string name="big_space_desc">Space. Hold for settings</string>
     <string-array name="big_keys_default_replies">
         <item>Yes</item>
         <item>No</item>
