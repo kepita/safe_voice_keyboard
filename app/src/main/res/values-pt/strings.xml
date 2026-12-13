@@ -422,4 +422,15 @@
         <item>Já te ligo</item>
         <item>Beijinhos</item>
     </string-array>
+    <!-- Add a fixed word: the offer strip above the keys, and the exclusion list. -->
+    <string name="fix_offer_title">Adicionar «%1$s» · %2$s?</string>
+    <string name="fix_offer_heard">Ouvido «%1$s»</string>
+    <string name="fix_offer_keep">Como palavra a manter: os ditados não mudam</string>
+    <string name="fix_offer_add">Adicionar</string>
+    <string name="fix_offer_no">Não, obrigado</string>
+    <string name="fix_offer_added">✔ «%1$s» adicionada às suas palavras</string>
+    <string name="dictionary_exclusions_title">Lista de exclusão</string>
+    <string name="dictionary_exclusions_desc">Palavras que o teclado lhe propôs e que recusou. Ative uma para a adicionar às suas palavras, com o modo como foi ouvida.</string>
+    <string name="dictionary_exclusion_add">Adicionar %1$s às suas palavras</string>
+    <string name="dictionary_exclusion_added">%1$s adicionada às suas palavras</string>
 </resources>

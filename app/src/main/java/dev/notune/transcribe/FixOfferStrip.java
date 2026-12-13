@@ -1,0 +1,185 @@
+package dev.notune.transcribe;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.google.android.material.color.MaterialColors;
+
+import java.util.Locale;
+
+/**
+ * The strip above the keys that offers to add a fixed word to the
+ * dictionary: « Ajouter « Gooiland » · français ? Entendu « Hoy land » »,
+ * with Add and ✕ (Big keys: two big buttons, Add and No thanks). Typing goes
+ * on underneath; it stays until answered, a new offer, or the keyboard
+ * closing. Its context is the keyboard's (Big keys: their language).
+ */
+@android.annotation.SuppressLint("ViewConstructor")
+final class FixOfferStrip extends LinearLayout {
+
+    interface Listener {
+        void onAdd(FixedWords.Offer offer);
+
+        void onNo(FixedWords.Offer offer);
+    }
+
+    private static final long ADDED_SHOWN_MS = 2200;
+
+    private final boolean big;
+    private final float dp;
+    private final Listener listener;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final TextView text;
+    private final LinearLayout buttons;
+    private FixedWords.Offer offer;
+
+    FixOfferStrip(Context ctx, boolean big, Listener listener) {
+        super(ctx);
+        this.big = big;
+        this.listener = listener;
+        dp = getResources().getDisplayMetrics().density;
+        setOrientation(big ? VERTICAL : HORIZONTAL);
+        setGravity(Gravity.CENTER_VERTICAL);
+        int p = Math.round((big ? 10 : 6) * dp);
+        setPadding(Math.round(12 * dp), p, Math.round((big ? 12 : 4) * dp), p);
+        setBackgroundColor(color(com.google.android.material.R.attr.colorPrimaryContainer));
+        setClickable(true);
+        setVisibility(GONE);
+        setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+
+        text = new TextView(ctx);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, big ? 18 : 14);
+        text.setTextColor(color(com.google.android.material.R.attr.colorOnPrimaryContainer));
+        addView(text, big ? new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                : new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+        buttons = new LinearLayout(ctx);
+        buttons.setOrientation(HORIZONTAL);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        LayoutParams bp = big ? new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                : new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        if (big) bp.topMargin = Math.round(8 * dp);
+        addView(buttons, bp);
+
+        TextView add = button(getResources().getString(R.string.fix_offer_add),
+                color(androidx.appcompat.R.attr.colorPrimary), color(com.google.android.material.R.attr.colorOnPrimary));
+        add.setOnClickListener(v -> {
+            if (offer != null) listener.onAdd(offer);
+        });
+        View no;
+        if (big) {
+            no = button(getResources().getString(R.string.fix_offer_no),
+                    color(com.google.android.material.R.attr.colorSecondaryContainer),
+                    color(com.google.android.material.R.attr.colorOnSecondaryContainer));
+        } else {
+            ImageView x = new ImageView(ctx);
+            x.setImageResource(R.drawable.ic_close);
+            x.setImageTintList(ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnPrimaryContainer)));
+            x.setScaleType(ImageView.ScaleType.CENTER);
+            x.setContentDescription(getResources().getString(R.string.fix_offer_no));
+            x.setClickable(true);
+            x.setFocusable(true);
+            no = x;
+        }
+        no.setOnClickListener(v -> {
+            FixedWords.Offer o = offer;
+            hide();
+            if (o != null) listener.onNo(o);
+        });
+        if (big) {
+            buttons.addView(add, new LayoutParams(0, Math.round(52 * dp), 1f));
+            LayoutParams np = new LayoutParams(0, Math.round(52 * dp), 1f);
+            np.setMarginStart(Math.round(10 * dp));
+            buttons.addView(no, np);
+        } else {
+            LayoutParams ap = new LayoutParams(LayoutParams.WRAP_CONTENT, Math.round(36 * dp));
+            ap.setMarginStart(Math.round(8 * dp));
+            buttons.addView(add, ap);
+            buttons.addView(no, new LayoutParams(Math.round(44 * dp), Math.round(44 * dp)));
+        }
+    }
+
+    private TextView button(String label, int bg, int fg) {
+        TextView b = new TextView(getContext());
+        b.setText(label);
+        b.setGravity(Gravity.CENTER);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, big ? 18 : 14);
+        b.setTextColor(fg);
+        int p = Math.round(14 * dp);
+        b.setPadding(p, 0, p, 0);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius((big ? 14 : 10) * dp);
+        shape.setColor(bg);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(
+                color(androidx.appcompat.R.attr.colorControlHighlight)), shape, null));
+        b.setClickable(true);
+        b.setFocusable(true);
+        return b;
+    }
+
+    /** Offers a word: « Ajouter « word » · français ? » and how it was heard (or "as a word to keep"). */
+    void show(FixedWords.Offer o) {
+        handler.removeCallbacksAndMessages(null);
+        offer = o;
+        Locale locale = getResources().getConfiguration().getLocales().get(0);
+        SpannableStringBuilder s = new SpannableStringBuilder();
+        String title = getResources().getString(R.string.fix_offer_title, o.word,
+                FixedWords.languageName(o.language, locale));
+        s.append(title);
+        int at = title.indexOf(o.word);
+        if (at >= 0) s.setSpan(new StyleSpan(Typeface.BOLD), at, at + o.word.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        s.append('\n');
+        int small = s.length();
+        s.append(o.heard.isEmpty() ? getResources().getString(R.string.fix_offer_keep)
+                : getResources().getString(R.string.fix_offer_heard, o.heard));
+        s.setSpan(new android.text.style.RelativeSizeSpan(0.85f), small, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setText(s);
+        text.setTextColor(color(com.google.android.material.R.attr.colorOnPrimaryContainer));
+        buttons.setVisibility(VISIBLE);
+        setBackgroundColor(color(com.google.android.material.R.attr.colorPrimaryContainer));
+        setVisibility(VISIBLE);
+    }
+
+    /** "✔ « word » added to your words", then the strip goes. */
+    void showAdded(String word) {
+        offer = null;
+        text.setText(getResources().getString(R.string.fix_offer_added, word));
+        text.setTextColor(color(com.google.android.material.R.attr.colorOnTertiaryContainer));
+        buttons.setVisibility(GONE);
+        setBackgroundColor(color(com.google.android.material.R.attr.colorTertiaryContainer));
+        setVisibility(VISIBLE);
+        handler.removeCallbacksAndMessages(null);
+        handler.postDelayed(this::hide, ADDED_SHOWN_MS);
+    }
+
+    void hide() {
+        handler.removeCallbacksAndMessages(null);
+        offer = null;
+        setVisibility(GONE);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        handler.removeCallbacksAndMessages(null);
+    }
+
+    private int color(int attr) {
+        return MaterialColors.getColor(this, attr);
+    }
+}

@@ -418,4 +418,15 @@
         <item>Ich rufe dich an</item>
         <item>Hab dich lieb</item>
     </string-array>
+    <!-- Add a fixed word: the offer strip above the keys, and the exclusion list. -->
+    <string name="fix_offer_title">„%1$s“ hinzufügen · %2$s?</string>
+    <string name="fix_offer_heard">Gehört als „%1$s“</string>
+    <string name="fix_offer_keep">Als Wort zum Behalten: Diktate ändern sich nicht</string>
+    <string name="fix_offer_add">Hinzufügen</string>
+    <string name="fix_offer_no">Nein danke</string>
+    <string name="fix_offer_added">✔ „%1$s“ zu Ihren Wörtern hinzugefügt</string>
+    <string name="dictionary_exclusions_title">Ausschlussliste</string>
+    <string name="dictionary_exclusions_desc">Wörter, die die Tastatur angeboten hat und die Sie abgelehnt haben. Schalten Sie eines ein, um es doch zu Ihren Wörtern hinzuzufügen, mit seiner gehörten Schreibweise.</string>
+    <string name="dictionary_exclusion_add">%1$s zu Ihren Wörtern hinzufügen</string>
+    <string name="dictionary_exclusion_added">%1$s zu Ihren Wörtern hinzugefügt</string>
 </resources>

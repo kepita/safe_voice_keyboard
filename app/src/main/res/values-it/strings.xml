@@ -422,4 +422,15 @@
         <item>Ti chiamo</item>
         <item>Ti voglio bene</item>
     </string-array>
+    <!-- Add a fixed word: the offer strip above the keys, and the exclusion list. -->
+    <string name="fix_offer_title">Aggiungere «%1$s» · %2$s?</string>
+    <string name="fix_offer_heard">Sentito «%1$s»</string>
+    <string name="fix_offer_keep">Come parola da tenere: i dettati non cambiano</string>
+    <string name="fix_offer_add">Aggiungi</string>
+    <string name="fix_offer_no">No grazie</string>
+    <string name="fix_offer_added">✔ «%1$s» aggiunta alle tue parole</string>
+    <string name="dictionary_exclusions_title">Elenco di esclusione</string>
+    <string name="dictionary_exclusions_desc">Parole che la tastiera ti ha proposto e che hai rifiutato. Attivane una per aggiungerla alle tue parole, con come è stata sentita.</string>
+    <string name="dictionary_exclusion_add">Aggiungi %1$s alle tue parole</string>
+    <string name="dictionary_exclusion_added">%1$s aggiunta alle tue parole</string>
 </resources>
