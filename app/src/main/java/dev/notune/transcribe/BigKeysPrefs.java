@@ -27,7 +27,18 @@ final class BigKeysPrefs {
     static final String[] EMOJI_CHOICES = {"❤️", "😘", "👍", "😂", "🙏", "😊", "🌹", "👋", "🎉", "😢"};
 
     private static final String ENABLED = "enabled";
+    /** The 0.4 and 0.5 size choice (Large = true), read only to start the slider there. */
     private static final String LARGE = "large";
+    private static final String HEIGHT = "height_percent";
+
+    /**
+     * The keyboard's height, in percent of the screen's: the Settings
+     * slider's range and default. It sets the standard keyboard's height too
+     * (which never gets smaller than its usual size).
+     */
+    static final int HEIGHT_MIN = 30;
+    static final int HEIGHT_MAX = 60;
+    static final int HEIGHT_DEFAULT = 36;
     private static final String QWERTY = "qwerty";
     private static final String LIFT_TO_TYPE = "lift_to_type";
     private static final String START_ON_SPEAK = "start_on_speak";
@@ -49,9 +60,27 @@ final class BigKeysPrefs {
         return load(c).getProperty(ENABLED, "false").equals("true");
     }
 
-    /** Normal: about a third of the screen's height; Large: a bit more. */
-    static boolean isLarge(Context c) {
-        return load(c).getProperty(LARGE, "false").equals("true");
+    /**
+     * The keyboard's height in percent of the screen's height, from the
+     * Settings slider, for both keyboards; before it was set, what Big keys'
+     * old size choice gave (Normal 36 %, Large 44 %).
+     */
+    static int heightPercent(Context c) {
+        Properties p = load(c);
+        String v = p.getProperty(HEIGHT);
+        if (v == null) return p.getProperty(LARGE, "false").equals("true") ? 44 : HEIGHT_DEFAULT;
+        try {
+            return Math.max(HEIGHT_MIN, Math.min(HEIGHT_MAX, Integer.parseInt(v.trim())));
+        } catch (NumberFormatException e) {
+            return HEIGHT_DEFAULT;
+        }
+    }
+
+    static void setHeightPercent(Context c, int percent) {
+        Properties p = load(c);
+        p.setProperty(HEIGHT, Integer.toString(Math.max(HEIGHT_MIN, Math.min(HEIGHT_MAX, percent))));
+        p.remove(LARGE);
+        save(c, p);
     }
 
     /** AZERTY unless chosen otherwise; QWERTY by default where French isn't the phone's language. */
@@ -134,7 +163,6 @@ final class BigKeysPrefs {
     }
 
     static void setEnabled(Context c, boolean on) { set(c, ENABLED, on); }
-    static void setLarge(Context c, boolean on) { set(c, LARGE, on); }
     static void setQwerty(Context c, boolean on) { set(c, QWERTY, on); }
     static void setLiftToType(Context c, boolean on) { set(c, LIFT_TO_TYPE, on); }
     static void setStartOnSpeak(Context c, boolean on) { set(c, START_ON_SPEAK, on); }

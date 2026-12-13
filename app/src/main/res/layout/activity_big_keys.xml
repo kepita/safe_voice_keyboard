@@ -91,37 +91,6 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="20dp"
-                            android:text="@string/big_keys_size"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"/>
-
-                        <com.google.android.material.button.MaterialButtonToggleGroup
-                            android:id="@+id/toggle_big_size"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            app:singleSelection="true"
-                            app:selectionRequired="true">
-
-                            <Button
-                                android:id="@+id/btn_big_normal"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/big_keys_size_normal"/>
-
-                            <Button
-                                android:id="@+id/btn_big_large"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/big_keys_size_large"/>
-                        </com.google.android.material.button.MaterialButtonToggleGroup>
 
                         <TextView
                             android:layout_width="wrap_content"

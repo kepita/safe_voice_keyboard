@@ -55,11 +55,6 @@ public class BigKeysActivity extends AppCompatActivity {
             speakCard.setVisibility(checked ? View.VISIBLE : View.GONE);
         });
 
-        MaterialButtonToggleGroup size = findViewById(R.id.toggle_big_size);
-        size.check(BigKeysPrefs.isLarge(this) ? R.id.btn_big_large : R.id.btn_big_normal);
-        size.addOnButtonCheckedListener((g, id, checked) -> {
-            if (checked) BigKeysPrefs.setLarge(this, id == R.id.btn_big_large);
-        });
 
         MaterialButtonToggleGroup letters = findViewById(R.id.toggle_big_letters);
         letters.check(BigKeysPrefs.isQwerty(this) ? R.id.btn_big_qwerty : R.id.btn_big_azerty);

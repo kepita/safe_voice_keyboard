@@ -319,10 +319,10 @@ final class BigKeysView extends FrameLayout {
             editedUntil = 0;
             host.voiceEditKey();
         });
-        grid.add(editKey, 2, 4, 1, 1);
+        grid.add(editKey, 4, 4, 1, 1);
 
         grid.add(markKey("?", cell), 3, 4, 1, 1);
-        grid.add(markKey("!", cell), 4, 4, 1, 1);
+        grid.add(markKey("!", cell), 2, 4, 1, 1);
 
         deleteKey = toolKey(R.drawable.ic_backspace, R.string.big_delete, cell);
         bindDeleteKey(deleteKey);
@@ -358,9 +358,9 @@ final class BigKeysView extends FrameLayout {
                 host.type(" ");
             }
         });
-        grid.add(space, 1, 5, 2, 1);
+        grid.add(space, 2, 5, 2, 1);
 
-        grid.add(markKey(",", cell), 3, 5, 1, 1);
+        grid.add(markKey(",", cell), 1, 5, 1, 1);
         grid.add(markKey(".", cell), 4, 5, 1, 1);
 
         sendKey = toolKey(R.drawable.ic_enter, R.string.big_send, cell);

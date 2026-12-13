@@ -383,6 +383,7 @@ public class RustInputMethodService extends InputMethodService {
             // (letters first); held, all of them and another keyboard.
             panel = view.findViewById(R.id.ime_panel);
             setUpBigKeys((LinearLayout) view, night);
+            if (bigKeys == null) applyCompactHeight(view);
             View layoutSwitch = view.findViewById(R.id.ime_layout_switch);
             layoutSwitch.setOnClickListener(v -> switchLayout(nextLayout(LAYOUT_VOICE)));
             layoutSwitch.setOnLongClickListener(v -> {
@@ -911,8 +912,9 @@ public class RustInputMethodService extends InputMethodService {
         if (inputView != null
                 && (ThemePrefs.isNight(ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this))) != viewIsNight
                         || BigKeysPrefs.isEnabled(this) != (bigKeys != null)
-                        || (bigKeys != null && (BigKeysPrefs.stamp(this) != bigKeysStamp
-                                || ModelStore.startWithEnglish(this) != bigKeysEnglish)))) {
+                        // (The keyboard height setting applies to both keyboards.)
+                        || BigKeysPrefs.stamp(this) != bigKeysStamp
+                        || (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish))) {
             rebuildInputView();
         }
         // The English model may have been added or removed in the app.
@@ -1756,7 +1758,7 @@ public class RustInputMethodService extends InputMethodService {
         int pad = Math.round(6 * dp);
         root.setPadding(pad, pad, pad, pad);
         int screen = getResources().getDisplayMetrics().heightPixels;
-        float share = BigKeysPrefs.isLarge(this) ? 0.44f : 0.36f;
+        float share = BigKeysPrefs.heightPercent(this) / 100f;
         int height = Math.round(Math.max(screen * share - 2 * pad, 220 * dp));
         bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysEnglish, height);
         bigKeys.setEnterLabel(bigEnterLabel(getCurrentInputEditorInfo()));
@@ -1764,6 +1766,45 @@ public class RustInputMethodService extends InputMethodService {
         root.findViewById(R.id.ime_main_area).setVisibility(View.GONE);
         root.findViewById(R.id.ime_bottom_row).setVisibility(View.GONE);
         panel.setVisibility(View.GONE);
+    }
+
+    /**
+     * The standard keyboard at the Settings height (percent of the screen):
+     * only ever taller than its usual 248 dp of keys. Its rows' heights and
+     * spacing grow together (keys 40 dp tall at the usual size); widths stay,
+     * so nothing crowds the record button.
+     */
+    private void applyCompactHeight(View root) {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        float dp = m.density;
+        float base = 248 * dp;
+        float target = m.heightPixels * BigKeysPrefs.heightPercent(this) / 100f - 2 * 16 * dp;
+        if (target <= base) return;
+        float scale = target / base;
+        View main = root.findViewById(R.id.ime_main_area);
+        main.getLayoutParams().height = Math.round(196 * dp * scale);
+        scaleKeyRows(main, scale, dp);
+        View bottom = root.findViewById(R.id.ime_bottom_row);
+        bottom.setPadding(bottom.getPaddingLeft(), Math.round(bottom.getPaddingTop() * scale),
+                bottom.getPaddingRight(), bottom.getPaddingBottom());
+        scaleKeyRows(bottom, scale, dp);
+        panel.getLayoutParams().height = Math.round(248 * dp * scale);
+    }
+
+    /** Scales the 40 dp key heights and the 52 / 104 dp row offsets under {@code v}. */
+    private static void scaleKeyRows(View v, float scale, float dp) {
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp != null && lp.height == Math.round(40 * dp)) lp.height = Math.round(40 * dp * scale);
+        if (lp instanceof android.view.ViewGroup.MarginLayoutParams) {
+            android.view.ViewGroup.MarginLayoutParams mlp = (android.view.ViewGroup.MarginLayoutParams) lp;
+            if (mlp.topMargin == Math.round(52 * dp) || mlp.topMargin == Math.round(104 * dp)) {
+                mlp.topMargin = Math.round(mlp.topMargin * scale);
+            }
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) scaleKeyRows(g.getChildAt(i), scale, dp);
+        }
     }
 
     /** What the Big keys show: the Speak and Edit keys' states, EN / MULTI. */
