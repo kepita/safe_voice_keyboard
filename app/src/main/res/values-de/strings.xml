@@ -367,6 +367,8 @@
     <string name="big_paste">Einfügen</string>
     <string name="big_clipboard">Zwischenablage</string>
     <string name="big_read">Vorlesen</string>
+    <string name="big_fix">Korrigieren</string>
+    <string name="big_select_all">Alles markieren</string>
     <string name="big_read_stop">Stopp</string>
     <string name="big_read_nothing">Nichts zum Vorlesen</string>
     <string name="big_read_unavailable">Keine Stimme</string>

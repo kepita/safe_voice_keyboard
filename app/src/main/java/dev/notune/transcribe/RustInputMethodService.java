@@ -2021,6 +2021,8 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys.setSpeakEnabled(recordTarget == null || recordTarget.isEnabled());
         boolean editBusy = voiceEditRunning || dictationBusy() || (isRecording && !voiceEditPending);
         bigKeys.setEditKey(LlmStore.hasModel(this), isRecording && voiceEditPending, !editBusy);
+        bigKeys.setFixKey(LlmStore.hasModel(this), cleanupRunning,
+                !(isRecording || cleanupRunning || dictationBusy() || alreadyClean));
         boolean offered = ModelStore.hasEnglishModel(this);
         bigKeys.setModel(offered, offered && ModelStore.useEnglish(this),
                 modelKey == null || modelKey.isEnabled());
@@ -2031,6 +2033,7 @@ public class RustInputMethodService extends InputMethodService {
             R.string.voice_no_speech, R.string.ime_recording_discarded, R.string.ime_paste_empty,
             R.string.ime_need_mic, R.string.ime_voice_edit_nothing, R.string.ime_voice_edit_failed,
             R.string.ime_cleanup_changed, R.string.ime_cleanup_too_long,
+            R.string.ime_cleanup_nothing, R.string.ime_cleanup_failed,
     };
 
     /**
@@ -2209,6 +2212,16 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void switchKeyboard() {
             onSwitchKeyboardKey();
+        }
+
+        @Override
+        public void autoFix() {
+            cleanUpField();
+        }
+
+        @Override
+        public void selectAll() {
+            RustInputMethodService.this.selectAll();
         }
 
         @Override
@@ -2614,7 +2627,8 @@ public class RustInputMethodService extends InputMethodService {
         }
         final boolean dropFullStop = dropsFinalFullStop(ic, selection, original);
         final String before = textBeforeSelection(ic, selection);
-        if (LlmEngine.isAbMode(this) && abPanel != null) {
+        // Big keys hide the compact view the A/B panel is in: a plain Auto Fix there.
+        if (LlmEngine.isAbMode(this) && abPanel != null && bigKeys == null) {
             startAb(new AbRun(selection, original, before, dropFullStop));
             return;
         }

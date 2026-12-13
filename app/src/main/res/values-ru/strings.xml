@@ -375,6 +375,8 @@
     <string name="big_paste">Вставить</string>
     <string name="big_clipboard">Буфер обмена</string>
     <string name="big_read">Читать</string>
+    <string name="big_fix">Исправить</string>
+    <string name="big_select_all">Выделить всё</string>
     <string name="big_read_stop">Стоп</string>
     <string name="big_read_nothing">Нечего читать</string>
     <string name="big_read_unavailable">Нет голоса</string>

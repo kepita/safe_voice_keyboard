@@ -89,6 +89,10 @@ final class BigKeysView extends FrameLayout {
         void typeMark(String mark);
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
+        /** Auto Fix: the selection, or the whole text, corrected by the language model. */
+        void autoFix();
+        /** Selects the field's whole text. */
+        void selectAll();
     }
 
     static final int SPEAK_IDLE = 0;
@@ -179,6 +183,11 @@ final class BigKeysView extends FrameLayout {
     private final KeyView deleteKey;
     private final KeyView nextKey;
     private final KeyView sendKey;
+    /** Auto Fix, right of EN / MULTI: shown while a language model is imported. */
+    private final KeyView fixKey;
+    private boolean fixOffered;
+    /** What {@link #placeTopRight} last laid out: 1 EN / MULTI, 2 Auto Fix, 3 both. */
+    private int topRightPlaced = -1;
     private final LinearLayout modelKey;
     private final TextView modelEnglish;
     private final TextView modelMulti;
@@ -267,7 +276,17 @@ final class BigKeysView extends FrameLayout {
             return true;
         });
         modelKey.setVisibility(GONE);
-        grid.add(modelKey, 4, 1, 2, 1);
+        grid.add(modelKey, 4, 1, 1, 1);
+
+        fixKey = toolKey(R.drawable.ic_llm, R.string.big_fix, cell);
+        fixKey.setContentDescription(getResources().getString(R.string.ime_cleanup));
+        fixKey.setOnClickListener(v -> {
+            closeExtras();
+            stopRead();
+            host.autoFix();
+        });
+        fixKey.setVisibility(GONE);
+        grid.add(fixKey, 5, 1, 1, 1);
 
         String[] emoji = BigKeysPrefs.emoji(ctx);
         for (int i = 0; i < emoji.length; i++) {
@@ -285,23 +304,33 @@ final class BigKeysView extends FrameLayout {
             editedUntil = 0;
             host.speakKey();
         });
-        grid.add(sayKey, 2, 2, readAloud ? 2 : 3, 2);
+        grid.add(sayKey, 2, 2, 2, 2);
 
         pasteKey = toolKey(R.drawable.ic_paste, R.string.big_paste, cell);
         pasteKey.setOnClickListener(v -> {
             closeExtras();
             host.paste();
         });
-        grid.add(pasteKey, readAloud ? 4 : 5, 2, 1, 1);
+        // Without Read, Paste takes its cell too.
+        grid.add(pasteKey, 4, 2, readAloud ? 1 : 2, 1);
 
         clipKey = toolKey(R.drawable.ic_clipboard_history, R.string.big_clipboard, cell);
         clipKey.setOnClickListener(v -> showClipboard(true));
-        grid.add(clipKey, readAloud ? 4 : 5, 3, 1, 1);
+        grid.add(clipKey, 4, 3, 1, 1);
 
         readKey = toolKey(R.drawable.ic_read_aloud, R.string.big_read, cell);
         readKey.setOnClickListener(v -> read());
         readKey.setVisibility(readAloud ? VISIBLE : GONE);
-        grid.add(readKey, 5, 2, 1, 2);
+        grid.add(readKey, 5, 2, 1, 1);
+
+        KeyView selectAll = toolKey(R.drawable.ic_select_all, R.string.big_select_all, cell);
+        selectAll.setContentDescription(getResources().getString(R.string.ime_select_all));
+        selectAll.setOnClickListener(v -> {
+            closeExtras();
+            stopRead();
+            host.selectAll();
+        });
+        grid.add(selectAll, 5, 3, 1, 1);
 
         KeyView undo = toolKey(R.drawable.ic_undo, R.string.big_undo, cell);
         undo.setOnClickListener(v -> {
@@ -704,8 +733,7 @@ final class BigKeysView extends FrameLayout {
     /** EN / MULTI in the 6th reply's place while both voice models are installed. */
     void setModel(boolean offered, boolean english, boolean enabled) {
         modelOffered = offered;
-        modelKey.setVisibility(offered ? VISIBLE : GONE);
-        if (lastReply != null) lastReply.setVisibility(offered ? GONE : VISIBLE);
+        placeTopRight();
         styleModelHalf(modelEnglish, english);
         styleModelHalf(modelMulti, !english);
         modelKey.setContentDescription(getResources().getString(english
@@ -713,6 +741,49 @@ final class BigKeysView extends FrameLayout {
                 + " " + getResources().getString(R.string.ime_model_hold_desc));
         modelKey.setEnabled(enabled);
         modelKey.setAlpha(enabled ? 1f : 0.5f);
+    }
+
+    /**
+     * Auto Fix: shown while a language model is imported, a spinner while it
+     * works, greyed out while it can't be used (recording, a clean text…).
+     */
+    void setFixKey(boolean available, boolean busy, boolean enabled) {
+        if (fixOffered != available) {
+            fixOffered = available;
+            placeTopRight();
+        }
+        fixKey.setBusy(busy);
+        fixKey.setEnabled(enabled);
+        fixKey.setAlpha(enabled || busy ? 1f : 0.4f);
+    }
+
+    /**
+     * The 6th reply's place: EN / MULTI and Auto Fix side by side, one of
+     * them across both cells when the other isn't there, or the reply itself.
+     */
+    private void placeTopRight() {
+        int placement = (modelOffered ? 1 : 0) | (fixOffered ? 2 : 0);
+        if (placement == topRightPlaced) return;
+        topRightPlaced = placement;
+        boolean both = modelOffered && fixOffered;
+        modelKey.setVisibility(modelOffered ? VISIBLE : GONE);
+        fixKey.setVisibility(fixOffered ? VISIBLE : GONE);
+        if (lastReply != null) lastReply.setVisibility(modelOffered || fixOffered ? GONE : VISIBLE);
+        // One cell: EN over MULTI; two: side by side.
+        modelKey.setOrientation(both ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams en = both
+                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        LinearLayout.LayoutParams multi = both
+                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.4f);
+        int inset = Math.round(5 * dp);
+        if (both) multi.topMargin = inset;
+        else multi.setMarginStart(inset);
+        modelEnglish.setLayoutParams(en);
+        modelMulti.setLayoutParams(multi);
+        grid.move(modelKey, 4, 1, both ? 1 : 2, 1);
+        grid.move(fixKey, both ? 5 : 4, 1, both ? 1 : 2, 1);
     }
 
     /** The send key's name: the editor's action (Send, Search, Go, Next) or Enter. */
@@ -1277,6 +1348,13 @@ final class BigKeysView extends FrameLayout {
 
         void add(View v, int col, int row, int cols, int rows) {
             addView(v, new Cell(col, row, cols, rows));
+        }
+
+        /** Moves a key to another place or size. */
+        void move(View v, int col, int row, int cols, int rows) {
+            Cell c = (Cell) v.getLayoutParams();
+            if (c.col == col && c.row == row && c.cols == cols && c.rows == rows) return;
+            v.setLayoutParams(new Cell(col, row, cols, rows));
         }
 
         @Override

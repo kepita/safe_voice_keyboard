@@ -371,6 +371,8 @@
     <string name="big_paste">Coller</string>
     <string name="big_clipboard">Presse-papiers</string>
     <string name="big_read">Lire</string>
+    <string name="big_fix">Corriger</string>
+    <string name="big_select_all">Tout sélectionner</string>
     <string name="big_read_stop">Stop</string>
     <string name="big_read_nothing">Rien à lire</string>
     <string name="big_read_unavailable">Pas de voix</string>

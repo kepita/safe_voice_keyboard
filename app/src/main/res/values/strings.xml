@@ -438,6 +438,8 @@
     <string name="big_paste">Paste</string>
     <string name="big_clipboard">Clipboard</string>
     <string name="big_read">Read</string>
+    <string name="big_fix">Fix</string>
+    <string name="big_select_all">Select all</string>
     <string name="big_read_stop">Stop</string>
     <string name="big_read_nothing">Nothing to read</string>
     <string name="big_read_unavailable">No voice</string>

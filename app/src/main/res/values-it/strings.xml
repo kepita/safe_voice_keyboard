@@ -371,6 +371,8 @@
     <string name="big_paste">Incolla</string>
     <string name="big_clipboard">Appunti</string>
     <string name="big_read">Leggi</string>
+    <string name="big_fix">Correggi</string>
+    <string name="big_select_all">Seleziona tutto</string>
     <string name="big_read_stop">Stop</string>
     <string name="big_read_nothing">Niente da leggere</string>
     <string name="big_read_unavailable">Nessuna voce</string>
