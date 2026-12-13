@@ -1179,7 +1179,7 @@ public class RustInputMethodService extends InputMethodService {
     /** Marks of the hold strip that get a space after them, like the full stop. */
     private static final String SPACED_MARKS = "!?;:…";
 
-    /** What a vowel's long press offers on the letters keyboard (French, Dutch, German…). */
+    /** What a vowel's (or c's) long press offers on the letters keyboards (French, Dutch, German…). */
     static final java.util.Map<String, String[]> ACCENTS = new java.util.HashMap<>();
     static {
         ACCENTS.put("a", new String[] {"à", "â", "ä", "á", "æ"});
@@ -1187,6 +1187,7 @@ public class RustInputMethodService extends InputMethodService {
         ACCENTS.put("i", new String[] {"î", "ï", "í", "ì"});
         ACCENTS.put("o", new String[] {"ô", "ö", "ó", "ò", "œ"});
         ACCENTS.put("u", new String[] {"ù", "û", "ü", "ú"});
+        ACCENTS.put("c", new String[] {"ç"});
     }
 
     /** Two taps on shift within this many milliseconds lock capitals. */
