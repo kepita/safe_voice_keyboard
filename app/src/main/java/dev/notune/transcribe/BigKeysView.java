@@ -58,6 +58,8 @@ final class BigKeysView extends FrameLayout {
         InputConnection ic();
         /** Types a character, a word or an emoji, counted as a key edit. */
         void type(String text);
+        /** A quick reply, with a capital at a sentence's start and none inside one. */
+        void insertReply(String reply);
         void deleteBackward();
         /** The last word, with the spaces around it (or the selection). */
         void deleteWord();
@@ -210,7 +212,11 @@ final class BigKeysView extends FrameLayout {
             String reply = replies[i];
             TextView key = textKey(reply, colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
                     colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer), cell * 0.34f, true);
-            key.setOnClickListener(v -> insertWord(reply));
+            key.setOnClickListener(v -> {
+                closeExtras();
+                stopRead();
+                host.insertReply(reply);
+            });
             grid.add(key, (i % 3) * 2, i / 3, 2, 1);
             last = key;
         }
@@ -569,7 +575,7 @@ final class BigKeysView extends FrameLayout {
         return getResources().getString(R.string.ime_voice_edit_quoted, text);
     }
 
-    /** A quick reply, an emoji or a clip: after a space, unless it starts the text. */
+    /** An emoji: after a space, unless it starts the text. */
     private void insertWord(String word) {
         closeExtras();
         stopRead();

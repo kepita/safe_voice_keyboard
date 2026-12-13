@@ -1816,6 +1816,11 @@ public class RustInputMethodService extends InputMethodService {
         }
 
         @Override
+        public void insertReply(String reply) {
+            insertQuickReply(reply);
+        }
+
+        @Override
         public void deleteBackward() {
             RustInputMethodService.this.deleteBackward();
         }
@@ -2827,6 +2832,49 @@ public class RustInputMethodService extends InputMethodService {
         return dictation.substring(0, start)
                 + new String(Character.toChars(Character.toLowerCase(first)))
                 + dictation.substring(start + Character.charCount(first));
+    }
+
+    /**
+     * A Big keys quick reply, cased for where it goes: a capital at the start
+     * of a sentence ("Merci"), none inside one ("Oui merci"), the same rule as
+     * a dictation that continues a sentence (I, PDF and dictionary words keep
+     * theirs). After a space, unless it starts the text.
+     */
+    private void insertQuickReply(String reply) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence got = ic.getTextBeforeCursor(200, 0);
+        String before = got == null ? "" : got.toString();
+        String text = atSentenceStart(before) ? capitalizeFirst(reply)
+                : continueSentence(before, reply, this::capitalizedDictionaryWords);
+        boolean spaced = before.isEmpty() || Character.isWhitespace(before.charAt(before.length() - 1));
+        commitKey(spaced ? text : " " + text);
+    }
+
+    /**
+     * True if text typed after {@code before} starts a sentence: nothing
+     * before it, a new line, or . ! ? … (closing quotes and brackets aside).
+     */
+    static boolean atSentenceStart(String before) {
+        String trimmed = before.replaceAll("\\s+$", "");
+        if (trimmed.isEmpty() || before.substring(trimmed.length()).indexOf('\n') >= 0) return true;
+        int end = trimmed.length();
+        while (end > 0 && CLOSING.indexOf(trimmed.charAt(end - 1)) >= 0) end--;
+        if (end == 0) return true;
+        char mark = trimmed.charAt(end - 1);
+        return mark == '.' || mark == '!' || mark == '?' || mark == '…';
+    }
+
+    /** The first letter (after any opening quote or bracket) in capitals. */
+    static String capitalizeFirst(String text) {
+        int start = 0;
+        while (start < text.length() && !Character.isLetter(text.codePointAt(start))) {
+            start += Character.charCount(text.codePointAt(start));
+        }
+        if (start >= text.length()) return text;
+        int first = text.codePointAt(start);
+        return text.substring(0, start) + new String(Character.toChars(Character.toTitleCase(first)))
+                + text.substring(start + Character.charCount(first));
     }
 
     /** Keys of the dictionary's words that start with a capital (Coolblue, Gooiland). */
