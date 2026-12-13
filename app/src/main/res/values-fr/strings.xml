@@ -397,6 +397,22 @@
     <string name="big_keys_multi_language_desc">Les mots des grandes touches et la voix de lecture quand la saisie vocale est sur MULTI. EN est toujours en anglais.</string>
     <string name="big_keys_replies_for">Réponses pour</string>
     <string name="big_space_desc">Espace. Maintenez pour les réglages</string>
+    <string name="big_menu_title">Claviers · touchez pour choisir</string>
+    <string name="layout_name_letters">Lettres</string>
+    <string name="layout_name_numbers">Chiffres</string>
+    <string name="layout_name_symbols">Symboles</string>
+    <string name="layout_name_emoji">Émojis</string>
+    <string name="layout_other_keyboard">Autre clavier</string>
+    <string name="layout_menu_cancel">Annuler</string>
+    <string name="layout_hold_desc">Maintenez pour tous les claviers</string>
+    <string name="emoji_cat_smileys">Smileys</string>
+    <string name="emoji_cat_people">Gestes et personnes</string>
+    <string name="emoji_cat_hearts">Cœurs</string>
+    <string name="emoji_cat_nature">Animaux et nature</string>
+    <string name="emoji_cat_food">Nourriture et boissons</string>
+    <string name="emoji_cat_activities">Activités et voyages</string>
+    <string name="emoji_cat_objects">Objets</string>
+    <string name="emoji_cat_symbols">Symboles</string>
     <string-array name="big_keys_default_replies">
         <item>Oui</item>
         <item>Non</item>

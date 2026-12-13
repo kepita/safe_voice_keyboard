@@ -397,6 +397,22 @@
     <string name="big_keys_multi_language_desc">As palavras das teclas grandes e a voz de leitura quando a entrada de voz está em MULTI. EN usa sempre inglês.</string>
     <string name="big_keys_replies_for">Respostas para</string>
     <string name="big_space_desc">Espaço. Mantenha para as definições</string>
+    <string name="big_menu_title">Teclados · toque para escolher</string>
+    <string name="layout_name_letters">Letras</string>
+    <string name="layout_name_numbers">Números</string>
+    <string name="layout_name_symbols">Símbolos</string>
+    <string name="layout_name_emoji">Emojis</string>
+    <string name="layout_other_keyboard">Outro teclado</string>
+    <string name="layout_menu_cancel">Cancelar</string>
+    <string name="layout_hold_desc">Mantenha para todos os teclados</string>
+    <string name="emoji_cat_smileys">Caras</string>
+    <string name="emoji_cat_people">Gestos e pessoas</string>
+    <string name="emoji_cat_hearts">Corações</string>
+    <string name="emoji_cat_nature">Animais e natureza</string>
+    <string name="emoji_cat_food">Comida e bebida</string>
+    <string name="emoji_cat_activities">Atividades e viagens</string>
+    <string name="emoji_cat_objects">Objetos</string>
+    <string name="emoji_cat_symbols">Símbolos</string>
     <string-array name="big_keys_default_replies">
         <item>Sim</item>
         <item>Não</item>

@@ -393,6 +393,22 @@
     <string name="big_keys_multi_language_desc">Die Wörter der großen Tasten und die Vorlesestimme, wenn die Spracheingabe auf MULTI steht. EN ist immer Englisch.</string>
     <string name="big_keys_replies_for">Antworten für</string>
     <string name="big_space_desc">Leerzeichen. Halten für Einstellungen</string>
+    <string name="big_menu_title">Tastaturen · zum Wählen tippen</string>
+    <string name="layout_name_letters">Buchstaben</string>
+    <string name="layout_name_numbers">Zahlen</string>
+    <string name="layout_name_symbols">Symbole</string>
+    <string name="layout_name_emoji">Emojis</string>
+    <string name="layout_other_keyboard">Andere Tastatur</string>
+    <string name="layout_menu_cancel">Abbrechen</string>
+    <string name="layout_hold_desc">Halten für alle Tastaturen</string>
+    <string name="emoji_cat_smileys">Smileys</string>
+    <string name="emoji_cat_people">Gesten und Menschen</string>
+    <string name="emoji_cat_hearts">Herzen</string>
+    <string name="emoji_cat_nature">Tiere und Natur</string>
+    <string name="emoji_cat_food">Essen und Trinken</string>
+    <string name="emoji_cat_activities">Aktivitäten und Reisen</string>
+    <string name="emoji_cat_objects">Gegenstände</string>
+    <string name="emoji_cat_symbols">Symbole</string>
     <string-array name="big_keys_default_replies">
         <item>Ja</item>
         <item>Nein</item>

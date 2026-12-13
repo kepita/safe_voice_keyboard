@@ -401,6 +401,22 @@
     <string name="big_keys_multi_language_desc">Слова крупных клавиш и голос чтения, когда голосовой ввод в режиме MULTI. EN всегда на английском.</string>
     <string name="big_keys_replies_for">Ответы для</string>
     <string name="big_space_desc">Пробел. Удерживайте для настроек</string>
+    <string name="big_menu_title">Клавиатуры · нажмите, чтобы выбрать</string>
+    <string name="layout_name_letters">Буквы</string>
+    <string name="layout_name_numbers">Цифры</string>
+    <string name="layout_name_symbols">Символы</string>
+    <string name="layout_name_emoji">Эмодзи</string>
+    <string name="layout_other_keyboard">Другая клавиатура</string>
+    <string name="layout_menu_cancel">Отмена</string>
+    <string name="layout_hold_desc">Удерживайте для всех раскладок</string>
+    <string name="emoji_cat_smileys">Смайлики</string>
+    <string name="emoji_cat_people">Жесты и люди</string>
+    <string name="emoji_cat_hearts">Сердца</string>
+    <string name="emoji_cat_nature">Животные и природа</string>
+    <string name="emoji_cat_food">Еда и напитки</string>
+    <string name="emoji_cat_activities">Занятия и путешествия</string>
+    <string name="emoji_cat_objects">Предметы</string>
+    <string name="emoji_cat_symbols">Символы</string>
     <string-array name="big_keys_default_replies">
         <item>Да</item>
         <item>Нет</item>
