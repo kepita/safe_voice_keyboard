@@ -137,7 +137,6 @@ final class BigKeysView extends FrameLayout {
     /** "key@width": a width only when a number follows the @, so the @ key itself survives. */
     private static final Pattern KEY_WIDTH = Pattern.compile("^(.+)@([\\d.]+)$");
 
-    private static final long ACCENT_MS = 700;
     private static final long EDITED_SHOWN_MS = 3200;
     private static final long FLASH_MS = 1800;
     private static final long REPEAT_DELAY_MS = 400;
@@ -1218,7 +1217,9 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(openSettings);
             handler.removeCallbacks(switchKeyboard);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])) {
-                handler.postDelayed(showAccents, ACCENT_MS);
+                // As on the compact keyboard: the phone's long-press time
+                // (Settings → Accessibility → Touch & hold delay).
+                handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
             } else if (K_SPACE.equals(values[r][k])) {
                 handler.postDelayed(openSettings, SETTINGS_HOLD_MS);
             } else if (K_NEXT.equals(values[r][k]) && !modelOffered && liftToType) {
@@ -1256,6 +1257,8 @@ final class BigKeysView extends FrameLayout {
             }
             accents = opts;
             accent = liftToType ? 0 : -1;
+            // A buzz says the accents are there.
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             invalidate();
         }
 
