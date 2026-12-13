@@ -131,7 +131,6 @@
     <string name="ime_paste">Einfügen</string>
     <string name="ime_undo">Rückgängig</string>
     <string name="ime_redo">Wiederholen</string>
-    <string name="ime_settings">Einstellungen</string>
     <string name="clipboard_clear_all">Alle löschen</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">%d Eintrag löschen?</item>
@@ -143,7 +142,6 @@
     <string name="ime_paste_empty">Die Zwischenablage ist leer</string>
     <string name="ime_need_mic">Keine Mikrofonberechtigung</string>
     <string name="ime_need_mic_hint">Öffne die App, um sie zu erteilen</string>
-    <string name="ime_switch_keyboard">Tastatur wechseln</string>
     <string name="ime_space">Leerzeichen</string>
     <string name="ime_enter">Eingabe</string>
     <string name="ime_backspace">Rücktaste</string>
@@ -350,7 +348,7 @@
     <string name="big_keys_start_speak_desc">Die Tastatur öffnet sich mit dem Sprechen-Bildschirm.</string>
     <string name="big_keys_speak_screen">Sprechen-Bildschirm</string>
     <string name="big_keys_replies">Schnellantworten</string>
-    <string name="big_keys_replies_hint">Sechs Sätze, je eine Taste, in dieser Reihenfolge. Leer lassen bringt den Vorschlag zurück. Sind beide Sprachmodelle installiert, macht der 6. Platz für die Taste EN / MULTI.</string>
+    <string name="big_keys_replies_hint">Sechs Sätze, je eine Taste, in dieser Reihenfolge. Jedes Sprachmodell, EN und MULTI, hat eigene, in seiner Sprache. Leer lassen bringt den Vorschlag zurück. Sind beide Sprachmodelle installiert, macht der 6. Platz für die Taste EN / MULTI.</string>
     <string name="big_keys_reply_n">Schnellantwort %1$d</string>
     <string name="big_keys_emoji">Lieblings-Emojis</string>
     <string name="big_keys_emoji_hint">Tippen, um eines zu ändern.</string>
@@ -376,8 +374,6 @@
     <string name="big_redo">Wiederholen</string>
     <string name="big_delete">Löschen</string>
     <string name="big_delete_desc">Löschen: tippen für einen Buchstaben, halten für das letzte Wort, weiter halten löscht alles</string>
-    <string name="big_cleared">Nachricht gelöscht</string>
-    <string name="big_cleared_undo">Rückgängig</string>
     <string name="big_space">Leerzeichen</string>
     <string name="big_send">Senden</string>
     <string name="big_enter">Eingabe</string>
@@ -391,6 +387,12 @@
     <string name="big_model_multi">Sprachmodell: mehrsprachig. Tippen für Englisch.</string>
     <string name="big_next_layout">Nächste Tastatur: %1$s</string>
     <string name="big_board_desc">Tasten: drücken, zur richtigen Taste gleiten, loslassen zum Tippen</string>
+    <string name="ime_read_aloud">Vorlesen</string>
+    <string name="ime_model_hold_desc">Halten, um die Tastatur zu wechseln</string>
+    <string name="big_keys_multi_language">Sprache mit MULTI</string>
+    <string name="big_keys_multi_language_desc">Die Wörter der großen Tasten und die Vorlesestimme, wenn die Spracheingabe auf MULTI steht. EN ist immer Englisch.</string>
+    <string name="big_keys_replies_for">Antworten für</string>
+    <string name="big_space_desc">Leerzeichen. Halten für Einstellungen</string>
     <string-array name="big_keys_default_replies">
         <item>Ja</item>
         <item>Nein</item>

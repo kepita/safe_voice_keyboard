@@ -13,36 +13,18 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // ---------------------------------------------------------------------------
 // Versioning (README → "Versioning")
 // ---------------------------------------------------------------------------
-// Releases are git tags v<MAJOR.MINOR.PATCH>, e.g. v0.3.1. A build of a
-// tagged commit is versioned exactly like the tag; later commits get
-// "-dev.<commits since the tag>+<commit>" so test builds can't pass for a
-// release. Without git or a release tag (e.g. a shallow clone), the fallback
-// is used: keep it at the latest release.
-val fallbackVersion = "0.3.2"
+// The version is set here, by hand:
+// - every new feature gets the next MINOR (0.4, 0.5, … up to 0.99);
+// - every build of that feature gets the next PATCH (0.4.0, 0.4.1, …).
+// Raise PATCH for each build that goes to the phone. A release is a tag
+// v<this version> on a commit with this version.
+val appVersion = "0.4.6"
 
-fun gitDescribe(): String? = try {
-    val out = providers.exec {
-        workingDir = rootProject.projectDir
-        commandLine("git", "describe", "--tags", "--long", "--abbrev=7", "--match", "v[0-9]*")
-        isIgnoreExitValue = true
-    }
-    if (out.result.get().exitValue == 0) out.standardOutput.asText.get().trim() else null
-} catch (e: Exception) {
-    null // no git installed
-}
-
-val appVersionName: String = gitDescribe()
-    ?.let { Regex("""^v(.+)-(\d+)-g([0-9a-f]+)$""").matchEntire(it) }
-    ?.let { m ->
-        val (tag, commits, hash) = m.destructured
-        if (commits == "0") tag else "$tag-dev.$commits+$hash"
-    }
-    ?: fallbackVersion
+val appVersionName: String = appVersion
 
 // versionCode from MAJOR.MINOR.PATCH: ((MAJOR*100 + MINOR)*100 + PATCH)*100,
-// e.g. 0.3.1 -> 30100. The last ×100 keeps it above the earlier 0.2.3-svk.N
-// builds (up to 20303), so updates install over them. Dev builds share their
-// release's code (they install over it).
+// e.g. 0.4.0 -> 40000. The last ×100 keeps it above the earlier 0.2.3-svk.N
+// builds (up to 20303), so updates install over them.
 val appVersionCode: Int = run {
     val m = Regex("""^(\d+)\.(\d+)\.(\d+)""").find(appVersionName)
         ?: throw GradleException("Version '$appVersionName' isn't MAJOR.MINOR.PATCH")
@@ -156,6 +138,14 @@ android {
     // so the base module stays under the 200 MB Play Store limit. Only the
     // standard flavor is built as a bundle.
     assetPacks += listOf(":model_assets")
+
+    // Big keys speak the voice model's language (French for MULTI), not only
+    // the phone's: every translation must be installed, so no language splits.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 // For APK builds (assemble/install), asset packs are ignored by AGP so we

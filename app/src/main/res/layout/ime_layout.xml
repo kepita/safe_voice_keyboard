@@ -16,8 +16,7 @@
 
     <!-- Main area (196 dp): the record area, or the clipboard list in its
          place, with the clipboard and paste keys on top of both. Left
-         column: settings/model, switch keyboard/cancel, symbols, letters/
-         emoji. Right column: clipboard/paste, undo/redo, clean-up/voice
+         column: read aloud/model, cancel, symbols, letters/emoji. Right column: clipboard/paste, undo/redo, clean-up/voice
          edit, Select all/backspace (enter is right below, in the bottom
          row). -->
     <FrameLayout
@@ -85,10 +84,11 @@
                  app:tint: the keyboard isn't inflated by AppCompat, which
                  app:tint needs. -->
 
-            <!-- Top left: settings, then the English / international model:
-                 shows the current one (EN or MULTI) and switches on tap, until
-                 the recording stops. Only shown while an English model is
-                 installed. -->
+            <!-- Top left: read aloud (shown as on while reading), then the
+                 English / international model: shows the current one (EN or
+                 MULTI) and switches on tap, until the recording stops; held,
+                 it switches keyboard. Only shown while an English model is
+                 installed. Settings: hold the space bar. -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -96,16 +96,16 @@
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:id="@+id/ime_settings"
+                    android:id="@+id/ime_read"
                     android:layout_width="56dp"
                     android:layout_height="40dp"
-                    android:src="@drawable/ic_settings"
+                    android:src="@drawable/ic_read_aloud"
                     android:scaleType="centerInside"
-                    android:background="@drawable/bg_ime_key"
-                    android:tint="?attr/colorOnSurfaceVariant"
+                    android:background="@drawable/bg_ime_key_toggle"
+                    android:tint="@color/ime_key_toggle_icon"
                     android:clickable="true"
                     android:focusable="true"
-                    android:contentDescription="@string/ime_settings"
+                    android:contentDescription="@string/ime_read_aloud"
                     tools:ignore="UseAppTint"/>
 
                 <TextView
@@ -123,24 +123,9 @@
                     android:visibility="gone"/>
             </LinearLayout>
 
-            <!-- Switch to another keyboard: second row, left. -->
-            <ImageView
-                android:id="@+id/ime_switch_keyboard"
-                android:layout_width="56dp"
-                android:layout_height="40dp"
-                android:layout_gravity="start|top"
-                android:layout_marginTop="52dp"
-                android:src="@drawable/ic_keyboard_switch"
-                android:scaleType="centerInside"
-                android:background="@drawable/bg_ime_key"
-                android:tint="?attr/colorOnSurfaceVariant"
-                tools:ignore="UseAppTint"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="@string/ime_switch_keyboard"/>
-
-            <!-- Discard the running recording (nothing is transcribed), next
-                 to the switch-keyboard key. Only visible while recording. -->
+            <!-- Discard the running recording (nothing is transcribed), second
+                 row. Only visible while recording. (Switching keyboard: hold
+                 EN / MULTI, or the 123 key without it.) -->
             <ImageView
                 android:id="@+id/ime_cancel"
                 android:layout_width="56dp"

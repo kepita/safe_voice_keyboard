@@ -131,7 +131,6 @@
     <string name="ime_paste">Incolla</string>
     <string name="ime_undo">Annulla</string>
     <string name="ime_redo">Ripeti</string>
-    <string name="ime_settings">Impostazioni</string>
     <string name="clipboard_clear_all">Cancella tutto</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">Eliminare %d elemento?</item>
@@ -144,7 +143,6 @@
     <string name="ime_paste_empty">Gli appunti sono vuoti</string>
     <string name="ime_need_mic">Nessun permesso del microfono</string>
     <string name="ime_need_mic_hint">Apri l\'app per concederlo</string>
-    <string name="ime_switch_keyboard">Cambia tastiera</string>
     <string name="ime_space">Spazio</string>
     <string name="ime_enter">Invio</string>
     <string name="ime_backspace">Backspace</string>
@@ -354,7 +352,7 @@
     <string name="big_keys_start_speak_desc">La tastiera si apre sulla schermata Parla.</string>
     <string name="big_keys_speak_screen">Schermata Parla</string>
     <string name="big_keys_replies">Risposte rapide</string>
-    <string name="big_keys_replies_hint">Sei frasi, un tasto ciascuna, in quest\'ordine. Lasciane una vuota per riavere il suggerimento. Con entrambi i modelli vocali installati, la 6ª lascia il posto al tasto EN / MULTI.</string>
+    <string name="big_keys_replies_hint">Sei frasi, un tasto ciascuna, in quest\'ordine. Ogni modello vocale, EN e MULTI, ha le sue, nella sua lingua. Lasciane una vuota per riavere il suggerimento. Con entrambi i modelli vocali installati, la 6ª lascia il posto al tasto EN / MULTI.</string>
     <string name="big_keys_reply_n">Risposta rapida %1$d</string>
     <string name="big_keys_emoji">Emoji preferite</string>
     <string name="big_keys_emoji_hint">Tocca una per cambiarla.</string>
@@ -380,8 +378,6 @@
     <string name="big_redo">Ripeti</string>
     <string name="big_delete">Cancella</string>
     <string name="big_delete_desc">Cancella: tocca per una lettera, tieni premuto per l\'ultima parola, continua per cancellare tutto</string>
-    <string name="big_cleared">Messaggio cancellato</string>
-    <string name="big_cleared_undo">Annulla</string>
     <string name="big_space">spazio</string>
     <string name="big_send">Invia</string>
     <string name="big_enter">Invio</string>
@@ -395,6 +391,12 @@
     <string name="big_model_multi">Modello vocale: multilingue. Tocca per inglese.</string>
     <string name="big_next_layout">Tastiera successiva: %1$s</string>
     <string name="big_board_desc">Tasti: premi, scorri fino al tasto giusto, rilascia per scrivere</string>
+    <string name="ime_read_aloud">Leggi ad alta voce</string>
+    <string name="ime_model_hold_desc">Tieni premuto per cambiare tastiera</string>
+    <string name="big_keys_multi_language">Lingua con MULTI</string>
+    <string name="big_keys_multi_language_desc">Le parole dei tasti grandi e la voce di lettura quando l\'input vocale è su MULTI. EN usa sempre l\'inglese.</string>
+    <string name="big_keys_replies_for">Risposte per</string>
+    <string name="big_space_desc">Spazio. Tieni premuto per le impostazioni</string>
     <string-array name="big_keys_default_replies">
         <item>Sì</item>
         <item>No</item>
