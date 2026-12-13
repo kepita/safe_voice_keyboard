@@ -342,9 +342,9 @@
     <string name="big_keys_title">Teclas grandes</string>
     <string name="big_keys_card_desc">Para dedos grandes e mãos trémulas: um ecrã para falar, letras altas, menos botões pequenos.</string>
     <string name="btn_big_keys_open">Definições de teclas grandes</string>
-    <string name="big_keys_height">Altura do teclado</string>
-    <string name="big_keys_height_desc">Quanto do ecrã ocupam as teclas grandes. Aplica-se da próxima vez que o teclado abrir.</string>
-    <string name="big_keys_height_value">%1$d%% do ecrã</string>
+    <string name="setting_keyboard_height">Altura do teclado</string>
+    <string name="setting_keyboard_height_desc">Quanto do ecrã ocupa o teclado, normal ou de teclas grandes. O teclado normal não fica mais pequeno do que o habitual. Aplica-se da próxima vez que o teclado abrir.</string>
+    <string name="setting_keyboard_height_value">%1$d%% do ecrã</string>
     <string name="big_keys_letters">Letras</string>
     <string name="big_keys_lift">Escrever ao levantar o dedo</string>
     <string name="big_keys_lift_desc">Mostra a tecla sob o dedo; deslize até à certa e solte.</string>

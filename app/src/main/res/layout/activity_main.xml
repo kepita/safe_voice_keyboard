@@ -740,6 +740,48 @@
                         </LinearLayout>
                     </LinearLayout>
 
+                    <!-- Keyboard height: one slider for the standard keyboard and
+                         Big keys, in percent of the screen's height (the standard
+                         keyboard never gets smaller than its usual size). -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal"
+                        android:baselineAligned="true">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/setting_keyboard_height"
+                            android:textAppearance="?attr/textAppearanceBodyLarge"/>
+
+                        <TextView
+                            android:id="@+id/text_keyboard_height"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorPrimary"/>
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/setting_keyboard_height_desc"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/slider_keyboard_height"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/setting_keyboard_height"
+                        android:stepSize="1"
+                        android:valueFrom="30"
+                        android:valueTo="60"/>
+
                     <!-- Advanced (collapsed by default; MainActivity.toggleAdvanced) -->
                     <com.google.android.material.divider.MaterialDivider
                         android:layout_width="match_parent"

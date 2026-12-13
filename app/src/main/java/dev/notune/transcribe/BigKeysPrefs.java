@@ -31,7 +31,11 @@ final class BigKeysPrefs {
     private static final String LARGE = "large";
     private static final String HEIGHT = "height_percent";
 
-    /** The keyboard's height, in percent of the screen's: the slider's range and default. */
+    /**
+     * The keyboard's height, in percent of the screen's: the Settings
+     * slider's range and default. It sets the standard keyboard's height too
+     * (which never gets smaller than its usual size).
+     */
     static final int HEIGHT_MIN = 30;
     static final int HEIGHT_MAX = 60;
     static final int HEIGHT_DEFAULT = 36;
@@ -58,8 +62,8 @@ final class BigKeysPrefs {
 
     /**
      * The keyboard's height in percent of the screen's height, from the
-     * settings slider; before it was set, what the old size choice gave
-     * (Normal 36 %, Large 44 %).
+     * Settings slider, for both keyboards; before it was set, what Big keys'
+     * old size choice gave (Normal 36 %, Large 44 %).
      */
     static int heightPercent(Context c) {
         Properties p = load(c);

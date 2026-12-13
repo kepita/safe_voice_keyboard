@@ -138,6 +138,19 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.row_theme).setOnClickListener(v -> showThemeDialog());
         updateThemeRow();
 
+        // Keyboard height, for the standard keyboard and Big keys alike, in
+        // percent of the screen's; it applies the next time the keyboard opens.
+        com.google.android.material.slider.Slider height = findViewById(R.id.slider_keyboard_height);
+        TextView heightValue = findViewById(R.id.text_keyboard_height);
+        int percent = BigKeysPrefs.heightPercent(this);
+        height.setValue(percent);
+        heightValue.setText(getString(R.string.setting_keyboard_height_value, percent));
+        height.setLabelFormatter(v -> getString(R.string.setting_keyboard_height_value, Math.round(v)));
+        height.addOnChangeListener((s, value, fromUser) -> {
+            heightValue.setText(getString(R.string.setting_keyboard_height_value, Math.round(value)));
+            if (fromUser) BigKeysPrefs.setHeightPercent(this, Math.round(value));
+        });
+
         // Advanced (collapsed by default): CPU threads, and in debug builds the
         // Debug mode switch and the language model's instructions.
         setupThreadsSpinner();

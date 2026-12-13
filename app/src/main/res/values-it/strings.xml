@@ -342,9 +342,9 @@
     <string name="big_keys_title">Tasti grandi</string>
     <string name="big_keys_card_desc">Per dita grandi e mani tremanti: una schermata per parlare, lettere alte, meno pulsanti piccoli.</string>
     <string name="btn_big_keys_open">Impostazioni tasti grandi</string>
-    <string name="big_keys_height">Altezza della tastiera</string>
-    <string name="big_keys_height_desc">Quanto schermo occupano i tasti grandi. Vale dalla prossima apertura della tastiera.</string>
-    <string name="big_keys_height_value">%1$d%% dello schermo</string>
+    <string name="setting_keyboard_height">Altezza della tastiera</string>
+    <string name="setting_keyboard_height_desc">Quanto schermo occupa la tastiera, normale o a tasti grandi. La tastiera normale non diventa più piccola della sua misura abituale. Vale dalla prossima apertura della tastiera.</string>
+    <string name="setting_keyboard_height_value">%1$d%% dello schermo</string>
     <string name="big_keys_letters">Lettere</string>
     <string name="big_keys_lift">Scrivi quando il dito si alza</string>
     <string name="big_keys_lift_desc">Mostra il tasto sotto il dito; scorri fino a quello giusto, poi rilascia.</string>

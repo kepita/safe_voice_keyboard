@@ -342,9 +342,9 @@
     <string name="big_keys_title">Teclas grandes</string>
     <string name="big_keys_card_desc">Para dedos grandes y manos temblorosas: una pantalla para hablar, letras altas, menos botones pequeños.</string>
     <string name="btn_big_keys_open">Ajustes de teclas grandes</string>
-    <string name="big_keys_height">Altura del teclado</string>
-    <string name="big_keys_height_desc">Cuánta pantalla ocupan las teclas grandes. Se aplica la próxima vez que se abra el teclado.</string>
-    <string name="big_keys_height_value">%1$d %% de la pantalla</string>
+    <string name="setting_keyboard_height">Altura del teclado</string>
+    <string name="setting_keyboard_height_desc">Cuánta pantalla ocupa el teclado, normal o de teclas grandes. El teclado normal no se hace más pequeño que su tamaño habitual. Se aplica la próxima vez que se abra el teclado.</string>
+    <string name="setting_keyboard_height_value">%1$d %% de la pantalla</string>
     <string name="big_keys_letters">Letras</string>
     <string name="big_keys_lift">Escribir al levantar el dedo</string>
     <string name="big_keys_lift_desc">Muestra la tecla bajo el dedo; deslice hasta la correcta y suelte.</string>

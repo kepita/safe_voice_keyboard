@@ -338,9 +338,9 @@
     <string name="big_keys_title">Große Tasten</string>
     <string name="big_keys_card_desc">Für große Finger und zittrige Hände: ein Bildschirm zum Sprechen, hohe Buchstaben, weniger kleine Tasten.</string>
     <string name="btn_big_keys_open">Einstellungen für große Tasten</string>
-    <string name="big_keys_height">Tastaturhöhe</string>
-    <string name="big_keys_height_desc">Wie viel vom Bildschirm die großen Tasten einnehmen. Gilt beim nächsten Öffnen der Tastatur.</string>
-    <string name="big_keys_height_value">%1$d %% des Bildschirms</string>
+    <string name="setting_keyboard_height">Tastaturhöhe</string>
+    <string name="setting_keyboard_height_desc">Wie viel vom Bildschirm die Tastatur einnimmt, normal oder mit großen Tasten. Die normale Tastatur wird nicht kleiner als üblich. Gilt beim nächsten Öffnen der Tastatur.</string>
+    <string name="setting_keyboard_height_value">%1$d %% des Bildschirms</string>
     <string name="big_keys_letters">Buchstaben</string>
     <string name="big_keys_lift">Beim Loslassen tippen</string>
     <string name="big_keys_lift_desc">Zeigt die Taste unter dem Finger; zur richtigen gleiten, dann loslassen.</string>
