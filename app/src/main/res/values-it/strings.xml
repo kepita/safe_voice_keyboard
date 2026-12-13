@@ -397,6 +397,22 @@
     <string name="big_keys_multi_language_desc">Le parole dei tasti grandi e la voce di lettura quando l\'input vocale è su MULTI. EN usa sempre l\'inglese.</string>
     <string name="big_keys_replies_for">Risposte per</string>
     <string name="big_space_desc">Spazio. Tieni premuto per le impostazioni</string>
+    <string name="big_menu_title">Tastiere · tocca per scegliere</string>
+    <string name="layout_name_letters">Lettere</string>
+    <string name="layout_name_numbers">Numeri</string>
+    <string name="layout_name_symbols">Simboli</string>
+    <string name="layout_name_emoji">Emoji</string>
+    <string name="layout_other_keyboard">Altra tastiera</string>
+    <string name="layout_menu_cancel">Annulla</string>
+    <string name="layout_hold_desc">Tieni premuto per tutte le tastiere</string>
+    <string name="emoji_cat_smileys">Faccine</string>
+    <string name="emoji_cat_people">Gesti e persone</string>
+    <string name="emoji_cat_hearts">Cuori</string>
+    <string name="emoji_cat_nature">Animali e natura</string>
+    <string name="emoji_cat_food">Cibo e bevande</string>
+    <string name="emoji_cat_activities">Attività e viaggi</string>
+    <string name="emoji_cat_objects">Oggetti</string>
+    <string name="emoji_cat_symbols">Simboli</string>
     <string-array name="big_keys_default_replies">
         <item>Sì</item>
         <item>No</item>

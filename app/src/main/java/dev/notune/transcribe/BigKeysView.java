@@ -95,6 +95,7 @@ final class BigKeysView extends FrameLayout {
     private static final int LETTERS = RustInputMethodService.LAYOUT_LETTERS;
     private static final int NUMBERS = RustInputMethodService.LAYOUT_NUMBERS;
     private static final int SYMBOLS = RustInputMethodService.LAYOUT_SYMBOLS;
+    private static final int EMOJI = RustInputMethodService.LAYOUT_EMOJI;
 
     private static final String K_SHIFT = "{shift}";
     private static final String K_BACK = "{back}";
@@ -116,11 +117,12 @@ final class BigKeysView extends FrameLayout {
             {K_SHIFT + "@1.5", "z", "x", "c", "v", "b", "n", "m", K_BACK + "@1.5"},
             {K_NEXT + "@1.7", ",", K_SPACE + "@5", ".", K_ENTER + "@1.7"},
     };
+    /** 1 to 9 in a 3 × 3 block like a dial pad, 0 under 8; delete, space and send down the right. */
     private static final String[][] NUMBER_ROWS = {
             {"1", "2", "3", K_BACK},
             {"4", "5", "6", K_SPACE},
-            {"7", "8", "9", K_ENTER},
-            {K_NEXT, ",", "0", "."},
+            {"7", "8", "9", ","},
+            {K_NEXT, "0", ".", K_ENTER},
     };
     /** The symbols, on two pages: the everyday ones first. */
     private static final String[][] SYMBOL_ROWS = {
@@ -179,6 +181,19 @@ final class BigKeysView extends FrameLayout {
     private int layout = VOICE;
     /** The symbols page shown: 0 (everyday) or 1 (more). */
     private int symbolPage;
+
+    /** The emoji layout: category tabs, a scrolling grid of big emoji, the usual bottom row. */
+    private final LinearLayout emojiPanel;
+    private final TextView[] emojiTabs = new TextView[EmojiData.ICONS.length];
+    private final ScrollView emojiScroll;
+    private final LinearLayout emojiGrid;
+    private final int emojiCellHeight;
+    private int emojiCategory = -1;
+
+    /** Holding the corner key: every layout in big tiles, and another keyboard. */
+    private final LinearLayout menu;
+    private final TextView[] menuTiles = new TextView[6];
+    private static final int[] MENU_LAYOUTS = {VOICE, LETTERS, NUMBERS, SYMBOLS, EMOJI, -1};
     private int speakState = SPEAK_IDLE;
     private CharSequence speakNote;
     private CharSequence editInstruction;
@@ -315,12 +330,9 @@ final class BigKeysView extends FrameLayout {
         nextKey.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 14));
         nextKey.setColors(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
         nextKey.setOnClickListener(v -> nextLayout());
-        // Without the EN / MULTI key (one voice model), the corner key held
-        // leaves for the other keyboard.
+        // Held: every layout to pick from, and another keyboard.
         nextKey.setOnLongClickListener(v -> {
-            if (modelOffered) return false;
-            closeExtras();
-            host.switchKeyboard();
+            openMenu();
             return true;
         });
         grid.add(nextKey, 0, 5, 1, 1);
@@ -362,6 +374,141 @@ final class BigKeysView extends FrameLayout {
         board = new Board(ctx);
         board.setVisibility(GONE);
         addView(board, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        // --- Emoji ------------------------------------------------------------
+        emojiPanel = new LinearLayout(ctx);
+        emojiPanel.setOrientation(LinearLayout.VERTICAL);
+        emojiPanel.setVisibility(GONE);
+        int gap = Math.round(4 * dp);
+        LinearLayout tabs = new LinearLayout(ctx);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        int tabHeight = Math.round(height * 0.15f);
+        for (int i = 0; i < emojiTabs.length; i++) {
+            final int category = i;
+            TextView tab = new TextView(ctx);
+            tab.setText(EmojiData.ICONS[i]);
+            tab.setGravity(Gravity.CENTER);
+            tab.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(tabHeight * 0.5f, 26 * dp));
+            tab.setContentDescription(getResources().getString(EmojiData.NAMES[i]));
+            tab.setClickable(true);
+            tab.setFocusable(true);
+            tab.setOnClickListener(v -> {
+                closeExtras();
+                showEmojiCategory(category);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            if (i > 0) lp.setMarginStart(Math.round(3 * dp));
+            tabs.addView(tab, lp);
+            emojiTabs[i] = tab;
+        }
+        emojiPanel.addView(tabs, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, tabHeight));
+        emojiScroll = new ScrollView(ctx);
+        emojiScroll.setVerticalScrollBarEnabled(false);
+        emojiGrid = new LinearLayout(ctx);
+        emojiGrid.setOrientation(LinearLayout.VERTICAL);
+        emojiScroll.addView(emojiGrid);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollParams.topMargin = gap;
+        emojiPanel.addView(emojiScroll, scrollParams);
+        // About three and a half rows show, so the list visibly scrolls.
+        emojiCellHeight = Math.round(height * 0.62f / 3.5f);
+        LinearLayout emojiBottom = new LinearLayout(ctx);
+        emojiBottom.setOrientation(LinearLayout.HORIZONTAL);
+        KeyView emojiNext = toolKey(R.drawable.ic_layout_cycle, R.string.big_speak, cell);
+        emojiNext.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 14));
+        emojiNext.setColors(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
+        emojiNext.setContentDescription(getResources().getString(R.string.big_next_layout,
+                getResources().getString(R.string.big_speak)) + ". " + getResources().getString(R.string.layout_hold_desc));
+        emojiNext.setOnClickListener(v -> nextLayout());
+        emojiNext.setOnLongClickListener(v -> {
+            openMenu();
+            return true;
+        });
+        TextView emojiSpace = textKey(getResources().getString(R.string.big_space),
+                colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+                colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant), cell * 0.28f, false);
+        emojiSpace.setContentDescription(getResources().getString(R.string.big_space_desc));
+        emojiSpace.setOnClickListener(v -> {
+            closeExtras();
+            host.type(" ");
+        });
+        emojiSpace.setOnLongClickListener(v -> {
+            closeExtras();
+            host.openSettings();
+            return true;
+        });
+        KeyView emojiBack = toolKey(R.drawable.ic_backspace, 0, cell);
+        emojiBack.setContentDescription(getResources().getString(R.string.ime_backspace));
+        emojiBack.setOnClickListener(v -> {
+            closeExtras();
+            host.deleteBackward();
+        });
+        KeyView emojiEnter = toolKey(R.drawable.ic_enter, 0, cell);
+        emojiEnter.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorPrimaryContainer), 14));
+        emojiEnter.setColors(colorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer));
+        emojiEnter.setContentDescription(getResources().getString(R.string.ime_enter));
+        emojiEnter.setOnClickListener(v -> {
+            closeExtras();
+            host.pressEnter();
+        });
+        float[] bottomWeights = {2.1f, 4.6f, 1.5f, 1.7f};
+        View[] bottomKeys = {emojiNext, emojiSpace, emojiBack, emojiEnter};
+        for (int i = 0; i < bottomKeys.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, bottomWeights[i]);
+            if (i > 0) lp.setMarginStart(gap);
+            emojiBottom.addView(bottomKeys[i], lp);
+        }
+        LinearLayout.LayoutParams bottomParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(height * 0.2f));
+        bottomParams.topMargin = gap;
+        emojiPanel.addView(emojiBottom, bottomParams);
+        addView(emojiPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        // --- The layout menu (hold the corner key) ------------------------------
+        menu = new LinearLayout(ctx);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setBackgroundColor(colorAttr(com.google.android.material.R.attr.colorSurface));
+        menu.setClickable(true);
+        menu.setVisibility(GONE);
+        TextView menuTitle = new TextView(ctx);
+        menuTitle.setText(R.string.big_menu_title);
+        menuTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        menuTitle.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        menuTitle.setPadding(Math.round(4 * dp), 0, 0, Math.round(4 * dp));
+        menu.addView(menuTitle);
+        String[] icons = {"🎤", getResources().getString(R.string.ime_layout_letters_short),
+                getResources().getString(R.string.ime_layout_numbers_short),
+                getResources().getString(R.string.big_layout_symbols_short), "😊", "⌨"};
+        int[] names = {R.string.big_speak, R.string.layout_name_letters, R.string.layout_name_numbers,
+                R.string.layout_name_symbols, R.string.layout_name_emoji, R.string.layout_other_keyboard};
+        for (int row = 0; row < 3; row++) {
+            LinearLayout line = new LinearLayout(ctx);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 2; col++) {
+                final int i = row * 2 + col;
+                TextView tile = textKey(icons[i] + "\n" + getResources().getString(names[i]), 0, 0, cell * 0.36f, true);
+                tile.setTypeface(Typeface.DEFAULT_BOLD);
+                tile.setOnClickListener(v -> pickFromMenu(MENU_LAYOUTS[i]));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                if (col > 0) lp.setMarginStart(gap);
+                line.addView(tile, lp);
+                menuTiles[i] = tile;
+            }
+            LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+            if (row > 0) lineParams.topMargin = gap;
+            menu.addView(line, lineParams);
+        }
+        TextView menuCancel = textKey(getResources().getString(R.string.layout_menu_cancel),
+                colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                colorAttr(com.google.android.material.R.attr.colorOnSurface), cell * 0.32f, false);
+        menuCancel.setOnClickListener(v -> menu.setVisibility(GONE));
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(cell * 0.85f));
+        cancelParams.topMargin = gap;
+        menu.addView(menuCancel, cancelParams);
+        addView(menu, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // --- The clipboard list, over the speak screen -----------------------
         clipPanel = new LinearLayout(ctx);
@@ -417,17 +564,96 @@ final class BigKeysView extends FrameLayout {
 
     /** Shows a layout: the speak screen or one of the boards. */
     void show(int mode) {
-        if (mode != LETTERS && mode != NUMBERS && mode != SYMBOLS) mode = VOICE;
+        if (mode != LETTERS && mode != NUMBERS && mode != SYMBOLS && mode != EMOJI) mode = VOICE;
         if (mode != VOICE) {
             showClipboard(false);
             stopRead();
         }
+        menu.setVisibility(GONE);
         layout = mode;
+        boolean onBoard = mode == LETTERS || mode == NUMBERS || mode == SYMBOLS;
         grid.setVisibility(mode == VOICE ? VISIBLE : GONE);
-        board.setVisibility(mode == VOICE ? GONE : VISIBLE);
+        board.setVisibility(onBoard ? VISIBLE : GONE);
+        emojiPanel.setVisibility(mode == EMOJI ? VISIBLE : GONE);
         symbolPage = 0;
-        if (mode != VOICE) board.setRows(mode == LETTERS ? letterRows : mode == NUMBERS ? NUMBER_ROWS : SYMBOL_ROWS);
+        if (onBoard) board.setRows(mode == LETTERS ? letterRows : mode == NUMBERS ? NUMBER_ROWS : SYMBOL_ROWS);
+        else board.cancel();
+        if (mode == EMOJI && emojiCategory < 0) showEmojiCategory(0);
         updateNextLabel();
+    }
+
+    /** The emoji of one category, six big ones a row. */
+    private void showEmojiCategory(int category) {
+        emojiCategory = category;
+        for (int i = 0; i < emojiTabs.length; i++) {
+            boolean on = i == category;
+            emojiTabs[i].setBackground(keyBackground(on
+                    ? colorAttr(com.google.android.material.R.attr.colorSecondaryContainer)
+                    : colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh), 10));
+            emojiTabs[i].setSelected(on);
+        }
+        emojiGrid.removeAllViews();
+        String[] list = EmojiData.EMOJI[category];
+        int gap = Math.round(3 * dp);
+        for (int start = 0; start < list.length; start += 6) {
+            LinearLayout row = new LinearLayout(getContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 6; c++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+                if (c > 0) lp.setMarginStart(gap);
+                if (start + c >= list.length) {
+                    row.addView(new View(getContext()), lp);
+                    continue;
+                }
+                String emoji = list[start + c];
+                TextView cellView = new TextView(getContext());
+                cellView.setText(emoji);
+                cellView.setGravity(Gravity.CENTER);
+                cellView.setTextSize(TypedValue.COMPLEX_UNIT_PX, emojiCellHeight * 0.55f);
+                cellView.setBackground(keyBackground(
+                        colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest), 12));
+                cellView.setClickable(true);
+                cellView.setFocusable(true);
+                cellView.setOnClickListener(v -> {
+                    closeExtras();
+                    host.type(emoji);
+                });
+                row.addView(cellView, lp);
+            }
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, emojiCellHeight);
+            if (start > 0) rowParams.topMargin = gap;
+            emojiGrid.addView(row, rowParams);
+        }
+        emojiScroll.scrollTo(0, 0);
+    }
+
+    /** Holding the corner key: the layouts in big tiles, the one shown lit. */
+    private void openMenu() {
+        closeExtras();
+        stopRead();
+        board.cancel();
+        for (int i = 0; i < menuTiles.length; i++) {
+            boolean current = MENU_LAYOUTS[i] == layout;
+            boolean other = MENU_LAYOUTS[i] < 0;
+            menuTiles[i].setBackground(keyBackground(current
+                    ? colorAttr(com.google.android.material.R.attr.colorSecondaryContainer)
+                    : other ? colorAttr(com.google.android.material.R.attr.colorTertiaryContainer)
+                    : colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest), 16));
+            menuTiles[i].setTextColor(current
+                    ? colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer)
+                    : other ? colorAttr(com.google.android.material.R.attr.colorOnTertiaryContainer)
+                    : colorAttr(com.google.android.material.R.attr.colorOnSurface));
+            menuTiles[i].setSelected(current);
+        }
+        menu.setVisibility(VISIBLE);
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    private void pickFromMenu(int mode) {
+        menu.setVisibility(GONE);
+        if (mode < 0) host.switchKeyboard();
+        else host.switchLayout(mode);
     }
 
     /** The speak key's state, and a line under it (a status, an error). */
@@ -471,9 +697,7 @@ final class BigKeysView extends FrameLayout {
 
     /** EN / MULTI in the 6th reply's place while both voice models are installed. */
     void setModel(boolean offered, boolean english, boolean enabled) {
-        boolean changed = modelOffered != offered;
         modelOffered = offered;
-        if (changed) updateNextLabel();
         modelKey.setVisibility(offered ? VISIBLE : GONE);
         if (lastReply != null) lastReply.setVisibility(offered ? GONE : VISIBLE);
         styleModelHalf(modelEnglish, english);
@@ -499,6 +723,7 @@ final class BigKeysView extends FrameLayout {
     void onHidden() {
         stopRead();
         showClipboard(false);
+        menu.setVisibility(GONE);
         board.cancel();
     }
 
@@ -609,24 +834,25 @@ final class BigKeysView extends FrameLayout {
         if (mode == VOICE) return LETTERS;
         if (mode == LETTERS) return NUMBERS;
         if (mode == NUMBERS) return SYMBOLS;
+        if (mode == SYMBOLS) return EMOJI;
         return VOICE;
     }
 
-    /** The corner key says where it goes next: ABC, 123, @#€ or Speak. */
+    /** The corner key says where it goes next: ABC, 123, @#€, 😊 or Speak. */
     private String nextLabel() {
         switch (nextOf(layout)) {
             case LETTERS: return getResources().getString(R.string.ime_layout_letters_short);
             case NUMBERS: return getResources().getString(R.string.ime_layout_numbers_short);
             case SYMBOLS: return getResources().getString(R.string.big_layout_symbols_short);
+            case EMOJI: return "😊";
             default: return getResources().getString(R.string.big_speak);
         }
     }
 
     private void updateNextLabel() {
         nextKey.setLabel(nextLabel());
-        String description = getResources().getString(R.string.big_next_layout, nextLabel());
-        nextKey.setContentDescription(modelOffered ? description
-                : description + ". " + getResources().getString(R.string.ime_model_hold_desc));
+        nextKey.setContentDescription(getResources().getString(R.string.big_next_layout, nextLabel())
+                + ". " + getResources().getString(R.string.layout_hold_desc));
         board.invalidate();
     }
 
@@ -1064,11 +1290,11 @@ final class BigKeysView extends FrameLayout {
             typedOnPress = false;
             host.openSettings();
         };
-        /** The corner key held, without the EN / MULTI key: the other keyboard. */
-        private final Runnable switchKeyboard = () -> {
+        /** The corner key held: the layout menu, and the finger's lift does nothing. */
+        private final Runnable layoutMenu = () -> {
             cancel();
             typedOnPress = false;
-            host.switchKeyboard();
+            openMenu();
         };
 
         Board(Context c) {
@@ -1093,7 +1319,7 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(repeat);
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
-            handler.removeCallbacks(switchKeyboard);
+            handler.removeCallbacks(layoutMenu);
             pressedRow = -1;
             pressedKey = -1;
             accents = null;
@@ -1164,7 +1390,8 @@ final class BigKeysView extends FrameLayout {
                     if (v.equals(K_BACK)) {
                         host.deleteBackward();
                         handler.postDelayed(repeat, REPEAT_DELAY_MS);
-                    } else if (!liftToType) {
+                    } else if (!liftToType && !v.equals(K_NEXT)) {
+                        // (The corner key goes on lift even here: held, it opens the menu.)
                         typedOnPress = true;
                         act(v);
                     }
@@ -1221,15 +1448,15 @@ final class BigKeysView extends FrameLayout {
             pressedKey = k;
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
-            handler.removeCallbacks(switchKeyboard);
+            handler.removeCallbacks(layoutMenu);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])) {
                 // As on the compact keyboard: the phone's long-press time
                 // (Settings → Accessibility → Touch & hold delay).
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
             } else if (K_SPACE.equals(values[r][k])) {
                 handler.postDelayed(openSettings, SETTINGS_HOLD_MS);
-            } else if (K_NEXT.equals(values[r][k]) && !modelOffered && liftToType) {
-                handler.postDelayed(switchKeyboard, SETTINGS_HOLD_MS);
+            } else if (K_NEXT.equals(values[r][k])) {
+                handler.postDelayed(layoutMenu, android.view.ViewConfiguration.getLongPressTimeout());
             }
             invalidate();
         }

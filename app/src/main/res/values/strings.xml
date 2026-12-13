@@ -468,6 +468,22 @@
     <string name="big_keys_multi_language_desc">The Big keys\' words and reading voice when voice input is on MULTI. EN always uses English.</string>
     <string name="big_keys_replies_for">Replies for</string>
     <string name="big_space_desc">Space. Hold for settings</string>
+    <string name="big_menu_title">Keyboards · tap to choose</string>
+    <string name="layout_name_letters">Letters</string>
+    <string name="layout_name_numbers">Numbers</string>
+    <string name="layout_name_symbols">Symbols</string>
+    <string name="layout_name_emoji">Emoji</string>
+    <string name="layout_other_keyboard">Other keyboard</string>
+    <string name="layout_menu_cancel">Cancel</string>
+    <string name="layout_hold_desc">Hold for every layout</string>
+    <string name="emoji_cat_smileys">Smileys</string>
+    <string name="emoji_cat_people">Gestures and people</string>
+    <string name="emoji_cat_hearts">Hearts</string>
+    <string name="emoji_cat_nature">Animals and nature</string>
+    <string name="emoji_cat_food">Food and drink</string>
+    <string name="emoji_cat_activities">Activities and travel</string>
+    <string name="emoji_cat_objects">Objects</string>
+    <string name="emoji_cat_symbols">Symbols</string>
     <string-array name="big_keys_default_replies">
         <item>Yes</item>
         <item>No</item>

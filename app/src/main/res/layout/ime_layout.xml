@@ -16,7 +16,8 @@
 
     <!-- Main area (196 dp): the record area, or the clipboard list in its
          place, with the clipboard and paste keys on top of both. Left
-         column: read aloud/model, cancel, symbols, letters/emoji. Right column: clipboard/paste, undo/redo, clean-up/voice
+         column: read aloud/model, cancel. (The layouts: the key bottom left,
+         which goes round them; hold it for all of them.) Right column: clipboard/paste, undo/redo, clean-up/voice
          edit, Select all/backspace (enter is right below, in the bottom
          row). -->
     <FrameLayout
@@ -142,58 +143,6 @@
                 android:focusable="true"
                 android:visibility="gone"
                 android:contentDescription="@string/ime_cancel_recording"/>
-
-            <!-- #+=: opens the symbols keyboard. -->
-            <TextView
-                android:id="@+id/ime_symbols_key"
-                android:layout_width="56dp"
-                android:layout_height="40dp"
-                android:layout_gravity="start|top"
-                android:layout_marginTop="104dp"
-                android:gravity="center"
-                android:background="@drawable/bg_ime_key"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="@string/ime_layout_symbols"
-                android:text="@string/ime_layout_symbols_short"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorOnSurfaceVariant"/>
-
-            <!-- Bottom left: the letters keyboard and emoji, right above the
-                 number pad key (the layout keys stay together). -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start|bottom"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/ime_letters_key"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:gravity="center"
-                    android:background="@drawable/bg_ime_key"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="@string/ime_layout_letters"
-                    android:text="@string/ime_layout_letters_short"
-                    android:textAppearance="?attr/textAppearanceLabelLarge"
-                    android:textColor="?attr/colorOnSurfaceVariant"/>
-
-                <ImageView
-                    android:id="@+id/ime_emoji_key"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="8dp"
-                    android:src="@drawable/ic_emoji"
-                    android:scaleType="centerInside"
-                    android:background="@drawable/bg_ime_key"
-                    android:tint="?attr/colorOnSurfaceVariant"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="@string/ime_layout_emoji"
-                    tools:ignore="UseAppTint"/>
-            </LinearLayout>
 
             <!-- Clean up the field's text (or the selection) with the language
                  model. Shown while one is imported. Third row on the right,
@@ -595,8 +544,10 @@
         </ScrollView>
     </FrameLayout>
 
-    <!-- Bottom key row: number pad, comma, space, full stop (hold for
-         more punctuation), enter. -->
+    <!-- Bottom key row: the layout key (goes round letters, numbers,
+         symbols, emoji and back to voice, named after the next one; held,
+         every layout and another keyboard), comma, space, full stop (hold
+         for more punctuation), enter. -->
     <LinearLayout
         android:id="@+id/ime_bottom_row"
         android:layout_width="match_parent"
@@ -614,8 +565,8 @@
             android:background="@drawable/bg_ime_key"
             android:clickable="true"
             android:focusable="true"
-            android:contentDescription="@string/ime_layout_numbers"
-            android:text="@string/ime_layout_numbers_short"
+            android:contentDescription="@string/ime_layout_letters"
+            android:text="@string/ime_layout_letters_short"
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:textColor="?attr/colorOnSurfaceVariant"/>
 

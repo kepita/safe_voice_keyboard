@@ -379,22 +379,18 @@ public class RustInputMethodService extends InputMethodService {
             spaceButton.setContentDescription(getString(R.string.big_space_desc));
             spaceButton.setOnClickListener(v -> insertSpace());
 
-            // Number pad and the 123 key that opens it.
-            // The other layouts, and the keys that open them.
+            // The other layouts: one key, bottom left, goes round them
+            // (letters first); held, all of them and another keyboard.
             panel = view.findViewById(R.id.ime_panel);
             setUpBigKeys((LinearLayout) view, night);
             View layoutSwitch = view.findViewById(R.id.ime_layout_switch);
-            layoutSwitch.setOnClickListener(v -> switchLayout(LAYOUT_NUMBERS));
-            // Without the EN / MULTI key (one voice model), holding 123
-            // switches keyboard instead.
+            layoutSwitch.setOnClickListener(v -> switchLayout(nextLayout(LAYOUT_VOICE)));
             layoutSwitch.setOnLongClickListener(v -> {
-                if (ModelStore.hasEnglishModel(this)) return false;
-                onSwitchKeyboardKey();
+                showLayoutMenu(v);
                 return true;
             });
-            view.findViewById(R.id.ime_letters_key).setOnClickListener(v -> switchLayout(LAYOUT_LETTERS));
-            view.findViewById(R.id.ime_symbols_key).setOnClickListener(v -> switchLayout(LAYOUT_SYMBOLS));
-            view.findViewById(R.id.ime_emoji_key).setOnClickListener(v -> switchLayout(LAYOUT_EMOJI));
+            layoutSwitch.setContentDescription(getString(R.string.ime_layout_letters)
+                    + ". " + getString(R.string.layout_hold_desc));
             view.findViewById(R.id.ime_comma).setOnClickListener(v -> typePunctuation(","));
             bindDotKey(view.findViewById(R.id.ime_dot));
             showLayout(layoutMode);
@@ -1117,11 +1113,8 @@ public class RustInputMethodService extends InputMethodService {
     static final int LAYOUT_EMOJI = 4;
 
     // Keys that aren't characters. "@n" after one sets its width (default 1).
-    private static final String KEY_VOICE = "{voice}";
-    private static final String KEY_LETTERS = "{abc}";
-    private static final String KEY_NUMBERS = "{123}";
-    private static final String KEY_SYMBOLS = "{sym}";
-    private static final String KEY_EMOJI = "{emoji}";
+    /** The layout key: goes round the layouts; held, all of them. */
+    private static final String KEY_NEXT = "{next}";
     private static final String KEY_SHIFT = "{shift}";
     private static final String KEY_SPACE = "{space}";
     private static final String KEY_BACKSPACE = "{back}";
@@ -1132,47 +1125,74 @@ public class RustInputMethodService extends InputMethodService {
     private static final String KEY_GAP = "{gap}";
 
     /**
-     * The number pad. The layout keys sit where they are in the voice
-     * layout: symbols and letters on the left, the mic (back to voice) at
-     * the bottom left, where 123 is.
+     * The number pad: 1 to 9 in a 3 × 3 block like a dial pad, 0 under 8,
+     * delete, space and comma down the right; the layout key bottom left,
+     * as on every layout. All keys one width, so the columns line up.
      */
     private static final String[][] NUMBER_KEYS = {
-            {KEY_EMOJI, "1", "2", "3", "-"},
-            {KEY_SYMBOLS, "4", "5", "6", KEY_SPACE},
-            {KEY_LETTERS, "7", "8", "9", KEY_BACKSPACE},
-            {KEY_VOICE, ",", "0", ".", KEY_ENTER},
+            {"1", "2", "3", KEY_BACKSPACE},
+            {"4", "5", "6", KEY_SPACE},
+            {"7", "8", "9", ","},
+            {KEY_NEXT, "0", ".", KEY_ENTER},
     };
 
     private static final String[][] LETTER_KEYS = {
             {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
             {KEY_GAP + "@0.5", "a", "s", "d", "f", "g", "h", "j", "k", "l", KEY_GAP + "@0.5"},
             {KEY_SHIFT + "@1.5", "z", "x", "c", "v", "b", "n", "m", KEY_BACKSPACE + "@1.5"},
-            {KEY_VOICE + "@1.3", KEY_NUMBERS + "@1.3", KEY_EMOJI, ",", KEY_SPACE + "@4",
-                    KEY_DOT, KEY_ENTER + "@1.5"},
+            {KEY_NEXT + "@1.5", ",", KEY_SPACE + "@5", KEY_DOT, KEY_ENTER + "@1.5"},
     };
 
     private static final String[][] SYMBOL_KEYS = {
             {"~", "@", "#", "€", "$", "%", "&", "*", "(", ")"},
             {"-", "+", "=", "/", "\\", "_", "<", ">", "[", "]"},
-            {KEY_LETTERS + "@1.5", "'", "\"", ":", ";", "!", "?", "|", KEY_BACKSPACE + "@1.5"},
-            {KEY_VOICE + "@1.3", KEY_NUMBERS + "@1.3", KEY_EMOJI, ",", KEY_SPACE + "@4",
-                    ".", KEY_ENTER + "@1.5"},
+            {"'", "\"", ":", ";", "!", "?", "|", KEY_BACKSPACE + "@1.5"},
+            {KEY_NEXT + "@1.5", ",", KEY_SPACE + "@5", ".", KEY_ENTER + "@1.5"},
     };
 
     private static final String[] EMOJI_BOTTOM_KEYS = {
-            KEY_VOICE + "@1.3", KEY_LETTERS + "@1.3", KEY_NUMBERS + "@1.3", KEY_SPACE + "@4",
-            KEY_BACKSPACE + "@1.5", KEY_ENTER + "@1.5",
+            KEY_NEXT + "@1.5", KEY_SPACE + "@5", KEY_BACKSPACE + "@1.5", KEY_ENTER + "@1.5",
     };
 
-    /** Common emoji, most used first. */
-    private static final String[] EMOJI = (
-            "😂 ❤️ 😍 🤣 😊 🙏 😭 😘 👍 😅 👏 😁 🔥 🥰 💕 😢 🤔 😆 🙄 💪 😉 👌 🤗 💙 "
-            + "😔 😎 😇 🌹 🤦 🎉 💞 ✌️ ✨ 🤷 😱 😌 🌸 🙌 😋 💗 💚 😏 💛 🙂 💓 🤩 😄 😀 "
-            + "😃 🙈 💯 😜 🥺 😴 😒 😬 🤭 🤞 😳 🤪 😡 😤 🥳 😮 😐 🤤 😩 😞 🤯 😪 😷 🤒 "
-            + "🤧 🥵 🥶 😵 🤐 🙃 😶 😑 🤨 🧐 🤓 😕 😟 🙁 😣 😖 😫 😠 😨 😰 😥 😓 🤫 "
-            + "👋 🤝 👎 ✋ 🤟 🤘 👀 💔 🧡 💜 🖤 🤍 💤 💥 💫 ⭐ 🌈 ☀️ 🌙 ⚡ ❄️ ☕ 🍕 "
-            + "🍔 🍰 🎂 🍷 🍺 🥂 🎁 🎈 ⚽ 🏃 🚴 🚗 ✈️ 🏠 💼 📱 💻 📷 🎵 📅 ⏰ ✅ ❌ ❓ ❗ "
-            + "➡️ ⬅️ 👶 👨‍👩‍👧 🐶 🐱 🌻 🍀 🎄").split(" ");
+    /** The emoji category shown on the emoji layout. */
+    private int emojiCategory;
+
+    /** The order the layout key goes round: voice, letters, numbers, symbols, emoji. */
+    static int nextLayout(int mode) {
+        switch (mode) {
+            case LAYOUT_VOICE: return LAYOUT_LETTERS;
+            case LAYOUT_LETTERS: return LAYOUT_NUMBERS;
+            case LAYOUT_NUMBERS: return LAYOUT_SYMBOLS;
+            case LAYOUT_SYMBOLS: return LAYOUT_EMOJI;
+            default: return LAYOUT_VOICE;
+        }
+    }
+
+    /** The layouts of the hold strip, in its order, then ⌨ (another keyboard). */
+    private static final int[] STRIP_LAYOUTS = {LAYOUT_VOICE, LAYOUT_LETTERS, LAYOUT_NUMBERS, LAYOUT_SYMBOLS, LAYOUT_EMOJI};
+
+    /**
+     * The layout key held: a strip above it with every layout (🎤 ABC 123
+     * #+= 😊, the one shown lit) and ⌨ another keyboard, like the accents.
+     */
+    private void showLayoutMenu(View anchor) {
+        String[] marks = {"🎤", getString(R.string.ime_layout_letters_short),
+                getString(R.string.ime_layout_numbers_short), getString(R.string.ime_layout_symbols_short),
+                "😊", "⌨"};
+        int current = 0;
+        for (int i = 0; i < STRIP_LAYOUTS.length; i++) {
+            if (STRIP_LAYOUTS[i] == layoutMode) current = i;
+        }
+        showMarks(anchor, marks, R.string.layout_hold_desc, false, current, mark -> {
+            for (int i = 0; i < STRIP_LAYOUTS.length; i++) {
+                if (marks[i].equals(mark)) {
+                    switchLayout(STRIP_LAYOUTS[i]);
+                    return;
+                }
+            }
+            onSwitchKeyboardKey();
+        });
+    }
 
     /** What the full stop's long press offers. */
     private static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
@@ -1239,8 +1259,6 @@ public class RustInputMethodService extends InputMethodService {
         if (mode != LAYOUT_VOICE) showClipboardPanel(false);
         dismissPunctuation();
         if (bigKeys != null) {
-            // Big keys have no emoji page: the favourites are on the speak screen.
-            if (mode == LAYOUT_EMOJI) mode = LAYOUT_VOICE;
             layoutMode = mode;
             bigKeys.show(mode);
             return;
@@ -1279,35 +1297,63 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** Emoji: a scrolling grid, with a row of keys below it. */
+    /** The emoji layout: a tab per category above the category's emoji, eight a row. */
     private void buildEmojiPanel(float dp) {
         Context ctx = panel.getContext();
+        LinearLayout tabs = new LinearLayout(ctx);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        for (int t = 0; t < EmojiData.ICONS.length; t++) {
+            final int category = t;
+            TextView tab = new TextView(ctx);
+            tab.setText(EmojiData.ICONS[t]);
+            tab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+            tab.setGravity(android.view.Gravity.CENTER);
+            tab.setBackgroundResource(R.drawable.bg_ime_key_toggle);
+            tab.setSelected(t == emojiCategory);
+            tab.setContentDescription(getString(EmojiData.NAMES[t]));
+            tab.setClickable(true);
+            tab.setFocusable(true);
+            tab.setOnClickListener(v -> {
+                emojiCategory = category;
+                buildPanel(LAYOUT_EMOJI);
+            });
+            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            if (t > 0) tabParams.setMarginStart(Math.round(2 * dp));
+            tabs.addView(tab, tabParams);
+        }
+        panel.addView(tabs, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(36 * dp)));
         android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
         LinearLayout grid = new LinearLayout(ctx);
         grid.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(grid);
+        String[] emoji = EmojiData.EMOJI[emojiCategory];
         int perRow = 8;
         int cellHeight = Math.round(44 * dp);
-        for (int i = 0; i < EMOJI.length; i += perRow) {
+        for (int i = 0; i < emoji.length; i += perRow) {
             LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < perRow; c++) {
                 TextView cell = new TextView(ctx);
                 LinearLayout.LayoutParams cellParams =
                         new LinearLayout.LayoutParams(0, cellHeight, 1f);
-                if (i + c < EMOJI.length) {
-                    String emoji = EMOJI[i + c];
-                    cell.setText(emoji);
+                if (i + c < emoji.length) {
+                    String e = emoji[i + c];
+                    cell.setText(e);
                     cell.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24);
                     cell.setGravity(android.view.Gravity.CENTER);
                     cell.setBackgroundResource(android.R.drawable.list_selector_background);
-                    cell.setOnClickListener(v -> commitKey(emoji));
+                    cell.setOnClickListener(v -> commitKey(e));
                 }
                 row.addView(cell, cellParams);
             }
             grid.addView(row);
         }
-        panel.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollParams.topMargin = Math.round(4 * dp);
+        panel.addView(scroll, scrollParams);
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.round(44 * dp));
         rowParams.topMargin = Math.round(8 * dp);
@@ -1352,8 +1398,24 @@ public class RustInputMethodService extends InputMethodService {
         int description = 0;
         String label = null;
         switch (key) {
-            case KEY_VOICE: icon = R.drawable.ic_mic; description = R.string.ime_layout_voice; break;
-            case KEY_EMOJI: icon = R.drawable.ic_emoji; description = R.string.ime_layout_emoji; break;
+            case KEY_NEXT: {
+                // Named after where it goes next: ABC, 123, #+=, the emoji or the mic.
+                int target = nextLayout(layoutMode);
+                if (target == LAYOUT_VOICE) {
+                    icon = R.drawable.ic_mic;
+                    description = R.string.ime_layout_voice;
+                } else if (target == LAYOUT_EMOJI) {
+                    icon = R.drawable.ic_emoji;
+                    description = R.string.ime_layout_emoji;
+                } else {
+                    label = getString(target == LAYOUT_LETTERS ? R.string.ime_layout_letters_short
+                            : target == LAYOUT_NUMBERS ? R.string.ime_layout_numbers_short
+                            : R.string.ime_layout_symbols_short);
+                    description = target == LAYOUT_LETTERS ? R.string.ime_layout_letters
+                            : target == LAYOUT_NUMBERS ? R.string.ime_layout_numbers : R.string.ime_layout_symbols;
+                }
+                break;
+            }
             case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.big_space_desc; break;
             case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
             case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
@@ -1362,9 +1424,6 @@ public class RustInputMethodService extends InputMethodService {
                         : shiftOn ? R.drawable.ic_shift_on : R.drawable.ic_shift;
                 description = capsLock ? R.string.ime_caps_lock : R.string.ime_shift;
                 break;
-            case KEY_LETTERS: label = getString(R.string.ime_layout_letters_short); description = R.string.ime_layout_letters; break;
-            case KEY_NUMBERS: label = getString(R.string.ime_layout_numbers_short); description = R.string.ime_layout_numbers; break;
-            case KEY_SYMBOLS: label = getString(R.string.ime_layout_symbols_short); description = R.string.ime_layout_symbols; break;
             default: break;
         }
         View view;
@@ -1395,11 +1454,14 @@ public class RustInputMethodService extends InputMethodService {
             view = text;
         }
         switch (key) {
-            case KEY_VOICE: view.setOnClickListener(v -> switchLayout(LAYOUT_VOICE)); break;
-            case KEY_LETTERS: view.setOnClickListener(v -> switchLayout(LAYOUT_LETTERS)); break;
-            case KEY_NUMBERS: view.setOnClickListener(v -> switchLayout(LAYOUT_NUMBERS)); break;
-            case KEY_SYMBOLS: view.setOnClickListener(v -> switchLayout(LAYOUT_SYMBOLS)); break;
-            case KEY_EMOJI: view.setOnClickListener(v -> switchLayout(LAYOUT_EMOJI)); break;
+            case KEY_NEXT:
+                view.setOnClickListener(v -> switchLayout(nextLayout(layoutMode)));
+                view.setOnLongClickListener(v -> {
+                    showLayoutMenu(v);
+                    return true;
+                });
+                view.setContentDescription(getString(description) + ". " + getString(R.string.layout_hold_desc));
+                break;
             case KEY_SHIFT:
                 view.setOnClickListener(v -> {
                     long now = android.os.SystemClock.uptimeMillis();
@@ -1580,6 +1642,12 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
                            java.util.function.Consumer<String> pick) {
+        showMarks(anchor, marks, description, alignRight, 0, pick);
+    }
+
+    /** As above, with the mark at {@code highlight} lit (the default, or the current layout). */
+    private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
+                           int highlight, java.util.function.Consumer<String> pick) {
         dismissPunctuation();
         Context ctx = anchor.getContext();
         float dp = getResources().getDisplayMetrics().density;
@@ -1606,11 +1674,16 @@ public class RustInputMethodService extends InputMethodService {
             TextView key = new TextView(ctx);
             key.setText(mark);
             key.setGravity(android.view.Gravity.CENTER);
-            key.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
+            // Words such as ABC or #+= get a smaller size and a wider key.
+            boolean word = mark.length() >= 3;
+            key.setTextAppearance(word
+                    ? com.google.android.material.R.style.TextAppearance_Material3_TitleMedium
+                    : com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
             key.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             key.setTextColor(onAccent);
-            if (i == 0) {
-                // The first mark is the default: a soft highlight.
+            if (word) key.setPadding(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
+            if (i == highlight) {
+                // The default (or current) mark: a soft highlight.
                 android.graphics.drawable.GradientDrawable first =
                         new android.graphics.drawable.GradientDrawable();
                 first.setCornerRadius(12 * dp);
@@ -1626,7 +1699,8 @@ public class RustInputMethodService extends InputMethodService {
                 pick.accept(mark);
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    Math.round(38 * dp), Math.round(52 * dp));
+                    word ? LinearLayout.LayoutParams.WRAP_CONTENT : Math.round(38 * dp), Math.round(52 * dp));
+            if (word) key.setMinWidth(Math.round(44 * dp));
             if (i > 0) params.setMarginStart(Math.round(2 * dp));
             bar.addView(key, params);
         }
