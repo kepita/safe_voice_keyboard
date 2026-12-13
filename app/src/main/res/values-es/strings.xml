@@ -377,6 +377,7 @@
     <string name="big_undo">Deshacer</string>
     <string name="big_redo">Rehacer</string>
     <string name="big_delete">Borrar</string>
+    <string name="big_cancel_recording">Descartar</string>
     <string name="big_delete_desc">Borrar: toque para una letra, mantenga para la última palabra, siga manteniendo para borrarlo todo</string>
     <string name="big_space">espacio</string>
     <string name="big_send">Enviar</string>

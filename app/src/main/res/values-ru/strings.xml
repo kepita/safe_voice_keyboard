@@ -381,6 +381,7 @@
     <string name="big_undo">Отменить</string>
     <string name="big_redo">Повторить</string>
     <string name="big_delete">Удалить</string>
+    <string name="big_cancel_recording">Сбросить</string>
     <string name="big_delete_desc">Удалить: нажмите для буквы, удерживайте для последнего слова, ещё дольше — чтобы стереть всё</string>
     <string name="big_space">пробел</string>
     <string name="big_send">Отправить</string>
