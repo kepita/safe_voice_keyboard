@@ -131,7 +131,6 @@
     <string name="ime_paste">Вставить</string>
     <string name="ime_undo">Отменить</string>
     <string name="ime_redo">Повторить</string>
-    <string name="ime_settings">Настройки</string>
     <string name="clipboard_clear_all">Очистить всё</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">Удалить %d элемент?</item>
@@ -145,7 +144,6 @@
     <string name="ime_paste_empty">Буфер обмена пуст</string>
     <string name="ime_need_mic">Нет разрешения на микрофон</string>
     <string name="ime_need_mic_hint">Откройте приложение, чтобы выдать его</string>
-    <string name="ime_switch_keyboard">Сменить клавиатуру</string>
     <string name="ime_space">Пробел</string>
     <string name="ime_enter">Ввод</string>
     <string name="ime_backspace">Удалить</string>
@@ -384,8 +382,6 @@
     <string name="big_redo">Повторить</string>
     <string name="big_delete">Удалить</string>
     <string name="big_delete_desc">Удалить: нажмите для буквы, удерживайте для последнего слова, ещё дольше — чтобы стереть всё</string>
-    <string name="big_cleared">Сообщение стёрто</string>
-    <string name="big_cleared_undo">Отменить</string>
     <string name="big_space">пробел</string>
     <string name="big_send">Отправить</string>
     <string name="big_enter">Ввод</string>
@@ -399,6 +395,7 @@
     <string name="big_model_multi">Голосовая модель: многоязычная. Нажмите для английской.</string>
     <string name="big_next_layout">Следующая клавиатура: %1$s</string>
     <string name="big_board_desc">Клавиши: нажмите, сдвиньте на нужную, отпустите для ввода</string>
+    <string name="ime_read_aloud">Прочитать вслух</string>
     <string name="ime_model_hold_desc">Удерживайте, чтобы сменить клавиатуру</string>
     <string name="big_keys_multi_language">Язык с MULTI</string>
     <string name="big_keys_multi_language_desc">Слова крупных клавиш и голос чтения, когда голосовой ввод в режиме MULTI. EN всегда на английском.</string>

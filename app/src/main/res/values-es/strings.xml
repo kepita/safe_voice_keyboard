@@ -131,7 +131,6 @@
     <string name="ime_paste">Pegar</string>
     <string name="ime_undo">Deshacer</string>
     <string name="ime_redo">Rehacer</string>
-    <string name="ime_settings">Ajustes</string>
     <string name="clipboard_clear_all">Borrar todo</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">¿Borrar %d elemento?</item>
@@ -144,7 +143,6 @@
     <string name="ime_paste_empty">El portapapeles está vacío</string>
     <string name="ime_need_mic">Sin permiso de micrófono</string>
     <string name="ime_need_mic_hint">Abre la app para concederlo</string>
-    <string name="ime_switch_keyboard">Cambiar teclado</string>
     <string name="ime_space">Espacio</string>
     <string name="ime_enter">Intro</string>
     <string name="ime_backspace">Retroceso</string>
@@ -380,8 +378,6 @@
     <string name="big_redo">Rehacer</string>
     <string name="big_delete">Borrar</string>
     <string name="big_delete_desc">Borrar: toque para una letra, mantenga para la última palabra, siga manteniendo para borrarlo todo</string>
-    <string name="big_cleared">Mensaje borrado</string>
-    <string name="big_cleared_undo">Deshacer</string>
     <string name="big_space">espacio</string>
     <string name="big_send">Enviar</string>
     <string name="big_enter">Intro</string>
@@ -395,6 +391,7 @@
     <string name="big_model_multi">Modelo de voz: multilingüe. Toque para inglés.</string>
     <string name="big_next_layout">Teclado siguiente: %1$s</string>
     <string name="big_board_desc">Teclas: pulse, deslice hasta la tecla correcta, suelte para escribir</string>
+    <string name="ime_read_aloud">Leer en voz alta</string>
     <string name="ime_model_hold_desc">Mantenga para cambiar de teclado</string>
     <string name="big_keys_multi_language">Idioma con MULTI</string>
     <string name="big_keys_multi_language_desc">Las palabras de las teclas grandes y la voz de lectura cuando la entrada de voz está en MULTI. EN siempre usa inglés.</string>

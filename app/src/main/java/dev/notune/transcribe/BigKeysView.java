@@ -1,6 +1,5 @@
 package dev.notune.transcribe;
 
-import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -14,8 +13,6 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -24,8 +21,6 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.ExtractedText;
-import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -64,6 +59,10 @@ final class BigKeysView extends FrameLayout {
         /** Types a character, a word or an emoji, counted as a key edit. */
         void type(String text);
         void deleteBackward();
+        /** The last word, with the spaces around it (or the selection). */
+        void deleteWord();
+        /** The whole text of the field. */
+        void clearText();
         void pressEnter();
         void undoRedo(boolean redo);
         void paste();
@@ -137,11 +136,7 @@ final class BigKeysView extends FrameLayout {
 
     /** "key@width": a width only when a number follows the @, so the @ key itself survives. */
     private static final Pattern KEY_WIDTH = Pattern.compile("^(.+)@([\\d.]+)$");
-    /** The last word, with the spaces around it. */
-    private static final Pattern LAST_WORD = Pattern.compile("\\s*\\S+\\s*$");
 
-    private static final long WORD_DELETE_MS = 500;
-    private static final long CLEAR_ALL_MS = 1500;
     private static final long ACCENT_MS = 700;
     private static final long EDITED_SHOWN_MS = 3200;
     private static final long FLASH_MS = 1800;
@@ -164,9 +159,8 @@ final class BigKeysView extends FrameLayout {
     private final LinearLayout clipPanel;
     private final LinearLayout clipList;
     private final TextView clipEmpty;
-    private final LinearLayout toast;
-    private final TextView toastText;
-    private Runnable toastAction;
+    /** The Read key's voice: the phone's text-to-speech, in the keys' language. */
+    private final ReadAloud reader;
 
     private final KeyView sayKey;
     private final KeyView readKey;
@@ -397,37 +391,18 @@ final class BigKeysView extends FrameLayout {
         clipPanel.addView(back, backParams);
         addView(clipPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        // --- "Message cleared · Undo", until the next key --------------------
-        toast = new LinearLayout(ctx);
-        toast.setOrientation(LinearLayout.HORIZONTAL);
-        toast.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable toastBg = new GradientDrawable();
-        toastBg.setCornerRadius(14 * dp);
-        toastBg.setColor(colorAttr(com.google.android.material.R.attr.colorOnSurface));
-        toast.setBackground(toastBg);
-        toast.setElevation(6 * dp);
-        int tp = Math.round(12 * dp);
-        toast.setPadding(tp + Math.round(4 * dp), tp / 2, tp / 2, tp / 2);
-        toastText = new TextView(ctx);
-        toastText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        toastText.setTextColor(colorAttr(com.google.android.material.R.attr.colorSurface));
-        toast.addView(toastText, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView toastButton = textKey(getResources().getString(R.string.big_cleared_undo),
-                colorAttr(com.google.android.material.R.attr.colorPrimaryContainer),
-                colorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer), 18 * dp, false);
-        toastButton.setPadding(tp, 0, tp, 0);
-        toastButton.setOnClickListener(v -> {
-            Runnable action = toastAction;
-            hideToast();
-            if (action != null) action.run();
+        reader = new ReadAloud(ctx, locale, host::ic, new ReadAloud.Listener() {
+            @Override
+            public void onReading(boolean on) {
+                handler.removeCallbacks(resetReadKey);
+                styleReadKey(on, on ? R.string.big_read_stop : R.string.big_read);
+            }
+
+            @Override
+            public void onMessage(int text) {
+                flashReadKey(text);
+            }
         });
-        toast.addView(toastButton, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, Math.round(Math.min(cell, 64 * dp))));
-        toast.setVisibility(GONE);
-        toast.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-        LayoutParams toastParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT,
-                Gravity.TOP);
-        addView(toast, toastParams);
 
         refreshSpeak();
         updateNextLabel();
@@ -519,7 +494,6 @@ final class BigKeysView extends FrameLayout {
     void onHidden() {
         stopRead();
         showClipboard(false);
-        hideToast();
         board.cancel();
     }
 
@@ -651,107 +625,38 @@ final class BigKeysView extends FrameLayout {
         board.invalidate();
     }
 
-    /** Closes the toast and the clipboard list: a key was used. */
+    /** Closes the clipboard list: a key was used. */
     private void closeExtras() {
-        hideToast();
         showClipboard(false);
         host.anyKey();
     }
 
     // --- Delete: tap a letter, hold the last word, keep holding everything ----
 
-    @SuppressLint("ClickableViewAccessibility")
     private void bindDeleteKey(KeyView key) {
-        key.setContentDescription(getResources().getString(R.string.big_delete_desc));
-        final int[] fired = {0};
-        final ValueAnimator[] progress = {null};
-        Runnable word = () -> {
-            fired[0] = 1;
-            deleteLastWord();
-        };
-        Runnable all = () -> {
-            fired[0] = 2;
-            key.setProgress(0f);
-            clearAll();
-        };
-        key.setOnTouchListener((v, e) -> {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    closeExtras();
-                    stopRead();
-                    fired[0] = 0;
-                    key.setPressed(true);
-                    handler.postDelayed(word, WORD_DELETE_MS);
-                    handler.postDelayed(all, CLEAR_ALL_MS);
-                    ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-                    a.setDuration(CLEAR_ALL_MS);
-                    a.addUpdateListener(an -> {
-                        if (fired[0] < 2) key.setProgress((float) an.getAnimatedValue());
-                    });
-                    a.start();
-                    progress[0] = a;
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    handler.removeCallbacks(word);
-                    handler.removeCallbacks(all);
-                    if (progress[0] != null) progress[0].cancel();
-                    key.setProgress(0f);
-                    key.setPressed(false);
-                    if (fired[0] == 0 && e.getActionMasked() == MotionEvent.ACTION_UP) host.deleteBackward();
-                    return true;
-                default:
-                    return true;
+        DeleteHold.attach(key, new DeleteHold.Actions() {
+            @Override
+            public void touched() {
+                closeExtras();
+                stopRead();
+            }
+
+            @Override
+            public void letter() {
+                host.deleteBackward();
+            }
+
+            @Override
+            public void word() {
+                host.deleteWord();
+            }
+
+            @Override
+            public void all() {
+                host.clearText();
             }
         });
-        // TalkBack and Switch Access click without touch events.
-        key.setOnClickListener(v -> host.deleteBackward());
-    }
-
-    private void deleteLastWord() {
-        InputConnection ic = host.ic();
-        if (ic == null) return;
-        CharSequence selected = ic.getSelectedText(0);
-        if (selected != null && selected.length() > 0) {
-            host.deleteBackward();
-            return;
-        }
-        CharSequence before = ic.getTextBeforeCursor(200, 0);
-        if (before == null || before.length() == 0) return;
-        Matcher m = LAST_WORD.matcher(before);
-        if (m.find()) ic.deleteSurroundingText(before.length() - m.start(), 0);
-    }
-
-    /** Empties the field; the toast's Undo puts the text back. */
-    private void clearAll() {
-        InputConnection ic = host.ic();
-        if (ic == null) return;
-        CharSequence before = ic.getTextBeforeCursor(100000, 0);
-        CharSequence selected = ic.getSelectedText(0);
-        CharSequence after = ic.getTextAfterCursor(100000, 0);
-        String saved = (before == null ? "" : before.toString())
-                + (selected == null ? "" : selected.toString())
-                + (after == null ? "" : after.toString());
-        if (saved.isEmpty()) return;
-        ic.beginBatchEdit();
-        if (selected != null && selected.length() > 0) ic.commitText("", 1);
-        ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
-        ic.endBatchEdit();
-        showToast(getResources().getString(R.string.big_cleared), () -> {
-            InputConnection now = host.ic();
-            if (now != null) now.commitText(saved, 1);
-        });
-    }
-
-    private void showToast(String text, Runnable action) {
-        toastText.setText(text);
-        toastAction = action;
-        toast.setVisibility(VISIBLE);
-    }
-
-    private void hideToast() {
-        toast.setVisibility(GONE);
-        toastAction = null;
+        key.setContentDescription(getResources().getString(R.string.big_delete_desc));
     }
 
     // --- Clipboard list -------------------------------------------------------
@@ -759,7 +664,6 @@ final class BigKeysView extends FrameLayout {
     private void showClipboard(boolean show) {
         if (show == isClipboardShown()) return;
         if (show) {
-            hideToast();
             stopRead();
             if (speakState != SPEAK_IDLE) return; // keep the stop key reachable
             fillClipboard();
@@ -804,126 +708,21 @@ final class BigKeysView extends FrameLayout {
 
     // --- Read aloud: the phone's own voice (TextToSpeech), word by word -------
 
-    private TextToSpeech tts;
-    private boolean ttsReady;
-    private boolean reading;
-    private boolean readPending;
-    /** Where the read text starts in the field, to mark the word being read; -1: unknown. */
-    private int readBase = -1;
-    private String readText;
-    private final Runnable resetReadKey = () -> {
-        if (!reading) styleReadKey(false, R.string.big_read);
-    };
+    private final Runnable resetReadKey = this::resetReadKey;
+
+    /** The Read key's name back after a short message ("Nothing to read"). */
+    private void resetReadKey() {
+        if (!reader.isReading()) styleReadKey(false, R.string.big_read);
+    }
 
     private void read() {
         closeExtras();
-        if (reading || readPending) {
-            stopRead();
-            return;
-        }
-        InputConnection ic = host.ic();
-        if (ic == null) return;
-        String text;
-        int base = -1;
-        ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
-        if (et != null && et.text != null) {
-            text = et.text.toString();
-            base = et.startOffset;
-        } else {
-            CharSequence before = ic.getTextBeforeCursor(100000, 0);
-            CharSequence after = ic.getTextAfterCursor(100000, 0);
-            text = (before == null ? "" : before.toString()) + (after == null ? "" : after.toString());
-        }
-        if (text.trim().isEmpty()) {
-            flashReadKey(R.string.big_read_nothing);
-            return;
-        }
-        int max = TextToSpeech.getMaxSpeechInputLength();
-        if (text.length() > max) text = text.substring(0, max);
-        readText = text;
-        readBase = base;
-        if (tts == null) {
-            readPending = true;
-            styleReadKey(true, R.string.big_read_stop);
-            tts = new TextToSpeech(getContext().getApplicationContext(), status -> handler.post(() -> {
-                ttsReady = status == TextToSpeech.SUCCESS && tts != null;
-                if (!ttsReady) {
-                    readPending = false;
-                    flashReadKey(R.string.big_read_unavailable);
-                    return;
-                }
-                tts.setLanguage(locale);
-                tts.setOnUtteranceProgressListener(new Progress());
-                if (readPending) {
-                    readPending = false;
-                    speakNow();
-                }
-            }));
-        } else if (ttsReady) {
-            speakNow();
-        } else {
-            flashReadKey(R.string.big_read_unavailable);
-        }
-    }
-
-    private void speakNow() {
-        reading = true;
-        styleReadKey(true, R.string.big_read_stop);
-        if (tts.speak(readText, TextToSpeech.QUEUE_FLUSH, null, "big_keys_read") != TextToSpeech.SUCCESS) {
-            reading = false;
-            flashReadKey(R.string.big_read_unavailable);
-        }
-    }
-
-    private final class Progress extends UtteranceProgressListener {
-        @Override
-        public void onStart(String utteranceId) { }
-
-        @Override
-        public void onDone(String utteranceId) {
-            handler.post(BigKeysView.this::readEnded);
-        }
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public void onError(String utteranceId) {
-            handler.post(BigKeysView.this::readEnded);
-        }
-
-        @Override
-        public void onRangeStart(String utteranceId, int start, int end, int frame) {
-            handler.post(() -> markWord(start, end));
-        }
-    }
-
-    /** Underlines the word being read, as the text being typed is. */
-    private void markWord(int start, int end) {
-        if (!reading || readBase < 0) return;
-        InputConnection ic = host.ic();
-        if (ic != null) ic.setComposingRegion(readBase + start, readBase + end);
-    }
-
-    private void readEnded() {
-        if (!reading) return;
-        reading = false;
-        unmark();
-        styleReadKey(false, R.string.big_read);
-    }
-
-    private void unmark() {
-        if (readBase < 0) return;
-        InputConnection ic = host.ic();
-        if (ic != null) ic.finishComposingText();
+        reader.toggle();
     }
 
     /** Stops reading (any key does). */
     void stopRead() {
-        readPending = false;
-        if (!reading) return;
-        reading = false;
-        if (tts != null) tts.stop();
-        unmark();
-        styleReadKey(false, R.string.big_read);
+        reader.stop();
     }
 
     private void flashReadKey(int text) {
@@ -945,13 +744,8 @@ final class BigKeysView extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        stopRead();
+        reader.shutdown();
         handler.removeCallbacksAndMessages(null);
-        if (tts != null) {
-            tts.shutdown();
-            tts = null;
-            ttsReady = false;
-        }
     }
 
     // --- Building blocks ------------------------------------------------------
@@ -1065,8 +859,6 @@ final class BigKeysView extends FrameLayout {
         final TextView label;
         final TextView note;
         private final float maxLabelPx;
-        private float progress;
-        private final Paint progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         KeyView(Context c, float maxLabelPx) {
             super(c);
@@ -1077,7 +869,7 @@ final class BigKeysView extends FrameLayout {
             setPadding(p, p, p, p);
             setClickable(true);
             setFocusable(true);
-            setWillNotDraw(false);
+
             icon = new ImageView(c);
             icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(icon, new LayoutParams(Math.round(26 * dp), Math.round(26 * dp)));
@@ -1102,7 +894,6 @@ final class BigKeysView extends FrameLayout {
             LayoutParams np = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             np.topMargin = Math.round(2 * dp);
             addView(note, np);
-            progressPaint.setColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError));
         }
 
         void set(int iconRes, CharSequence text, CharSequence noteText) {
@@ -1137,11 +928,6 @@ final class BigKeysView extends FrameLayout {
             note.setTextColor(fg);
         }
 
-        void setProgress(float p) {
-            progress = p;
-            invalidate();
-        }
-
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             int w = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
@@ -1172,15 +958,6 @@ final class BigKeysView extends FrameLayout {
             }
         }
 
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            if (progress > 0f) {
-                // How far the hold has gone towards clearing everything.
-                float bar = 5 * dp;
-                canvas.drawRect(0, getHeight() - bar, getWidth() * progress, getHeight(), progressPaint);
-            }
-        }
     }
 
     /** Six equal columns and rows; each key covers whole cells. */

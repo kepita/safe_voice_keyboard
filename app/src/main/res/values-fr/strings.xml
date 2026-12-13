@@ -131,7 +131,6 @@
     <string name="ime_paste">Coller</string>
     <string name="ime_undo">Annuler</string>
     <string name="ime_redo">Rétablir</string>
-    <string name="ime_settings">Paramètres</string>
     <string name="clipboard_clear_all">Tout effacer</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">Supprimer %d élément ?</item>
@@ -144,7 +143,6 @@
     <string name="ime_paste_empty">Le presse-papiers est vide</string>
     <string name="ime_need_mic">Pas d\'autorisation du micro</string>
     <string name="ime_need_mic_hint">Ouvrez l\'application pour l\'accorder</string>
-    <string name="ime_switch_keyboard">Changer de clavier</string>
     <string name="ime_space">Espace</string>
     <string name="ime_enter">Entrée</string>
     <string name="ime_backspace">Retour arrière</string>
@@ -380,8 +378,6 @@
     <string name="big_redo">Rétablir</string>
     <string name="big_delete">Effacer</string>
     <string name="big_delete_desc">Effacer : touchez pour une lettre, maintenez pour le dernier mot, maintenez encore pour tout effacer</string>
-    <string name="big_cleared">Message effacé</string>
-    <string name="big_cleared_undo">Annuler</string>
     <string name="big_space">espace</string>
     <string name="big_send">Envoyer</string>
     <string name="big_enter">Entrée</string>
@@ -395,6 +391,7 @@
     <string name="big_model_multi">Modèle vocal : multilingue. Touchez pour anglais.</string>
     <string name="big_next_layout">Clavier suivant : %1$s</string>
     <string name="big_board_desc">Touches : appuyez, glissez jusqu\'à la bonne touche, relâchez pour taper</string>
+    <string name="ime_read_aloud">Lire à voix haute</string>
     <string name="ime_model_hold_desc">Maintenez pour changer de clavier</string>
     <string name="big_keys_multi_language">Langue avec MULTI</string>
     <string name="big_keys_multi_language_desc">Les mots des grandes touches et la voix de lecture quand la saisie vocale est sur MULTI. EN est toujours en anglais.</string>
