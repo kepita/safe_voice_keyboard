@@ -831,6 +831,7 @@ final class BigKeysView extends FrameLayout {
         if (".".equals(mark)) {
             // Held: ! ? ; : … ' " -, like the compact keyboard's full stop.
             key.setContentDescription(getResources().getString(R.string.ime_dot));
+            key.setCornerHint(getResources().getString(R.string.ime_dot_more));
             key.setOnLongClickListener(v -> {
                 closeExtras();
                 stopRead();
@@ -1199,6 +1200,31 @@ final class BigKeysView extends FrameLayout {
             spinner.setVisibility(busy ? VISIBLE : GONE);
             Object tag = icon.getTag();
             icon.setVisibility(!busy && tag instanceof Integer && (Integer) tag != 0 ? VISIBLE : GONE);
+        }
+
+        /** A small hint in the top-right corner (the full stop's "!?": it can be held). */
+        private String cornerHint;
+        private Paint cornerPaint;
+
+        void setCornerHint(String hint) {
+            cornerHint = hint;
+            if (cornerPaint == null) {
+                cornerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                cornerPaint.setTypeface(Typeface.DEFAULT_BOLD);
+                cornerPaint.setTextAlign(Paint.Align.RIGHT);
+                cornerPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
+                        getResources().getDisplayMetrics()));
+                cornerPaint.setColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+            }
+            setWillNotDraw(false);
+            invalidate();
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (cornerHint == null) return;
+            canvas.drawText(cornerHint, getWidth() - 7 * dp, 6 * dp - cornerPaint.ascent(), cornerPaint);
         }
 
         void setColors(int fg) {
@@ -1666,6 +1692,8 @@ final class BigKeysView extends FrameLayout {
                                 : Math.min(rowH * 0.26f, 22 * dp);
                         drawText(canvas, l, tmp, fg, max);
                     }
+                    if (layout == LETTERS && v.equals(".")) drawDotHint(canvas, tmp, pressed ? fg
+                            : colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
                 }
             }
             if (accents != null) {
@@ -1673,6 +1701,19 @@ final class BigKeysView extends FrameLayout {
             } else if (liftToType && pressedRow >= 0) {
                 drawBubble(canvas, radius);
             }
+        }
+
+        private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        /** The full stop's "!?" in its top-right corner: it can be held for more marks. */
+        private void drawDotHint(Canvas canvas, RectF box, int color) {
+            hintPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            hintPaint.setTextAlign(Paint.Align.RIGHT);
+            hintPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
+                    getResources().getDisplayMetrics()));
+            hintPaint.setColor(color);
+            canvas.drawText(getResources().getString(R.string.ime_dot_more),
+                    box.right - 5 * dp, box.top + 4 * dp - hintPaint.ascent(), hintPaint);
         }
 
         private void drawText(Canvas canvas, String l, RectF box, int color, float maxPx) {

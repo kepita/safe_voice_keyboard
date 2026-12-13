@@ -2630,8 +2630,10 @@ public class RustInputMethodService extends InputMethodService {
                     .llm(result);
             String cleaned = result != null ? result.text : null;
             // Any answer goes in: the model decides, and Undo brings the text
-            // back. Only a failure or an empty answer leaves it as it is.
-            if (error != null || cleaned == null || cleaned.trim().isEmpty()) {
+            // back. Only a failure, an empty answer or one about the
+            // instructions instead of the text leaves it as it is.
+            if (error != null || cleaned == null || cleaned.trim().isEmpty()
+                    || LlmEngine.echoesInstructions(LlmEngine.prompt(this), original, cleaned)) {
                 Metrics.record(this, fix.put("result", error != null
                         ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);
