@@ -91,37 +91,45 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
 
+                        <!-- Keyboard height: a slider in percent of the screen's height. -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="20dp"
+                            android:orientation="horizontal"
+                            android:baselineAligned="true">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/big_keys_height"
+                                android:textAppearance="?attr/textAppearanceBodyLarge"/>
+
+                            <TextView
+                                android:id="@+id/text_big_height"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorPrimary"/>
+                        </LinearLayout>
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="20dp"
-                            android:text="@string/big_keys_size"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"/>
+                            android:layout_marginTop="2dp"
+                            android:text="@string/big_keys_height_desc"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="?attr/colorOnSurfaceVariant"/>
 
-                        <com.google.android.material.button.MaterialButtonToggleGroup
-                            android:id="@+id/toggle_big_size"
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/slider_big_height"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            app:singleSelection="true"
-                            app:selectionRequired="true">
-
-                            <Button
-                                android:id="@+id/btn_big_normal"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/big_keys_size_normal"/>
-
-                            <Button
-                                android:id="@+id/btn_big_large"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="@string/big_keys_size_large"/>
-                        </com.google.android.material.button.MaterialButtonToggleGroup>
+                            android:contentDescription="@string/big_keys_height"
+                            android:stepSize="1"
+                            android:valueFrom="30"
+                            android:valueTo="60"/>
 
                         <TextView
                             android:layout_width="wrap_content"

@@ -346,9 +346,9 @@
     <string name="big_keys_title">Крупные клавиши</string>
     <string name="big_keys_card_desc">Для крупных пальцев и дрожащих рук: экран для речи, высокие буквы, меньше мелких кнопок.</string>
     <string name="btn_big_keys_open">Настройки крупных клавиш</string>
-    <string name="big_keys_size">Размер клавиш</string>
-    <string name="big_keys_size_normal">Обычные</string>
-    <string name="big_keys_size_large">Крупные</string>
+    <string name="big_keys_height">Высота клавиатуры</string>
+    <string name="big_keys_height_desc">Какую часть экрана занимают крупные клавиши. Применяется при следующем открытии клавиатуры.</string>
+    <string name="big_keys_height_value">%1$d%% экрана</string>
     <string name="big_keys_letters">Буквы</string>
     <string name="big_keys_lift">Ввод при отрыве пальца</string>
     <string name="big_keys_lift_desc">Показывает клавишу под пальцем; сдвиньте на нужную и отпустите.</string>

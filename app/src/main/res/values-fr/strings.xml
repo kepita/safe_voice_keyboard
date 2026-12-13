@@ -342,9 +342,9 @@
     <string name="big_keys_title">Grandes touches</string>
     <string name="big_keys_card_desc">Pour les gros doigts et les mains qui tremblent : un écran pour parler, des lettres hautes, moins de petits boutons.</string>
     <string name="btn_big_keys_open">Réglages des grandes touches</string>
-    <string name="big_keys_size">Taille des touches</string>
-    <string name="big_keys_size_normal">Normale</string>
-    <string name="big_keys_size_large">Grande</string>
+    <string name="big_keys_height">Hauteur du clavier</string>
+    <string name="big_keys_height_desc">La part de l\'écran que prennent les grandes touches. S\'applique à la prochaine ouverture du clavier.</string>
+    <string name="big_keys_height_value">%1$d %% de l\'écran</string>
     <string name="big_keys_letters">Lettres</string>
     <string name="big_keys_lift">Taper quand le doigt se lève</string>
     <string name="big_keys_lift_desc">Montre la touche sous le doigt ; glissez jusqu\'à la bonne, puis relâchez.</string>

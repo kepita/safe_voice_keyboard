@@ -409,9 +409,9 @@
     <string name="big_keys_title">Big keys</string>
     <string name="big_keys_card_desc">For big fingers and shaky hands: a screen to speak, tall letters, fewer small buttons.</string>
     <string name="btn_big_keys_open">Big keys settings</string>
-    <string name="big_keys_size">Key size</string>
-    <string name="big_keys_size_normal">Normal</string>
-    <string name="big_keys_size_large">Large</string>
+    <string name="big_keys_height">Keyboard height</string>
+    <string name="big_keys_height_desc">How much of the screen the big keys take. It applies the next time the keyboard opens.</string>
+    <string name="big_keys_height_value">%1$d%% of the screen</string>
     <string name="big_keys_letters">Letters</string>
     <string name="big_keys_lift">Type when the finger lifts</string>
     <string name="big_keys_lift_desc">Shows the key under the finger; slide to the right one, then let go.</string>

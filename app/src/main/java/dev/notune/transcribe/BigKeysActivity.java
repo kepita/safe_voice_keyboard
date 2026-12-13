@@ -55,10 +55,17 @@ public class BigKeysActivity extends AppCompatActivity {
             speakCard.setVisibility(checked ? View.VISIBLE : View.GONE);
         });
 
-        MaterialButtonToggleGroup size = findViewById(R.id.toggle_big_size);
-        size.check(BigKeysPrefs.isLarge(this) ? R.id.btn_big_large : R.id.btn_big_normal);
-        size.addOnButtonCheckedListener((g, id, checked) -> {
-            if (checked) BigKeysPrefs.setLarge(this, id == R.id.btn_big_large);
+        // The keyboard's height, in percent of the screen's; it applies the
+        // next time the keyboard opens.
+        com.google.android.material.slider.Slider height = findViewById(R.id.slider_big_height);
+        TextView heightValue = findViewById(R.id.text_big_height);
+        int percent = BigKeysPrefs.heightPercent(this);
+        height.setValue(percent);
+        heightValue.setText(getString(R.string.big_keys_height_value, percent));
+        height.setLabelFormatter(v -> getString(R.string.big_keys_height_value, Math.round(v)));
+        height.addOnChangeListener((s, value, fromUser) -> {
+            heightValue.setText(getString(R.string.big_keys_height_value, Math.round(value)));
+            if (fromUser) BigKeysPrefs.setHeightPercent(this, Math.round(value));
         });
 
         MaterialButtonToggleGroup letters = findViewById(R.id.toggle_big_letters);
