@@ -1364,9 +1364,9 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** What the full stop's long press offers. */
-    private static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
+    static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
     /** Marks of the hold strip that get a space after them, like the full stop. */
-    private static final String SPACED_MARKS = "!?;:…";
+    static final String SPACED_MARKS = "!?;:…";
 
     /** What a vowel's (or c's) long press offers on the letters keyboards (French, Dutch, German…). */
     static final java.util.Map<String, String[]> ACCENTS = new java.util.HashMap<>();
@@ -1784,12 +1784,20 @@ public class RustInputMethodService extends InputMethodService {
         key.setContentDescription(getString(R.string.ime_dot));
         key.setOnClickListener(v -> typePunctuation("."));
         key.setOnLongClickListener(v -> {
-            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, mark -> {
-                if (mark.length() == 1 && SPACED_MARKS.contains(mark)) typePunctuation(mark);
-                else commitKey(mark);
-            });
+            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, this::typeMark);
             return true;
         });
+    }
+
+    /** A mark from the full stop's strip: ! ? ; : … spaced like the full stop, ' " - bare. */
+    private void typeMark(String mark) {
+        if (mark.length() == 1 && SPACED_MARKS.contains(mark)) {
+            // On Big keys, French gets its narrow space before ? and !.
+            if (bigKeys != null) typeBigMark(mark);
+            else typePunctuation(mark);
+        } else {
+            commitKey(mark);
+        }
     }
 
     /**
@@ -1818,6 +1826,12 @@ public class RustInputMethodService extends InputMethodService {
     /** As above, with the mark at {@code highlight} lit (the default, or the current layout). */
     private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
                            int highlight, java.util.function.Consumer<String> pick) {
+        showMarks(anchor, marks, description, alignRight, highlight, 1f, pick);
+    }
+
+    /** As above, {@code size} times as big (Big keys: 1.4). */
+    private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
+                           int highlight, float size, java.util.function.Consumer<String> pick) {
         dismissPunctuation();
         Context ctx = anchor.getContext();
         float dp = getResources().getDisplayMetrics().density;
@@ -1850,6 +1864,7 @@ public class RustInputMethodService extends InputMethodService {
                     ? com.google.android.material.R.style.TextAppearance_Material3_TitleMedium
                     : com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
             key.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            if (size != 1f) key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, key.getTextSize() * size);
             key.setTextColor(onAccent);
             if (word) key.setPadding(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
             if (i == highlight) {
@@ -1869,7 +1884,8 @@ public class RustInputMethodService extends InputMethodService {
                 pick.accept(mark);
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    word ? LinearLayout.LayoutParams.WRAP_CONTENT : Math.round(38 * dp), Math.round(52 * dp));
+                    word ? LinearLayout.LayoutParams.WRAP_CONTENT : Math.round(38 * dp * size),
+                    Math.round(52 * dp * size));
             if (word) key.setMinWidth(Math.round(44 * dp));
             if (i > 0) params.setMarginStart(Math.round(2 * dp));
             bar.addView(key, params);
@@ -2198,6 +2214,17 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void cancelRecording() {
             cancelCapture();
+        }
+
+        @Override
+        public void punctuationMenu(View anchor) {
+            showMarks(anchor, PUNCTUATION, R.string.ime_punctuation, true, 0, 1.4f,
+                    RustInputMethodService.this::typeMark);
+        }
+
+        @Override
+        public void typeMark(String mark) {
+            RustInputMethodService.this.typeMark(mark);
         }
     }
 

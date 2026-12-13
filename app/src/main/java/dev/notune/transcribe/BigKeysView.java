@@ -83,6 +83,10 @@ final class BigKeysView extends FrameLayout {
         void openSettings();
         /** The recording is thrown away: nothing is written. */
         void cancelRecording();
+        /** The full stop held: the punctuation strip above it, as on the compact keyboard. */
+        void punctuationMenu(View anchor);
+        /** A mark from that strip (or the board's row): ! ? ; : … spaced, ' " - bare. */
+        void typeMark(String mark);
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
     }
@@ -824,6 +828,16 @@ final class BigKeysView extends FrameLayout {
             stopRead();
             host.punctuation(mark);
         });
+        if (".".equals(mark)) {
+            // Held: ! ? ; : … ' " -, like the compact keyboard's full stop.
+            key.setContentDescription(getResources().getString(R.string.ime_dot));
+            key.setOnLongClickListener(v -> {
+                closeExtras();
+                stopRead();
+                host.punctuationMenu(v);
+                return true;
+            });
+        }
         return key;
     }
 
@@ -1425,8 +1439,9 @@ final class BigKeysView extends FrameLayout {
                     if (v.equals(K_BACK)) {
                         host.deleteBackward();
                         handler.postDelayed(repeat, REPEAT_DELAY_MS);
-                    } else if (!liftToType && !v.equals(K_NEXT)) {
-                        // (The corner key goes on lift even here: held, it opens the menu.)
+                    } else if (!liftToType && !v.equals(K_NEXT) && !(layout == LETTERS && v.equals("."))) {
+                        // (The corner key and the letters' full stop go on lift even
+                        // here: held, they open the menu and the punctuation row.)
                         typedOnPress = true;
                         act(v);
                     }
@@ -1456,7 +1471,13 @@ final class BigKeysView extends FrameLayout {
                         if (chosen >= 0) {
                             // The letter typed on press gives way to the accent.
                             if (pressed) host.deleteBackward();
-                            typeLetter(shown[chosen]);
+                            if (!".".equals(v)) {
+                                typeLetter(shown[chosen]);
+                            } else if (".".equals(shown[chosen])) {
+                                host.punctuation(".");
+                            } else {
+                                host.typeMark(shown[chosen]);
+                            }
                         }
                     } else if (!pressed && !v.equals(K_BACK)) {
                         act(v);
@@ -1484,7 +1505,8 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
             handler.removeCallbacks(layoutMenu);
-            if (RustInputMethodService.ACCENTS.containsKey(values[r][k])) {
+            if (RustInputMethodService.ACCENTS.containsKey(values[r][k])
+                    || (layout == LETTERS && ".".equals(values[r][k]))) {
                 // As on the compact keyboard: the phone's long-press time
                 // (Settings → Accessibility → Touch & hold delay).
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
@@ -1500,7 +1522,9 @@ final class BigKeysView extends FrameLayout {
         private void openAccents() {
             if (pressedRow < 0) return;
             String base = values[pressedRow][pressedKey];
-            String[] marks = RustInputMethodService.ACCENTS.get(base);
+            // A vowel's (or c's) accents; the full stop's punctuation, as on the compact keyboard.
+            String[] marks = ".".equals(base) ? RustInputMethodService.PUNCTUATION
+                    : RustInputMethodService.ACCENTS.get(base);
             if (marks == null) return;
             String[] opts;
             if (liftToType) {
