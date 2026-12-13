@@ -1790,6 +1790,8 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         bigKeys.setSpeak(state, note);
+        // While recording, Big keys' delete key is Cancel.
+        bigKeys.setRecording(isRecording);
         bigKeys.setSpeakEnabled(recordTarget == null || recordTarget.isEnabled());
         boolean editBusy = voiceEditRunning || dictationBusy() || (isRecording && !voiceEditPending);
         bigKeys.setEditKey(LlmStore.hasModel(this), isRecording && voiceEditPending, !editBusy);
@@ -1980,6 +1982,11 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void switchKeyboard() {
             onSwitchKeyboardKey();
+        }
+
+        @Override
+        public void cancelRecording() {
+            cancelCapture();
         }
     }
 

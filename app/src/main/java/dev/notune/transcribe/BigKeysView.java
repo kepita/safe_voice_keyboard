@@ -81,6 +81,8 @@ final class BigKeysView extends FrameLayout {
         void anyKey();
         /** The space bar was held: the app's settings. */
         void openSettings();
+        /** The recording is thrown away: nothing is written. */
+        void cancelRecording();
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
     }
@@ -863,6 +865,39 @@ final class BigKeysView extends FrameLayout {
     }
 
     // --- Delete: tap a letter, hold the last word, keep holding everything ----
+
+    /** True while the delete key is the Cancel key (a recording is running). */
+    private boolean cancelFace;
+
+    /**
+     * While recording (a dictation, or a voice edit's instruction), the delete
+     * key becomes Cancel: one tap throws the recording away. Speak still stops
+     * it and writes.
+     */
+    // Removing DeleteHold's touch listener; the click listener serves every activation.
+    @SuppressLint("ClickableViewAccessibility")
+    void setRecording(boolean recording) {
+        if (recording == cancelFace) return;
+        cancelFace = recording;
+        if (recording) {
+            deleteKey.setOnTouchListener(null);
+            deleteKey.setForeground(null);
+            deleteKey.setPressed(false);
+            deleteKey.set(R.drawable.ic_close, getResources().getString(R.string.big_cancel_recording), null);
+            deleteKey.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorErrorContainer), 14));
+            deleteKey.setColors(colorAttr(com.google.android.material.R.attr.colorOnErrorContainer));
+            deleteKey.setContentDescription(getResources().getString(R.string.ime_cancel_recording));
+            deleteKey.setOnClickListener(v -> {
+                closeExtras();
+                host.cancelRecording();
+            });
+        } else {
+            deleteKey.set(R.drawable.ic_backspace, getResources().getString(R.string.big_delete), null);
+            deleteKey.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh), 14));
+            deleteKey.setColors(colorAttr(com.google.android.material.R.attr.colorOnSurface));
+            bindDeleteKey(deleteKey);
+        }
+    }
 
     private void bindDeleteKey(KeyView key) {
         DeleteHold.attach(key, new DeleteHold.Actions() {
