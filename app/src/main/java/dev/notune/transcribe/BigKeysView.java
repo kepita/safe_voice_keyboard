@@ -183,10 +183,10 @@ final class BigKeysView extends FrameLayout {
     private final KeyView deleteKey;
     private final KeyView nextKey;
     private final KeyView sendKey;
-    /** Auto Fix, right of EN / MULTI: shown while a language model is imported. */
+    /** Auto Fix, under Clipboard: shown while a language model is imported. */
     private final KeyView fixKey;
     private boolean fixOffered;
-    /** What {@link #placeTopRight} last laid out: 1 EN / MULTI, 2 Auto Fix, 3 both. */
+    /** What {@link #placeTopRight} last laid out: 0 the 6th reply, 1 EN / MULTI, 2 Read, 3 both. */
     private int topRightPlaced = -1;
     private final LinearLayout modelKey;
     private final TextView modelEnglish;
@@ -286,7 +286,7 @@ final class BigKeysView extends FrameLayout {
             host.autoFix();
         });
         fixKey.setVisibility(GONE);
-        grid.add(fixKey, 5, 1, 1, 1);
+        grid.add(fixKey, 4, 3, 1, 1);
 
         String[] emoji = BigKeysPrefs.emoji(ctx);
         for (int i = 0; i < emoji.length; i++) {
@@ -311,17 +311,18 @@ final class BigKeysView extends FrameLayout {
             closeExtras();
             host.paste();
         });
-        // Without Read, Paste takes its cell too.
-        grid.add(pasteKey, 4, 2, readAloud ? 1 : 2, 1);
+        grid.add(pasteKey, 5, 2, 1, 1);
 
         clipKey = toolKey(R.drawable.ic_clipboard_history, R.string.big_clipboard, cell);
         clipKey.setOnClickListener(v -> showClipboard(true));
-        grid.add(clipKey, 4, 3, 1, 1);
+        // Down into Auto Fix's cell while there's no language model.
+        grid.add(clipKey, 4, 2, 1, 2);
 
         readKey = toolKey(R.drawable.ic_read_aloud, R.string.big_read, cell);
         readKey.setOnClickListener(v -> read());
         readKey.setVisibility(readAloud ? VISIBLE : GONE);
-        grid.add(readKey, 5, 2, 1, 1);
+        grid.add(readKey, 5, 1, 1, 1);
+        placeTopRight();
 
         KeyView selectAll = toolKey(R.drawable.ic_select_all, R.string.big_select_all, cell);
         selectAll.setContentDescription(getResources().getString(R.string.ime_select_all));
@@ -750,7 +751,8 @@ final class BigKeysView extends FrameLayout {
     void setFixKey(boolean available, boolean busy, boolean enabled) {
         if (fixOffered != available) {
             fixOffered = available;
-            placeTopRight();
+            fixKey.setVisibility(available ? VISIBLE : GONE);
+            grid.move(clipKey, 4, 2, 1, available ? 1 : 2);
         }
         fixKey.setBusy(busy);
         fixKey.setEnabled(enabled);
@@ -758,17 +760,17 @@ final class BigKeysView extends FrameLayout {
     }
 
     /**
-     * The 6th reply's place: EN / MULTI and Auto Fix side by side, one of
-     * them across both cells when the other isn't there, or the reply itself.
+     * The 6th reply's place: EN / MULTI and Read side by side, one of them
+     * across both cells when the other isn't there (one voice model, or Read
+     * turned off), or the reply itself.
      */
     private void placeTopRight() {
-        int placement = (modelOffered ? 1 : 0) | (fixOffered ? 2 : 0);
+        int placement = (modelOffered ? 1 : 0) | (readAloud ? 2 : 0);
         if (placement == topRightPlaced) return;
         topRightPlaced = placement;
-        boolean both = modelOffered && fixOffered;
+        boolean both = modelOffered && readAloud;
         modelKey.setVisibility(modelOffered ? VISIBLE : GONE);
-        fixKey.setVisibility(fixOffered ? VISIBLE : GONE);
-        if (lastReply != null) lastReply.setVisibility(modelOffered || fixOffered ? GONE : VISIBLE);
+        if (lastReply != null) lastReply.setVisibility(modelOffered || readAloud ? GONE : VISIBLE);
         // One cell: EN over MULTI; two: side by side.
         modelKey.setOrientation(both ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams en = both
@@ -783,7 +785,7 @@ final class BigKeysView extends FrameLayout {
         modelEnglish.setLayoutParams(en);
         modelMulti.setLayoutParams(multi);
         grid.move(modelKey, 4, 1, both ? 1 : 2, 1);
-        grid.move(fixKey, both ? 5 : 4, 1, both ? 1 : 2, 1);
+        grid.move(readKey, both ? 5 : 4, 1, both ? 1 : 2, 1);
     }
 
     /** The send key's name: the editor's action (Send, Search, Go, Next) or Enter. */
