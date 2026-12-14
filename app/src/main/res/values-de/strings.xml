@@ -329,6 +329,7 @@
     <string name="big_keys_start_speak_desc">Die Tastatur öffnet sich mit dem Sprechen-Bildschirm.</string>
     <string name="big_keys_speak_screen">Sprechen-Bildschirm</string>
     <string name="email_say">Sagen Sie die Adresse</string>
+    <string name="email_set_yours">Ihre E-Mail festlegen</string>
     <string name="email_check_ok">✓ Adresse vollständig</string>
     <string name="email_check_no_at">Das @ fehlt</string>
     <string name="email_check_no_end">Das Ende fehlt (.com, .de…)</string>

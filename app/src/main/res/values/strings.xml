@@ -399,6 +399,7 @@
     <string name="big_keys_start_speak_desc">The keyboard opens on the Speak screen.</string>
     <string name="big_keys_speak_screen">Speak screen</string>
     <string name="email_say">Say the address</string>
+    <string name="email_set_yours">Set your e-mail</string>
     <string name="email_check_ok">✓ Address complete</string>
     <string name="email_check_no_at">The @ is missing</string>
     <string name="email_check_no_end">The end is missing (.com, .fr…)</string>

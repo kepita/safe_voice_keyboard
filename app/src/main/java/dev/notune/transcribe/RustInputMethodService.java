@@ -1651,6 +1651,18 @@ public class RustInputMethodService extends InputMethodService {
         }
 
         @Override
+        public void openEmailSettings() {
+            try {
+                startActivity(new android.content.Intent(RustInputMethodService.this, BigKeysActivity.class)
+                        .putExtra(BigKeysActivity.EXTRA_EMAIL, true)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Could not open the e-mail settings", e);
+            }
+        }
+
+        @Override
         public void switchKeyboard() {
             onSwitchKeyboardKey();
         }

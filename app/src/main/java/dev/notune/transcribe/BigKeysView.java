@@ -87,6 +87,8 @@ final class BigKeysView extends FrameLayout {
         void typeMark(String mark);
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
+        /** The Speak screen settings, at the E-mail addresses card (to set your own). */
+        void openEmailSettings();
         /** Auto Fix: the selection, or the whole text, corrected by the language model. */
         void autoFix();
         /** Selects the field's whole text. */
@@ -125,6 +127,8 @@ final class BigKeysView extends FrameLayout {
             {K_SHIFT + "@1.5", "z", "x", "c", "v", "b", "n", "m", K_BACK + "@1.5"},
             {K_NEXT + "@1.7", ",", K_SPACE + "@5", ".", K_ENTER + "@1.7"},
     };
+    /** The first address key's place while no address of your own is set: it opens Settings. */
+    private static final String SET_EMAIL = "{set_email}";
     /** What the favourite emoji keys type in e-mail mode. */
     private static final String[] EMAIL_KEYS = {"@", ".", ".com", ".fr"};
     /** The numbers held on the letters' top row, left to right. */
@@ -278,8 +282,13 @@ final class BigKeysView extends FrameLayout {
                 if (!email) {
                     host.insertReply(reply);
                 } else if (index < addressTexts.size()) {
-                    host.type(addressTexts.get(index));
-                    refreshEmail();
+                    String a = addressTexts.get(index);
+                    if (SET_EMAIL.equals(a)) {
+                        host.openEmailSettings();
+                    } else {
+                        host.type(a);
+                        refreshEmail();
+                    }
                 }
             });
             grid.add(key, (i % 3) * 2, i / 3, 2, 1);
@@ -723,10 +732,17 @@ final class BigKeysView extends FrameLayout {
     void setEmailMode(boolean on) {
         email = on;
         addressTexts.clear();
-        if (on) addressTexts.addAll(EmailAddresses.forKeys(getContext()));
+        if (on) {
+            // No address of your own yet: the first key sets it (in Settings).
+            if (EmailAddresses.load(getContext()).mine.isEmpty()) addressTexts.add(SET_EMAIL);
+            for (String a : EmailAddresses.forKeys(getContext())) {
+                if (addressTexts.size() < replyKeys.size()) addressTexts.add(a);
+            }
+        }
         for (int i = 0; i < replyKeys.size(); i++) {
             TextView key = replyKeys.get(i);
             if (!on) {
+                key.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
                 key.setText(replyTexts.get(i));
                 key.setContentDescription(replyTexts.get(i));
                 key.setEnabled(true);
@@ -735,6 +751,16 @@ final class BigKeysView extends FrameLayout {
                 continue;
             }
             String a = i < addressTexts.size() ? addressTexts.get(i) : null;
+            if (SET_EMAIL.equals(a)) {
+                key.setEnabled(true);
+                key.setAlpha(1f);
+                key.setText(getResources().getString(R.string.email_set_yours));
+                key.setContentDescription(getResources().getString(R.string.email_set_yours));
+                key.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorTertiaryContainer), 20));
+                key.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnTertiaryContainer));
+                continue;
+            }
+            key.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
             key.setEnabled(a != null);
             key.setAlpha(a != null ? 1f : 0.35f);
             key.setText(a == null ? "" : addressLabel(a));

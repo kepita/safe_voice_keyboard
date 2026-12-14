@@ -22,6 +22,7 @@
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
+        android:id="@+id/big_keys_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -160,6 +161,7 @@
             <!-- E-mail addresses: the user's own, and remembering typed ones
                  (filled in by BigKeysActivity). -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_email"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"

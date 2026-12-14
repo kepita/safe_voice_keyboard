@@ -337,6 +337,7 @@
     <string name="big_keys_start_speak_desc">Клавиатура открывается на экране «Говорить».</string>
     <string name="big_keys_speak_screen">Экран «Говорить»</string>
     <string name="email_say">Скажите адрес</string>
+    <string name="email_set_yours">Указать свой e-mail</string>
     <string name="email_check_ok">✓ Адрес полный</string>
     <string name="email_check_no_at">Не хватает @</string>
     <string name="email_check_no_end">Не хватает окончания (.com, .ru…)</string>

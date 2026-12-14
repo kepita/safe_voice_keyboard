@@ -30,6 +30,9 @@ import java.util.Locale;
  */
 public class BigKeysActivity extends AppCompatActivity {
 
+    /** Intent extra: open at the E-mail addresses card. */
+    static final String EXTRA_EMAIL = "dev.notune.transcribe.email";
+
     /** Longest quick reply: it has to fit a key. */
     private static final int REPLY_MAX = 24;
 
@@ -64,6 +67,27 @@ public class BigKeysActivity extends AppCompatActivity {
         buildReplies();
         buildEmoji(findViewById(R.id.big_emoji));
         setUpEmailAddresses();
+        if (getIntent().getBooleanExtra(EXTRA_EMAIL, false)) showEmailCard();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent.getBooleanExtra(EXTRA_EMAIL, false)) showEmailCard();
+    }
+
+    /**
+     * Opened from the keyboard's "Set your e-mail" key: straight to the
+     * E-mail addresses card, with the cursor in its field.
+     */
+    private void showEmailCard() {
+        android.widget.ScrollView scroll = findViewById(R.id.big_keys_scroll);
+        View card = findViewById(R.id.card_email);
+        scroll.post(() -> {
+            scroll.smoothScrollTo(0, card.getTop());
+            findViewById(R.id.email_add_field).requestFocus();
+        });
     }
 
     // --- E-mail addresses ------------------------------------------------------

@@ -333,6 +333,7 @@
     <string name="big_keys_start_speak_desc">La tastiera si apre sulla schermata Parla.</string>
     <string name="big_keys_speak_screen">Schermata Parla</string>
     <string name="email_say">Di\' l\'indirizzo</string>
+    <string name="email_set_yours">Imposta la tua e-mail</string>
     <string name="email_check_ok">✓ Indirizzo completo</string>
     <string name="email_check_no_at">Manca la @</string>
     <string name="email_check_no_end">Manca la fine (.com, .it…)</string>

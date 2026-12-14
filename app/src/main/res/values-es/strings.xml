@@ -333,6 +333,7 @@
     <string name="big_keys_start_speak_desc">El teclado se abre en la pantalla Hablar.</string>
     <string name="big_keys_speak_screen">Pantalla Hablar</string>
     <string name="email_say">Diga la dirección</string>
+    <string name="email_set_yours">Configurar su e-mail</string>
     <string name="email_check_ok">✓ Dirección completa</string>
     <string name="email_check_no_at">Falta la @</string>
     <string name="email_check_no_end">Falta el final (.com, .es…)</string>
