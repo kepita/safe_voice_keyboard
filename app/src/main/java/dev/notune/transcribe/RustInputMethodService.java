@@ -729,18 +729,120 @@ public class RustInputMethodService extends InputMethodService {
         if (ic == null) return;
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) {
+            beginHoldDelete(ic);
             deleteBackward();
+            endHoldDelete(ic);
             return;
         }
         CharSequence before = ic.getTextBeforeCursor(200, 0);
         if (before == null || before.length() == 0) return;
         java.util.regex.Matcher m = LAST_WORD.matcher(before);
         if (m.find()) {
+            beginHoldDelete(ic);
             // A dictated word deleted whole: what's typed next may be its fix.
             fixStartOver(before.subSequence(m.start(), before.length()).toString().trim());
             outcomes.onDelete(false, false);
             ic.deleteSurroundingText(before.length() - m.start(), 0);
+            endHoldDelete(ic);
         }
+    }
+
+    // --- Undo for holding delete ------------------------------------------------
+
+    /**
+     * Holding delete (a word, then everything) as one step the keyboard can
+     * undo itself: many apps leave text removed by an input method out of
+     * their own undo history, so Undo (Ctrl+Z) alone couldn't bring it back.
+     */
+    private static final class HoldUndo {
+        /** The field before the hold, and its cursor. */
+        String text;
+        int cursor;
+        /** The field after it, and its cursor: Undo only acts while it is still so. */
+        String after;
+        int afterCursor;
+        long at;
+    }
+
+    private HoldUndo holdUndo;
+    /** True once {@link #holdUndo} was undone: Redo deletes it again. */
+    private boolean holdUndone;
+    /** Steps of one hold (a word at 0.5 s, everything at 1.5 s) count as one. */
+    private static final long HOLD_STEP_MS = 2500;
+
+    /** The field's whole text and the cursor in it, or null. */
+    private static Object[] fieldText(InputConnection ic) {
+        CharSequence before = ic.getTextBeforeCursor(100000, 0);
+        CharSequence selected = ic.getSelectedText(0);
+        CharSequence after = ic.getTextAfterCursor(100000, 0);
+        // Over this much text, the field can't be read whole: the editor's undo only.
+        if (before == null || after == null || before.length() >= 100000 || after.length() >= 100000) {
+            return null;
+        }
+        String b = before.toString();
+        return new Object[]{b + (selected == null ? "" : selected) + after, b.length()};
+    }
+
+    /** Before a hold step deletes: keeps the field, unless this hold already kept it. */
+    private void beginHoldDelete(InputConnection ic) {
+        Object[] now = fieldText(ic);
+        if (now == null) {
+            holdUndo = null;
+            return;
+        }
+        boolean sameHold = holdUndo != null && !holdUndone
+                && SystemClock.uptimeMillis() - holdUndo.at < HOLD_STEP_MS && now[0].equals(holdUndo.after);
+        if (sameHold) return;
+        holdUndo = new HoldUndo();
+        holdUndo.text = (String) now[0];
+        holdUndo.cursor = (Integer) now[1];
+        holdUndone = false;
+    }
+
+    /** After a hold step deleted: what the field is now. */
+    private void endHoldDelete(InputConnection ic) {
+        if (holdUndo == null) return;
+        Object[] now = fieldText(ic);
+        if (now == null) {
+            holdUndo = null;
+            return;
+        }
+        holdUndo.after = (String) now[0];
+        holdUndo.afterCursor = (Integer) now[1];
+        holdUndo.at = SystemClock.uptimeMillis();
+    }
+
+    /**
+     * Undo right after holding delete (nothing changed since) puts the text
+     * back; Redo right after that deletes it again. False when it doesn't
+     * apply: the editor's own undo takes over.
+     */
+    private boolean undoHoldDelete(InputConnection ic, boolean redo) {
+        if (holdUndo == null || holdUndo.after == null || holdUndone != redo) return false;
+        Object[] now = fieldText(ic);
+        if (now == null || !now[0].equals(redo ? holdUndo.text : holdUndo.after)) {
+            holdUndo = null;
+            return false;
+        }
+        fixReset();
+        replaceField(ic, redo ? holdUndo.after : holdUndo.text,
+                redo ? holdUndo.afterCursor : holdUndo.cursor);
+        holdUndone = !redo;
+        return true;
+    }
+
+    /** Puts {@code text} in place of the field's whole text, with the cursor at {@code cursor}. */
+    private static void replaceField(InputConnection ic, String text, int cursor) {
+        CharSequence before = ic.getTextBeforeCursor(100000, 0);
+        CharSequence selected = ic.getSelectedText(0);
+        CharSequence after = ic.getTextAfterCursor(100000, 0);
+        ic.beginBatchEdit();
+        if (selected != null && selected.length() > 0) ic.commitText("", 1);
+        ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
+        ic.commitText(text, 1);
+        int at = Math.max(0, Math.min(cursor, text.length()));
+        ic.setSelection(at, at);
+        ic.endBatchEdit();
     }
 
     private static final java.util.regex.Pattern LAST_WORD =
@@ -757,11 +859,13 @@ public class RustInputMethodService extends InputMethodService {
         boolean any = (before != null && before.length() > 0) || (selected != null && selected.length() > 0)
                 || (after != null && after.length() > 0);
         if (!any) return;
+        beginHoldDelete(ic);
         outcomes.onDelete(true, false);
         ic.beginBatchEdit();
         if (selected != null && selected.length() > 0) ic.commitText("", 1);
         ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
         ic.endBatchEdit();
+        endHoldDelete(ic);
     }
 
     /**
@@ -2402,9 +2506,10 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        outcomes.onUndo(redo);
+        if (undoHoldDelete(ic, redo)) return;
         int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
         if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
-        outcomes.onUndo(redo);
         long now = SystemClock.uptimeMillis();
         int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
         ic.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
