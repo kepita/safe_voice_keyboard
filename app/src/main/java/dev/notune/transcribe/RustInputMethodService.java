@@ -496,6 +496,9 @@ public class RustInputMethodService extends InputMethodService {
     /** The word that ends right before the cursor. */
     private static final java.util.regex.Pattern WORD_END =
             java.util.regex.Pattern.compile("[\\p{L}\\p{N}'’-]+$");
+    /** The word that starts right after the cursor. */
+    private static final java.util.regex.Pattern WORD_START =
+            java.util.regex.Pattern.compile("^[\\p{L}\\p{N}'’-]+");
 
     /** A selection change this long after the last key was the user moving the cursor. */
     private static final long FIX_KEY_QUIET_MS = 500;
@@ -556,7 +559,7 @@ public class RustInputMethodService extends InputMethodService {
         boolean letter = text.codePointCount(0, text.length()) == 1
                 && (Character.isLetterOrDigit(cp) || cp == '\'' || cp == '\u2019' || cp == '-');
         if (!letter) {
-            finishFixWord();
+            finishFixWord(-1);
             return;
         }
         fixLastEdit = SystemClock.uptimeMillis();
@@ -569,42 +572,88 @@ public class RustInputMethodService extends InputMethodService {
     /**
      * The word typed over dictated text is finished (a space, a mark, Send,
      * the cursor moving away): offer it, if {@link FixedWords#decide} says so,
-     * in the language of the voice model that misheard it.
+     * in the language of the voice model that misheard it. {@code at} is
+     * where the fix was made when the cursor has moved away since, else -1.
      */
-    private void finishFixWord() {
-        if (fixTyped.length() == 0 || fixRemoved.length() == 0) {
+    private void finishFixWord(int at) {
+        if (fixRemoved.length() == 0) {
             fixReset();
             return;
         }
         String typed = fixTyped.toString();
-        String word = typed.trim();
         String heard = fixRemoved.toString();
         fixReset();
-        if (word.isEmpty() || fixStrip == null) return;
-        // Only the end of a dictated word was retyped ("Gooi|lande" → "Gooi|land"):
-        // the offer is about the whole word, and how the whole word was heard.
-        InputConnection here = getCurrentInputConnection();
-        CharSequence near = here == null ? null : here.getTextBeforeCursor(64, 0);
-        if (near != null && near.toString().endsWith(typed)) {
-            java.util.regex.Matcher m = WORD_END.matcher(near);
-            if (m.find() && m.group().length() > typed.length() && !Character.isWhitespace(heard.charAt(0))) {
-                String prefix = m.group().substring(0, m.group().length() - typed.length());
-                word = m.group();
-                heard = prefix + heard;
+        if (fixStrip == null) return;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        String before = "";
+        String after = "";
+        if (at < 0) {
+            CharSequence b = ic.getTextBeforeCursor(200, 0);
+            CharSequence a = ic.getTextAfterCursor(64, 0);
+            before = b == null ? "" : b.toString();
+            after = a == null ? "" : a.toString();
+        } else {
+            android.view.inputmethod.ExtractedText et =
+                    ic.getExtractedText(new android.view.inputmethod.ExtractedTextRequest(), 0);
+            int i = et == null || et.text == null ? -1 : at - et.startOffset;
+            if (i >= 0 && i <= et.text.length()) {
+                before = et.text.subSequence(Math.max(0, i - 200), i).toString();
+                after = et.text.subSequence(i, Math.min(et.text.length(), i + 64)).toString();
             }
         }
+        String[] fixed = fixedWord(before, after, typed, heard, dictated.toString());
+        if (fixed == null) return;
+        String word = fixed[0];
         // Typed with a capital inside a sentence: a name, even if it is a common word (Marc, Rose).
         boolean nameLike = false;
         if (Character.isUpperCase(word.codePointAt(0))) {
-            InputConnection ic = getCurrentInputConnection();
-            CharSequence got = ic == null ? null : ic.getTextBeforeCursor(200, 0);
-            String before = got == null ? "" : got.toString();
-            nameLike = !before.endsWith(word)
-                    || !atSentenceStart(before.substring(0, before.length() - word.length()));
+            String start = fixed[2];
+            nameLike = !before.endsWith(start)
+                    || !atSentenceStart(before.substring(0, before.length() - start.length()));
         }
         String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
-        FixedWords.Offer offer = FixedWords.decide(this, word, heard, language, nameLike);
+        FixedWords.Offer offer = FixedWords.decide(this, word, fixed[1], language, nameLike);
         if (offer != null) fixStrip.show(offer);
+    }
+
+    /**
+     * The fixed word and how it was heard, from the text around the place
+     * of the fix ({@code before} and {@code after} it), what was typed there
+     * and the dictated text removed there. Only part of a word retyped or
+     * deleted ("Gooi|lande" → "Gooiland", "Revolute" → "Revolut") is about
+     * the whole word, and how the whole word was heard. A fix made only by
+     * deleting counts when the whole heard word was dictated as a word of
+     * its own, so a deleted "um" doesn't join the word next to it. Returns
+     * {word, heard, the word's part before the place of the fix} or null.
+     */
+    static String[] fixedWord(String before, String after, String typed, String heard,
+                              String dictated) {
+        if (heard.isEmpty()) return null;
+        String prefix = "";
+        String suffix = "";
+        if (before.endsWith(typed) && !Character.isWhitespace(heard.charAt(0))) {
+            java.util.regex.Matcher m = WORD_END.matcher(before);
+            if (m.find() && m.group().length() > typed.length()) {
+                prefix = m.group().substring(0, m.group().length() - typed.length());
+            }
+        }
+        if (!Character.isWhitespace(heard.charAt(heard.length() - 1))
+                && (typed.isEmpty() || !Character.isWhitespace(typed.charAt(typed.length() - 1)))) {
+            java.util.regex.Matcher m = WORD_START.matcher(after);
+            if (m.find()) suffix = m.group();
+        }
+        String word = (prefix + typed.trim() + suffix).trim();
+        String heardWord = prefix + heard + suffix;
+        if (word.isEmpty()) return null;
+        if (typed.isEmpty()) {
+            if (heard.matches("(?s).*\\s.*") || prefix.isEmpty() && suffix.isEmpty()) return null;
+            java.util.regex.Pattern whole = java.util.regex.Pattern.compile(
+                    "(?<![\\p{L}\\p{N}])" + java.util.regex.Pattern.quote(heardWord) + "(?![\\p{L}\\p{N}])",
+                    java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
+            if (!whole.matcher(dictated).find()) return null;
+        }
+        return new String[]{word, heardWord, prefix + typed};
     }
 
     /** The offer strip, above the keys (Big keys: big, in their language). */
@@ -721,7 +770,7 @@ public class RustInputMethodService extends InputMethodService {
 
     private void insertSpace() {
         stopReading();
-        finishFixWord();
+        finishFixWord(-1);
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             outcomes.onEdit(Metrics.Edit.KEY);
@@ -759,7 +808,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void pressEnter() {
         stopReading();
-        finishFixWord();
+        finishFixWord(-1);
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
@@ -962,7 +1011,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void beginRecording() {
         stopReading();
-        finishFixWord();
+        finishFixWord(-1);
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
         refreshModelKey();
@@ -1737,7 +1786,7 @@ public class RustInputMethodService extends InputMethodService {
      * every field with the setting turned off.
      */
     private void typePunctuation(String mark) {
-        finishFixWord();
+        finishFixWord(-1);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
@@ -2082,7 +2131,7 @@ public class RustInputMethodService extends InputMethodService {
             typePunctuation(mark);
             return;
         }
-        finishFixWord();
+        finishFixWord(-1);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         outcomes.onEdit(Metrics.Edit.KEY);
@@ -2828,8 +2877,9 @@ public class RustInputMethodService extends InputMethodService {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
         // The cursor moved without a key (a tap elsewhere): the fixed word is finished.
-        if (fixTyped.length() > 0 && SystemClock.uptimeMillis() - fixLastEdit > FIX_KEY_QUIET_MS) {
-            finishFixWord();
+        if ((fixTyped.length() > 0 || fixRemoved.length() > 0)
+                && SystemClock.uptimeMillis() - fixLastEdit > FIX_KEY_QUIET_MS) {
+            finishFixWord(oldSelStart);
         }
         // The cursor at the very start may mean the app emptied the field after sending.
         if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();
