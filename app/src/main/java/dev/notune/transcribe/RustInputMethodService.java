@@ -544,7 +544,7 @@ public class RustInputMethodService extends InputMethodService {
     // --- Undo for holding delete ------------------------------------------------
 
     /**
-     * Holding delete (a word, then everything) as one step the keyboard can
+     * Holding delete (word after word) as one step the keyboard can
      * undo itself: many apps leave text removed by an input method out of
      * their own undo history, so Undo (Ctrl+Z) alone couldn't bring it back.
      */
@@ -561,7 +561,7 @@ public class RustInputMethodService extends InputMethodService {
     private HoldUndo holdUndo;
     /** True once {@link #holdUndo} was undone: Redo deletes it again. */
     private boolean holdUndone;
-    /** Steps of one hold (a word at 0.5 s, everything at 1.5 s) count as one. */
+    /** Steps of one hold (a word at 0.5 s, then one every 0.1 to 0.6 s) count as one. */
     private static final long HOLD_STEP_MS = 2500;
 
     /** The field's whole text and the cursor in it, or null. */
@@ -642,26 +642,6 @@ public class RustInputMethodService extends InputMethodService {
     private static final java.util.regex.Pattern LAST_WORD =
             java.util.regex.Pattern.compile("\\s*\\S+\\s*$");
 
-    /** Empties the field: the text before, selected and after the cursor. */
-    private void clearText() {
-        stopReading();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence before = ic.getTextBeforeCursor(100000, 0);
-        CharSequence selected = ic.getSelectedText(0);
-        CharSequence after = ic.getTextAfterCursor(100000, 0);
-        boolean any = (before != null && before.length() > 0) || (selected != null && selected.length() > 0)
-                || (after != null && after.length() > 0);
-        if (!any) return;
-        beginHoldDelete(ic);
-        outcomes.onDelete(true, false);
-        ic.beginBatchEdit();
-        if (selected != null && selected.length() > 0) ic.commitText("", 1);
-        ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
-        ic.endBatchEdit();
-        endHoldDelete(ic);
-    }
-
     /** Any typing or action stops reading aloud. */
     private void stopReading() {
         if (bigKeys != null) bigKeys.stopRead();
@@ -713,6 +693,7 @@ public class RustInputMethodService extends InputMethodService {
     private void pressEnter() {
         stopReading();
         finishFixWord(-1);
+        rememberEmailAddresses();
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
@@ -1009,6 +990,32 @@ public class RustInputMethodService extends InputMethodService {
      * committed there is silently lost, so it doesn't count as an editor.
      * Terminal-style views that really use TYPE_NULL still have a view id.
      */
+    /** A field that asks for an e-mail address (a mail app's To field, a sign-in form). */
+    static boolean isEmailField(EditorInfo info) {
+        if (info == null) return false;
+        int type = info.inputType;
+        if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
+        int variation = type & EditorInfo.TYPE_MASK_VARIATION;
+        return variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+    }
+
+    /** In an e-mail field: keeps the complete addresses written there (unless turned off). */
+    private void rememberEmailAddresses() {
+        if (!isEmailField(getCurrentInputEditorInfo())) return;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence before = ic.getTextBeforeCursor(2000, 0);
+        CharSequence after = ic.getTextAfterCursor(2000, 0);
+        EmailAddresses.remember(this, (before == null ? "" : before) + " " + (after == null ? "" : after));
+    }
+
+    @Override
+    public void onFinishInputView(boolean finishingInput) {
+        rememberEmailAddresses();
+        super.onFinishInputView(finishingInput);
+    }
+
     private static boolean isTextEditor(EditorInfo info) {
         return info != null && !(info.inputType == android.text.InputType.TYPE_NULL
                 && info.initialSelStart < 0 && info.fieldId == 0);
@@ -1042,6 +1049,8 @@ public class RustInputMethodService extends InputMethodService {
             mainHandler.removeCallbacks(checkAlreadyClean);
             mainHandler.post(checkAlreadyClean);
         }
+        // An e-mail address field: addresses, @ . .com and the endings strip.
+        if (bigKeys != null) bigKeys.setEmailMode(isEmailField(info));
         // Number and phone fields start on the number pad, fields that ask
         // for letters (the dictionary's) on letters, others on voice.
         if (!restarting && !isRecording) {
@@ -1575,11 +1584,6 @@ public class RustInputMethodService extends InputMethodService {
         }
 
         @Override
-        public void clearText() {
-            RustInputMethodService.this.clearText();
-        }
-
-        @Override
         public void pressEnter() {
             RustInputMethodService.this.pressEnter();
         }
@@ -1644,6 +1648,18 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void openSettings() {
             RustInputMethodService.this.openSettings();
+        }
+
+        @Override
+        public void openEmailSettings() {
+            try {
+                startActivity(new android.content.Intent(RustInputMethodService.this, BigKeysActivity.class)
+                        .putExtra(BigKeysActivity.EXTRA_EMAIL, true)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Could not open the e-mail settings", e);
+            }
         }
 
         @Override
@@ -1884,7 +1900,9 @@ public class RustInputMethodService extends InputMethodService {
             dictationInFlight = false;
             // The user's dictionary first, for the switch position that transcribed it.
             EditorInfo editor = getCurrentInputEditorInfo();
-            boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions);
+            // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
+            boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions)
+                    || isEmailField(editor);
             Dictionary.Fixed fixed = raw ? new Dictionary.Fixed(transcribed, 0)
                     : Dictionary.apply(this, transcribed, Dictionary.englishNow(this));
             String text = fixed.text;
@@ -1907,9 +1925,9 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             dictationEvent = dictationEvent(Metrics.Result.INSERTED, true)
-                    .put("auto_fix", LlmStore.isCleanupEnabled(this))
+                    .put("auto_fix", LlmStore.isCleanupEnabled(this) && !raw)
                     .put("dict_fixes", fixed.fixes);
-            if (LlmStore.isCleanupEnabled(this)) {
+            if (LlmStore.isCleanupEnabled(this) && !raw) {
                 // Let the language model clean the text up first; on failure
                 // or timeout it comes back unchanged.
                 if (statusView != null) statusView.setText(R.string.voice_cleaning);
@@ -1985,7 +2003,7 @@ public class RustInputMethodService extends InputMethodService {
             // back. Only a failure, an empty answer or one about the
             // instructions instead of the text leaves it as it is.
             if (error != null || cleaned == null || cleaned.trim().isEmpty()
-                    || LlmEngine.echoesInstructions(LlmEngine.prompt(this), original, cleaned)) {
+                    || LlmEngine.echoesInstructions(LlmEngine.autoFixInstructions(this, original), original, cleaned)) {
                 Metrics.record(this, fix.put("result", error != null
                         ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);
@@ -2177,6 +2195,8 @@ public class RustInputMethodService extends InputMethodService {
                 fixSnapshot();
             }
         }
+        // The address being written: its check and endings.
+        if (bigKeys != null && isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
         // The cursor at the very start may mean the app emptied the field after sending.
         if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();
         // The text or the selection changed: is it (still, or again) clean?
@@ -2418,7 +2438,13 @@ public class RustInputMethodService extends InputMethodService {
         CharSequence before = ic.getTextBeforeCursor(1, 0);
         char last = before != null && before.length() > 0 ? before.charAt(before.length() - 1) : 0;
         EditorInfo editor = getCurrentInputEditorInfo();
-        if (editor != null && RAW_DICTATION.equals(editor.privateImeOptions)) {
+        if (isEmailField(editor)) {
+            // "jean point dupont arobase gmail point com" → jean.dupont@gmail.com,
+            // with no space after it; after a comma or semicolon (another
+            // recipient), one space.
+            committed = EmailAddresses.fromSpeech(committed);
+            if (last == ',' || last == ';') committed = " " + committed;
+        } else if (editor != null && RAW_DICTATION.equals(editor.privateImeOptions)) {
             // A list of spellings (the dictionary's "Also heard as"): one per
             // dictation, without the space or the punctuation after it, and
             // after a comma if the field already has one ("hoy land, goy land").
@@ -2450,7 +2476,9 @@ public class RustInputMethodService extends InputMethodService {
         sealUndoStep(ic);
         ic.commitText(committed, 1);
         sealUndoStep(ic);
-        if (editor == null || !RAW_DICTATION.equals(editor.privateImeOptions)) noteDictation(committed);
+        if (editor == null || !RAW_DICTATION.equals(editor.privateImeOptions) && !isEmailField(editor)) {
+            noteDictation(committed);
+        }
         return committed.length();
     }
 

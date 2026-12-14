@@ -317,7 +317,7 @@ final class LlmEngine {
                 try {
                     String instructions = b ? promptB(app) : prompt(app);
                     result = runCleanup(app, text, true, instructions);
-                    if (echoesInstructions(instructions, text, result.text)) {
+                    if (echoesInstructions(withDictionary(app, instructions, text), text, result.text)) {
                         // The model wrote about its instructions instead of the
                         // text: the card shows it failed.
                         Log.w(TAG, "A/B clean-up " + (b ? "B" : "A") + " echoed its instructions");
@@ -466,7 +466,7 @@ final class LlmEngine {
         return cleaned != null && !cleaned.trim().isEmpty()
                 && cleaned.length() <= original.length() * 2 + 40
                 && keepsTheText(original, cleaned)
-                && !echoesInstructions(prompt(context), original, cleaned);
+                && !echoesInstructions(autoFixInstructions(context, original), original, cleaned);
     }
 
     /**
@@ -474,7 +474,7 @@ final class LlmEngine {
      * matched on the answer's words (see {@link #words}).
      */
     private static final Pattern NARRATION = Pattern.compile(
-            "^(the user (wants|is asking|asks|dictated)|i need to|i must|let me|we need to|"
+            "^(the user (wants|is asking|asks|dictated)|i need|i must|let me|we need to|"
                     + "the task is|my task is)\\b");
     /** This many of the answer's 4-word runs from the instructions mean it repeats them. */
     private static final int ECHO_RUNS = 3;
@@ -648,7 +648,24 @@ final class LlmEngine {
         // About 1 token per 3-4 characters; leave room for a slightly longer text.
         int maxTokens = Math.max(32, Math.min(1500, text.length() / 2 + 32));
         String system = dictionary ? withDictionary(context, instructions, text) : instructions;
-        return runPrompt(context, system, text, maxTokens, dictionary);
+        return runPrompt(context, system, TEXT_OPEN + text + TEXT_CLOSE, maxTokens, dictionary);
+    }
+
+    /**
+     * The dictation goes to the model between these tags. Right after the
+     * instructions, a text that reads like a remark ("This is a test and
+     * it's working very well") was taken as more instructions: Gemma 4 E2B
+     * answered with the dictionary block, or (with B) asked for the text or
+     * made one up. Tagged, both Gemma 4 E2B and Qwen3.5 2B give such a text
+     * back, keep French French (Qwen translated it before), and the
+     * instructions read ahead still match (the tags come after them).
+     */
+    private static final String TEXT_OPEN = "<text>\n";
+    private static final String TEXT_CLOSE = "\n</text>";
+
+    /** The Auto Fix instructions with the user's dictionary, as the model gets them for {@code text}. */
+    static String autoFixInstructions(Context context, String text) {
+        return withDictionary(context, prompt(context), text);
     }
 
     /**
@@ -713,6 +730,9 @@ final class LlmEngine {
     private static String stripQuotes(String s) {
         if (s == null) return null;
         String t = s.trim();
+        // The text's tags, if the model wrote them too (see TEXT_OPEN).
+        if (t.startsWith("<text>")) t = t.substring(6).trim();
+        if (t.endsWith("</text>")) t = t.substring(0, t.length() - 7).trim();
         if (t.length() >= 2 && ((t.startsWith("\"") && t.endsWith("\""))
                 || (t.startsWith("“") && t.endsWith("”")))) {
             t = t.substring(1, t.length() - 1).trim();
