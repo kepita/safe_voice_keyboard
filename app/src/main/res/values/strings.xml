@@ -438,6 +438,8 @@
     <string name="big_paste">Paste</string>
     <string name="big_clipboard">Clipboard</string>
     <string name="big_read">Read</string>
+    <string name="big_fix">Fix</string>
+    <string name="big_select_all">Select all</string>
     <string name="big_read_stop">Stop</string>
     <string name="big_read_nothing">Nothing to read</string>
     <string name="big_read_unavailable">No voice</string>
@@ -493,4 +495,15 @@
         <item>I\'ll call you</item>
         <item>Love you</item>
     </string-array>
+    <!-- Add a fixed word: the offer strip above the keys, and the exclusion list. -->
+    <string name="fix_offer_title">Add “%1$s” · %2$s?</string>
+    <string name="fix_offer_heard">Heard “%1$s”</string>
+    <string name="fix_offer_keep">As a word to keep: dictations don\'t change</string>
+    <string name="fix_offer_add">Add</string>
+    <string name="fix_offer_no">No thanks</string>
+    <string name="fix_offer_added">✔ “%1$s” added to your words</string>
+    <string name="dictionary_exclusions_title">Exclusion list</string>
+    <string name="dictionary_exclusions_desc">Words you said no to when the keyboard offered them. Turn one on to add it to your words after all, with how it was heard.</string>
+    <string name="dictionary_exclusion_add">Add %1$s to your words</string>
+    <string name="dictionary_exclusion_added">%1$s added to your words</string>
 </resources>

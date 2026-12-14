@@ -48,6 +48,18 @@ public class RustInputMethodService extends InputMethodService {
     private View backspaceButton;
     private View spaceButton;
     private View enterButton;
+    // "Add a fixed word": the dictated text of this field, the language of
+    // the voice model that made it, and the dictated letters being replaced
+    // by typed ones (both cleared when the word ends or the edit stops being
+    // a fix). Kept in memory only, never stored or counted.
+    private final StringBuilder dictated = new StringBuilder();
+    private boolean dictatedEnglish;
+    private final StringBuilder fixRemoved = new StringBuilder();
+    private final StringBuilder fixTyped = new StringBuilder();
+    private long fixLastEdit;
+    /** The strip above the keys that offers to add a fixed word. */
+    private FixOfferStrip fixStrip;
+
     /** The compact keyboard's Read key (shown as on while reading). */
     private View readKey;
     /** The compact keyboard's voice for the Read key; made on first use. */
@@ -384,6 +396,7 @@ public class RustInputMethodService extends InputMethodService {
             panel = view.findViewById(R.id.ime_panel);
             setUpBigKeys((LinearLayout) view, night);
             if (bigKeys == null) applyCompactHeight(view);
+            setUpFixStrip((LinearLayout) view);
             View layoutSwitch = view.findViewById(R.id.ime_layout_switch);
             layoutSwitch.setOnClickListener(v -> switchLayout(nextLayout(LAYOUT_VOICE)));
             layoutSwitch.setOnLongClickListener(v -> {
@@ -464,6 +477,7 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
+            fixBeforeDelete(ic);
             if (outcomes.isTracking()) {
                 // Only whether a selection or a space is deleted; the text isn't kept.
                 CharSequence selected = ic.getSelectedText(0);
@@ -475,6 +489,146 @@ public class RustInputMethodService extends InputMethodService {
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
             ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
         }
+    }
+
+    // --- Add a fixed word ----------------------------------------------------------
+
+    /** The word that ends right before the cursor. */
+    private static final java.util.regex.Pattern WORD_END =
+            java.util.regex.Pattern.compile("[\\p{L}\\p{N}'’-]+$");
+
+    /** A selection change this long after the last key was the user moving the cursor. */
+    private static final long FIX_KEY_QUIET_MS = 500;
+    /** How much dictated text of the field is kept to recognise a fix. */
+    private static final int DICTATED_MAX = 4000;
+
+    private void noteDictation(String text) {
+        dictated.append(text);
+        if (dictated.length() > DICTATED_MAX) dictated.delete(0, dictated.length() - DICTATED_MAX);
+        dictatedEnglish = ModelStore.startWithEnglish(this);
+        fixReset();
+    }
+
+    private void fixReset() {
+        fixRemoved.setLength(0);
+        fixTyped.setLength(0);
+    }
+
+    /** True if this text, with at least one letter, was dictated into the field. */
+    private boolean isDictated(String text) {
+        return dictated.length() > 0 && text.matches("(?s).*\\p{L}.*")
+                && dictated.toString().toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT));
+    }
+
+    /** Dictated text about to be replaced (a selection, a deleted word): the fix starts here. */
+    private void fixStartOver(String removed) {
+        fixReset();
+        if (isDictated(removed)) fixRemoved.append(removed);
+    }
+
+    /** A character (or a selection) is deleted: dictated letters go to the fix, typed ones come off it. */
+    private void fixBeforeDelete(InputConnection ic) {
+        fixLastEdit = SystemClock.uptimeMillis();
+        if (dictated.length() == 0) return;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            fixStartOver(selected.toString());
+            return;
+        }
+        if (fixTyped.length() > 0) {
+            fixTyped.setLength(fixTyped.length() - 1);
+            return;
+        }
+        CharSequence before = ic.getTextBeforeCursor(1, 0);
+        if (before == null || before.length() == 0) return;
+        String candidate = before + fixRemoved.toString();
+        if (fixRemoved.length() == 0 ? isDictated(candidate)
+                : dictated.toString().toLowerCase(Locale.ROOT).contains(candidate.toLowerCase(Locale.ROOT))) {
+            fixRemoved.insert(0, before);
+        } else {
+            fixReset();
+        }
+    }
+
+    /** A key typed: a letter adds to the fix; anything else (space, mark, emoji, phrase) ends the word. */
+    private void fixBeforeType(InputConnection ic, String text) {
+        int cp = text.isEmpty() ? 0 : text.codePointAt(0);
+        boolean letter = text.codePointCount(0, text.length()) == 1
+                && (Character.isLetterOrDigit(cp) || cp == '\'' || cp == '\u2019' || cp == '-');
+        if (!letter) {
+            finishFixWord();
+            return;
+        }
+        fixLastEdit = SystemClock.uptimeMillis();
+        if (dictated.length() == 0) return;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) fixStartOver(selected.toString());
+        if (fixRemoved.length() > 0) fixTyped.append(text);
+    }
+
+    /**
+     * The word typed over dictated text is finished (a space, a mark, Send,
+     * the cursor moving away): offer it, if {@link FixedWords#decide} says so,
+     * in the language of the voice model that misheard it.
+     */
+    private void finishFixWord() {
+        if (fixTyped.length() == 0 || fixRemoved.length() == 0) {
+            fixReset();
+            return;
+        }
+        String typed = fixTyped.toString();
+        String word = typed.trim();
+        String heard = fixRemoved.toString();
+        fixReset();
+        if (word.isEmpty() || fixStrip == null) return;
+        // Only the end of a dictated word was retyped ("Gooi|lande" → "Gooi|land"):
+        // the offer is about the whole word, and how the whole word was heard.
+        InputConnection here = getCurrentInputConnection();
+        CharSequence near = here == null ? null : here.getTextBeforeCursor(64, 0);
+        if (near != null && near.toString().endsWith(typed)) {
+            java.util.regex.Matcher m = WORD_END.matcher(near);
+            if (m.find() && m.group().length() > typed.length() && !Character.isWhitespace(heard.charAt(0))) {
+                String prefix = m.group().substring(0, m.group().length() - typed.length());
+                word = m.group();
+                heard = prefix + heard;
+            }
+        }
+        // Typed with a capital inside a sentence: a name, even if it is a common word (Marc, Rose).
+        boolean nameLike = false;
+        if (Character.isUpperCase(word.codePointAt(0))) {
+            InputConnection ic = getCurrentInputConnection();
+            CharSequence got = ic == null ? null : ic.getTextBeforeCursor(200, 0);
+            String before = got == null ? "" : got.toString();
+            nameLike = !before.endsWith(word)
+                    || !atSentenceStart(before.substring(0, before.length() - word.length()));
+        }
+        String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
+        FixedWords.Offer offer = FixedWords.decide(this, word, heard, language, nameLike);
+        if (offer != null) fixStrip.show(offer);
+    }
+
+    /** The offer strip, above the keys (Big keys: big, in their language). */
+    private void setUpFixStrip(LinearLayout root) {
+        Context ctx = bigKeys != null ? bigKeys.getContext() : root.getContext();
+        fixStrip = new FixOfferStrip(ctx, bigKeys != null, new FixOfferStrip.Listener() {
+            @Override
+            public void onAdd(FixedWords.Offer offer) {
+                if (FixedWords.addToDictionary(RustInputMethodService.this, offer.word, offer.heard, offer.language)) {
+                    fixStrip.showAdded(offer.word);
+                } else {
+                    fixStrip.hide();
+                }
+            }
+
+            @Override
+            public void onNo(FixedWords.Offer offer) {
+                FixedWords.exclude(RustInputMethodService.this, offer.word, offer.heard, offer.language);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Math.round(6 * getResources().getDisplayMetrics().density);
+        root.addView(fixStrip, 0, lp);
     }
 
     /** The last word before the cursor, with the spaces around it; or the selection. */
@@ -490,6 +644,8 @@ public class RustInputMethodService extends InputMethodService {
         if (before == null || before.length() == 0) return;
         java.util.regex.Matcher m = LAST_WORD.matcher(before);
         if (m.find()) {
+            // A dictated word deleted whole: what's typed next may be its fix.
+            fixStartOver(before.subSequence(m.start(), before.length()).toString().trim());
             outcomes.onDelete(false, false);
             ic.deleteSurroundingText(before.length() - m.start(), 0);
         }
@@ -565,6 +721,7 @@ public class RustInputMethodService extends InputMethodService {
 
     private void insertSpace() {
         stopReading();
+        finishFixWord();
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             outcomes.onEdit(Metrics.Edit.KEY);
@@ -602,6 +759,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void pressEnter() {
         stopReading();
+        finishFixWord();
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
             android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
@@ -804,6 +962,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void beginRecording() {
         stopReading();
+        finishFixWord();
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
         refreshModelKey();
@@ -839,6 +998,8 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowHidden();
         windowVisible = false;
         stopReading();
+        fixReset();
+        if (fixStrip != null) fixStrip.hide();
         showClipboardPanel(false);
         if (bigKeys != null) bigKeys.onHidden();
         if (voiceEditPanel != null) voiceEditPanel.hide();
@@ -873,6 +1034,12 @@ public class RustInputMethodService extends InputMethodService {
     @Override
     public void onStartInput(EditorInfo attribute, boolean restarting) {
         super.onStartInput(attribute, restarting);
+        // Another field: its dictations are its own.
+        if (!restarting) {
+            dictated.setLength(0);
+            fixReset();
+            if (fixStrip != null) fixStrip.hide();
+        }
         inputActive = isTextEditor(attribute);
         // An app that empties its field after sending may restart the input
         // instead of reporting a selection change.
@@ -1197,9 +1364,9 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** What the full stop's long press offers. */
-    private static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
+    static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
     /** Marks of the hold strip that get a space after them, like the full stop. */
-    private static final String SPACED_MARKS = "!?;:…";
+    static final String SPACED_MARKS = "!?;:…";
 
     /** What a vowel's (or c's) long press offers on the letters keyboards (French, Dutch, German…). */
     static final java.util.Map<String, String[]> ACCENTS = new java.util.HashMap<>();
@@ -1570,6 +1737,7 @@ public class RustInputMethodService extends InputMethodService {
      * every field with the setting turned off.
      */
     private void typePunctuation(String mark) {
+        finishFixWord();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
@@ -1616,12 +1784,20 @@ public class RustInputMethodService extends InputMethodService {
         key.setContentDescription(getString(R.string.ime_dot));
         key.setOnClickListener(v -> typePunctuation("."));
         key.setOnLongClickListener(v -> {
-            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, mark -> {
-                if (mark.length() == 1 && SPACED_MARKS.contains(mark)) typePunctuation(mark);
-                else commitKey(mark);
-            });
+            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, this::typeMark);
             return true;
         });
+    }
+
+    /** A mark from the full stop's strip: ! ? ; : … spaced like the full stop, ' " - bare. */
+    private void typeMark(String mark) {
+        if (mark.length() == 1 && SPACED_MARKS.contains(mark)) {
+            // On Big keys, French gets its narrow space before ? and !.
+            if (bigKeys != null) typeBigMark(mark);
+            else typePunctuation(mark);
+        } else {
+            commitKey(mark);
+        }
     }
 
     /**
@@ -1650,6 +1826,12 @@ public class RustInputMethodService extends InputMethodService {
     /** As above, with the mark at {@code highlight} lit (the default, or the current layout). */
     private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
                            int highlight, java.util.function.Consumer<String> pick) {
+        showMarks(anchor, marks, description, alignRight, highlight, 1f, pick);
+    }
+
+    /** As above, {@code size} times as big (Big keys: 1.4). */
+    private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
+                           int highlight, float size, java.util.function.Consumer<String> pick) {
         dismissPunctuation();
         Context ctx = anchor.getContext();
         float dp = getResources().getDisplayMetrics().density;
@@ -1682,6 +1864,7 @@ public class RustInputMethodService extends InputMethodService {
                     ? com.google.android.material.R.style.TextAppearance_Material3_TitleMedium
                     : com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
             key.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            if (size != 1f) key.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, key.getTextSize() * size);
             key.setTextColor(onAccent);
             if (word) key.setPadding(Math.round(8 * dp), 0, Math.round(8 * dp), 0);
             if (i == highlight) {
@@ -1701,7 +1884,8 @@ public class RustInputMethodService extends InputMethodService {
                 pick.accept(mark);
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    word ? LinearLayout.LayoutParams.WRAP_CONTENT : Math.round(38 * dp), Math.round(52 * dp));
+                    word ? LinearLayout.LayoutParams.WRAP_CONTENT : Math.round(38 * dp * size),
+                    Math.round(52 * dp * size));
             if (word) key.setMinWidth(Math.round(44 * dp));
             if (i > 0) params.setMarginStart(Math.round(2 * dp));
             bar.addView(key, params);
@@ -1734,6 +1918,7 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        fixBeforeType(ic, text);
         outcomes.onEdit(Metrics.Edit.KEY);
         ic.commitText(text, 1);
     }
@@ -1836,6 +2021,8 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys.setSpeakEnabled(recordTarget == null || recordTarget.isEnabled());
         boolean editBusy = voiceEditRunning || dictationBusy() || (isRecording && !voiceEditPending);
         bigKeys.setEditKey(LlmStore.hasModel(this), isRecording && voiceEditPending, !editBusy);
+        bigKeys.setFixKey(LlmStore.hasModel(this), cleanupRunning,
+                !(isRecording || cleanupRunning || dictationBusy() || alreadyClean));
         boolean offered = ModelStore.hasEnglishModel(this);
         bigKeys.setModel(offered, offered && ModelStore.useEnglish(this),
                 modelKey == null || modelKey.isEnabled());
@@ -1846,6 +2033,7 @@ public class RustInputMethodService extends InputMethodService {
             R.string.voice_no_speech, R.string.ime_recording_discarded, R.string.ime_paste_empty,
             R.string.ime_need_mic, R.string.ime_voice_edit_nothing, R.string.ime_voice_edit_failed,
             R.string.ime_cleanup_changed, R.string.ime_cleanup_too_long,
+            R.string.ime_cleanup_nothing, R.string.ime_cleanup_failed,
     };
 
     /**
@@ -1894,6 +2082,7 @@ public class RustInputMethodService extends InputMethodService {
             typePunctuation(mark);
             return;
         }
+        finishFixWord();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         outcomes.onEdit(Metrics.Edit.KEY);
@@ -2026,8 +2215,29 @@ public class RustInputMethodService extends InputMethodService {
         }
 
         @Override
+        public void autoFix() {
+            cleanUpField();
+        }
+
+        @Override
+        public void selectAll() {
+            RustInputMethodService.this.selectAll();
+        }
+
+        @Override
         public void cancelRecording() {
             cancelCapture();
+        }
+
+        @Override
+        public void punctuationMenu(View anchor) {
+            showMarks(anchor, PUNCTUATION, R.string.ime_punctuation, true, 0, 1.4f,
+                    RustInputMethodService.this::typeMark);
+        }
+
+        @Override
+        public void typeMark(String mark) {
+            RustInputMethodService.this.typeMark(mark);
         }
     }
 
@@ -2417,7 +2627,8 @@ public class RustInputMethodService extends InputMethodService {
         }
         final boolean dropFullStop = dropsFinalFullStop(ic, selection, original);
         final String before = textBeforeSelection(ic, selection);
-        if (LlmEngine.isAbMode(this) && abPanel != null) {
+        // Big keys hide the compact view the A/B panel is in: a plain Auto Fix there.
+        if (LlmEngine.isAbMode(this) && abPanel != null && bigKeys == null) {
             startAb(new AbRun(selection, original, before, dropFullStop));
             return;
         }
@@ -2433,8 +2644,10 @@ public class RustInputMethodService extends InputMethodService {
                     .llm(result);
             String cleaned = result != null ? result.text : null;
             // Any answer goes in: the model decides, and Undo brings the text
-            // back. Only a failure or an empty answer leaves it as it is.
-            if (error != null || cleaned == null || cleaned.trim().isEmpty()) {
+            // back. Only a failure, an empty answer or one about the
+            // instructions instead of the text leaves it as it is.
+            if (error != null || cleaned == null || cleaned.trim().isEmpty()
+                    || LlmEngine.echoesInstructions(LlmEngine.prompt(this), original, cleaned)) {
                 Metrics.record(this, fix.put("result", error != null
                         ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);
@@ -2614,6 +2827,10 @@ public class RustInputMethodService extends InputMethodService {
                                   int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
+        // The cursor moved without a key (a tap elsewhere): the fixed word is finished.
+        if (fixTyped.length() > 0 && SystemClock.uptimeMillis() - fixLastEdit > FIX_KEY_QUIET_MS) {
+            finishFixWord();
+        }
         // The cursor at the very start may mean the app emptied the field after sending.
         if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();
         // The text or the selection changed: is it (still, or again) clean?
@@ -2905,6 +3122,7 @@ public class RustInputMethodService extends InputMethodService {
         sealUndoStep(ic);
         ic.commitText(committed, 1);
         sealUndoStep(ic);
+        if (editor == null || !RAW_DICTATION.equals(editor.privateImeOptions)) noteDictation(committed);
         return committed.length();
     }
 

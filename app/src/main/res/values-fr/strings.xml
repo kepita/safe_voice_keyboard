@@ -371,6 +371,8 @@
     <string name="big_paste">Coller</string>
     <string name="big_clipboard">Presse-papiers</string>
     <string name="big_read">Lire</string>
+    <string name="big_fix">Corriger</string>
+    <string name="big_select_all">Tout sélectionner</string>
     <string name="big_read_stop">Stop</string>
     <string name="big_read_nothing">Rien à lire</string>
     <string name="big_read_unavailable">Pas de voix</string>
@@ -422,4 +424,15 @@
         <item>Je t\'appelle</item>
         <item>Bisous</item>
     </string-array>
+    <!-- Add a fixed word: the offer strip above the keys, and the exclusion list. -->
+    <string name="fix_offer_title">Ajouter « %1$s » · %2$s ?</string>
+    <string name="fix_offer_heard">Entendu « %1$s »</string>
+    <string name="fix_offer_keep">Comme mot à garder : les dictées ne changent pas</string>
+    <string name="fix_offer_add">Ajouter</string>
+    <string name="fix_offer_no">Non merci</string>
+    <string name="fix_offer_added">✔ « %1$s » ajouté à vos mots</string>
+    <string name="dictionary_exclusions_title">Liste d\'exclusion</string>
+    <string name="dictionary_exclusions_desc">Les mots que le clavier vous a proposés et que vous avez refusés. Activez-en un pour l\'ajouter à vos mots, avec la façon dont il a été entendu.</string>
+    <string name="dictionary_exclusion_add">Ajouter %1$s à vos mots</string>
+    <string name="dictionary_exclusion_added">%1$s ajouté à vos mots</string>
 </resources>

@@ -83,8 +83,16 @@ final class BigKeysView extends FrameLayout {
         void openSettings();
         /** The recording is thrown away: nothing is written. */
         void cancelRecording();
+        /** The full stop held: the punctuation strip above it, as on the compact keyboard. */
+        void punctuationMenu(View anchor);
+        /** A mark from that strip (or the board's row): ! ? ; : … spaced, ' " - bare. */
+        void typeMark(String mark);
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
+        /** Auto Fix: the selection, or the whole text, corrected by the language model. */
+        void autoFix();
+        /** Selects the field's whole text. */
+        void selectAll();
     }
 
     static final int SPEAK_IDLE = 0;
@@ -175,6 +183,11 @@ final class BigKeysView extends FrameLayout {
     private final KeyView deleteKey;
     private final KeyView nextKey;
     private final KeyView sendKey;
+    /** Auto Fix, under Clipboard: shown while a language model is imported. */
+    private final KeyView fixKey;
+    private boolean fixOffered;
+    /** What {@link #placeTopRight} last laid out: 0 the 6th reply, 1 EN / MULTI, 2 Read, 3 both. */
+    private int topRightPlaced = -1;
     private final LinearLayout modelKey;
     private final TextView modelEnglish;
     private final TextView modelMulti;
@@ -263,7 +276,17 @@ final class BigKeysView extends FrameLayout {
             return true;
         });
         modelKey.setVisibility(GONE);
-        grid.add(modelKey, 4, 1, 2, 1);
+        grid.add(modelKey, 4, 1, 1, 1);
+
+        fixKey = toolKey(R.drawable.ic_llm, R.string.big_fix, cell);
+        fixKey.setContentDescription(getResources().getString(R.string.ime_cleanup));
+        fixKey.setOnClickListener(v -> {
+            closeExtras();
+            stopRead();
+            host.autoFix();
+        });
+        fixKey.setVisibility(GONE);
+        grid.add(fixKey, 4, 3, 1, 1);
 
         String[] emoji = BigKeysPrefs.emoji(ctx);
         for (int i = 0; i < emoji.length; i++) {
@@ -281,23 +304,34 @@ final class BigKeysView extends FrameLayout {
             editedUntil = 0;
             host.speakKey();
         });
-        grid.add(sayKey, 2, 2, readAloud ? 2 : 3, 2);
+        grid.add(sayKey, 2, 2, 2, 2);
 
         pasteKey = toolKey(R.drawable.ic_paste, R.string.big_paste, cell);
         pasteKey.setOnClickListener(v -> {
             closeExtras();
             host.paste();
         });
-        grid.add(pasteKey, readAloud ? 4 : 5, 2, 1, 1);
+        grid.add(pasteKey, 5, 2, 1, 1);
 
         clipKey = toolKey(R.drawable.ic_clipboard_history, R.string.big_clipboard, cell);
         clipKey.setOnClickListener(v -> showClipboard(true));
-        grid.add(clipKey, readAloud ? 4 : 5, 3, 1, 1);
+        // Down into Auto Fix's cell while there's no language model.
+        grid.add(clipKey, 4, 2, 1, 2);
 
         readKey = toolKey(R.drawable.ic_read_aloud, R.string.big_read, cell);
         readKey.setOnClickListener(v -> read());
         readKey.setVisibility(readAloud ? VISIBLE : GONE);
-        grid.add(readKey, 5, 2, 1, 2);
+        grid.add(readKey, 5, 1, 1, 1);
+        placeTopRight();
+
+        KeyView selectAll = toolKey(R.drawable.ic_select_all, R.string.big_select_all, cell);
+        selectAll.setContentDescription(getResources().getString(R.string.ime_select_all));
+        selectAll.setOnClickListener(v -> {
+            closeExtras();
+            stopRead();
+            host.selectAll();
+        });
+        grid.add(selectAll, 5, 3, 1, 1);
 
         KeyView undo = toolKey(R.drawable.ic_undo, R.string.big_undo, cell);
         undo.setOnClickListener(v -> {
@@ -700,8 +734,7 @@ final class BigKeysView extends FrameLayout {
     /** EN / MULTI in the 6th reply's place while both voice models are installed. */
     void setModel(boolean offered, boolean english, boolean enabled) {
         modelOffered = offered;
-        modelKey.setVisibility(offered ? VISIBLE : GONE);
-        if (lastReply != null) lastReply.setVisibility(offered ? GONE : VISIBLE);
+        placeTopRight();
         styleModelHalf(modelEnglish, english);
         styleModelHalf(modelMulti, !english);
         modelKey.setContentDescription(getResources().getString(english
@@ -709,6 +742,50 @@ final class BigKeysView extends FrameLayout {
                 + " " + getResources().getString(R.string.ime_model_hold_desc));
         modelKey.setEnabled(enabled);
         modelKey.setAlpha(enabled ? 1f : 0.5f);
+    }
+
+    /**
+     * Auto Fix: shown while a language model is imported, a spinner while it
+     * works, greyed out while it can't be used (recording, a clean text…).
+     */
+    void setFixKey(boolean available, boolean busy, boolean enabled) {
+        if (fixOffered != available) {
+            fixOffered = available;
+            fixKey.setVisibility(available ? VISIBLE : GONE);
+            grid.move(clipKey, 4, 2, 1, available ? 1 : 2);
+        }
+        fixKey.setBusy(busy);
+        fixKey.setEnabled(enabled);
+        fixKey.setAlpha(enabled || busy ? 1f : 0.4f);
+    }
+
+    /**
+     * The 6th reply's place: EN / MULTI and Read side by side, one of them
+     * across both cells when the other isn't there (one voice model, or Read
+     * turned off), or the reply itself.
+     */
+    private void placeTopRight() {
+        int placement = (modelOffered ? 1 : 0) | (readAloud ? 2 : 0);
+        if (placement == topRightPlaced) return;
+        topRightPlaced = placement;
+        boolean both = modelOffered && readAloud;
+        modelKey.setVisibility(modelOffered ? VISIBLE : GONE);
+        if (lastReply != null) lastReply.setVisibility(modelOffered || readAloud ? GONE : VISIBLE);
+        // One cell: EN over MULTI; two: side by side.
+        modelKey.setOrientation(both ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams en = both
+                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        LinearLayout.LayoutParams multi = both
+                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.4f);
+        int inset = Math.round(5 * dp);
+        if (both) multi.topMargin = inset;
+        else multi.setMarginStart(inset);
+        modelEnglish.setLayoutParams(en);
+        modelMulti.setLayoutParams(multi);
+        grid.move(modelKey, 4, 1, both ? 1 : 2, 1);
+        grid.move(readKey, both ? 5 : 4, 1, both ? 1 : 2, 1);
     }
 
     /** The send key's name: the editor's action (Send, Search, Go, Next) or Enter. */
@@ -824,6 +901,17 @@ final class BigKeysView extends FrameLayout {
             stopRead();
             host.punctuation(mark);
         });
+        if (".".equals(mark)) {
+            // Held: ! ? ; : … ' " -, like the compact keyboard's full stop.
+            key.setContentDescription(getResources().getString(R.string.ime_dot));
+            key.setCornerHint(getResources().getString(R.string.ime_dot_more));
+            key.setOnLongClickListener(v -> {
+                closeExtras();
+                stopRead();
+                host.punctuationMenu(v);
+                return true;
+            });
+        }
         return key;
     }
 
@@ -1187,6 +1275,31 @@ final class BigKeysView extends FrameLayout {
             icon.setVisibility(!busy && tag instanceof Integer && (Integer) tag != 0 ? VISIBLE : GONE);
         }
 
+        /** A small hint in the top-right corner (the full stop's "!?": it can be held). */
+        private String cornerHint;
+        private Paint cornerPaint;
+
+        void setCornerHint(String hint) {
+            cornerHint = hint;
+            if (cornerPaint == null) {
+                cornerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                cornerPaint.setTypeface(Typeface.DEFAULT_BOLD);
+                cornerPaint.setTextAlign(Paint.Align.RIGHT);
+                cornerPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
+                        getResources().getDisplayMetrics()));
+                cornerPaint.setColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+            }
+            setWillNotDraw(false);
+            invalidate();
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (cornerHint == null) return;
+            canvas.drawText(cornerHint, getWidth() - 7 * dp, 6 * dp - cornerPaint.ascent(), cornerPaint);
+        }
+
         void setColors(int fg) {
             icon.setImageTintList(ColorStateList.valueOf(fg));
             spinner.setIndeterminateTintList(ColorStateList.valueOf(fg));
@@ -1237,6 +1350,13 @@ final class BigKeysView extends FrameLayout {
 
         void add(View v, int col, int row, int cols, int rows) {
             addView(v, new Cell(col, row, cols, rows));
+        }
+
+        /** Moves a key to another place or size. */
+        void move(View v, int col, int row, int cols, int rows) {
+            Cell c = (Cell) v.getLayoutParams();
+            if (c.col == col && c.row == row && c.cols == cols && c.rows == rows) return;
+            v.setLayoutParams(new Cell(col, row, cols, rows));
         }
 
         @Override
@@ -1425,8 +1545,9 @@ final class BigKeysView extends FrameLayout {
                     if (v.equals(K_BACK)) {
                         host.deleteBackward();
                         handler.postDelayed(repeat, REPEAT_DELAY_MS);
-                    } else if (!liftToType && !v.equals(K_NEXT)) {
-                        // (The corner key goes on lift even here: held, it opens the menu.)
+                    } else if (!liftToType && !v.equals(K_NEXT) && !(layout == LETTERS && v.equals("."))) {
+                        // (The corner key and the letters' full stop go on lift even
+                        // here: held, they open the menu and the punctuation row.)
                         typedOnPress = true;
                         act(v);
                     }
@@ -1456,7 +1577,13 @@ final class BigKeysView extends FrameLayout {
                         if (chosen >= 0) {
                             // The letter typed on press gives way to the accent.
                             if (pressed) host.deleteBackward();
-                            typeLetter(shown[chosen]);
+                            if (!".".equals(v)) {
+                                typeLetter(shown[chosen]);
+                            } else if (".".equals(shown[chosen])) {
+                                host.punctuation(".");
+                            } else {
+                                host.typeMark(shown[chosen]);
+                            }
                         }
                     } else if (!pressed && !v.equals(K_BACK)) {
                         act(v);
@@ -1484,7 +1611,8 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
             handler.removeCallbacks(layoutMenu);
-            if (RustInputMethodService.ACCENTS.containsKey(values[r][k])) {
+            if (RustInputMethodService.ACCENTS.containsKey(values[r][k])
+                    || (layout == LETTERS && ".".equals(values[r][k]))) {
                 // As on the compact keyboard: the phone's long-press time
                 // (Settings → Accessibility → Touch & hold delay).
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
@@ -1500,7 +1628,9 @@ final class BigKeysView extends FrameLayout {
         private void openAccents() {
             if (pressedRow < 0) return;
             String base = values[pressedRow][pressedKey];
-            String[] marks = RustInputMethodService.ACCENTS.get(base);
+            // A vowel's (or c's) accents; the full stop's punctuation, as on the compact keyboard.
+            String[] marks = ".".equals(base) ? RustInputMethodService.PUNCTUATION
+                    : RustInputMethodService.ACCENTS.get(base);
             if (marks == null) return;
             String[] opts;
             if (liftToType) {
@@ -1642,6 +1772,8 @@ final class BigKeysView extends FrameLayout {
                                 : Math.min(rowH * 0.26f, 22 * dp);
                         drawText(canvas, l, tmp, fg, max);
                     }
+                    if (layout == LETTERS && v.equals(".")) drawDotHint(canvas, tmp, pressed ? fg
+                            : colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
                 }
             }
             if (accents != null) {
@@ -1649,6 +1781,19 @@ final class BigKeysView extends FrameLayout {
             } else if (liftToType && pressedRow >= 0) {
                 drawBubble(canvas, radius);
             }
+        }
+
+        private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        /** The full stop's "!?" in its top-right corner: it can be held for more marks. */
+        private void drawDotHint(Canvas canvas, RectF box, int color) {
+            hintPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            hintPaint.setTextAlign(Paint.Align.RIGHT);
+            hintPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
+                    getResources().getDisplayMetrics()));
+            hintPaint.setColor(color);
+            canvas.drawText(getResources().getString(R.string.ime_dot_more),
+                    box.right - 5 * dp, box.top + 4 * dp - hintPaint.ascent(), hintPaint);
         }
 
         private void drawText(Canvas canvas, String l, RectF box, int color, float maxPx) {

@@ -184,11 +184,66 @@ public class DictionaryActivity extends AppCompatActivity {
                 addRow(w.word, detail, w.languages, () -> editWord(w), () -> delete(w));
                 shown++;
             }
+            addExclusions();
         }
         boolean none = neverTab ? data.never.isEmpty() : data.words.isEmpty();
         emptyText.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
         emptyText.setText(!none ? R.string.dictionary_no_match
                 : neverTab ? R.string.dictionary_empty_never : R.string.dictionary_empty_words);
+    }
+
+    /**
+     * The exclusion list, under My words: the words the keyboard offered to add
+     * and you said no to. Turning one on adds it after all, with how it was
+     * heard and its language, as if Add had been tapped.
+     */
+    private void addExclusions() {
+        List<FixedWords.Excluded> excluded = FixedWords.exclusions(this);
+        if (excluded.isEmpty()) return;
+        TextView title = new TextView(this);
+        title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
+        title.setText(R.string.dictionary_exclusions_title);
+        title.setPadding(dp(4), dp(24), 0, dp(2));
+        list.addView(title);
+        TextView desc = new TextView(this);
+        desc.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        desc.setTextColor(MaterialColors.getColor(list, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        desc.setText(R.string.dictionary_exclusions_desc);
+        desc.setPadding(dp(4), 0, 0, dp(6));
+        list.addView(desc);
+        for (FixedWords.Excluded e : excluded) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(4), dp(8), 0, dp(8));
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            TextView word = new TextView(this);
+            word.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+            word.setText(e.word);
+            texts.addView(word);
+            TextView detail = new TextView(this);
+            detail.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+            detail.setTextColor(MaterialColors.getColor(list, com.google.android.material.R.attr.colorOnSurfaceVariant));
+            String language = e.language.isEmpty() ? "" : Dictionary.languageName(e.language);
+            detail.setText(e.heard.isEmpty() ? language
+                    : language.isEmpty() ? getString(R.string.dictionary_heard_as_line, e.heard)
+                    : language + " · " + getString(R.string.dictionary_heard_as_line, e.heard));
+            texts.addView(detail);
+            row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            com.google.android.material.materialswitch.MaterialSwitch add =
+                    new com.google.android.material.materialswitch.MaterialSwitch(this);
+            add.setContentDescription(getString(R.string.dictionary_exclusion_add, e.word));
+            add.setOnCheckedChangeListener((b, checked) -> {
+                if (!checked) return;
+                FixedWords.include(this, e);
+                data = Dictionary.load(this);
+                refresh();
+                snack(getString(R.string.dictionary_exclusion_added, e.word));
+            });
+            row.addView(add);
+            list.addView(row);
+        }
     }
 
     private boolean passes(List<String> languages, String main, String other) {

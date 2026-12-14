@@ -375,6 +375,8 @@
     <string name="big_paste">Вставить</string>
     <string name="big_clipboard">Буфер обмена</string>
     <string name="big_read">Читать</string>
+    <string name="big_fix">Исправить</string>
+    <string name="big_select_all">Выделить всё</string>
     <string name="big_read_stop">Стоп</string>
     <string name="big_read_nothing">Нечего читать</string>
     <string name="big_read_unavailable">Нет голоса</string>
@@ -426,4 +428,15 @@
         <item>Я позвоню</item>
         <item>Люблю</item>
     </string-array>
+    <!-- Add a fixed word: the offer strip above the keys, and the exclusion list. -->
+    <string name="fix_offer_title">Добавить «%1$s» · %2$s?</string>
+    <string name="fix_offer_heard">Услышано «%1$s»</string>
+    <string name="fix_offer_keep">Как слово для сохранения: диктовки не меняются</string>
+    <string name="fix_offer_add">Добавить</string>
+    <string name="fix_offer_no">Нет, спасибо</string>
+    <string name="fix_offer_added">✔ «%1$s» добавлено в ваши слова</string>
+    <string name="dictionary_exclusions_title">Список исключений</string>
+    <string name="dictionary_exclusions_desc">Слова, которые клавиатура предлагала и от которых вы отказались. Включите слово, чтобы всё же добавить его в ваши слова, вместе с тем, как оно было услышано.</string>
+    <string name="dictionary_exclusion_add">Добавить %1$s в ваши слова</string>
+    <string name="dictionary_exclusion_added">%1$s добавлено в ваши слова</string>
 </resources>
