@@ -40,16 +40,26 @@ final class FixedWords {
         }
     }
 
-    /** What to offer: the word, and the heard-as spelling to save with it ("" for none). */
+    /**
+     * What to offer: the word, and the heard-as spelling to save with it (""
+     * for none). {@code known}: the word is in the dictionary already, and
+     * only this new heard-as spelling is offered.
+     */
     static final class Offer {
         final String word;
         final String heard;
         final String language;
+        final boolean known;
 
         Offer(String word, String heard, String language) {
+            this(word, heard, language, false);
+        }
+
+        Offer(String word, String heard, String language, boolean known) {
             this.word = word;
             this.heard = heard;
             this.language = language;
+            this.known = known;
         }
     }
 
@@ -59,7 +69,9 @@ final class FixedWords {
      * Whether to offer {@code word}, typed over the dictated {@code heard}:
      * <ul>
      * <li>not when they only differ in capitals, spaces or hyphens, or the word
-     * is already in the dictionary for this language, or was said no to;</li>
+     * was said no to;</li>
+     * <li>a word already in the dictionary for this language: only a new
+     * heard-as spelling is offered, never a common word or one it has;</li>
      * <li>heard as a common word: never as heard-as (it would change that word
      * in every dictation): offered as a word to keep, unless the word is
      * common too (then it was a grammar fix, and nothing is offered).</li>
@@ -72,22 +84,31 @@ final class FixedWords {
         heard = heard.trim().replaceAll("\\s+", " ");
         if (word.length() < 2 || heard.isEmpty() || !word.matches(".*\\p{L}.*")) return null;
         if (Dictionary.key(word).equals(Dictionary.key(heard))) return null;
-        if (isExcluded(ctx, word) || inDictionary(ctx, word, language)) return null;
+        if (isExcluded(ctx, word)) return null;
         boolean heardCommon = CommonWords.isCommon(ctx, language, heard);
+        Dictionary.Word have = entry(ctx, word, language);
+        if (have != null) {
+            if (heardCommon) return null;
+            String key = Dictionary.key(heard);
+            for (String h : have.heardAs) {
+                if (Dictionary.key(h).equals(key)) return null;
+            }
+            return new Offer(have.word, heard, language, true);
+        }
         if (heardCommon && !nameLike && CommonWords.isCommon(ctx, language, word)) return null;
         return new Offer(word, heardCommon ? "" : heard, language);
     }
 
-    /** True if the dictionary has this word for this language (or for every language). */
-    private static boolean inDictionary(Context ctx, String word, String language) {
+    /** The dictionary's entry for this word in this language (or every language), or null. */
+    private static Dictionary.Word entry(Context ctx, String word, String language) {
         String key = Dictionary.key(word);
         for (Dictionary.Word w : Dictionary.load(ctx).words) {
             if (Dictionary.key(w.word).equals(key)
                     && Dictionary.appliesTo(w.languages, Dictionary.ENGLISH.equals(language))) {
-                return true;
+                return w;
             }
         }
-        return false;
+        return null;
     }
 
     /**
