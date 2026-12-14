@@ -57,6 +57,13 @@ public class RustInputMethodService extends InputMethodService {
     private final StringBuilder fixRemoved = new StringBuilder();
     private final StringBuilder fixTyped = new StringBuilder();
     private long fixLastEdit;
+    /**
+     * The text around the cursor right after the fix's last edit, so the
+     * word can still be read after the cursor moved or the app emptied the
+     * field (its own Send button). Null until an edit's selection update.
+     */
+    private String fixSnapBefore;
+    private String fixSnapAfter;
     /** The strip above the keys that offers to add a fixed word. */
     private FixOfferStrip fixStrip;
 
@@ -493,6 +500,15 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Add a fixed word ----------------------------------------------------------
 
+    /** True when the field has no text around the cursor at all. */
+    private boolean fieldEmpty() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return false;
+        CharSequence b = ic.getTextBeforeCursor(1, 0);
+        CharSequence a = ic.getTextAfterCursor(1, 0);
+        return (b == null || b.length() == 0) && (a == null || a.length() == 0);
+    }
+
     /** The word that ends right before the cursor. */
     private static final java.util.regex.Pattern WORD_END =
             java.util.regex.Pattern.compile("[\\p{L}\\p{N}'’-]+$");
@@ -515,6 +531,23 @@ public class RustInputMethodService extends InputMethodService {
     private void fixReset() {
         fixRemoved.setLength(0);
         fixTyped.setLength(0);
+        fixSnapBefore = null;
+        fixSnapAfter = null;
+    }
+
+    /** A fix is under way: dictated text was removed (and maybe letters typed). */
+    private boolean fixPending() {
+        return fixRemoved.length() > 0;
+    }
+
+    /** Keeps the text around the cursor as it is right after the fix's last edit. */
+    private void fixSnapshot() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence b = ic.getTextBeforeCursor(200, 0);
+        CharSequence a = ic.getTextAfterCursor(64, 0);
+        fixSnapBefore = b == null ? "" : b.toString();
+        fixSnapAfter = a == null ? "" : a.toString();
     }
 
     /** True if this text, with at least one letter, was dictated into the field. */
@@ -582,6 +615,8 @@ public class RustInputMethodService extends InputMethodService {
         }
         String typed = fixTyped.toString();
         String heard = fixRemoved.toString();
+        String snapBefore = fixSnapBefore;
+        String snapAfter = fixSnapAfter;
         fixReset();
         if (fixStrip == null) return;
         InputConnection ic = getCurrentInputConnection();
@@ -593,6 +628,10 @@ public class RustInputMethodService extends InputMethodService {
             CharSequence a = ic.getTextAfterCursor(64, 0);
             before = b == null ? "" : b.toString();
             after = a == null ? "" : a.toString();
+        } else if (snapBefore != null) {
+            // The cursor moved, or the field was emptied: the text as the fix left it.
+            before = snapBefore;
+            after = snapAfter;
         } else {
             android.view.inputmethod.ExtractedText et =
                     ic.getExtractedText(new android.view.inputmethod.ExtractedTextRequest(), 0);
@@ -663,7 +702,7 @@ public class RustInputMethodService extends InputMethodService {
             @Override
             public void onAdd(FixedWords.Offer offer) {
                 if (FixedWords.addToDictionary(RustInputMethodService.this, offer.word, offer.heard, offer.language)) {
-                    fixStrip.showAdded(offer.word);
+                    fixStrip.showAdded(offer);
                 } else {
                     fixStrip.hide();
                 }
@@ -671,6 +710,8 @@ public class RustInputMethodService extends InputMethodService {
 
             @Override
             public void onNo(FixedWords.Offer offer) {
+                // A word already in the dictionary stays offered for its other spellings.
+                if (offer.known) return;
                 FixedWords.exclude(RustInputMethodService.this, offer.word, offer.heard, offer.language);
             }
         });
@@ -1094,6 +1135,8 @@ public class RustInputMethodService extends InputMethodService {
         // instead of reporting a selection change.
         if (restarting && attribute != null && attribute.initialSelStart == 0
                 && attribute.initialSelEnd == 0) {
+            // Sent with the app's own button: a fixed word just before still counts.
+            if (fixPending()) finishFixWord(0);
             checkFieldEmptied();
         }
     }
@@ -2876,10 +2919,17 @@ public class RustInputMethodService extends InputMethodService {
                                   int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
-        // The cursor moved without a key (a tap elsewhere): the fixed word is finished.
-        if ((fixTyped.length() > 0 || fixRemoved.length() > 0)
-                && SystemClock.uptimeMillis() - fixLastEdit > FIX_KEY_QUIET_MS) {
-            finishFixWord(oldSelStart);
+        if (fixPending()) {
+            if (SystemClock.uptimeMillis() - fixLastEdit > FIX_KEY_QUIET_MS) {
+                // The cursor moved without a key (a tap elsewhere): the fixed word is finished.
+                finishFixWord(oldSelStart);
+            } else if (newSelStart == 0 && newSelEnd == 0 && fieldEmpty()) {
+                // The app sent the text with its own button and emptied the field.
+                finishFixWord(oldSelStart);
+            } else if (newSelStart == newSelEnd) {
+                // The fix's own edit: keep the text as it now is.
+                fixSnapshot();
+            }
         }
         // The cursor at the very start may mean the app emptied the field after sending.
         if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();

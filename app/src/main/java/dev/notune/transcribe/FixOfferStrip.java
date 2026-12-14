@@ -138,8 +138,8 @@ final class FixOfferStrip extends LinearLayout {
         offer = o;
         Locale locale = getResources().getConfiguration().getLocales().get(0);
         SpannableStringBuilder s = new SpannableStringBuilder();
-        String title = getResources().getString(R.string.fix_offer_title, o.word,
-                FixedWords.languageName(o.language, locale));
+        String title = getResources().getString(o.known ? R.string.fix_offer_title_known
+                : R.string.fix_offer_title, o.word, FixedWords.languageName(o.language, locale));
         s.append(title);
         int at = title.indexOf(o.word);
         if (at >= 0) s.setSpan(new StyleSpan(Typeface.BOLD), at, at + o.word.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -155,10 +155,15 @@ final class FixOfferStrip extends LinearLayout {
         setVisibility(VISIBLE);
     }
 
-    /** "✔ « word » added to your words", then the strip goes. */
-    void showAdded(String word) {
+    /**
+     * "✔ « word » added to your words" (or, for a new heard-as spelling of a
+     * word there already, "✔ « heard » will now be written « word »"), then
+     * the strip goes.
+     */
+    void showAdded(FixedWords.Offer o) {
         offer = null;
-        text.setText(getResources().getString(R.string.fix_offer_added, word));
+        text.setText(o.known ? getResources().getString(R.string.fix_offer_added_known, o.word, o.heard)
+                : getResources().getString(R.string.fix_offer_added, o.word));
         text.setTextColor(color(com.google.android.material.R.attr.colorOnTertiaryContainer));
         buttons.setVisibility(GONE);
         setBackgroundColor(color(com.google.android.material.R.attr.colorTertiaryContainer));

@@ -427,6 +427,8 @@
     <string name="fix_offer_add">Hinzufügen</string>
     <string name="fix_offer_no">Nein danke</string>
     <string name="fix_offer_added">✔ „%1$s“ zu Ihren Wörtern hinzugefügt</string>
+    <string name="fix_offer_title_known">Zu „%1$s“ hinzufügen · %2$s?</string>
+    <string name="fix_offer_added_known">✔ „%2$s“ wird jetzt „%1$s“ geschrieben</string>
     <string name="dictionary_exclusions_title">Ausschlussliste</string>
     <string name="dictionary_exclusions_desc">Wörter, die die Tastatur angeboten hat und die Sie abgelehnt haben. Schalten Sie eines ein, um es doch zu Ihren Wörtern hinzuzufügen, mit seiner gehörten Schreibweise.</string>
     <string name="dictionary_exclusion_add">%1$s zu Ihren Wörtern hinzufügen</string>

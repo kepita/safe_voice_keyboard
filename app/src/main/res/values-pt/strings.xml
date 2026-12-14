@@ -431,6 +431,8 @@
     <string name="fix_offer_add">Adicionar</string>
     <string name="fix_offer_no">Não, obrigado</string>
     <string name="fix_offer_added">✔ «%1$s» adicionada às suas palavras</string>
+    <string name="fix_offer_title_known">Adicionar a «%1$s» · %2$s?</string>
+    <string name="fix_offer_added_known">✔ «%2$s» passa a ser escrito «%1$s»</string>
     <string name="dictionary_exclusions_title">Lista de exclusão</string>
     <string name="dictionary_exclusions_desc">Palavras que o teclado lhe propôs e que recusou. Ative uma para a adicionar às suas palavras, com o modo como foi ouvida.</string>
     <string name="dictionary_exclusion_add">Adicionar %1$s às suas palavras</string>

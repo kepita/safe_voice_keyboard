@@ -435,6 +435,8 @@
     <string name="fix_offer_add">Добавить</string>
     <string name="fix_offer_no">Нет, спасибо</string>
     <string name="fix_offer_added">✔ «%1$s» добавлено в ваши слова</string>
+    <string name="fix_offer_title_known">Добавить к «%1$s» · %2$s?</string>
+    <string name="fix_offer_added_known">✔ «%2$s» теперь будет записываться как «%1$s»</string>
     <string name="dictionary_exclusions_title">Список исключений</string>
     <string name="dictionary_exclusions_desc">Слова, которые клавиатура предлагала и от которых вы отказались. Включите слово, чтобы всё же добавить его в ваши слова, вместе с тем, как оно было услышано.</string>
     <string name="dictionary_exclusion_add">Добавить %1$s в ваши слова</string>

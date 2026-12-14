@@ -502,6 +502,8 @@
     <string name="fix_offer_add">Add</string>
     <string name="fix_offer_no">No thanks</string>
     <string name="fix_offer_added">✔ “%1$s” added to your words</string>
+    <string name="fix_offer_title_known">Add to “%1$s” · %2$s?</string>
+    <string name="fix_offer_added_known">✔ “%2$s” will now be written “%1$s”</string>
     <string name="dictionary_exclusions_title">Exclusion list</string>
     <string name="dictionary_exclusions_desc">Words you said no to when the keyboard offered them. Turn one on to add it to your words after all, with how it was heard.</string>
     <string name="dictionary_exclusion_add">Add %1$s to your words</string>
