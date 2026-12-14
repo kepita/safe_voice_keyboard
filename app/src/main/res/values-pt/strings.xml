@@ -361,7 +361,7 @@
     <string name="big_redo">Refazer</string>
     <string name="big_delete">Apagar</string>
     <string name="big_cancel_recording">Descartar</string>
-    <string name="big_delete_desc">Apagar: toque para uma letra, mantenha para a última palavra, continue a manter para apagar tudo</string>
+    <string name="big_delete_desc">Apagar: toque para uma letra, mantenha para apagar palavra a palavra</string>
     <string name="big_space">espaço</string>
     <string name="big_send">Enviar</string>
     <string name="big_enter">Enter</string>

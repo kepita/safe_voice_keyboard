@@ -361,7 +361,7 @@
     <string name="big_redo">Rétablir</string>
     <string name="big_delete">Effacer</string>
     <string name="big_cancel_recording">Abandonner</string>
-    <string name="big_delete_desc">Effacer : touchez pour une lettre, maintenez pour le dernier mot, maintenez encore pour tout effacer</string>
+    <string name="big_delete_desc">Effacer : touchez pour une lettre, maintenez pour effacer mot par mot</string>
     <string name="big_space">espace</string>
     <string name="big_send">Envoyer</string>
     <string name="big_enter">Entrée</string>

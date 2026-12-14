@@ -544,7 +544,7 @@ public class RustInputMethodService extends InputMethodService {
     // --- Undo for holding delete ------------------------------------------------
 
     /**
-     * Holding delete (a word, then everything) as one step the keyboard can
+     * Holding delete (word after word) as one step the keyboard can
      * undo itself: many apps leave text removed by an input method out of
      * their own undo history, so Undo (Ctrl+Z) alone couldn't bring it back.
      */
@@ -561,7 +561,7 @@ public class RustInputMethodService extends InputMethodService {
     private HoldUndo holdUndo;
     /** True once {@link #holdUndo} was undone: Redo deletes it again. */
     private boolean holdUndone;
-    /** Steps of one hold (a word at 0.5 s, everything at 1.5 s) count as one. */
+    /** Steps of one hold (a word at 0.5 s, then one every 0.4 s) count as one. */
     private static final long HOLD_STEP_MS = 2500;
 
     /** The field's whole text and the cursor in it, or null. */
@@ -641,26 +641,6 @@ public class RustInputMethodService extends InputMethodService {
 
     private static final java.util.regex.Pattern LAST_WORD =
             java.util.regex.Pattern.compile("\\s*\\S+\\s*$");
-
-    /** Empties the field: the text before, selected and after the cursor. */
-    private void clearText() {
-        stopReading();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence before = ic.getTextBeforeCursor(100000, 0);
-        CharSequence selected = ic.getSelectedText(0);
-        CharSequence after = ic.getTextAfterCursor(100000, 0);
-        boolean any = (before != null && before.length() > 0) || (selected != null && selected.length() > 0)
-                || (after != null && after.length() > 0);
-        if (!any) return;
-        beginHoldDelete(ic);
-        outcomes.onDelete(true, false);
-        ic.beginBatchEdit();
-        if (selected != null && selected.length() > 0) ic.commitText("", 1);
-        ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
-        ic.endBatchEdit();
-        endHoldDelete(ic);
-    }
 
     /** Any typing or action stops reading aloud. */
     private void stopReading() {
@@ -1572,11 +1552,6 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void deleteWord() {
             deleteLastWord();
-        }
-
-        @Override
-        public void clearText() {
-            RustInputMethodService.this.clearText();
         }
 
         @Override

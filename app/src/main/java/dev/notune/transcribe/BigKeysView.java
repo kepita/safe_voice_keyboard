@@ -63,8 +63,6 @@ final class BigKeysView extends FrameLayout {
         void deleteBackward();
         /** The last word, with the spaces around it (or the selection). */
         void deleteWord();
-        /** The whole text of the field. */
-        void clearText();
         void pressEnter();
         void undoRedo(boolean redo);
         void paste();
@@ -1009,7 +1007,7 @@ final class BigKeysView extends FrameLayout {
         host.anyKey();
     }
 
-    // --- Delete: tap a letter, hold the last word, keep holding everything ----
+    // --- Delete: tap a letter, hold to delete word by word ------------------
 
     /** True while the delete key is the Cancel key (a recording is running). */
     private boolean cancelFace;
@@ -1026,7 +1024,6 @@ final class BigKeysView extends FrameLayout {
         cancelFace = recording;
         if (recording) {
             deleteKey.setOnTouchListener(null);
-            deleteKey.setForeground(null);
             deleteKey.setPressed(false);
             deleteKey.set(R.drawable.ic_close, getResources().getString(R.string.big_cancel_recording), null);
             deleteKey.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorErrorContainer), 14));
@@ -1060,11 +1057,6 @@ final class BigKeysView extends FrameLayout {
             @Override
             public void word() {
                 host.deleteWord();
-            }
-
-            @Override
-            public void all() {
-                host.clearText();
             }
         });
         key.setContentDescription(getResources().getString(R.string.big_delete_desc));

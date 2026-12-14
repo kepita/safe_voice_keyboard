@@ -361,7 +361,7 @@
     <string name="big_redo">Ripeti</string>
     <string name="big_delete">Cancella</string>
     <string name="big_cancel_recording">Scarta</string>
-    <string name="big_delete_desc">Cancella: tocca per una lettera, tieni premuto per l\'ultima parola, continua per cancellare tutto</string>
+    <string name="big_delete_desc">Cancella: tocca per una lettera, tieni premuto per cancellare parola per parola</string>
     <string name="big_space">spazio</string>
     <string name="big_send">Invia</string>
     <string name="big_enter">Invio</string>

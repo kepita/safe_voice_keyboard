@@ -427,7 +427,7 @@
     <string name="big_redo">Redo</string>
     <string name="big_delete">Delete</string>
     <string name="big_cancel_recording">Discard</string>
-    <string name="big_delete_desc">Delete: tap for a letter, hold for the last word, keep holding to clear everything</string>
+    <string name="big_delete_desc">Delete: tap for a letter, hold to delete word by word</string>
     <string name="big_space">space</string>
     <string name="big_send">Send</string>
     <string name="big_enter">Enter</string>

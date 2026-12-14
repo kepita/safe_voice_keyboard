@@ -357,7 +357,7 @@
     <string name="big_redo">Wiederholen</string>
     <string name="big_delete">Löschen</string>
     <string name="big_cancel_recording">Verwerfen</string>
-    <string name="big_delete_desc">Löschen: tippen für einen Buchstaben, halten für das letzte Wort, weiter halten löscht alles</string>
+    <string name="big_delete_desc">Löschen: tippen für einen Buchstaben, halten löscht Wort für Wort</string>
     <string name="big_space">Leerzeichen</string>
     <string name="big_send">Senden</string>
     <string name="big_enter">Eingabe</string>
