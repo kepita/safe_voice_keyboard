@@ -319,6 +319,9 @@
     <string name="setting_keyboard_height">Tastaturhöhe</string>
     <string name="setting_keyboard_height_desc">Wie viel vom Bildschirm die Tastatur einnimmt. Gilt beim nächsten Öffnen der Tastatur.</string>
     <string name="setting_keyboard_height_value">%1$d %% des Bildschirms</string>
+    <string name="setting_delete_speed">Löschtempo beim Halten</string>
+    <string name="setting_delete_speed_desc">Halten von Löschen entfernt das Wort vor dem Cursor, dann jedes Mal ein weiteres. Gilt beim nächsten Öffnen der Tastatur.</string>
+    <string name="setting_delete_speed_value">Ein Wort alle %1$s s</string>
     <string name="big_keys_letters">Buchstaben</string>
     <string name="big_keys_lift">Beim Loslassen tippen</string>
     <string name="big_keys_lift_desc">Zeigt die Taste unter dem Finger; zur richtigen gleiten, dann loslassen.</string>

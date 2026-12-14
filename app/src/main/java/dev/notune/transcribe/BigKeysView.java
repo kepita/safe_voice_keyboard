@@ -1042,7 +1042,7 @@ final class BigKeysView extends FrameLayout {
     }
 
     private void bindDeleteKey(KeyView key) {
-        DeleteHold.attach(key, new DeleteHold.Actions() {
+        DeleteHold.attach(key, BigKeysPrefs.deleteRepeatMs(getContext()), new DeleteHold.Actions() {
             @Override
             public void touched() {
                 closeExtras();

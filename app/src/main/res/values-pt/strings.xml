@@ -323,6 +323,9 @@
     <string name="setting_keyboard_height">Altura do teclado</string>
     <string name="setting_keyboard_height_desc">Quanto do ecrã ocupa o teclado. Aplica-se da próxima vez que o teclado abrir.</string>
     <string name="setting_keyboard_height_value">%1$d%% do ecrã</string>
+    <string name="setting_delete_speed">Velocidade ao manter Apagar</string>
+    <string name="setting_delete_speed_desc">Manter Apagar remove a palavra antes do cursor e depois mais uma de cada vez. Aplica-se da próxima vez que o teclado abrir.</string>
+    <string name="setting_delete_speed_value">Uma palavra a cada %1$s s</string>
     <string name="big_keys_letters">Letras</string>
     <string name="big_keys_lift">Escrever ao levantar o dedo</string>
     <string name="big_keys_lift_desc">Mostra a tecla sob o dedo; deslize até à certa e solte.</string>

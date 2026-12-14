@@ -561,7 +561,7 @@ public class RustInputMethodService extends InputMethodService {
     private HoldUndo holdUndo;
     /** True once {@link #holdUndo} was undone: Redo deletes it again. */
     private boolean holdUndone;
-    /** Steps of one hold (a word at 0.5 s, then one every 0.4 s) count as one. */
+    /** Steps of one hold (a word at 0.5 s, then one every 0.1 to 0.6 s) count as one. */
     private static final long HOLD_STEP_MS = 2500;
 
     /** The field's whole text and the cursor in it, or null. */

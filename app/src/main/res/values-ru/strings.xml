@@ -327,6 +327,9 @@
     <string name="setting_keyboard_height">Высота клавиатуры</string>
     <string name="setting_keyboard_height_desc">Какую часть экрана занимает клавиатура. Применяется при следующем открытии клавиатуры.</string>
     <string name="setting_keyboard_height_value">%1$d%% экрана</string>
+    <string name="setting_delete_speed">Скорость стирания при удержании</string>
+    <string name="setting_delete_speed_desc">Удержание «Удалить» стирает слово перед курсором, затем ещё по одному. Применяется при следующем открытии клавиатуры.</string>
+    <string name="setting_delete_speed_value">Одно слово каждые %1$s с</string>
     <string name="big_keys_letters">Буквы</string>
     <string name="big_keys_lift">Ввод при отрыве пальца</string>
     <string name="big_keys_lift_desc">Показывает клавишу под пальцем; сдвиньте на нужную и отпустите.</string>

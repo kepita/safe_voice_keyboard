@@ -389,6 +389,9 @@
     <string name="setting_keyboard_height">Keyboard height</string>
     <string name="setting_keyboard_height_desc">How much of the screen the keyboard takes. Applies the next time the keyboard opens.</string>
     <string name="setting_keyboard_height_value">%1$d%% of the screen</string>
+    <string name="setting_delete_speed">Delete speed when held</string>
+    <string name="setting_delete_speed_desc">Holding delete removes the word before the cursor, then one more each time. Applies the next time the keyboard opens.</string>
+    <string name="setting_delete_speed_value">One word every %1$s s</string>
     <string name="big_keys_letters">Letters</string>
     <string name="big_keys_lift">Type when the finger lifts</string>
     <string name="big_keys_lift_desc">Shows the key under the finger; slide to the right one, then let go.</string>

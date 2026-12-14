@@ -323,6 +323,9 @@
     <string name="setting_keyboard_height">Altezza della tastiera</string>
     <string name="setting_keyboard_height_desc">Quanto schermo occupa la tastiera. Vale dalla prossima apertura della tastiera.</string>
     <string name="setting_keyboard_height_value">%1$d%% dello schermo</string>
+    <string name="setting_delete_speed">Velocità di cancellazione tenendo premuto</string>
+    <string name="setting_delete_speed_desc">Tenere premuto Cancella elimina la parola prima del cursore, poi una in più ogni volta. Vale dalla prossima apertura della tastiera.</string>
+    <string name="setting_delete_speed_value">Una parola ogni %1$s s</string>
     <string name="big_keys_letters">Lettere</string>
     <string name="big_keys_lift">Scrivi quando il dito si alza</string>
     <string name="big_keys_lift_desc">Mostra il tasto sotto il dito; scorri fino a quello giusto, poi rilascia.</string>

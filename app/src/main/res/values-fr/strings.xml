@@ -323,6 +323,9 @@
     <string name="setting_keyboard_height">Hauteur du clavier</string>
     <string name="setting_keyboard_height_desc">La part de l\'écran que prend le clavier. S\'applique à la prochaine ouverture du clavier.</string>
     <string name="setting_keyboard_height_value">%1$d %% de l\'écran</string>
+    <string name="setting_delete_speed">Vitesse d\'effacement maintenu</string>
+    <string name="setting_delete_speed_desc">Maintenir Effacer supprime le mot avant le curseur, puis un de plus à chaque fois. S\'applique à la prochaine ouverture du clavier.</string>
+    <string name="setting_delete_speed_value">Un mot toutes les %1$s s</string>
     <string name="big_keys_letters">Lettres</string>
     <string name="big_keys_lift">Taper quand le doigt se lève</string>
     <string name="big_keys_lift_desc">Montre la touche sous le doigt ; glissez jusqu\'à la bonne, puis relâchez.</string>

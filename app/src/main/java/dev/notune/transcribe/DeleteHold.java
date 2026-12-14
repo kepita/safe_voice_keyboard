@@ -9,7 +9,7 @@ import android.view.View;
 /**
  * The Speak screen's delete key: a tap deletes a letter; held half a second,
  * it deletes the word before the cursor, then one more word every
- * {@link #WORD_REPEAT_MS} while the finger stays down. Only text before the
+ * {@code repeatMs} (the Settings slider) while the finger stays down. Only text before the
  * cursor goes (or a selection, first), so the message is never wiped at
  * once, and letting go stops it. The keyboard's Undo brings a whole hold
  * back in one step.
@@ -27,13 +27,11 @@ final class DeleteHold {
     }
 
     static final long WORD_MS = 500;
-    /** Held on: one more word this often. */
-    static final long WORD_REPEAT_MS = 400;
 
     private DeleteHold() {}
 
     @SuppressLint("ClickableViewAccessibility")
-    static void attach(View key, Actions actions) {
+    static void attach(View key, long repeatMs, Actions actions) {
         Handler handler = new Handler(Looper.getMainLooper());
         final boolean[] fired = {false};
         Runnable word = new Runnable() {
@@ -41,7 +39,7 @@ final class DeleteHold {
             public void run() {
                 fired[0] = true;
                 actions.word();
-                handler.postDelayed(this, WORD_REPEAT_MS);
+                handler.postDelayed(this, repeatMs);
             }
         };
         key.setOnTouchListener((v, e) -> {

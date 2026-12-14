@@ -70,6 +70,29 @@ final class BigKeysPrefs {
         }
     }
 
+    /** Held delete: one more word this often, in milliseconds (the Settings slider). */
+    static final int DELETE_REPEAT_MIN = 100;
+    static final int DELETE_REPEAT_MAX = 600;
+    static final int DELETE_REPEAT_DEFAULT = 250;
+    private static final String DELETE_REPEAT = "delete_repeat_ms";
+
+    static int deleteRepeatMs(Context c) {
+        String v = load(c).getProperty(DELETE_REPEAT);
+        if (v == null) return DELETE_REPEAT_DEFAULT;
+        try {
+            return Math.max(DELETE_REPEAT_MIN, Math.min(DELETE_REPEAT_MAX, Integer.parseInt(v.trim())));
+        } catch (NumberFormatException e) {
+            return DELETE_REPEAT_DEFAULT;
+        }
+    }
+
+    static void setDeleteRepeatMs(Context c, int ms) {
+        Properties p = load(c);
+        p.setProperty(DELETE_REPEAT,
+                Integer.toString(Math.max(DELETE_REPEAT_MIN, Math.min(DELETE_REPEAT_MAX, ms))));
+        save(c, p);
+    }
+
     static void setHeightPercent(Context c, int percent) {
         Properties p = load(c);
         p.setProperty(HEIGHT, Integer.toString(Math.max(HEIGHT_MIN, Math.min(HEIGHT_MAX, percent))));

@@ -162,6 +162,22 @@ public class MainActivity extends AppCompatActivity {
             if (fromUser) BigKeysPrefs.setHeightPercent(this, Math.round(value));
         });
 
+        // How fast held delete removes words: one every so many milliseconds,
+        // shown in seconds in the phone's own number format.
+        com.google.android.material.slider.Slider speed = findViewById(R.id.slider_delete_speed);
+        TextView speedValue = findViewById(R.id.text_delete_speed);
+        speed.setValueFrom(BigKeysPrefs.DELETE_REPEAT_MIN);
+        speed.setValueTo(BigKeysPrefs.DELETE_REPEAT_MAX);
+        speed.setStepSize(50);
+        int ms = BigKeysPrefs.deleteRepeatMs(this);
+        speed.setValue(ms);
+        speedValue.setText(deleteSpeedText(ms));
+        speed.setLabelFormatter(v -> deleteSpeedText(Math.round(v)));
+        speed.addOnChangeListener((s, value, fromUser) -> {
+            speedValue.setText(deleteSpeedText(Math.round(value)));
+            if (fromUser) BigKeysPrefs.setDeleteRepeatMs(this, Math.round(value));
+        });
+
         // Advanced: CPU threads, the usage metrics, and in debug builds the
         // Debug mode switch and the language model's instructions.
         setupThreadsSpinner();
@@ -208,6 +224,14 @@ public class MainActivity extends AppCompatActivity {
             chip.setEnsureMinTouchTargetSize(false);
             group.addView(chip);
         }
+    }
+
+    /** "One word every 0.25 s", in the phone's number format. */
+    private String deleteSpeedText(int ms) {
+        java.text.NumberFormat f = java.text.NumberFormat.getNumberInstance();
+        f.setMinimumFractionDigits(2);
+        f.setMaximumFractionDigits(2);
+        return getString(R.string.setting_delete_speed_value, f.format(ms / 1000.0));
     }
 
     /** The dictionary card's counts, once it has any entry. */
