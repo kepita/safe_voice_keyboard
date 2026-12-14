@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Properties;
 
 /**
- * The Big keys settings: one small properties file in the app's files dir,
+ * The keyboard's settings (Big keys, the only keyboard): one small properties file in the app's files dir,
  * like the other settings files, read by the keyboard service each time it
  * opens. The quick replies are the user's own phrases for the speak
  * screen; they stay on the phone and never go into the metrics.
@@ -20,21 +20,20 @@ final class BigKeysPrefs {
     private static final String TAG = "BigKeysPrefs";
     private static final String FILE_NAME = "big_keys.properties";
 
-    static final int REPLY_COUNT = 6;
+    /** Five quick replies: the 6th place on the Speak screen holds EN / MULTI and Read. */
+    static final int REPLY_COUNT = 5;
     static final int EMOJI_COUNT = 4;
 
     /** What the favourite emoji keys go round, in this order. */
     static final String[] EMOJI_CHOICES = {"❤️", "😘", "👍", "😂", "🙏", "😊", "🌹", "👋", "🎉", "😢"};
 
-    private static final String ENABLED = "enabled";
     /** The 0.4 and 0.5 size choice (Large = true), read only to start the slider there. */
     private static final String LARGE = "large";
     private static final String HEIGHT = "height_percent";
 
     /**
      * The keyboard's height, in percent of the screen's: the Settings
-     * slider's range and default. It sets the standard keyboard's height too
-     * (which never gets smaller than its usual size).
+     * slider's range and default.
      */
     static final int HEIGHT_MIN = 30;
     static final int HEIGHT_MAX = 60;
@@ -42,7 +41,6 @@ final class BigKeysPrefs {
     private static final String QWERTY = "qwerty";
     private static final String LIFT_TO_TYPE = "lift_to_type";
     private static final String START_ON_SPEAK = "start_on_speak";
-    private static final String READ_ALOUD = "read_aloud";
     /** Replies of the first Big keys build, before each voice model had its own: read as MULTI's. */
     private static final String OLD_REPLY = "reply_";
     private static final String REPLY_EN = "reply_en_";
@@ -56,13 +54,9 @@ final class BigKeysPrefs {
 
     private BigKeysPrefs() {}
 
-    static boolean isEnabled(Context c) {
-        return load(c).getProperty(ENABLED, "false").equals("true");
-    }
-
     /**
      * The keyboard's height in percent of the screen's height, from the
-     * Settings slider, for both keyboards; before it was set, what Big keys'
+     * Settings slider; before it was set, what Big keys'
      * old size choice gave (Normal 36 %, Large 44 %).
      */
     static int heightPercent(Context c) {
@@ -96,10 +90,6 @@ final class BigKeysPrefs {
 
     static boolean startOnSpeak(Context c) {
         return load(c).getProperty(START_ON_SPEAK, "true").equals("true");
-    }
-
-    static boolean readAloud(Context c) {
-        return load(c).getProperty(READ_ALOUD, "true").equals("true");
     }
 
     /** The language of Big keys with the MULTI voice model (French unless chosen otherwise). */
@@ -162,12 +152,9 @@ final class BigKeysPrefs {
         return out;
     }
 
-    static void setEnabled(Context c, boolean on) { set(c, ENABLED, on); }
     static void setQwerty(Context c, boolean on) { set(c, QWERTY, on); }
     static void setLiftToType(Context c, boolean on) { set(c, LIFT_TO_TYPE, on); }
     static void setStartOnSpeak(Context c, boolean on) { set(c, START_ON_SPEAK, on); }
-    static void setReadAloud(Context c, boolean on) { set(c, READ_ALOUD, on); }
-
     /** An empty text goes back to the default reply. */
     static void setReply(Context c, boolean english, int i, String text) {
         Properties p = load(c);

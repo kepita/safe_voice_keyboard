@@ -80,8 +80,6 @@
     <string name="voice_no_model">No speech model installed yet. Tap here to add one.</string>
     <string name="ime_no_model_hint">Open the app to add one</string>
 
-    <string name="state_expanded">Expanded</string>
-    <string name="state_collapsed">Collapsed</string>
     <string name="section_advanced">Advanced</string>
     <string name="section_test_bench">Test &amp; benchmark</string>
     <string name="desc_benchmark">Measures how fast the active model transcribes on this device, using a built-in English test recording (11 s).</string>
@@ -123,29 +121,14 @@
     <string name="ime_model_english_short" translatable="false">EN</string>
     <string name="ime_model_international_short" translatable="false">MULTI</string>
     <string name="ime_layout_numbers_short" translatable="false">123</string>
-    <string name="ime_layout_letters">Letters keyboard</string>
-    <string name="ime_layout_symbols">Symbols keyboard</string>
-    <string name="ime_layout_emoji">Emoji</string>
-    <string name="ime_comma">Comma</string>
     <string name="ime_dot">Full stop, hold for more punctuation</string>
-    <string name="ime_shift">Shift</string>
     <string name="ime_punctuation">Punctuation</string>
-    <string name="ime_caps_lock">Caps lock</string>
-    <string name="ime_accents">Accents</string>
     <string name="ime_layout_letters_short" translatable="false">ABC</string>
-    <string name="ime_layout_symbols_short" translatable="false">#+=</string>
-    <string name="ime_comma_label" translatable="false">,</string>
-    <string name="ime_dot_label" translatable="false">.</string>
     <string name="ime_dot_more" translatable="false">!?</string>
-    <string name="ime_layout_numbers">Number keys</string>
-    <string name="ime_layout_voice">Back to voice input</string>
     <string name="ime_cancel_recording">Cancel recording</string>
     <string name="ime_recording_discarded">Recording discarded</string>
     <string name="ime_load_error">Error loading keyboard: %1$s</string>
-    <string name="ime_clipboard">Clipboard</string>
-    <string name="ime_paste">Paste</string>
     <string name="ime_undo">Undo</string>
-    <string name="ime_redo">Redo</string>
     <string name="clipboard_clear_all">Clear all</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">Delete %d item?</item>
@@ -153,11 +136,9 @@
     </plurals>
     <string name="clipboard_confirm_delete">Delete</string>
     <string name="clipboard_delete">Delete</string>
-    <string name="clipboard_empty">Nothing saved yet. Copy some text, then open this keyboard: it\'s added here.</string>
     <string name="ime_paste_empty">The clipboard is empty</string>
     <string name="ime_need_mic">No microphone permission</string>
     <string name="ime_need_mic_hint">Open the app to grant it</string>
-    <string name="ime_space">Space</string>
     <string name="ime_enter">Enter</string>
     <string name="ime_backspace">Backspace</string>
     <string name="ime_select_all">Select all</string>
@@ -198,11 +179,8 @@
     <string name="voice_cleaning">Fixing…</string>
     <string name="llm_card_desc">Optional: Auto Fix corrects your dictations offline (punctuation, filler words).</string>
     <string name="btn_llm_manage">Manage language model</string>
-    <string name="ime_voice_edit">Edit the text by voice</string>
     <string name="ime_voice_edit_listening">Say how to change the text…</string>
     <string name="ime_voice_edit_running">Editing…</string>
-    <string name="ime_voice_edit_applied">Applied</string>
-    <string name="ime_voice_edit_hint">Hold to keep it · tap to close</string>
     <string name="ime_voice_edit_quoted">“%1$s”</string>
     <string name="ime_voice_edit_nothing">Nothing to edit</string>
     <string name="ime_voice_edit_failed">Couldn\'t edit the text</string>
@@ -260,6 +238,8 @@
     <string name="ab_no_change_detail" translatable="false">Same as your text · tap to keep it</string>
     <string name="ab_kept" translatable="false">%1$s picked · your text stays as it is</string>
     <string name="ab_close" translatable="false">Close</string>
+    <string name="ab_neither" translatable="false">Neither</string>
+    <string name="ab_hint_big" translatable="false">Stays until you choose · Neither closes it</string>
     <string name="ab_changed" translatable="false">The text changed meanwhile, so it was left as it is</string>
     <plurals name="ab_words" translatable="false">
         <item quantity="one">%d word</item>
@@ -405,12 +385,9 @@
     <!-- Two messages on two lines (a message and its hint), in either order a translation needs. -->
     <string name="two_lines" translatable="false">%1$s\n%2$s</string>
 
-    <!-- Big keys: the keyboard for big fingers (BigKeysView) and its settings (BigKeysActivity). -->
-    <string name="big_keys_title">Big keys</string>
-    <string name="big_keys_card_desc">For big fingers and shaky hands: a screen to speak, tall letters, fewer small buttons.</string>
-    <string name="btn_big_keys_open">Big keys settings</string>
+    <!-- The keyboard (BigKeysView, made for big fingers), its Settings and the Speak screen page (BigKeysActivity). -->
     <string name="setting_keyboard_height">Keyboard height</string>
-    <string name="setting_keyboard_height_desc">How much of the screen the keyboard takes, standard or big keys. The standard keyboard doesn\'t get smaller than its usual size. Applies the next time the keyboard opens.</string>
+    <string name="setting_keyboard_height_desc">How much of the screen the keyboard takes. Applies the next time the keyboard opens.</string>
     <string name="setting_keyboard_height_value">%1$d%% of the screen</string>
     <string name="big_keys_letters">Letters</string>
     <string name="big_keys_lift">Type when the finger lifts</string>
@@ -418,14 +395,17 @@
     <string name="big_keys_start_speak">Start on speaking</string>
     <string name="big_keys_start_speak_desc">The keyboard opens on the Speak screen.</string>
     <string name="big_keys_speak_screen">Speak screen</string>
+    <string name="settings_keyboard">Keyboard</string>
+    <string name="settings_dictation">Dictation</string>
+    <string name="settings_theme">Theme</string>
+    <string name="speak_card_desc">What your keys say: the quick replies and favourite emoji on the Speak screen, for EN and MULTI.</string>
+    <string name="speak_card_edit">Edit the Speak screen</string>
     <string name="big_keys_replies">Quick replies</string>
-    <string name="big_keys_replies_hint">Six phrases, one key each, in this order. Each voice model, EN and MULTI, has its own six, in its language. Leave one empty to get the suggestion back. When both voice models are installed, the 6th makes room for the EN / MULTI key.</string>
+    <string name="big_keys_replies_hint">Five phrases, one key each, in this order. Each voice model, EN and MULTI, has its own five, in its language. Leave one empty to get the suggestion back. Five, not six: the 6th place holds the Read key, and EN / MULTI when both voice models are installed.</string>
     <string name="big_keys_reply_n">Quick reply %1$d</string>
     <string name="big_keys_emoji">Favourite emoji</string>
     <string name="big_keys_emoji_hint">Tap one to change it.</string>
     <string name="big_keys_emoji_n">Favourite emoji %1$d</string>
-    <string name="big_keys_read">Read aloud</string>
-    <string name="big_keys_read_desc">A Read key that says the message with the phone\'s voice, offline.</string>
     <string name="big_speak">Speak</string>
     <string name="big_listening">Listening…</string>
     <string name="big_tap_to_stop">Tap to stop</string>
@@ -465,10 +445,9 @@
     <string name="big_keys_azerty" translatable="false">AZERTY</string>
     <string name="big_keys_qwerty" translatable="false">QWERTY</string>
     <!-- The speak screen's quick replies until the user writes their own: short and everyday. -->
-    <string name="ime_read_aloud">Read aloud</string>
     <string name="ime_model_hold_desc">Hold to switch keyboard</string>
     <string name="big_keys_multi_language">Language with MULTI</string>
-    <string name="big_keys_multi_language_desc">The Big keys\' words and reading voice when voice input is on MULTI. EN always uses English.</string>
+    <string name="big_keys_multi_language_desc">The keyboard\'s words and reading voice when voice input is on MULTI. EN always uses English.</string>
     <string name="big_keys_replies_for">Replies for</string>
     <string name="big_space_desc">Space. Hold for settings</string>
     <string name="big_menu_title">Keyboards · tap to choose</string>

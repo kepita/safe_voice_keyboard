@@ -15,7 +15,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -23,10 +22,10 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * The Big keys settings: on or off, the size, AZERTY or QWERTY, how keys
- * type, where the keyboard opens, and the speak screen's quick replies,
- * favourite emoji and Read key. Set up once, for whoever uses the phone;
- * the keyboard picks the changes up the next time it opens.
+ * The Speak screen page, opened from Settings: the keyboard's quick replies
+ * (each voice model its own), favourite emoji, and its language with the
+ * MULTI voice model. Set up once, for whoever uses the phone; the keyboard
+ * picks the changes up the next time it opens.
  */
 public class BigKeysActivity extends AppCompatActivity {
 
@@ -42,37 +41,6 @@ public class BigKeysActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_big_keys);
-
-        MaterialSwitch on = findViewById(R.id.switch_big_keys);
-        View options = findViewById(R.id.big_keys_options);
-        View speakCard = findViewById(R.id.card_big_speak);
-        on.setChecked(BigKeysPrefs.isEnabled(this));
-        options.setVisibility(on.isChecked() ? View.VISIBLE : View.GONE);
-        speakCard.setVisibility(on.isChecked() ? View.VISIBLE : View.GONE);
-        on.setOnCheckedChangeListener((b, checked) -> {
-            BigKeysPrefs.setEnabled(this, checked);
-            options.setVisibility(checked ? View.VISIBLE : View.GONE);
-            speakCard.setVisibility(checked ? View.VISIBLE : View.GONE);
-        });
-
-
-        MaterialButtonToggleGroup letters = findViewById(R.id.toggle_big_letters);
-        letters.check(BigKeysPrefs.isQwerty(this) ? R.id.btn_big_qwerty : R.id.btn_big_azerty);
-        letters.addOnButtonCheckedListener((g, id, checked) -> {
-            if (checked) BigKeysPrefs.setQwerty(this, id == R.id.btn_big_qwerty);
-        });
-
-        MaterialSwitch lift = findViewById(R.id.switch_big_lift);
-        lift.setChecked(BigKeysPrefs.liftToType(this));
-        lift.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setLiftToType(this, checked));
-
-        MaterialSwitch startSpeak = findViewById(R.id.switch_big_start_speak);
-        startSpeak.setChecked(BigKeysPrefs.startOnSpeak(this));
-        startSpeak.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setStartOnSpeak(this, checked));
-
-        MaterialSwitch read = findViewById(R.id.switch_big_read);
-        read.setChecked(BigKeysPrefs.readAloud(this));
-        read.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setReadAloud(this, checked));
 
         // The keys' language with MULTI, French unless chosen otherwise.
         multiLanguageText = findViewById(R.id.text_big_multi_language);
@@ -130,7 +98,7 @@ public class BigKeysActivity extends AppCompatActivity {
     }
 
     /**
-     * Six fields for the chosen voice model's replies; emptied, a field
+     * Five fields for the chosen voice model's replies; emptied, a field
      * gives the suggested reply back, in that model's language.
      */
     private void buildReplies() {

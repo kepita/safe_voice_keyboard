@@ -83,7 +83,7 @@ final class BigKeysView extends FrameLayout {
         void openSettings();
         /** The recording is thrown away: nothing is written. */
         void cancelRecording();
-        /** The full stop held: the punctuation strip above it, as on the compact keyboard. */
+        /** The full stop held: the punctuation strip above it. */
         void punctuationMenu(View anchor);
         /** A mark from that strip (or the board's row): ! ? ; : … spaced, ' " - bare. */
         void typeMark(String mark);
@@ -161,7 +161,6 @@ final class BigKeysView extends FrameLayout {
     private final Host host;
     private final float dp;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final boolean readAloud;
     private final boolean liftToType;
     private final String[][] letterRows;
     /** The language of these keys: English with the EN voice model, the MULTI language otherwise. */
@@ -170,6 +169,15 @@ final class BigKeysView extends FrameLayout {
     private final Grid grid;
     private final Board board;
     private final LinearLayout clipPanel;
+    /** The list's title, or the "Delete all N items?" question. */
+    private final TextView clipTitle;
+    /** Back and Clear all; Cancel and Delete while asking. */
+    private final LinearLayout clipBar;
+    private final LinearLayout clipConfirmBar;
+    private final TextView clipClear;
+    /** The panel for the debug Auto Fix A/B mode (see {@link AbPanel}), over the speak screen. */
+    private final ScrollView abScroll;
+    private final LinearLayout abContent;
     private final LinearLayout clipList;
     private final TextView clipEmpty;
     /** The Read key's voice: the phone's text-to-speech, in the keys' language. */
@@ -191,8 +199,6 @@ final class BigKeysView extends FrameLayout {
     private final LinearLayout modelKey;
     private final TextView modelEnglish;
     private final TextView modelMulti;
-    private final TextView lastReply;
-
     private int layout = VOICE;
     /** The symbols page shown: 0 (everyday) or 1 (more). */
     private int symbolPage;
@@ -226,7 +232,6 @@ final class BigKeysView extends FrameLayout {
         this.host = host;
         locale = getResources().getConfiguration().getLocales().get(0);
         dp = getResources().getDisplayMetrics().density;
-        readAloud = BigKeysPrefs.readAloud(ctx);
         liftToType = BigKeysPrefs.liftToType(ctx);
         letterRows = BigKeysPrefs.isQwerty(ctx) ? QWERTY : AZERTY;
         setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
@@ -236,8 +241,8 @@ final class BigKeysView extends FrameLayout {
         addView(grid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         float cell = (height - 5 * 6 * dp) / 6f;
 
+        // Five quick replies: the 6th's place holds EN / MULTI and Read.
         String[] replies = BigKeysPrefs.replies(ctx, english);
-        TextView last = null;
         for (int i = 0; i < replies.length; i++) {
             String reply = replies[i];
             TextView key = textKey(reply, colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
@@ -248,9 +253,7 @@ final class BigKeysView extends FrameLayout {
                 host.insertReply(reply);
             });
             grid.add(key, (i % 3) * 2, i / 3, 2, 1);
-            last = key;
         }
-        lastReply = last;
 
         // EN / MULTI, in the 6th reply's place while both voice models are installed.
         modelKey = new LinearLayout(ctx);
@@ -320,7 +323,6 @@ final class BigKeysView extends FrameLayout {
 
         readKey = toolKey(R.drawable.ic_read_aloud, R.string.big_read, cell);
         readKey.setOnClickListener(v -> read());
-        readKey.setVisibility(readAloud ? VISIBLE : GONE);
         grid.add(readKey, 5, 1, 1, 1);
         placeTopRight();
 
@@ -552,12 +554,12 @@ final class BigKeysView extends FrameLayout {
         clipPanel.setBackgroundColor(colorAttr(com.google.android.material.R.attr.colorSurface));
         clipPanel.setClickable(true);
         clipPanel.setVisibility(GONE);
-        TextView title = new TextView(ctx);
-        title.setText(R.string.big_clip_title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
-        title.setPadding(Math.round(4 * dp), 0, 0, Math.round(6 * dp));
-        clipPanel.addView(title);
+        clipTitle = new TextView(ctx);
+        clipTitle.setText(R.string.big_clip_title);
+        clipTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        clipTitle.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        clipTitle.setPadding(Math.round(4 * dp), 0, 0, Math.round(6 * dp));
+        clipPanel.addView(clipTitle);
         ScrollView scroll = new ScrollView(ctx);
         clipList = new LinearLayout(ctx);
         clipList.setOrientation(LinearLayout.VERTICAL);
@@ -569,15 +571,61 @@ final class BigKeysView extends FrameLayout {
         clipEmpty.setGravity(Gravity.CENTER);
         clipEmpty.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
         clipPanel.addView(clipEmpty, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Back, and Clear all (asked first, with the number of copies).
+        clipBar = new LinearLayout(ctx);
         TextView back = textKey(getResources().getString(R.string.big_clip_back),
                 colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
                 colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer), cell * 0.32f, false);
         back.setOnClickListener(v -> showClipboard(false));
-        LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(
+        clipBar.addView(back, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 2f));
+        clipClear = textKey(getResources().getString(R.string.clipboard_clear_all),
+                colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                colorAttr(com.google.android.material.R.attr.colorOnSurface), cell * 0.28f, false);
+        clipClear.setOnClickListener(v -> askClearClipboard(true));
+        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        clearParams.setMarginStart(Math.round(6 * dp));
+        clipBar.addView(clipClear, clearParams);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.round(cell));
-        backParams.topMargin = Math.round(6 * dp);
-        clipPanel.addView(back, backParams);
+        barParams.topMargin = Math.round(6 * dp);
+        clipPanel.addView(clipBar, barParams);
+
+        clipConfirmBar = new LinearLayout(ctx);
+        TextView keep = textKey(getResources().getString(android.R.string.cancel),
+                colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
+                colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer), cell * 0.32f, false);
+        keep.setOnClickListener(v -> askClearClipboard(false));
+        clipConfirmBar.addView(keep, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        TextView clearAll = textKey(getResources().getString(R.string.clipboard_confirm_delete),
+                colorAttr(androidx.appcompat.R.attr.colorError),
+                colorAttr(com.google.android.material.R.attr.colorOnError), cell * 0.32f, false);
+        clearAll.setOnClickListener(v -> {
+            ClipboardHistory.clear(getContext());
+            askClearClipboard(false);
+            fillClipboard();
+        });
+        LinearLayout.LayoutParams clearAllParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        clearAllParams.setMarginStart(Math.round(6 * dp));
+        clipConfirmBar.addView(clearAll, clearAllParams);
+        clipConfirmBar.setVisibility(GONE);
+        LinearLayout.LayoutParams confirmParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(cell));
+        confirmParams.topMargin = Math.round(6 * dp);
+        clipPanel.addView(clipConfirmBar, confirmParams);
         addView(clipPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        // --- Auto Fix A/B (debug mode), over the speak screen ----------------
+        abScroll = new ScrollView(ctx);
+        abScroll.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 20));
+        abScroll.setClickable(true);
+        abScroll.setVisibility(GONE);
+        abContent = new LinearLayout(ctx);
+        abContent.setOrientation(LinearLayout.VERTICAL);
+        int abPad = Math.round(10 * dp);
+        abContent.setPadding(abPad, abPad, abPad, abPad);
+        abScroll.addView(abContent, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        addView(abScroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         reader = new ReadAloud(ctx, locale, host::ic, new ReadAloud.Listener() {
             @Override
@@ -760,17 +808,15 @@ final class BigKeysView extends FrameLayout {
     }
 
     /**
-     * The 6th reply's place: EN / MULTI and Read side by side, one of them
-     * across both cells when the other isn't there (one voice model, or Read
-     * turned off), or the reply itself.
+     * The 6th reply's place: EN / MULTI and Read side by side, or Read across
+     * both cells with one voice model installed.
      */
     private void placeTopRight() {
-        int placement = (modelOffered ? 1 : 0) | (readAloud ? 2 : 0);
+        int placement = modelOffered ? 1 : 0;
         if (placement == topRightPlaced) return;
         topRightPlaced = placement;
-        boolean both = modelOffered && readAloud;
+        boolean both = modelOffered;
         modelKey.setVisibility(modelOffered ? VISIBLE : GONE);
-        if (lastReply != null) lastReply.setVisibility(modelOffered || readAloud ? GONE : VISIBLE);
         // One cell: EN over MULTI; two: side by side.
         modelKey.setOrientation(both ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams en = both
@@ -836,6 +882,7 @@ final class BigKeysView extends FrameLayout {
             case SPEAK_EDIT_LISTENING:
                 bg = colorAttr(androidx.appcompat.R.attr.colorError);
                 fg = colorAttr(com.google.android.material.R.attr.colorOnError);
+                icon = R.drawable.ic_stop;
                 label = getResources().getString(R.string.big_edit_listening);
                 note = getResources().getString(R.string.big_edit_then_tap);
                 break;
@@ -872,6 +919,16 @@ final class BigKeysView extends FrameLayout {
         sayKey.set(icon, label, note);
         sayKey.setBusy(busy);
         sayKey.setContentDescription(note == null ? label : label + ". " + note);
+        sayKey.setLevel(listening() ? Math.max(0f, sayKey.level) : -1f);
+    }
+
+    private boolean listening() {
+        return speakState == SPEAK_LISTENING || speakState == SPEAK_EDIT_LISTENING;
+    }
+
+    /** The mic level (0..1) while recording: a glow on the Speak key. */
+    void setMicLevel(float level) {
+        if (listening()) sayKey.setLevel(level);
     }
 
     private CharSequence quoted(CharSequence text) {
@@ -902,7 +959,7 @@ final class BigKeysView extends FrameLayout {
             host.punctuation(mark);
         });
         if (".".equals(mark)) {
-            // Held: ! ? ; : … ' " -, like the compact keyboard's full stop.
+            // Held: ! ? ; : … ' " -.
             key.setContentDescription(getResources().getString(R.string.ime_dot));
             key.setCornerHint(getResources().getString(R.string.ime_dot_more));
             key.setOnLongClickListener(v -> {
@@ -1022,15 +1079,39 @@ final class BigKeysView extends FrameLayout {
             if (speakState != SPEAK_IDLE) return; // keep the stop key reachable
             fillClipboard();
         }
+        askClearClipboard(false);
         clipPanel.setVisibility(show ? VISIBLE : GONE);
         host.clipboardShown(show);
+    }
+
+    /** Clear all asks first: "Delete all N items?" with Cancel and Delete, in place of Back. */
+    private void askClearClipboard(boolean ask) {
+        int count = ClipboardHistory.load(getContext()).size();
+        if (count == 0) ask = false;
+        clipTitle.setText(ask ? getResources().getQuantityString(R.plurals.clipboard_clear_confirm, count, count)
+                : getResources().getString(R.string.big_clip_title));
+        clipTitle.setTextColor(colorAttr(ask ? com.google.android.material.R.attr.colorOnSurface
+                : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        clipBar.setVisibility(ask ? GONE : VISIBLE);
+        clipConfirmBar.setVisibility(ask ? VISIBLE : GONE);
+    }
+
+    /** The panel for the debug Auto Fix A/B mode (empty until {@link AbPanel} fills it). */
+    ScrollView abPanelView() {
+        return abScroll;
+    }
+
+    LinearLayout abPanelContent() {
+        return abContent;
     }
 
     private void fillClipboard() {
         clipList.removeAllViews();
         List<String> items = ClipboardHistory.load(getContext());
         clipEmpty.setVisibility(items.isEmpty() ? VISIBLE : GONE);
+        clipClear.setVisibility(items.isEmpty() ? INVISIBLE : VISIBLE);
         for (String item : items) {
+            LinearLayout line = new LinearLayout(getContext());
             TextView row = new TextView(getContext());
             row.setText(item);
             row.setMaxLines(2);
@@ -1053,10 +1134,25 @@ final class BigKeysView extends FrameLayout {
                         || Character.isWhitespace(before.charAt(0));
                 host.insertClip(spaced ? item : " " + item);
             });
+            line.addView(row, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+            // A big ✕ of its own, a gap away from the copy: deletes this copy only.
+            KeyView delete = new KeyView(getContext(), 0);
+            delete.set(R.drawable.ic_close, null, null);
+            delete.setContentDescription(getResources().getString(R.string.clipboard_delete));
+            delete.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh), 14));
+            delete.setColors(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+            delete.setOnClickListener(v -> {
+                ClipboardHistory.remove(getContext(), item);
+                fillClipboard();
+            });
+            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
+                    Math.round(64 * dp), LinearLayout.LayoutParams.MATCH_PARENT);
+            deleteParams.setMarginStart(Math.round(10 * dp));
+            line.addView(delete, deleteParams);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = Math.round(6 * dp);
-            clipList.addView(row, params);
+            clipList.addView(line, params);
         }
     }
 
@@ -1275,6 +1371,26 @@ final class BigKeysView extends FrameLayout {
             icon.setVisibility(!busy && tag instanceof Integer && (Integer) tag != 0 ? VISIBLE : GONE);
         }
 
+        /** The mic level (0..1) as a glow behind the icon while listening; below 0: none. */
+        private float level = -1f;
+        private float shownLevel;
+        private Paint levelPaint;
+
+        void setLevel(float value) {
+            if (value < 0) {
+                if (level < 0) return;
+                level = -1f;
+                shownLevel = 0f;
+            } else {
+                level = Math.min(1f, value);
+                // Up at once, down a little slower: easier to follow than raw jumps.
+                shownLevel = level > shownLevel ? level : shownLevel * 0.6f + level * 0.4f;
+                if (levelPaint == null) levelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            setWillNotDraw(false);
+            invalidate();
+        }
+
         /** A small hint in the top-right corner (the full stop's "!?": it can be held). */
         private String cornerHint;
         private Paint cornerPaint;
@@ -1295,6 +1411,21 @@ final class BigKeysView extends FrameLayout {
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
+            if (level >= 0 && icon.getVisibility() == VISIBLE && icon.getWidth() > 0) {
+                // Behind the icon: louder,
+                // bigger, up to most of the key. The square root makes quiet speech show too.
+                float cx = icon.getLeft() + icon.getWidth() / 2f;
+                float cy = icon.getTop() + icon.getHeight() / 2f;
+                float base = icon.getWidth() * 0.8f;
+                float reach = Math.max(base, Math.min(getWidth(), getHeight()) * 0.55f);
+                float boost = (float) Math.sqrt(shownLevel);
+                float r = base + (reach - base) * boost;
+                levelPaint.setColor(label.getCurrentTextColor());
+                levelPaint.setAlpha((int) (60 + 110 * boost));
+                canvas.drawCircle(cx, cy, r, levelPaint);
+                levelPaint.setAlpha((int) (25 + 60 * boost));
+                canvas.drawCircle(cx, cy, r * 1.3f, levelPaint);
+            }
             super.dispatchDraw(canvas);
             if (cornerHint == null) return;
             canvas.drawText(cornerHint, getWidth() - 7 * dp, 6 * dp - cornerPaint.ascent(), cornerPaint);
@@ -1613,7 +1744,7 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(layoutMenu);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])
                     || (layout == LETTERS && ".".equals(values[r][k]))) {
-                // As on the compact keyboard: the phone's long-press time
+                // The phone's long-press time
                 // (Settings → Accessibility → Touch & hold delay).
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
             } else if (K_SPACE.equals(values[r][k])) {
@@ -1628,7 +1759,7 @@ final class BigKeysView extends FrameLayout {
         private void openAccents() {
             if (pressedRow < 0) return;
             String base = values[pressedRow][pressedKey];
-            // A vowel's (or c's) accents; the full stop's punctuation, as on the compact keyboard.
+            // A vowel's (or c's) accents; the full stop's punctuation.
             String[] marks = ".".equals(base) ? RustInputMethodService.PUNCTUATION
                     : RustInputMethodService.ACCENTS.get(base);
             if (marks == null) return;

@@ -16,7 +16,7 @@ import android.view.View;
 import com.google.android.material.color.MaterialColors;
 
 /**
- * The delete key of both keyboards' voice screens: a tap deletes a letter,
+ * The Speak screen's delete key: a tap deletes a letter,
  * holding half a second deletes the last word, and holding on to a second
  * and a half clears the text. A red bar along the key's bottom edge fills
  * up while it is held, towards clearing everything.

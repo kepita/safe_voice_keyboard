@@ -75,8 +75,6 @@
     <string name="voice_no_model">Aucun modèle vocal installé pour l\'instant. Touchez ici pour en ajouter un.</string>
     <string name="ime_no_model_hint">Ouvrez l\'application pour en ajouter un</string>
 
-    <string name="state_expanded">Développé</string>
-    <string name="state_collapsed">Réduit</string>
     <string name="section_advanced">Avancé</string>
     <string name="section_test_bench">Tester et mesurer</string>
     <string name="desc_benchmark">Mesure la vitesse de transcription du modèle actif sur cet appareil à l\'aide d\'un enregistrement de test en anglais intégré (11 s).</string>
@@ -113,24 +111,12 @@
     <string name="voice_processing">Traitement…</string>
     <string name="voice_need_mic">Autorisation du micro requise.\nAccordez-la dans l\'application.</string>
     <string name="ime_tap_to_record">Touchez pour enregistrer</string>
-    <string name="ime_layout_letters">Clavier de lettres</string>
-    <string name="ime_layout_symbols">Clavier de symboles</string>
-    <string name="ime_layout_emoji">Émoji</string>
-    <string name="ime_comma">Virgule</string>
     <string name="ime_dot">Point, maintenir pour plus de ponctuation</string>
-    <string name="ime_shift">Majuscule</string>
     <string name="ime_punctuation">Ponctuation</string>
-    <string name="ime_caps_lock">Verrouillage des majuscules</string>
-    <string name="ime_accents">Accents</string>
-    <string name="ime_layout_numbers">Touches numériques</string>
-    <string name="ime_layout_voice">Retour à la saisie vocale</string>
     <string name="ime_cancel_recording">Annuler l\'enregistrement</string>
     <string name="ime_recording_discarded">Enregistrement supprimé</string>
     <string name="ime_load_error">Erreur de chargement du clavier : %1$s</string>
-    <string name="ime_clipboard">Presse-papiers</string>
-    <string name="ime_paste">Coller</string>
     <string name="ime_undo">Annuler</string>
-    <string name="ime_redo">Rétablir</string>
     <string name="clipboard_clear_all">Tout effacer</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">Supprimer %d élément ?</item>
@@ -139,11 +125,9 @@
     </plurals>
     <string name="clipboard_confirm_delete">Supprimer</string>
     <string name="clipboard_delete">Supprimer</string>
-    <string name="clipboard_empty">Rien d\'enregistré pour l\'instant. Copiez un texte, puis ouvrez ce clavier : il sera ajouté ici.</string>
     <string name="ime_paste_empty">Le presse-papiers est vide</string>
     <string name="ime_need_mic">Pas d\'autorisation du micro</string>
     <string name="ime_need_mic_hint">Ouvrez l\'application pour l\'accorder</string>
-    <string name="ime_space">Espace</string>
     <string name="ime_enter">Entrée</string>
     <string name="ime_backspace">Retour arrière</string>
     <string name="ime_select_all">Tout sélectionner</string>
@@ -184,11 +168,8 @@
     <string name="voice_cleaning">Correction…</string>
     <string name="llm_card_desc">Facultatif : Auto Fix corrige vos dictées hors ligne (ponctuation, mots de remplissage).</string>
     <string name="btn_llm_manage">Gérer le modèle de langage</string>
-    <string name="ime_voice_edit">Modifier le texte à la voix</string>
     <string name="ime_voice_edit_listening">Dites comment modifier le texte…</string>
     <string name="ime_voice_edit_running">Modification…</string>
-    <string name="ime_voice_edit_applied">Appliqué</string>
-    <string name="ime_voice_edit_hint">Maintenez pour le garder · touchez pour fermer</string>
     <string name="ime_voice_edit_quoted">«\u00A0%1$s\u00A0»</string>
     <string name="ime_voice_edit_nothing">Rien à modifier</string>
     <string name="ime_voice_edit_failed">Impossible de modifier le texte</string>
@@ -338,12 +319,9 @@
         <item quantity="many">%d expressions</item>
     </plurals>
 
-    <!-- Big keys: the keyboard for big fingers (BigKeysView) and its settings (BigKeysActivity). -->
-    <string name="big_keys_title">Grandes touches</string>
-    <string name="big_keys_card_desc">Pour les gros doigts et les mains qui tremblent : un écran pour parler, des lettres hautes, moins de petits boutons.</string>
-    <string name="btn_big_keys_open">Réglages des grandes touches</string>
+    <!-- The keyboard (BigKeysView, made for big fingers), its Settings and the Speak screen page (BigKeysActivity). -->
     <string name="setting_keyboard_height">Hauteur du clavier</string>
-    <string name="setting_keyboard_height_desc">La part de l\'écran que prend le clavier, standard ou grandes touches. Le clavier standard ne devient pas plus petit que sa taille habituelle. S\'applique à la prochaine ouverture du clavier.</string>
+    <string name="setting_keyboard_height_desc">La part de l\'écran que prend le clavier. S\'applique à la prochaine ouverture du clavier.</string>
     <string name="setting_keyboard_height_value">%1$d %% de l\'écran</string>
     <string name="big_keys_letters">Lettres</string>
     <string name="big_keys_lift">Taper quand le doigt se lève</string>
@@ -351,14 +329,17 @@
     <string name="big_keys_start_speak">Commencer par parler</string>
     <string name="big_keys_start_speak_desc">Le clavier s\'ouvre sur l\'écran Parler.</string>
     <string name="big_keys_speak_screen">Écran Parler</string>
+    <string name="settings_keyboard">Clavier</string>
+    <string name="settings_dictation">Dictée</string>
+    <string name="settings_theme">Thème</string>
+    <string name="speak_card_desc">Ce que disent vos touches : les réponses rapides et les émojis favoris de l\'écran Parler, pour EN et MULTI.</string>
+    <string name="speak_card_edit">Modifier l\'écran Parler</string>
     <string name="big_keys_replies">Réponses rapides</string>
-    <string name="big_keys_replies_hint">Six phrases, une touche chacune, dans cet ordre. Chaque modèle vocal, EN et MULTI, a les siennes, dans sa langue. Videz-en une pour retrouver la suggestion. Quand les deux modèles vocaux sont installés, la 6e laisse sa place à la touche EN / MULTI.</string>
+    <string name="big_keys_replies_hint">Cinq phrases, une touche chacune, dans cet ordre. Chaque modèle vocal, EN et MULTI, a les siennes, dans sa langue. Videz-en une pour retrouver la suggestion. Cinq, pas six : la 6e place accueille la touche Lire, et EN / MULTI quand les deux modèles vocaux sont installés.</string>
     <string name="big_keys_reply_n">Réponse rapide %1$d</string>
     <string name="big_keys_emoji">Émojis favoris</string>
     <string name="big_keys_emoji_hint">Touchez-en un pour le changer.</string>
     <string name="big_keys_emoji_n">Émoji favori %1$d</string>
-    <string name="big_keys_read">Lecture à voix haute</string>
-    <string name="big_keys_read_desc">Une touche Lire qui dit le message avec la voix du téléphone, hors ligne.</string>
     <string name="big_speak">Parler</string>
     <string name="big_listening">J\'écoute…</string>
     <string name="big_tap_to_stop">Touchez pour arrêter</string>
@@ -394,10 +375,9 @@
     <string name="big_model_multi">Modèle vocal : multilingue. Touchez pour anglais.</string>
     <string name="big_next_layout">Clavier suivant : %1$s</string>
     <string name="big_board_desc">Touches : appuyez, glissez jusqu\'à la bonne touche, relâchez pour taper</string>
-    <string name="ime_read_aloud">Lire à voix haute</string>
     <string name="ime_model_hold_desc">Maintenez pour changer de clavier</string>
     <string name="big_keys_multi_language">Langue avec MULTI</string>
-    <string name="big_keys_multi_language_desc">Les mots des grandes touches et la voix de lecture quand la saisie vocale est sur MULTI. EN est toujours en anglais.</string>
+    <string name="big_keys_multi_language_desc">Les mots du clavier et la voix de lecture quand la saisie vocale est sur MULTI. EN est toujours en anglais.</string>
     <string name="big_keys_replies_for">Réponses pour</string>
     <string name="big_space_desc">Espace. Maintenez pour les réglages</string>
     <string name="big_menu_title">Claviers · touchez pour choisir</string>

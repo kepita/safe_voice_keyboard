@@ -7,7 +7,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.os.Build;
@@ -17,9 +16,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
-import android.content.res.ColorStateList;
 import android.view.ContextThemeWrapper;
 import android.os.SystemClock;
 import java.io.File;
@@ -43,11 +40,6 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private TextView statusView;
-    private View recordContainer;
-    private android.widget.ImageView micIcon;
-    private View backspaceButton;
-    private View spaceButton;
-    private View enterButton;
     // "Add a fixed word": the dictated text of this field, the language of
     // the voice model that made it, and the dictated letters being replaced
     // by typed ones (both cleared when the word ends or the edit stops being
@@ -67,46 +59,37 @@ public class RustInputMethodService extends InputMethodService {
     /** The strip above the keys that offers to add a fixed word. */
     private FixOfferStrip fixStrip;
 
-    /** The compact keyboard's Read key (shown as on while reading). */
-    private View readKey;
-    /** The compact keyboard's voice for the Read key; made on first use. */
-    private ReadAloud reader;
-    /** Number pad shown in place of the record area (123 key, number fields). */
-    /** The number pad, letters, symbols or emoji, in place of the voice keys. */
-    private LinearLayout panel;
     private int layoutMode = LAYOUT_VOICE;
-    /** Letters: the next letter is a capital. */
-    private boolean shiftOn = false;
-    /** Shift double-tapped: capitals until shift is tapped again. */
-    private boolean capsLock = false;
-    private long lastShiftTap = 0;
-    private View.OnTouchListener backspaceTouch;
-    private View.OnTouchListener spaceTouch;
+    /** The Speak key can start a recording (not while a dictation is being transcribed). */
+    private boolean speakEnabled = true;
+    /** EN / MULTI can be switched (until the recording's transcription starts). */
+    private boolean modelSwitchEnabled = true;
     private android.widget.PopupWindow punctuationPopup;
     private View inputView;
-    private MicLevelView micLevelView;
-    private View recordCircle;
-    /** Spins around the record button while a request is being processed. */
-    private View recordProgress;
-    /** The record button's tap target (the middle column of the record area). */
-    private View recordTarget;
-    /** What a voice edit understood, across the top of the keys. */
-    private VoiceEditPanel voiceEditPanel;
-    /** Big keys, in place of the usual keys while that setting is on; null otherwise. */
+    /** The keyboard (Big keys); null only while the view isn't built. */
     private BigKeysView bigKeys;
     /** The Big keys settings the view was built with (rebuilt when they change). */
     private long bigKeysStamp;
     /** The voice model the Big keys were built for (their language follows it). */
     private boolean bigKeysEnglish;
-    /** The Big keys' language; null while they are off. */
+    /** The Big keys' language. */
     private Locale bigKeysLocale;
     /** Auto Fix A/B (debug mode): both answers over the keys. */
     private AbPanel abPanel;
+    /** What the A/B panel's picks do. */
+    private final AbPanel.Listener abListener = new AbPanel.Listener() {
+        @Override
+        public void onPick(boolean b) {
+            applyAb(b);
+        }
+
+        @Override
+        public void onClose() {
+            closeAb();
+        }
+    };
     /** The A/B Auto Fix shown in {@link #abPanel}, or null. */
     private AbRun currentAb;
-    // Discards the running recording; only visible while recording.
-    private View cancelButton;
-    private View cleanupButton;
     private boolean cleanupRunning = false;
     /**
      * Recent clean-up results (trimmed, newest last), kept in memory only:
@@ -117,7 +100,6 @@ public class RustInputMethodService extends InputMethodService {
     private static final int CLEANED_MEMORY = 20;
     private boolean alreadyClean = false;
     private final Runnable checkAlreadyClean = this::refreshAlreadyClean;
-    private View voiceEditButton;
     /** Set while the current recording is a voice edit instruction, not a dictation. */
     private boolean voiceEditPending = false;
     /** The voice edit's target: the selection, or the whole field's text. */
@@ -129,17 +111,12 @@ public class RustInputMethodService extends InputMethodService {
     private boolean voiceEditRunning = false;
     /** A finished dictation is with the language model (release builds' clean-up). */
     private boolean dictationCleaning = false;
-    // Clipboard list panel (shown in place of the record area).
-    private View clipboardPanel;
-    private LinearLayout clipboardList;
-    private View clipboardEmpty;
-    private View clipboardScroll;
     // Adds whatever is copied while this keyboard is active to the list.
     private final android.content.ClipboardManager.OnPrimaryClipChangedListener clipListener =
             this::captureClipboard;
     // When the running recording started (elapsedRealtime), for the timer.
     private long recordingStartedAt = 0;
-    // Updates the recording time under the record button once a second.
+    // Updates the recording time in the status once a second.
     private final Runnable recordingTimer = new Runnable() {
         @Override
         public void run() {
@@ -147,8 +124,6 @@ public class RustInputMethodService extends InputMethodService {
             if (isRecording) mainHandler.postDelayed(this, 1000);
         }
     };
-    /** English / international model key (shown while an English model is installed). */
-    private TextView modelKey;
     // Night flag the current input view was inflated with, so it can be rebuilt
     // if the theme preference changes while this process stays alive.
     private boolean viewIsNight = false;
@@ -156,15 +131,6 @@ public class RustInputMethodService extends InputMethodService {
     private boolean isRecording = false;
     private boolean pendingSwitchBack = false;
     private String lastStatus = "Initializing...";
-    // Key repeat settings
-    private static final long REPEAT_INITIAL_DELAY = 400; // ms before repeat starts
-    private static final long REPEAT_INTERVAL = 50; // ms between repeats
-    private Runnable backspaceRepeatRunnable;
-    private Runnable spaceHoldRunnable;
-    /** The space bar was held long enough to open the settings: its lift types nothing. */
-    private boolean spaceHeld;
-    /** Holding the space bar this long opens the settings. */
-    private static final long SPACE_HOLD_MS = 800;
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
     // Whether an editor is currently focused/started for input. Tracked via
@@ -234,21 +200,8 @@ public class RustInputMethodService extends InputMethodService {
             Context themed = themed(night);
             View view = LayoutInflater.from(themed).inflate(R.layout.ime_layout, null);
             inputView = view;
-            voiceEditPanel = new VoiceEditPanel(view);
-            abPanel = new AbPanel(view, new AbPanel.Listener() {
-                @Override
-                public void onPick(boolean b) {
-                    applyAb(b);
-                }
-
-                @Override
-                public void onClose() {
-                    closeAb();
-                }
-            });
             ((TouchWatchLayout) view).setTouchListener(e -> {
-                voiceEditPanel.onKeyboardTouch(e);
-                abPanel.onKeyboardTouch(e);
+                if (abPanel != null) abPanel.onKeyboardTouch(e);
             });
 
             // Keep the keys above the navigation bar: pad the bottom by its
@@ -266,217 +219,60 @@ public class RustInputMethodService extends InputMethodService {
                 return insets;
             });
 
-            statusView = view.findViewById(R.id.ime_status_text);
-            recordContainer = view.findViewById(R.id.ime_record_container);
-            micIcon = view.findViewById(R.id.ime_mic_icon);
-            micLevelView = view.findViewById(R.id.ime_mic_level);
-            recordCircle = view.findViewById(R.id.ime_record_circle);
-            recordProgress = view.findViewById(R.id.ime_record_progress);
-            recordTarget = view.findViewById(R.id.ime_record_target);
-            cancelButton = view.findViewById(R.id.ime_cancel);
-            cancelButton.setOnClickListener(v -> cancelCapture());
-            cleanupButton = view.findViewById(R.id.ime_cleanup);
-            cleanupButton.setOnClickListener(v -> cleanUpField());
-            voiceEditButton = view.findViewById(R.id.ime_voice_edit);
-            voiceEditButton.setOnClickListener(v -> onVoiceEditKey());
-            clipboardPanel = view.findViewById(R.id.ime_clipboard_panel);
-            clipboardList = view.findViewById(R.id.ime_clipboard_list);
-            clipboardEmpty = view.findViewById(R.id.ime_clipboard_empty);
-            clipboardScroll = view.findViewById(R.id.ime_clipboard_scroll);
-            view.findViewById(R.id.ime_clipboard).setOnClickListener(v -> {
-                Metrics.Layout from = shownLayout();
-                showClipboardPanel(clipboardPanel.getVisibility() != View.VISIBLE);
-                Metrics.recordSwitch(this, from, shownLayout(), Metrics.SwitchedBy.KEY);
-            });
-            // "Clear all" asks first, in place of the panel's header.
-            view.findViewById(R.id.ime_clipboard_clear).setOnClickListener(v ->
-                    showClearConfirm(true));
-            view.findViewById(R.id.ime_clipboard_confirm_cancel).setOnClickListener(v ->
-                    showClearConfirm(false));
-            view.findViewById(R.id.ime_clipboard_confirm_delete).setOnClickListener(v -> {
-                ClipboardHistory.clear(this);
-                refreshClipboardList();
-                showClearConfirm(false);
-            });
-            view.findViewById(R.id.ime_paste).setOnClickListener(v -> pasteClipboard());
-            view.findViewById(R.id.ime_undo).setOnClickListener(v -> sendUndoRedo(false));
-            view.findViewById(R.id.ime_redo).setOnClickListener(v -> sendUndoRedo(true));
-            readKey = view.findViewById(R.id.ime_read);
-            readKey.setOnClickListener(v -> toggleReading());
-            if (reader != null) reader.stop(); // a rebuilt view starts idle
-            view.findViewById(R.id.ime_select_all).setOnClickListener(v -> selectAll());
-            backspaceButton = view.findViewById(R.id.ime_backspace);
-            spaceButton = view.findViewById(R.id.ime_space);
-            enterButton = view.findViewById(R.id.ime_enter);
-            modelKey = view.findViewById(R.id.ime_model_key);
-            modelKey.setOnClickListener(v -> switchModel());
-            // Held, it leaves for the other keyboard.
-            modelKey.setOnLongClickListener(v -> {
-                onSwitchKeyboardKey();
-                return true;
-            });
-            refreshModelKey();
-
-            // Key repeat runnable for backspace
-            backspaceRepeatRunnable = new Runnable() {
-                @Override
-                public void run() {
-                    deleteBackward();
-                    mainHandler.postDelayed(this, REPEAT_INTERVAL);
-                }
-            };
-
-            // Space held: the app's settings (and no space).
-            spaceHoldRunnable = () -> {
-                spaceHeld = true;
-                openSettings();
-            };
-
-            // Touch drives the key repeat; the click listeners serve
-            // activation without touch (TalkBack, Switch Access, Voice Access),
-            // which calls performClick and never sends touch events.
-            backspaceTouch = (v, event) -> {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        deleteBackward();
-                        mainHandler.postDelayed(backspaceRepeatRunnable, REPEAT_INITIAL_DELAY);
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        mainHandler.removeCallbacks(backspaceRepeatRunnable);
-                        return true;
-                }
-                return false;
-            };
-            // As on Big keys: tap a letter, hold the last word, keep holding
-            // to clear the text. (The panels' backspace keys repeat.)
-            DeleteHold.attach(backspaceButton, new DeleteHold.Actions() {
-                @Override
-                public void touched() {
-                    stopReading();
-                }
-
-                @Override
-                public void letter() {
-                    deleteBackward();
-                }
-
-                @Override
-                public void word() {
-                    deleteLastWord();
-                }
-
-                @Override
-                public void all() {
-                    clearText();
-                }
-            });
-            backspaceButton.setContentDescription(getString(R.string.big_delete_desc));
-
-
-            // Tap: a space, when the finger lifts. Hold: the settings.
-            spaceTouch = (v, event) -> {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        spaceHeld = false;
-                        v.setPressed(true);
-                        mainHandler.postDelayed(spaceHoldRunnable, SPACE_HOLD_MS);
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        mainHandler.removeCallbacks(spaceHoldRunnable);
-                        v.setPressed(false);
-                        if (!spaceHeld) insertSpace();
-                        return true;
-                    case MotionEvent.ACTION_CANCEL:
-                        mainHandler.removeCallbacks(spaceHoldRunnable);
-                        v.setPressed(false);
-                        return true;
-                }
-                return false;
-            };
-            spaceButton.setOnTouchListener(spaceTouch);
-            spaceButton.setContentDescription(getString(R.string.big_space_desc));
-            spaceButton.setOnClickListener(v -> insertSpace());
-
-            // The other layouts: one key, bottom left, goes round them
-            // (letters first); held, all of them and another keyboard.
-            panel = view.findViewById(R.id.ime_panel);
+            // The status (tap to speak, processing, errors…) is kept in a text
+            // view that isn't shown: the Speak key shows it (see bigNote).
+            statusView = new TextView(themed);
             setUpBigKeys((LinearLayout) view, night);
-            if (bigKeys == null) applyCompactHeight(view);
             setUpFixStrip((LinearLayout) view);
-            View layoutSwitch = view.findViewById(R.id.ime_layout_switch);
-            layoutSwitch.setOnClickListener(v -> switchLayout(nextLayout(LAYOUT_VOICE)));
-            layoutSwitch.setOnLongClickListener(v -> {
-                showLayoutMenu(v);
-                return true;
-            });
-            layoutSwitch.setContentDescription(getString(R.string.ime_layout_letters)
-                    + ". " + getString(R.string.layout_hold_desc));
-            view.findViewById(R.id.ime_comma).setOnClickListener(v -> typePunctuation(","));
-            bindDotKey(view.findViewById(R.id.ime_dot));
             showLayout(layoutMode);
 
-            enterButton.setOnClickListener(v -> pressEnter());
+            updateUiState();
+            statusView.addTextChangedListener(new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
 
-            recordTarget.setOnClickListener(v -> {
-                if (!recordTarget.isEnabled()) return;
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) { }
 
-                // Check microphone permission
-                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-                        != PackageManager.PERMISSION_GRANTED) {
-                    if (statusView != null) {
-                        statusView.setText(getString(R.string.two_lines,
-                                getString(R.string.ime_need_mic), getString(R.string.ime_need_mic_hint)));
-                    }
-                    return;
-                }
-
-                if (!isRecording && !ModelStore.hasAnyModel(this)) {
-                    updateUiState();
-                    return;
-                }
-
-                if (isRecording) {
-                    finishCapture();
-                } else {
-                    if (isPauseAudioEnabled()) {
-                        audioPauser.request(this);
-                        pauseAudioActive = true;
-                    }
-                    rememberRecordingApp();
-                    beginRecording();
-                    updateRecordButtonUI(true);
+                @Override
+                public void afterTextChanged(android.text.Editable s) {
+                    refreshBigKeys();
                 }
             });
-
-            updateUiState();
-            if (statusView != null) {
-                // Big keys show the status on their Speak key.
-                statusView.addTextChangedListener(new android.text.TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) { }
-
-                    @Override
-                    public void afterTextChanged(android.text.Editable s) {
-                        refreshBigKeys();
-                    }
-                });
-            }
             // A rebuilt view (theme change) during a recording keeps showing it.
-            if (isRecording) {
-                updateRecordButtonUI(true);
-            } else {
-                tintRecordButton(false);
-            }
+            if (isRecording) updateRecordButtonUI(true);
             return view;
         } catch (Exception e) {
             Log.e(TAG, "Error in onCreateInputView", e);
             TextView errorView = new TextView(this);
             errorView.setText(getString(R.string.ime_load_error, String.valueOf(e.getMessage())));
             return errorView;
+        }
+    }
+
+    /** The Speak key: starts a recording, or stops the running one. */
+    private void onSpeakKey() {
+        if (!speakEnabled && !isRecording) return;
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            statusView.setText(getString(R.string.two_lines,
+                    getString(R.string.ime_need_mic), getString(R.string.ime_need_mic_hint)));
+            return;
+        }
+        if (!isRecording && !ModelStore.hasAnyModel(this)) {
+            updateUiState();
+            return;
+        }
+        if (isRecording) {
+            finishCapture();
+        } else {
+            if (isPauseAudioEnabled()) {
+                audioPauser.request(this);
+                pauseAudioActive = true;
+            }
+            rememberRecordingApp();
+            beginRecording();
+            updateRecordButtonUI(true);
         }
     }
 
@@ -727,18 +523,120 @@ public class RustInputMethodService extends InputMethodService {
         if (ic == null) return;
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) {
+            beginHoldDelete(ic);
             deleteBackward();
+            endHoldDelete(ic);
             return;
         }
         CharSequence before = ic.getTextBeforeCursor(200, 0);
         if (before == null || before.length() == 0) return;
         java.util.regex.Matcher m = LAST_WORD.matcher(before);
         if (m.find()) {
+            beginHoldDelete(ic);
             // A dictated word deleted whole: what's typed next may be its fix.
             fixStartOver(before.subSequence(m.start(), before.length()).toString().trim());
             outcomes.onDelete(false, false);
             ic.deleteSurroundingText(before.length() - m.start(), 0);
+            endHoldDelete(ic);
         }
+    }
+
+    // --- Undo for holding delete ------------------------------------------------
+
+    /**
+     * Holding delete (a word, then everything) as one step the keyboard can
+     * undo itself: many apps leave text removed by an input method out of
+     * their own undo history, so Undo (Ctrl+Z) alone couldn't bring it back.
+     */
+    private static final class HoldUndo {
+        /** The field before the hold, and its cursor. */
+        String text;
+        int cursor;
+        /** The field after it, and its cursor: Undo only acts while it is still so. */
+        String after;
+        int afterCursor;
+        long at;
+    }
+
+    private HoldUndo holdUndo;
+    /** True once {@link #holdUndo} was undone: Redo deletes it again. */
+    private boolean holdUndone;
+    /** Steps of one hold (a word at 0.5 s, everything at 1.5 s) count as one. */
+    private static final long HOLD_STEP_MS = 2500;
+
+    /** The field's whole text and the cursor in it, or null. */
+    private static Object[] fieldText(InputConnection ic) {
+        CharSequence before = ic.getTextBeforeCursor(100000, 0);
+        CharSequence selected = ic.getSelectedText(0);
+        CharSequence after = ic.getTextAfterCursor(100000, 0);
+        // Over this much text, the field can't be read whole: the editor's undo only.
+        if (before == null || after == null || before.length() >= 100000 || after.length() >= 100000) {
+            return null;
+        }
+        String b = before.toString();
+        return new Object[]{b + (selected == null ? "" : selected) + after, b.length()};
+    }
+
+    /** Before a hold step deletes: keeps the field, unless this hold already kept it. */
+    private void beginHoldDelete(InputConnection ic) {
+        Object[] now = fieldText(ic);
+        if (now == null) {
+            holdUndo = null;
+            return;
+        }
+        boolean sameHold = holdUndo != null && !holdUndone
+                && SystemClock.uptimeMillis() - holdUndo.at < HOLD_STEP_MS && now[0].equals(holdUndo.after);
+        if (sameHold) return;
+        holdUndo = new HoldUndo();
+        holdUndo.text = (String) now[0];
+        holdUndo.cursor = (Integer) now[1];
+        holdUndone = false;
+    }
+
+    /** After a hold step deleted: what the field is now. */
+    private void endHoldDelete(InputConnection ic) {
+        if (holdUndo == null) return;
+        Object[] now = fieldText(ic);
+        if (now == null) {
+            holdUndo = null;
+            return;
+        }
+        holdUndo.after = (String) now[0];
+        holdUndo.afterCursor = (Integer) now[1];
+        holdUndo.at = SystemClock.uptimeMillis();
+    }
+
+    /**
+     * Undo right after holding delete (nothing changed since) puts the text
+     * back; Redo right after that deletes it again. False when it doesn't
+     * apply: the editor's own undo takes over.
+     */
+    private boolean undoHoldDelete(InputConnection ic, boolean redo) {
+        if (holdUndo == null || holdUndo.after == null || holdUndone != redo) return false;
+        Object[] now = fieldText(ic);
+        if (now == null || !now[0].equals(redo ? holdUndo.text : holdUndo.after)) {
+            holdUndo = null;
+            return false;
+        }
+        fixReset();
+        replaceField(ic, redo ? holdUndo.after : holdUndo.text,
+                redo ? holdUndo.afterCursor : holdUndo.cursor);
+        holdUndone = !redo;
+        return true;
+    }
+
+    /** Puts {@code text} in place of the field's whole text, with the cursor at {@code cursor}. */
+    private static void replaceField(InputConnection ic, String text, int cursor) {
+        CharSequence before = ic.getTextBeforeCursor(100000, 0);
+        CharSequence selected = ic.getSelectedText(0);
+        CharSequence after = ic.getTextAfterCursor(100000, 0);
+        ic.beginBatchEdit();
+        if (selected != null && selected.length() > 0) ic.commitText("", 1);
+        ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
+        ic.commitText(text, 1);
+        int at = Math.max(0, Math.min(cursor, text.length()));
+        ic.setSelection(at, at);
+        ic.endBatchEdit();
     }
 
     private static final java.util.regex.Pattern LAST_WORD =
@@ -755,42 +653,17 @@ public class RustInputMethodService extends InputMethodService {
         boolean any = (before != null && before.length() > 0) || (selected != null && selected.length() > 0)
                 || (after != null && after.length() > 0);
         if (!any) return;
+        beginHoldDelete(ic);
         outcomes.onDelete(true, false);
         ic.beginBatchEdit();
         if (selected != null && selected.length() > 0) ic.commitText("", 1);
         ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
         ic.endBatchEdit();
+        endHoldDelete(ic);
     }
 
-    /**
-     * The compact keyboard's Read key: reads the field aloud in the voice
-     * model's language (English with EN, the MULTI language otherwise), or
-     * stops reading.
-     */
-    private void toggleReading() {
-        if (reader == null) {
-            reader = new ReadAloud(this, Locale.ENGLISH, this::getCurrentInputConnection,
-                    new ReadAloud.Listener() {
-                        @Override
-                        public void onReading(boolean reading) {
-                            if (readKey != null) readKey.setSelected(reading);
-                        }
-
-                        @Override
-                        public void onMessage(int text) {
-                            if (statusView != null && !isRecording) statusView.setText(text);
-                        }
-                    });
-        }
-        if (!reader.isReading()) {
-            reader.setLocale(BigKeysPrefs.locale(this, ModelStore.startWithEnglish(this)));
-        }
-        reader.toggle();
-    }
-
-    /** Any typing or action stops reading aloud, on both keyboards. */
+    /** Any typing or action stops reading aloud. */
     private void stopReading() {
-        if (reader != null) reader.stop();
         if (bigKeys != null) bigKeys.stopRead();
     }
 
@@ -806,16 +679,6 @@ public class RustInputMethodService extends InputMethodService {
                 ic.getExtractedText(new android.view.inputmethod.ExtractedTextRequest(), 0);
         if (et != null && et.text != null) {
             ic.setSelection(0, et.text.length());
-        }
-    }
-
-    private void insertSpace() {
-        stopReading();
-        finishFixWord(-1);
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
-            outcomes.onEdit(Metrics.Edit.KEY);
-            ic.commitText(" ", 1);
         }
     }
 
@@ -980,7 +843,7 @@ public class RustInputMethodService extends InputMethodService {
      * laid out and visible; recording then would run with no way to see or
      * stop it. So wait for a real, laid-out view, nudging the layout (the same
      * fix as for the cold-start insets), and skip auto-record if it never
-     * shows: tapping the record button still works once it does.
+     * shows: tapping Speak still works once it does.
      */
     private void autoRecordWhenVisible(int triesLeft) {
         View view = inputView;
@@ -1055,7 +918,7 @@ public class RustInputMethodService extends InputMethodService {
         finishFixWord(-1);
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
-        refreshModelKey();
+        refreshBigKeys();
         setModelChoice(ModelStore.startWithEnglish(this));
         startRecording();
     }
@@ -1090,9 +953,7 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         fixReset();
         if (fixStrip != null) fixStrip.hide();
-        showClipboardPanel(false);
         if (bigKeys != null) bigKeys.onHidden();
-        if (voiceEditPanel != null) voiceEditPanel.hide();
         if (abPanel != null) abPanel.hide();
         dismissPunctuation();
         if (isRecording) {
@@ -1165,19 +1026,17 @@ public class RustInputMethodService extends InputMethodService {
         // Rebuild the keyboard if the theme preference changed while this
         // (long-lived) keyboard service stayed alive, so it matches the app
         // setting.
-        // Also when Big keys was turned on or off, or its settings changed.
+        // Also when the keyboard's settings changed.
         // Big keys also follow the voice model's language, which may have been
         // switched in the app.
         if (inputView != null
                 && (ThemePrefs.isNight(ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this))) != viewIsNight
-                        || BigKeysPrefs.isEnabled(this) != (bigKeys != null)
-                        // (The keyboard height setting applies to both keyboards.)
                         || BigKeysPrefs.stamp(this) != bigKeysStamp
                         || (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish))) {
             rebuildInputView();
         }
         // The English model may have been added or removed in the app.
-        if (!isRecording) refreshModelKey();
+        if (!isRecording) refreshBigKeys();
         // Another field, or the same one again: is its text already clean?
         if (mainHandler != null) {
             mainHandler.removeCallbacks(checkAlreadyClean);
@@ -1190,7 +1049,7 @@ public class RustInputMethodService extends InputMethodService {
             int layout = inputClass == EditorInfo.TYPE_CLASS_NUMBER
                     || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS
                     : info != null && OPEN_ON_LETTERS.equals(info.privateImeOptions) ? LAYOUT_LETTERS
-                    : bigKeys != null && !BigKeysPrefs.startOnSpeak(this) ? LAYOUT_LETTERS
+                    : !BigKeysPrefs.startOnSpeak(this) ? LAYOUT_LETTERS
                     : LAYOUT_VOICE;
             switchLayout(layout, Metrics.SwitchedBy.AUTO);
         }
@@ -1219,10 +1078,6 @@ public class RustInputMethodService extends InputMethodService {
         if (inputView != null) {
             inputView.setKeepScreenOn(recording);
         }
-        tintRecordButton(recording);
-        if (cancelButton != null) {
-            cancelButton.setVisibility(recording ? View.VISIBLE : View.GONE);
-        }
         updateCleanupKey();
         mainHandler.removeCallbacks(recordingTimer);
         if (statusView != null) {
@@ -1234,7 +1089,6 @@ public class RustInputMethodService extends InputMethodService {
         if (recording) {
             // The record area (with its stop button) must be visible.
             Metrics.Layout from = shownLayout();
-            showClipboardPanel(false);
             showLayout(LAYOUT_VOICE);
             Metrics.recordSwitch(this, from, shownLayout(), Metrics.SwitchedBy.AUTO);
             // Restoring the UI of a recording that kept running in the
@@ -1251,35 +1105,6 @@ public class RustInputMethodService extends InputMethodService {
             // longer needs keeping open, stop the service.
             BackgroundRecordingService.stop(this);
             statusView.setText(R.string.voice_processing);
-            if (micLevelView != null) micLevelView.setLevel(0f);
-        }
-    }
-
-    /**
-     * The round record button: idle = primary container with a mic ("tap to
-     * record"); recording = red (error color) with a stop square ("tap to
-     * stop"), and a red mic-level glow, so a running recording can't be
-     * mistaken for an idle keyboard.
-     */
-    private void tintRecordButton(boolean recording) {
-        int circleAttr = recording
-                ? androidx.appcompat.R.attr.colorError
-                : com.google.android.material.R.attr.colorPrimaryContainer;
-        int iconAttr = recording
-                ? com.google.android.material.R.attr.colorOnError
-                : com.google.android.material.R.attr.colorOnPrimaryContainer;
-        if (recordCircle != null) {
-            recordCircle.setBackgroundTintList(ColorStateList.valueOf(
-                    MaterialColors.getColor(recordCircle, circleAttr)));
-        }
-        if (micIcon != null) {
-            micIcon.setImageResource(recording ? R.drawable.ic_stop : R.drawable.ic_mic);
-            micIcon.setColorFilter(MaterialColors.getColor(micIcon, iconAttr));
-        }
-        if (micLevelView != null) {
-            micLevelView.setColor(MaterialColors.getColor(micLevelView, recording
-                    ? androidx.appcompat.R.attr.colorError
-                    : androidx.appcompat.R.attr.colorPrimary));
         }
     }
 
@@ -1295,7 +1120,7 @@ public class RustInputMethodService extends InputMethodService {
         } catch (Throwable t) {
             Log.e(TAG, "setModelChoice failed", t);
         }
-        refreshModelKey();
+        refreshBigKeys();
         // Big keys speak the model's language: redraw them in it.
         // (Posted: the key that was tapped belongs to the view being replaced.)
         if (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish) {
@@ -1324,25 +1149,8 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * The model key shows the current model: "EN" or "MULTI" (international).
-     * Text, not a globe: the switch-keyboard key already has the globe.
-     */
-    private void refreshModelKey() {
-        if (modelKey == null) return;
-        boolean offered = ModelStore.hasEnglishModel(this);
-        modelKey.setVisibility(offered ? View.VISIBLE : View.GONE);
-        boolean english = offered && ModelStore.useEnglish(this);
-        modelKey.setText(english
-                ? R.string.ime_model_english_short : R.string.ime_model_international_short);
-        modelKey.setContentDescription(getString(english
-                ? R.string.model_choice_english : R.string.model_choice_international)
-                + ". " + getString(R.string.ime_model_hold_desc));
-        refreshBigKeys();
-    }
-
-    /**
-     * "● 0:07" under the record button while recording (the red stop button
-     * says the rest); for a voice edit, "● 0:07 · Say how to change the text…".
+     * "● 0:07" in the status while recording; for a voice edit, "● 0:07 · Say
+     * how to change the text…".
      */
     private void updateRecordingTime() {
         if (statusView == null || !isRecording) return;
@@ -1373,94 +1181,22 @@ public class RustInputMethodService extends InputMethodService {
     static final int LAYOUT_SYMBOLS = 3;
     static final int LAYOUT_EMOJI = 4;
 
-    // Keys that aren't characters. "@n" after one sets its width (default 1).
-    /** The layout key: goes round the layouts; held, all of them. */
-    private static final String KEY_NEXT = "{next}";
-    private static final String KEY_SHIFT = "{shift}";
-    private static final String KEY_SPACE = "{space}";
-    private static final String KEY_BACKSPACE = "{back}";
-    private static final String KEY_ENTER = "{enter}";
-    /** Full stop; held, the punctuation popup. */
-    private static final String KEY_DOT = "{dot}";
-    /** Empty room (half a key at each end of the letters' middle row). */
-    private static final String KEY_GAP = "{gap}";
+;
 
-    /**
-     * The number pad: 1 to 9 in a 3 × 3 block like a dial pad, 0 under 8,
-     * delete, space and comma down the right; the layout key bottom left,
-     * as on every layout. All keys one width, so the columns line up.
-     */
-    private static final String[][] NUMBER_KEYS = {
-            {"1", "2", "3", KEY_BACKSPACE},
-            {"4", "5", "6", KEY_SPACE},
-            {"7", "8", "9", ","},
-            {KEY_NEXT, "0", ".", KEY_ENTER},
-    };
+;
 
-    private static final String[][] LETTER_KEYS = {
-            {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
-            {KEY_GAP + "@0.5", "a", "s", "d", "f", "g", "h", "j", "k", "l", KEY_GAP + "@0.5"},
-            {KEY_SHIFT + "@1.5", "z", "x", "c", "v", "b", "n", "m", KEY_BACKSPACE + "@1.5"},
-            {KEY_NEXT + "@1.5", ",", KEY_SPACE + "@5", KEY_DOT, KEY_ENTER + "@1.5"},
-    };
+;
 
-    private static final String[][] SYMBOL_KEYS = {
-            {"~", "@", "#", "€", "$", "%", "&", "*", "(", ")"},
-            {"-", "+", "=", "/", "\\", "_", "<", ">", "[", "]"},
-            {"'", "\"", ":", ";", "!", "?", "|", KEY_BACKSPACE + "@1.5"},
-            {KEY_NEXT + "@1.5", ",", KEY_SPACE + "@5", ".", KEY_ENTER + "@1.5"},
-    };
+;
 
-    private static final String[] EMOJI_BOTTOM_KEYS = {
-            KEY_NEXT + "@1.5", KEY_SPACE + "@5", KEY_BACKSPACE + "@1.5", KEY_ENTER + "@1.5",
-    };
-
-    /** The emoji category shown on the emoji layout. */
-    private int emojiCategory;
-
-    /** The order the layout key goes round: voice, letters, numbers, symbols, emoji. */
-    static int nextLayout(int mode) {
-        switch (mode) {
-            case LAYOUT_VOICE: return LAYOUT_LETTERS;
-            case LAYOUT_LETTERS: return LAYOUT_NUMBERS;
-            case LAYOUT_NUMBERS: return LAYOUT_SYMBOLS;
-            case LAYOUT_SYMBOLS: return LAYOUT_EMOJI;
-            default: return LAYOUT_VOICE;
-        }
-    }
-
-    /** The layouts of the hold strip, in its order, then ⌨ (another keyboard). */
-    private static final int[] STRIP_LAYOUTS = {LAYOUT_VOICE, LAYOUT_LETTERS, LAYOUT_NUMBERS, LAYOUT_SYMBOLS, LAYOUT_EMOJI};
-
-    /**
-     * The layout key held: a strip above it with every layout (🎤 ABC 123
-     * #+= 😊, the one shown lit) and ⌨ another keyboard, like the accents.
-     */
-    private void showLayoutMenu(View anchor) {
-        String[] marks = {"🎤", getString(R.string.ime_layout_letters_short),
-                getString(R.string.ime_layout_numbers_short), getString(R.string.ime_layout_symbols_short),
-                "😊", "⌨"};
-        int current = 0;
-        for (int i = 0; i < STRIP_LAYOUTS.length; i++) {
-            if (STRIP_LAYOUTS[i] == layoutMode) current = i;
-        }
-        showMarks(anchor, marks, R.string.layout_hold_desc, false, current, mark -> {
-            for (int i = 0; i < STRIP_LAYOUTS.length; i++) {
-                if (marks[i].equals(mark)) {
-                    switchLayout(STRIP_LAYOUTS[i]);
-                    return;
-                }
-            }
-            onSwitchKeyboardKey();
-        });
-    }
+;
 
     /** What the full stop's long press offers. */
     static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
     /** Marks of the hold strip that get a space after them, like the full stop. */
     static final String SPACED_MARKS = "!?;:…";
 
-    /** What a vowel's (or c's) long press offers on the letters keyboards (French, Dutch, German…). */
+    /** What a vowel's (or c's) long press offers on the letters layout (French, Dutch, German…). */
     static final java.util.Map<String, String[]> ACCENTS = new java.util.HashMap<>();
     static {
         ACCENTS.put("a", new String[] {"à", "â", "ä", "á", "æ"});
@@ -1470,9 +1206,6 @@ public class RustInputMethodService extends InputMethodService {
         ACCENTS.put("u", new String[] {"ù", "û", "ü", "ú"});
         ACCENTS.put("c", new String[] {"ç"});
     }
-
-    /** Two taps on shift within this many milliseconds lock capitals. */
-    private static final long CAPS_LOCK_DOUBLE_TAP_MS = 400;
 
     /** A layout key was tapped. */
     private void switchLayout(int mode) {
@@ -1489,10 +1222,6 @@ public class RustInputMethodService extends InputMethodService {
 
     /** What the keyboard shows now, for the metrics. */
     private Metrics.Layout shownLayout() {
-        if (clipboardPanel != null && clipboardPanel.getVisibility() == View.VISIBLE
-                && layoutMode == LAYOUT_VOICE) {
-            return Metrics.Layout.CLIPBOARD;
-        }
         if (bigKeys != null && bigKeys.isClipboardShown() && layoutMode == LAYOUT_VOICE) {
             return Metrics.Layout.CLIPBOARD;
         }
@@ -1506,314 +1235,19 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * Shows a layout in place of the voice keys (the record area and the
-     * bottom row), or the voice keys again. Recording always shows the
-     * voice keys: the stop button must stay reachable.
+     * Shows a layout: the Speak screen, letters, numbers, symbols or emoji.
+     * Recording always shows the Speak screen: its stop key must stay
+     * reachable.
      */
     private void showLayout(int mode) {
-        if (panel == null || panel.getParent() == null) return;
+        if (bigKeys == null) return;
         if (isRecording) mode = LAYOUT_VOICE;
-        if (mode != LAYOUT_LETTERS) {
-            shiftOn = false;
-            capsLock = false;
-        }
-        if (mode != LAYOUT_VOICE) showClipboardPanel(false);
         dismissPunctuation();
-        if (bigKeys != null) {
-            layoutMode = mode;
-            bigKeys.show(mode);
-            return;
-        }
         layoutMode = mode;
-        boolean voice = mode == LAYOUT_VOICE;
-        if (!voice) buildPanel(mode);
-        View root = (View) panel.getParent();
-        panel.setVisibility(voice ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.ime_main_area).setVisibility(voice ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.ime_bottom_row).setVisibility(voice ? View.VISIBLE : View.GONE);
-    }
-
-    /** Fills the panel with a layout's keys: rows sharing its height. */
-    private void buildPanel(int mode) {
-        dismissPunctuation(); // its key is about to go
-        panel.removeAllViews();
-        float dp = getResources().getDisplayMetrics().density;
-        if (mode == LAYOUT_EMOJI) {
-            buildEmojiPanel(dp);
-            return;
-        }
-        String[][] rows = mode == LAYOUT_NUMBERS ? NUMBER_KEYS
-                : mode == LAYOUT_SYMBOLS ? SYMBOL_KEYS : LETTER_KEYS;
-        // The number pad has big keys; letters and symbols are tighter.
-        int hGap = Math.round((mode == LAYOUT_NUMBERS ? 8 : 5) * dp);
-        int textStyle = mode == LAYOUT_NUMBERS
-                ? com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall
-                : com.google.android.material.R.style.TextAppearance_Material3_TitleLarge;
-        for (int r = 0; r < rows.length; r++) {
-            LinearLayout.LayoutParams rowParams =
-                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-            if (r > 0) rowParams.topMargin = Math.round(8 * dp);
-            panel.addView(buildRow(rows[r], hGap, textStyle), rowParams);
-        }
+        bigKeys.show(mode);
     }
 
     /** Emoji: a scrolling grid, with a row of keys below it. */
-    /** The emoji layout: a tab per category above the category's emoji, eight a row. */
-    private void buildEmojiPanel(float dp) {
-        Context ctx = panel.getContext();
-        LinearLayout tabs = new LinearLayout(ctx);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        for (int t = 0; t < EmojiData.ICONS.length; t++) {
-            final int category = t;
-            TextView tab = new TextView(ctx);
-            tab.setText(EmojiData.ICONS[t]);
-            tab.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
-            tab.setGravity(android.view.Gravity.CENTER);
-            tab.setBackgroundResource(R.drawable.bg_ime_key_toggle);
-            tab.setSelected(t == emojiCategory);
-            tab.setContentDescription(getString(EmojiData.NAMES[t]));
-            tab.setClickable(true);
-            tab.setFocusable(true);
-            tab.setOnClickListener(v -> {
-                emojiCategory = category;
-                buildPanel(LAYOUT_EMOJI);
-            });
-            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-            if (t > 0) tabParams.setMarginStart(Math.round(2 * dp));
-            tabs.addView(tab, tabParams);
-        }
-        panel.addView(tabs, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(36 * dp)));
-        android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
-        LinearLayout grid = new LinearLayout(ctx);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(grid);
-        String[] emoji = EmojiData.EMOJI[emojiCategory];
-        int perRow = 8;
-        int cellHeight = Math.round(44 * dp);
-        for (int i = 0; i < emoji.length; i += perRow) {
-            LinearLayout row = new LinearLayout(ctx);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int c = 0; c < perRow; c++) {
-                TextView cell = new TextView(ctx);
-                LinearLayout.LayoutParams cellParams =
-                        new LinearLayout.LayoutParams(0, cellHeight, 1f);
-                if (i + c < emoji.length) {
-                    String e = emoji[i + c];
-                    cell.setText(e);
-                    cell.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24);
-                    cell.setGravity(android.view.Gravity.CENTER);
-                    cell.setBackgroundResource(android.R.drawable.list_selector_background);
-                    cell.setOnClickListener(v -> commitKey(e));
-                }
-                row.addView(cell, cellParams);
-            }
-            grid.addView(row);
-        }
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        scrollParams.topMargin = Math.round(4 * dp);
-        panel.addView(scroll, scrollParams);
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(44 * dp));
-        rowParams.topMargin = Math.round(8 * dp);
-        panel.addView(buildRow(EMOJI_BOTTOM_KEYS, Math.round(5 * dp),
-                com.google.android.material.R.style.TextAppearance_Material3_TitleLarge), rowParams);
-    }
-
-    /** One row of keys; "key@2" is a key twice as wide as the others. */
-    @SuppressLint("ClickableViewAccessibility")
-    private LinearLayout buildRow(String[] keys, int hGap, int textStyle) {
-        Context ctx = panel.getContext();
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        int iconColor = MaterialColors.getColor(panel,
-                com.google.android.material.R.attr.colorOnSurfaceVariant);
-        boolean first = true;
-        for (String spec : keys) {
-            String key = spec;
-            float weight = 1f;
-            int at = spec.lastIndexOf('@');
-            if (spec.startsWith("{") && at > 0) {
-                key = spec.substring(0, at);
-                weight = Float.parseFloat(spec.substring(at + 1));
-            }
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.MATCH_PARENT, weight);
-            if (key.equals(KEY_GAP)) {
-                row.addView(new View(ctx), params);
-                continue;
-            }
-            if (!first) params.setMarginStart(hGap);
-            first = false;
-            row.addView(createKey(ctx, key, textStyle, iconColor), params);
-        }
-        return row;
-    }
-
-    /** A key of the panel: an icon, a label (ABC, 123, #+=) or a character. */
-    @SuppressLint("ClickableViewAccessibility")
-    private View createKey(Context ctx, String key, int textStyle, int iconColor) {
-        int icon = 0;
-        int description = 0;
-        String label = null;
-        switch (key) {
-            case KEY_NEXT: {
-                // Named after where it goes next: ABC, 123, #+=, the emoji or the mic.
-                int target = nextLayout(layoutMode);
-                if (target == LAYOUT_VOICE) {
-                    icon = R.drawable.ic_mic;
-                    description = R.string.ime_layout_voice;
-                } else if (target == LAYOUT_EMOJI) {
-                    icon = R.drawable.ic_emoji;
-                    description = R.string.ime_layout_emoji;
-                } else {
-                    label = getString(target == LAYOUT_LETTERS ? R.string.ime_layout_letters_short
-                            : target == LAYOUT_NUMBERS ? R.string.ime_layout_numbers_short
-                            : R.string.ime_layout_symbols_short);
-                    description = target == LAYOUT_LETTERS ? R.string.ime_layout_letters
-                            : target == LAYOUT_NUMBERS ? R.string.ime_layout_numbers : R.string.ime_layout_symbols;
-                }
-                break;
-            }
-            case KEY_SPACE: icon = R.drawable.ic_space; description = R.string.big_space_desc; break;
-            case KEY_BACKSPACE: icon = R.drawable.ic_backspace; description = R.string.ime_backspace; break;
-            case KEY_ENTER: icon = R.drawable.ic_enter; description = R.string.ime_enter; break;
-            case KEY_SHIFT:
-                icon = capsLock ? R.drawable.ic_shift_lock
-                        : shiftOn ? R.drawable.ic_shift_on : R.drawable.ic_shift;
-                description = capsLock ? R.string.ime_caps_lock : R.string.ime_shift;
-                break;
-            default: break;
-        }
-        View view;
-        if (key.equals(KEY_DOT)) {
-            view = createDotKey(ctx, textStyle);
-        } else if (icon != 0) {
-            android.widget.ImageView image = new android.widget.ImageView(ctx);
-            image.setImageResource(icon);
-            image.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-            image.setContentDescription(getString(description));
-            image.setImageTintList(ColorStateList.valueOf(iconColor));
-            view = image;
-        } else {
-            TextView text = new TextView(ctx);
-            text.setGravity(android.view.Gravity.CENTER);
-            if (label != null) {
-                text.setText(label);
-                text.setContentDescription(getString(description));
-                text.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
-                text.setTextColor(iconColor);
-            } else {
-                boolean letter = key.length() == 1 && Character.isLetter(key.charAt(0));
-                text.setText(letter && shiftOn ? key.toUpperCase(Locale.ROOT) : key);
-                text.setTextAppearance(textStyle);
-                text.setTextColor(MaterialColors.getColor(text,
-                        com.google.android.material.R.attr.colorOnSurface));
-            }
-            view = text;
-        }
-        switch (key) {
-            case KEY_NEXT:
-                view.setOnClickListener(v -> switchLayout(nextLayout(layoutMode)));
-                view.setOnLongClickListener(v -> {
-                    showLayoutMenu(v);
-                    return true;
-                });
-                view.setContentDescription(getString(description) + ". " + getString(R.string.layout_hold_desc));
-                break;
-            case KEY_SHIFT:
-                view.setOnClickListener(v -> {
-                    long now = android.os.SystemClock.uptimeMillis();
-                    if (capsLock) {
-                        // A tap ends caps lock.
-                        capsLock = false;
-                        shiftOn = false;
-                    } else if (shiftOn && now - lastShiftTap <= CAPS_LOCK_DOUBLE_TAP_MS) {
-                        // Second tap of a double tap: lock capitals.
-                        capsLock = true;
-                    } else {
-                        shiftOn = !shiftOn;
-                    }
-                    lastShiftTap = now;
-                    buildPanel(LAYOUT_LETTERS);
-                });
-                break;
-            case KEY_SPACE:
-                view.setOnTouchListener(spaceTouch);
-                view.setOnClickListener(v -> insertSpace());
-                break;
-            case KEY_BACKSPACE:
-                view.setOnTouchListener(backspaceTouch);
-                view.setOnClickListener(v -> deleteBackward());
-                break;
-            case KEY_ENTER: view.setOnClickListener(v -> pressEnter()); break;
-            case KEY_DOT: break; // bound in createDotKey
-            default:
-                // The letters' comma behaves like the full stop key (a space after it).
-                view.setOnClickListener(v -> {
-                    if (",".equals(key) && layoutMode == LAYOUT_LETTERS) typePunctuation(",");
-                    else typeLetter(key);
-                });
-                String[] accents = layoutMode == LAYOUT_LETTERS ? ACCENTS.get(key) : null;
-                if (accents != null) {
-                    view.setOnLongClickListener(v -> {
-                        boolean capital = shiftOn;
-                        String[] shown = new String[accents.length];
-                        for (int i = 0; i < accents.length; i++) {
-                            shown[i] = capital ? accents[i].toUpperCase(Locale.ROOT) : accents[i];
-                        }
-                        showMarks(v, shown, R.string.ime_accents, false, this::typeLetter);
-                        return true;
-                    });
-                }
-                break;
-        }
-        view.setBackgroundResource(R.drawable.bg_ime_key);
-        if (key.equals(KEY_ENTER)) {
-            // Enter stands out, as on other keyboards.
-            view.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(view,
-                    com.google.android.material.R.attr.colorPrimaryContainer)));
-            ((android.widget.ImageView) view).setImageTintList(ColorStateList.valueOf(
-                    MaterialColors.getColor(view,
-                            com.google.android.material.R.attr.colorOnPrimaryContainer)));
-        }
-        view.setClickable(true);
-        view.setFocusable(true);
-        return view;
-    }
-
-    /** The full stop with its "!?" mark (hold for more punctuation). */
-    private View createDotKey(Context ctx, int textStyle) {
-        android.widget.FrameLayout frame = new android.widget.FrameLayout(ctx);
-        TextView dot = new TextView(ctx);
-        dot.setText(R.string.ime_dot_label);
-        dot.setTextAppearance(textStyle);
-        dot.setTextColor(MaterialColors.getColor(frame, com.google.android.material.R.attr.colorOnSurface));
-        dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        frame.addView(dot, new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
-        TextView more = new TextView(ctx);
-        more.setText(R.string.ime_dot_more);
-        more.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 9);
-        more.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        more.setTextColor(MaterialColors.getColor(frame,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        more.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        float dp = getResources().getDisplayMetrics().density;
-        android.widget.FrameLayout.LayoutParams moreParams = new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.TOP | android.view.Gravity.END);
-        moreParams.topMargin = Math.round(2 * dp);
-        moreParams.setMarginEnd(Math.round(4 * dp));
-        frame.addView(more, moreParams);
-        bindDotKey(frame);
-        return frame;
-    }
-
     /** Marker file: keep the full stop that ends a dictation (off by default). */
     static final String FINAL_FULL_STOP = "final_full_stop";
     /** Marker file: the full stop and comma keys type a bare mark (the space after it is on by default). */
@@ -1866,21 +1300,6 @@ public class RustInputMethodService extends InputMethodService {
                 || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD;
     }
 
-    /**
-     * Tap: a full stop. Hold: ! ? ; : and more, above the key. ! ? ; : and …
-     * are spaced like the full stop; ' " and - go in bare, since they sit
-     * inside words or open a quote. (The space before is removed in every
-     * language for now, French included, until there is a language setting.)
-     */
-    private void bindDotKey(View key) {
-        key.setContentDescription(getString(R.string.ime_dot));
-        key.setOnClickListener(v -> typePunctuation("."));
-        key.setOnLongClickListener(v -> {
-            showMarks(v, PUNCTUATION, R.string.ime_punctuation, true, this::typeMark);
-            return true;
-        });
-    }
-
     /** A mark from the full stop's strip: ! ? ; : … spaced like the full stop, ' " - bare. */
     private void typeMark(String mark) {
         if (mark.length() == 1 && SPACED_MARKS.contains(mark)) {
@@ -1890,35 +1309,6 @@ public class RustInputMethodService extends InputMethodService {
         } else {
             commitKey(mark);
         }
-    }
-
-    /**
-     * Types a key of the panel; on the letters keyboard, shift makes it a
-     * capital, for one letter unless caps lock is on.
-     */
-    private void typeLetter(String key) {
-        boolean capital = shiftOn && layoutMode == LAYOUT_LETTERS;
-        commitKey(capital ? key.toUpperCase(Locale.ROOT) : key);
-        if (capital && !capsLock) {
-            shiftOn = false;
-            buildPanel(LAYOUT_LETTERS);
-        }
-    }
-
-    /**
-     * A strip of characters right above a key (punctuation on the full stop,
-     * accents on a vowel): tapping one types it. The strip lines up with the
-     * key's right edge, or is centred on it.
-     */
-    private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
-                           java.util.function.Consumer<String> pick) {
-        showMarks(anchor, marks, description, alignRight, 0, pick);
-    }
-
-    /** As above, with the mark at {@code highlight} lit (the default, or the current layout). */
-    private void showMarks(View anchor, String[] marks, int description, boolean alignRight,
-                           int highlight, java.util.function.Consumer<String> pick) {
-        showMarks(anchor, marks, description, alignRight, highlight, 1f, pick);
     }
 
     /** As above, {@code size} times as big (Big keys: 1.4). */
@@ -2017,15 +1407,11 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Big keys ---------------------------------------------------------------
 
-    /**
-     * With Big keys on: its view in place of the usual keys (which stay, hidden,
-     * so everything that updates them keeps working), as tall as the setting.
-     */
+    /** The keys (Big keys, the only keyboard), as tall as the height setting. */
     private void setUpBigKeys(LinearLayout root, Context night) {
         bigKeys = null;
         bigKeysLocale = null;
         bigKeysStamp = BigKeysPrefs.stamp(this);
-        if (!BigKeysPrefs.isEnabled(this)) return;
         // Their words follow the voice model: English for EN, French (or the
         // chosen language) for MULTI.
         bigKeysEnglish = ModelStore.startWithEnglish(this);
@@ -2040,48 +1426,8 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysEnglish, height);
         bigKeys.setEnterLabel(bigEnterLabel(getCurrentInputEditorInfo()));
         root.addView(bigKeys);
-        root.findViewById(R.id.ime_main_area).setVisibility(View.GONE);
-        root.findViewById(R.id.ime_bottom_row).setVisibility(View.GONE);
-        panel.setVisibility(View.GONE);
-    }
-
-    /**
-     * The standard keyboard at the Settings height (percent of the screen):
-     * only ever taller than its usual 248 dp of keys. Its rows' heights and
-     * spacing grow together (keys 40 dp tall at the usual size); widths stay,
-     * so nothing crowds the record button.
-     */
-    private void applyCompactHeight(View root) {
-        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-        float dp = m.density;
-        float base = 248 * dp;
-        float target = m.heightPixels * BigKeysPrefs.heightPercent(this) / 100f - 2 * 16 * dp;
-        if (target <= base) return;
-        float scale = target / base;
-        View main = root.findViewById(R.id.ime_main_area);
-        main.getLayoutParams().height = Math.round(196 * dp * scale);
-        scaleKeyRows(main, scale, dp);
-        View bottom = root.findViewById(R.id.ime_bottom_row);
-        bottom.setPadding(bottom.getPaddingLeft(), Math.round(bottom.getPaddingTop() * scale),
-                bottom.getPaddingRight(), bottom.getPaddingBottom());
-        scaleKeyRows(bottom, scale, dp);
-        panel.getLayoutParams().height = Math.round(248 * dp * scale);
-    }
-
-    /** Scales the 40 dp key heights and the 52 / 104 dp row offsets under {@code v}. */
-    private static void scaleKeyRows(View v, float scale, float dp) {
-        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
-        if (lp != null && lp.height == Math.round(40 * dp)) lp.height = Math.round(40 * dp * scale);
-        if (lp instanceof android.view.ViewGroup.MarginLayoutParams) {
-            android.view.ViewGroup.MarginLayoutParams mlp = (android.view.ViewGroup.MarginLayoutParams) lp;
-            if (mlp.topMargin == Math.round(52 * dp) || mlp.topMargin == Math.round(104 * dp)) {
-                mlp.topMargin = Math.round(mlp.topMargin * scale);
-            }
-        }
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) scaleKeyRows(g.getChildAt(i), scale, dp);
-        }
+        // Auto Fix A/B (debug mode) shows over the Speak screen.
+        abPanel = new AbPanel(bigKeys.abPanelView(), bigKeys.abPanelContent(), true, abListener);
     }
 
     /** What the Big keys show: the Speak and Edit keys' states, EN / MULTI. */
@@ -2110,14 +1456,14 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys.setSpeak(state, note);
         // While recording, Big keys' delete key is Cancel.
         bigKeys.setRecording(isRecording);
-        bigKeys.setSpeakEnabled(recordTarget == null || recordTarget.isEnabled());
+        bigKeys.setSpeakEnabled(speakEnabled);
         boolean editBusy = voiceEditRunning || dictationBusy() || (isRecording && !voiceEditPending);
         bigKeys.setEditKey(LlmStore.hasModel(this), isRecording && voiceEditPending, !editBusy);
         bigKeys.setFixKey(LlmStore.hasModel(this), cleanupRunning,
                 !(isRecording || cleanupRunning || dictationBusy() || alreadyClean));
         boolean offered = ModelStore.hasEnglishModel(this);
         bigKeys.setModel(offered, offered && ModelStore.useEnglish(this),
-                modelKey == null || modelKey.isEnabled());
+                modelSwitchEnabled);
     }
 
     /** Messages that can show under the Big keys' Speak key. */
@@ -2265,8 +1611,7 @@ public class RustInputMethodService extends InputMethodService {
 
         @Override
         public void speakKey() {
-            // The same as the round record button: start, or stop and write.
-            if (recordTarget != null) recordTarget.performClick();
+            onSpeakKey();
         }
 
         @Override
@@ -2346,9 +1691,6 @@ public class RustInputMethodService extends InputMethodService {
         if (cm == null) return;
         try {
             if (ClipboardHistory.add(this, cm.getPrimaryClip())) {
-                if (clipboardPanel != null && clipboardPanel.getVisibility() == View.VISIBLE) {
-                    refreshClipboardList();
-                }
                 if (bigKeys != null) bigKeys.clipboardChanged();
             }
         } catch (RuntimeException e) {
@@ -2398,9 +1740,10 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        outcomes.onUndo(redo);
+        if (undoHoldDelete(ic, redo)) return;
         int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
         if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
-        outcomes.onUndo(redo);
         long now = SystemClock.uptimeMillis();
         int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
         ic.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
@@ -2417,70 +1760,6 @@ public class RustInputMethodService extends InputMethodService {
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException e) {
             Log.w(TAG, "Could not open the app", e);
-        }
-    }
-
-    /** Shows the clipboard list instead of the record area, or back. */
-    /**
-     * Swaps the clipboard panel's header for the "Delete all N items?"
-     * question (Cancel / Delete), or back. Nothing to ask with an empty list.
-     */
-    private void showClearConfirm(boolean ask) {
-        if (inputView == null) return;
-        View header = inputView.findViewById(R.id.ime_clipboard_header);
-        View confirm = inputView.findViewById(R.id.ime_clipboard_confirm);
-        if (header == null || confirm == null) return;
-        int count = ClipboardHistory.load(this).size();
-        if (ask && count == 0) ask = false;
-        if (ask) {
-            ((TextView) inputView.findViewById(R.id.ime_clipboard_confirm_text)).setText(
-                    getResources().getQuantityString(R.plurals.clipboard_clear_confirm, count, count));
-        }
-        header.setVisibility(ask ? View.GONE : View.VISIBLE);
-        confirm.setVisibility(ask ? View.VISIBLE : View.GONE);
-    }
-
-    private void showClipboardPanel(boolean show) {
-        if (clipboardPanel == null || recordContainer == null) return;
-        // Opening or closing the panel never keeps a pending "Delete all?".
-        showClearConfirm(false);
-        if (show && isRecording) return; // keep the stop button reachable
-        if (show) refreshClipboardList();
-        clipboardPanel.setVisibility(show ? View.VISIBLE : View.GONE);
-        recordContainer.setVisibility(show ? View.GONE : View.VISIBLE);
-        // The clipboard key shows as switched on while its list is open.
-        if (inputView != null) {
-            View key = inputView.findViewById(R.id.ime_clipboard);
-            if (key != null) key.setSelected(show);
-        }
-    }
-
-    private void refreshClipboardList() {
-        if (clipboardList == null) return;
-        clipboardList.removeAllViews();
-        java.util.List<String> items = ClipboardHistory.load(this);
-        clipboardEmpty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
-        clipboardScroll.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
-        LayoutInflater inflater = LayoutInflater.from(clipboardList.getContext());
-        for (String item : items) {
-            View row = inflater.inflate(R.layout.item_clipboard, clipboardList, false);
-            TextView text = row.findViewById(R.id.clip_text);
-            text.setText(item);
-            text.setOnClickListener(v -> {
-                InputConnection ic = getCurrentInputConnection();
-                if (ic != null) {
-                    outcomes.onEdit(Metrics.Edit.PASTE);
-                    sealUndoStep(ic);
-                    ic.commitText(item, 1);
-                    sealUndoStep(ic);
-                }
-                showClipboardPanel(false);
-            });
-            row.findViewById(R.id.clip_delete).setOnClickListener(v -> {
-                ClipboardHistory.remove(this, item);
-                refreshClipboardList();
-            });
-            clipboardList.addView(row);
         }
     }
 
@@ -2518,7 +1797,6 @@ public class RustInputMethodService extends InputMethodService {
         BackgroundRecordingService.stop(this);
         cleanupNative(this);
         releaseAudioFocus();
-        if (reader != null) reader.shutdown();
     }
 
     // Native methods
@@ -2588,27 +1866,15 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
 
-        // Disable the button only while busy. After an error it stays usable:
+        // Speak is off only while busy. After an error it stays usable:
         // most errors are transient (no audio, storage was full while
         // extracting the model, mic busy), and the next attempt retries.
-        // Never while recording: the button is how the user stops, and a
+        // Never while recording: the key is how the user stops, and a
         // model still loading in the background must not block that.
-        if (recordTarget != null) {
-            boolean disable = !isRecording && (isTranscribing || isWaiting);
-            recordTarget.setEnabled(!disable);
-            // Dim the record button only: the keys around it keep working.
-            float alpha = disable ? 0.5f : 1.0f;
-            if (recordCircle != null) recordCircle.setAlpha(alpha);
-            if (micIcon != null) micIcon.setAlpha(alpha);
-        }
-
+        speakEnabled = isRecording || !(isTranscribing || isWaiting);
         // The model can be switched until the recording stops; once the
         // audio is being transcribed, the choice is final.
-        if (modelKey != null) {
-            boolean enabled = isRecording || !(isTranscribing || isWaiting);
-            modelKey.setEnabled(enabled);
-            modelKey.setAlpha(enabled ? 1f : 0.5f);
-        }
+        modelSwitchEnabled = isRecording || !(isTranscribing || isWaiting);
         refreshBigKeys();
     }
 
@@ -2662,30 +1928,11 @@ public class RustInputMethodService extends InputMethodService {
     private static final int CLEANUP_MAX_CHARS = 6000;
 
     /**
-     * Shown while a language model is imported, like the voice edit key.
-     * Greyed out while recording, while busy, and while the text it would
-     * clean up is already a clean-up result. Also updates the voice edit key
-     * and the record button's loader.
+     * The Fix and Edit keys follow the state (recording, busy, a text already
+     * cleaned up): see {@link #refreshBigKeys}.
      */
     private void updateCleanupKey() {
-        updateVoiceEditKey();
-        updateRecordProgress();
-        if (cleanupButton == null) return;
-        cleanupButton.setVisibility(LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
-        boolean busy = isRecording || cleanupRunning || dictationBusy() || alreadyClean;
-        cleanupButton.setEnabled(!busy);
-        cleanupButton.setAlpha(busy ? 0.4f : 1f);
         refreshBigKeys();
-    }
-
-    /**
-     * The loader around the record button: on while a transcription, a
-     * clean-up or a voice edit is being processed (not while recording).
-     */
-    private void updateRecordProgress() {
-        if (recordProgress == null) return;
-        boolean processing = !isRecording && (dictationBusy() || cleanupRunning || voiceEditRunning);
-        recordProgress.setVisibility(processing ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -2719,8 +1966,7 @@ public class RustInputMethodService extends InputMethodService {
         }
         final boolean dropFullStop = dropsFinalFullStop(ic, selection, original);
         final String before = textBeforeSelection(ic, selection);
-        // Big keys hide the compact view the A/B panel is in: a plain Auto Fix there.
-        if (LlmEngine.isAbMode(this) && abPanel != null && bigKeys == null) {
+        if (LlmEngine.isAbMode(this) && abPanel != null) {
             startAb(new AbRun(selection, original, before, dropFullStop));
             return;
         }
@@ -2969,20 +2215,6 @@ public class RustInputMethodService extends InputMethodService {
     // --- Voice edit key ---------------------------------------------------------
 
     /**
-     * Shown while a language model is imported; selected while it listens.
-     * Greyed out while a dictation records (but not while its own
-     * instruction records: it stops it) and while busy.
-     */
-    private void updateVoiceEditKey() {
-        if (voiceEditButton == null) return;
-        voiceEditButton.setVisibility(LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
-        voiceEditButton.setSelected(voiceEditPending);
-        boolean busy = voiceEditRunning || dictationBusy() || (isRecording && !voiceEditPending);
-        voiceEditButton.setEnabled(!busy);
-        voiceEditButton.setAlpha(busy ? 0.4f : 1f);
-    }
-
-    /**
      * Starts recording a spoken instruction for the field's text (or the
      * selection), or stops it when it is already recording.
      */
@@ -3057,7 +2289,6 @@ public class RustInputMethodService extends InputMethodService {
         voiceEditRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.ime_voice_edit_running);
-        if (voiceEditPanel != null) voiceEditPanel.showEditing(instruction);
         if (bigKeys != null) bigKeys.setEditInstruction(instruction);
         long editStarted = SystemClock.elapsedRealtime();
         LlmEngine.edit(this, original, instruction.trim(), (result, error) -> {
@@ -3069,7 +2300,6 @@ public class RustInputMethodService extends InputMethodService {
                 Metrics.record(this, edit.put("result",
                         error != null ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_voice_edit_failed);
-                if (voiceEditPanel != null) voiceEditPanel.showFailed(R.string.ime_voice_edit_failed);
                 return;
             }
             edit.put("out_chars", edited.trim().length());
@@ -3082,7 +2312,6 @@ public class RustInputMethodService extends InputMethodService {
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_changed);
-                if (voiceEditPanel != null) voiceEditPanel.showFailed(R.string.ime_cleanup_changed);
                 return;
             }
             outcomes.onEdit(Metrics.Edit.VOICE_EDIT);
@@ -3090,7 +2319,6 @@ public class RustInputMethodService extends InputMethodService {
             // Followed until sent or left: was the first voice edit enough?
             outcomes.start(edit);
             if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
-            if (voiceEditPanel != null) voiceEditPanel.showApplied(instruction);
             if (bigKeys != null) bigKeys.showEdited(instruction);
         });
     }
@@ -3428,9 +2656,9 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
     public void onAudioLevel(float level) {
-        if (micLevelView != null) {
-            mainHandler.post(() -> micLevelView.setLevel(level));
-        }
+        mainHandler.post(() -> {
+            if (bigKeys != null) bigKeys.setMicLevel(level);
+        });
     }
 
     private boolean isPauseAudioEnabled() {
