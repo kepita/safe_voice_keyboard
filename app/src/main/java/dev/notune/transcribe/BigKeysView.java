@@ -170,6 +170,15 @@ final class BigKeysView extends FrameLayout {
     private final Grid grid;
     private final Board board;
     private final LinearLayout clipPanel;
+    /** The list's title, or the "Delete all N items?" question. */
+    private final TextView clipTitle;
+    /** Back and Clear all; Cancel and Delete while asking. */
+    private final LinearLayout clipBar;
+    private final LinearLayout clipConfirmBar;
+    private final TextView clipClear;
+    /** The panel for the debug Auto Fix A/B mode (see {@link AbPanel}), over the speak screen. */
+    private final ScrollView abScroll;
+    private final LinearLayout abContent;
     private final LinearLayout clipList;
     private final TextView clipEmpty;
     /** The Read key's voice: the phone's text-to-speech, in the keys' language. */
@@ -552,12 +561,12 @@ final class BigKeysView extends FrameLayout {
         clipPanel.setBackgroundColor(colorAttr(com.google.android.material.R.attr.colorSurface));
         clipPanel.setClickable(true);
         clipPanel.setVisibility(GONE);
-        TextView title = new TextView(ctx);
-        title.setText(R.string.big_clip_title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
-        title.setPadding(Math.round(4 * dp), 0, 0, Math.round(6 * dp));
-        clipPanel.addView(title);
+        clipTitle = new TextView(ctx);
+        clipTitle.setText(R.string.big_clip_title);
+        clipTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        clipTitle.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        clipTitle.setPadding(Math.round(4 * dp), 0, 0, Math.round(6 * dp));
+        clipPanel.addView(clipTitle);
         ScrollView scroll = new ScrollView(ctx);
         clipList = new LinearLayout(ctx);
         clipList.setOrientation(LinearLayout.VERTICAL);
@@ -569,15 +578,61 @@ final class BigKeysView extends FrameLayout {
         clipEmpty.setGravity(Gravity.CENTER);
         clipEmpty.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
         clipPanel.addView(clipEmpty, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Back, and Clear all (asked first, with the number of copies).
+        clipBar = new LinearLayout(ctx);
         TextView back = textKey(getResources().getString(R.string.big_clip_back),
                 colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
                 colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer), cell * 0.32f, false);
         back.setOnClickListener(v -> showClipboard(false));
-        LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(
+        clipBar.addView(back, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 2f));
+        clipClear = textKey(getResources().getString(R.string.clipboard_clear_all),
+                colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                colorAttr(com.google.android.material.R.attr.colorOnSurface), cell * 0.28f, false);
+        clipClear.setOnClickListener(v -> askClearClipboard(true));
+        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        clearParams.setMarginStart(Math.round(6 * dp));
+        clipBar.addView(clipClear, clearParams);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.round(cell));
-        backParams.topMargin = Math.round(6 * dp);
-        clipPanel.addView(back, backParams);
+        barParams.topMargin = Math.round(6 * dp);
+        clipPanel.addView(clipBar, barParams);
+
+        clipConfirmBar = new LinearLayout(ctx);
+        TextView keep = textKey(getResources().getString(android.R.string.cancel),
+                colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
+                colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer), cell * 0.32f, false);
+        keep.setOnClickListener(v -> askClearClipboard(false));
+        clipConfirmBar.addView(keep, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        TextView clearAll = textKey(getResources().getString(R.string.clipboard_confirm_delete),
+                colorAttr(androidx.appcompat.R.attr.colorError),
+                colorAttr(com.google.android.material.R.attr.colorOnError), cell * 0.32f, false);
+        clearAll.setOnClickListener(v -> {
+            ClipboardHistory.clear(getContext());
+            askClearClipboard(false);
+            fillClipboard();
+        });
+        LinearLayout.LayoutParams clearAllParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        clearAllParams.setMarginStart(Math.round(6 * dp));
+        clipConfirmBar.addView(clearAll, clearAllParams);
+        clipConfirmBar.setVisibility(GONE);
+        LinearLayout.LayoutParams confirmParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(cell));
+        confirmParams.topMargin = Math.round(6 * dp);
+        clipPanel.addView(clipConfirmBar, confirmParams);
         addView(clipPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        // --- Auto Fix A/B (debug mode), over the speak screen ----------------
+        abScroll = new ScrollView(ctx);
+        abScroll.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 20));
+        abScroll.setClickable(true);
+        abScroll.setVisibility(GONE);
+        abContent = new LinearLayout(ctx);
+        abContent.setOrientation(LinearLayout.VERTICAL);
+        int abPad = Math.round(10 * dp);
+        abContent.setPadding(abPad, abPad, abPad, abPad);
+        abScroll.addView(abContent, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        addView(abScroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         reader = new ReadAloud(ctx, locale, host::ic, new ReadAloud.Listener() {
             @Override
@@ -1022,15 +1077,39 @@ final class BigKeysView extends FrameLayout {
             if (speakState != SPEAK_IDLE) return; // keep the stop key reachable
             fillClipboard();
         }
+        askClearClipboard(false);
         clipPanel.setVisibility(show ? VISIBLE : GONE);
         host.clipboardShown(show);
+    }
+
+    /** Clear all asks first: "Delete all N items?" with Cancel and Delete, in place of Back. */
+    private void askClearClipboard(boolean ask) {
+        int count = ClipboardHistory.load(getContext()).size();
+        if (count == 0) ask = false;
+        clipTitle.setText(ask ? getResources().getQuantityString(R.plurals.clipboard_clear_confirm, count, count)
+                : getResources().getString(R.string.big_clip_title));
+        clipTitle.setTextColor(colorAttr(ask ? com.google.android.material.R.attr.colorOnSurface
+                : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        clipBar.setVisibility(ask ? GONE : VISIBLE);
+        clipConfirmBar.setVisibility(ask ? VISIBLE : GONE);
+    }
+
+    /** The panel for the debug Auto Fix A/B mode (empty until {@link AbPanel} fills it). */
+    ScrollView abPanelView() {
+        return abScroll;
+    }
+
+    LinearLayout abPanelContent() {
+        return abContent;
     }
 
     private void fillClipboard() {
         clipList.removeAllViews();
         List<String> items = ClipboardHistory.load(getContext());
         clipEmpty.setVisibility(items.isEmpty() ? VISIBLE : GONE);
+        clipClear.setVisibility(items.isEmpty() ? INVISIBLE : VISIBLE);
         for (String item : items) {
+            LinearLayout line = new LinearLayout(getContext());
             TextView row = new TextView(getContext());
             row.setText(item);
             row.setMaxLines(2);
@@ -1053,10 +1132,25 @@ final class BigKeysView extends FrameLayout {
                         || Character.isWhitespace(before.charAt(0));
                 host.insertClip(spaced ? item : " " + item);
             });
+            line.addView(row, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+            // A big ✕ of its own, a gap away from the copy: deletes this copy only.
+            KeyView delete = new KeyView(getContext(), 0);
+            delete.set(R.drawable.ic_close, null, null);
+            delete.setContentDescription(getResources().getString(R.string.clipboard_delete));
+            delete.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh), 14));
+            delete.setColors(colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+            delete.setOnClickListener(v -> {
+                ClipboardHistory.remove(getContext(), item);
+                fillClipboard();
+            });
+            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
+                    Math.round(64 * dp), LinearLayout.LayoutParams.MATCH_PARENT);
+            deleteParams.setMarginStart(Math.round(10 * dp));
+            line.addView(delete, deleteParams);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = Math.round(6 * dp);
-            clipList.addView(row, params);
+            clipList.addView(line, params);
         }
     }
 

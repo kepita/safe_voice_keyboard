@@ -32,6 +32,9 @@ import java.util.Locale;
  * a touch elsewhere on the keyboard closes it (picking neither). When both
  * answers are the same, one card shows both times; when both are the text as
  * it already is, one grey card says so, with nothing to pick.
+ * <p>
+ * Big keys has its own panel, over the whole speak screen, with larger text
+ * and a Neither key at the end, since there's no "elsewhere" to tap.
  */
 final class AbPanel {
 
@@ -44,6 +47,9 @@ final class AbPanel {
     }
 
     private static final int COLLAPSED_LINES = 4;
+    private static final int COLLAPSED_LINES_BIG = 6;
+    /** Big keys: text this much larger. */
+    private static final float BIG_TEXT = 1.3f;
     private static final int COLOR_A = 0xFF4FB3A9;
     private static final int COLOR_B = 0xFFE0A43A;
     private static final int COLOR_NONE = 0xFF5C5C68;
@@ -55,6 +61,7 @@ final class AbPanel {
     private final ScrollView scroll;
     private final LinearLayout content;
     private final Listener listener;
+    private final boolean big;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final int[] onScreen = new int[2];
 
@@ -76,10 +83,16 @@ final class AbPanel {
     };
 
     AbPanel(View root, Listener listener) {
+        this(root.findViewById(R.id.ime_ab_panel), root.findViewById(R.id.ime_ab_content), false, listener);
+    }
+
+    /** {@code big}: Big keys' panel (see the class comment). */
+    AbPanel(ScrollView scroll, LinearLayout content, boolean big, Listener listener) {
         this.listener = listener;
-        scroll = root.findViewById(R.id.ime_ab_panel);
-        panel = scroll;
-        content = root.findViewById(R.id.ime_ab_content);
+        this.big = big;
+        this.scroll = scroll;
+        this.panel = scroll;
+        this.content = content;
         panel.setClipToOutline(true);
     }
 
@@ -106,9 +119,28 @@ final class AbPanel {
         content.addView(cardB.build(ctx));
         hint = text(ctx, com.google.android.material.R.style.TextAppearance_Material3_BodySmall, onPanel());
         hint.setAlpha(0.8f);
-        hint.setText(R.string.ab_hint);
+        hint.setText(big ? R.string.ab_hint_big : R.string.ab_hint);
         hint.setPadding(0, dp(6), 0, 0);
         content.addView(hint);
+        if (big) {
+            // Nothing else to tap on Big keys: Neither closes it without a pick.
+            TextView neither = text(ctx, com.google.android.material.R.style.TextAppearance_Material3_LabelLarge,
+                    MaterialColors.getColor(panel, com.google.android.material.R.attr.colorOnSurface));
+            neither.setText(R.string.ab_neither);
+            neither.setGravity(Gravity.CENTER);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(14));
+            bg.setColor(MaterialColors.getColor(panel,
+                    com.google.android.material.R.attr.colorSurfaceContainerHigh));
+            neither.setBackground(bg);
+            neither.setClickable(true);
+            neither.setFocusable(true);
+            neither.setOnClickListener(v -> hide());
+            LinearLayout.LayoutParams neitherParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
+            neitherParams.topMargin = dp(8);
+            content.addView(neither, neitherParams);
+        }
         cardA.waitFrom(SystemClock.elapsedRealtime());
         cardB.waitFrom(0);
         choosing = true;
@@ -237,6 +269,7 @@ final class AbPanel {
         TextView t = new TextView(ctx);
         t.setTextAppearance(appearance);
         t.setTextColor(color);
+        if (big) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * BIG_TEXT);
         return t;
     }
 
@@ -458,7 +491,7 @@ final class AbPanel {
 
         private void setExpanded(boolean on) {
             expanded = on;
-            body.setMaxLines(on ? Integer.MAX_VALUE : COLLAPSED_LINES);
+            body.setMaxLines(on ? Integer.MAX_VALUE : big ? COLLAPSED_LINES_BIG : COLLAPSED_LINES);
             body.setEllipsize(on ? null : TextUtils.TruncateAt.END);
             toggle.setText(on ? R.string.ab_show_less : R.string.ab_show_all);
         }

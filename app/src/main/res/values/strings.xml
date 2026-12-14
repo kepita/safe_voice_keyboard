@@ -260,6 +260,8 @@
     <string name="ab_no_change_detail" translatable="false">Same as your text · tap to keep it</string>
     <string name="ab_kept" translatable="false">%1$s picked · your text stays as it is</string>
     <string name="ab_close" translatable="false">Close</string>
+    <string name="ab_neither" translatable="false">Neither</string>
+    <string name="ab_hint_big" translatable="false">Stays until you choose · Neither closes it</string>
     <string name="ab_changed" translatable="false">The text changed meanwhile, so it was left as it is</string>
     <plurals name="ab_words" translatable="false">
         <item quantity="one">%d word</item>

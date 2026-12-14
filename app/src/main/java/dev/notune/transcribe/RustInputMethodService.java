@@ -102,6 +102,18 @@ public class RustInputMethodService extends InputMethodService {
     private Locale bigKeysLocale;
     /** Auto Fix A/B (debug mode): both answers over the keys. */
     private AbPanel abPanel;
+    /** What the A/B panel's picks do, for the compact keyboard's panel and Big keys' own. */
+    private final AbPanel.Listener abListener = new AbPanel.Listener() {
+        @Override
+        public void onPick(boolean b) {
+            applyAb(b);
+        }
+
+        @Override
+        public void onClose() {
+            closeAb();
+        }
+    };
     /** The A/B Auto Fix shown in {@link #abPanel}, or null. */
     private AbRun currentAb;
     // Discards the running recording; only visible while recording.
@@ -235,17 +247,7 @@ public class RustInputMethodService extends InputMethodService {
             View view = LayoutInflater.from(themed).inflate(R.layout.ime_layout, null);
             inputView = view;
             voiceEditPanel = new VoiceEditPanel(view);
-            abPanel = new AbPanel(view, new AbPanel.Listener() {
-                @Override
-                public void onPick(boolean b) {
-                    applyAb(b);
-                }
-
-                @Override
-                public void onClose() {
-                    closeAb();
-                }
-            });
+            abPanel = new AbPanel(view, abListener);
             ((TouchWatchLayout) view).setTouchListener(e -> {
                 voiceEditPanel.onKeyboardTouch(e);
                 abPanel.onKeyboardTouch(e);
@@ -2040,6 +2042,8 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysEnglish, height);
         bigKeys.setEnterLabel(bigEnterLabel(getCurrentInputEditorInfo()));
         root.addView(bigKeys);
+        // The compact panel is hidden with the rest of that keyboard: A/B shows over the speak screen.
+        abPanel = new AbPanel(bigKeys.abPanelView(), bigKeys.abPanelContent(), true, abListener);
         root.findViewById(R.id.ime_main_area).setVisibility(View.GONE);
         root.findViewById(R.id.ime_bottom_row).setVisibility(View.GONE);
         panel.setVisibility(View.GONE);
@@ -2719,8 +2723,7 @@ public class RustInputMethodService extends InputMethodService {
         }
         final boolean dropFullStop = dropsFinalFullStop(ic, selection, original);
         final String before = textBeforeSelection(ic, selection);
-        // Big keys hide the compact view the A/B panel is in: a plain Auto Fix there.
-        if (LlmEngine.isAbMode(this) && abPanel != null && bigKeys == null) {
+        if (LlmEngine.isAbMode(this) && abPanel != null) {
             startAb(new AbRun(selection, original, before, dropFullStop));
             return;
         }
