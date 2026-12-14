@@ -3431,9 +3431,10 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
     public void onAudioLevel(float level) {
-        if (micLevelView != null) {
-            mainHandler.post(() -> micLevelView.setLevel(level));
-        }
+        mainHandler.post(() -> {
+            if (micLevelView != null) micLevelView.setLevel(level);
+            if (bigKeys != null) bigKeys.setMicLevel(level);
+        });
     }
 
     private boolean isPauseAudioEnabled() {

@@ -891,6 +891,7 @@ final class BigKeysView extends FrameLayout {
             case SPEAK_EDIT_LISTENING:
                 bg = colorAttr(androidx.appcompat.R.attr.colorError);
                 fg = colorAttr(com.google.android.material.R.attr.colorOnError);
+                icon = R.drawable.ic_stop;
                 label = getResources().getString(R.string.big_edit_listening);
                 note = getResources().getString(R.string.big_edit_then_tap);
                 break;
@@ -927,6 +928,16 @@ final class BigKeysView extends FrameLayout {
         sayKey.set(icon, label, note);
         sayKey.setBusy(busy);
         sayKey.setContentDescription(note == null ? label : label + ". " + note);
+        sayKey.setLevel(listening() ? Math.max(0f, sayKey.level) : -1f);
+    }
+
+    private boolean listening() {
+        return speakState == SPEAK_LISTENING || speakState == SPEAK_EDIT_LISTENING;
+    }
+
+    /** The mic level (0..1) while recording: a glow on the Speak key, like the compact record button. */
+    void setMicLevel(float level) {
+        if (listening()) sayKey.setLevel(level);
     }
 
     private CharSequence quoted(CharSequence text) {
@@ -1369,6 +1380,26 @@ final class BigKeysView extends FrameLayout {
             icon.setVisibility(!busy && tag instanceof Integer && (Integer) tag != 0 ? VISIBLE : GONE);
         }
 
+        /** The mic level (0..1) as a glow behind the icon while listening; below 0: none. */
+        private float level = -1f;
+        private float shownLevel;
+        private Paint levelPaint;
+
+        void setLevel(float value) {
+            if (value < 0) {
+                if (level < 0) return;
+                level = -1f;
+                shownLevel = 0f;
+            } else {
+                level = Math.min(1f, value);
+                // Up at once, down a little slower: easier to follow than raw jumps.
+                shownLevel = level > shownLevel ? level : shownLevel * 0.6f + level * 0.4f;
+                if (levelPaint == null) levelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            setWillNotDraw(false);
+            invalidate();
+        }
+
         /** A small hint in the top-right corner (the full stop's "!?": it can be held). */
         private String cornerHint;
         private Paint cornerPaint;
@@ -1389,6 +1420,18 @@ final class BigKeysView extends FrameLayout {
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
+            if (level >= 0 && icon.getVisibility() == VISIBLE && icon.getWidth() > 0) {
+                // Behind the icon, like the compact keyboard's record button: louder, bigger.
+                float cx = icon.getLeft() + icon.getWidth() / 2f;
+                float cy = icon.getTop() + icon.getHeight() / 2f;
+                float size = icon.getWidth();
+                float r = size * 0.7f + size * 0.6f * shownLevel;
+                levelPaint.setColor(label.getCurrentTextColor());
+                levelPaint.setAlpha((int) (45 + 90 * shownLevel));
+                canvas.drawCircle(cx, cy, r, levelPaint);
+                levelPaint.setAlpha((int) (16 + 40 * shownLevel));
+                canvas.drawCircle(cx, cy, r * 1.3f, levelPaint);
+            }
             super.dispatchDraw(canvas);
             if (cornerHint == null) return;
             canvas.drawText(cornerHint, getWidth() - 7 * dp, 6 * dp - cornerPaint.ascent(), cornerPaint);
