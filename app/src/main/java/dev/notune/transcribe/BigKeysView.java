@@ -125,6 +125,14 @@ final class BigKeysView extends FrameLayout {
             {K_SHIFT + "@1.5", "z", "x", "c", "v", "b", "n", "m", K_BACK + "@1.5"},
             {K_NEXT + "@1.7", ",", K_SPACE + "@5", ".", K_ENTER + "@1.7"},
     };
+    /** What the favourite emoji keys type in e-mail mode. */
+    private static final String[] EMAIL_KEYS = {"@", ".", ".com", ".fr"};
+    /** The numbers held on the letters' top row, left to right. */
+    private static final String DIGITS = "1234567890";
+    /** The e-mail letters' ending key: held, .fr .nl .be .org .net. */
+    static final String DOT_COM = ".com";
+    /** In an e-mail address field, the letters' bottom row: @ . .com in place of comma and space. */
+    private static final String[] EMAIL_BOTTOM_ROW = {K_NEXT + "@1.5", "@", ".", DOT_COM + "@1.6", K_ENTER + "@1.5"};
     /** 1 to 9 in a 3 × 3 block like a dial pad, 0 under 8; delete, space and send down the right. */
     private static final String[][] NUMBER_ROWS = {
             {"1", "2", "3", K_BACK},
@@ -161,6 +169,24 @@ final class BigKeysView extends FrameLayout {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final boolean liftToType;
     private final String[][] letterRows;
+    /** In an e-mail address field: addresses, @ . .com keys, and the domain strip over the letters. */
+    private boolean email;
+    /** The quick reply keys and their replies; in e-mail mode, the addresses they show. */
+    private final java.util.List<TextView> replyKeys = new java.util.ArrayList<>();
+    private final java.util.List<String> replyTexts = new java.util.ArrayList<>();
+    private final java.util.List<String> addressTexts = new java.util.ArrayList<>();
+    /** The favourite emoji keys and their emoji (in e-mail mode: @ . .com .fr). */
+    private final java.util.List<TextView> emojiKeys = new java.util.ArrayList<>();
+    private final java.util.List<String> emojiTexts = new java.util.ArrayList<>();
+    /** ? and ! (in e-mail mode: _ and -). */
+    private KeyView questionKey;
+    private KeyView exclaimKey;
+    /** What the Speak key says in e-mail mode: Say the address, or the address check. */
+    private CharSequence emailNote;
+    /** Over the letters in e-mail mode: the endings after the @, or the check. */
+    private final android.widget.HorizontalScrollView domainScroll;
+    private final LinearLayout domainStrip;
+    private final int domainStripHeight;
     /** The language of these keys: English with the EN voice model, the MULTI language otherwise. */
     private final Locale locale;
 
@@ -242,15 +268,23 @@ final class BigKeysView extends FrameLayout {
         // Five quick replies: the 6th's place holds EN / MULTI and Read.
         String[] replies = BigKeysPrefs.replies(ctx, english);
         for (int i = 0; i < replies.length; i++) {
+            final int index = i;
             String reply = replies[i];
             TextView key = textKey(reply, colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
                     colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer), cell * 0.34f, true);
             key.setOnClickListener(v -> {
                 closeExtras();
                 stopRead();
-                host.insertReply(reply);
+                if (!email) {
+                    host.insertReply(reply);
+                } else if (index < addressTexts.size()) {
+                    host.type(addressTexts.get(index));
+                    refreshEmail();
+                }
             });
             grid.add(key, (i % 3) * 2, i / 3, 2, 1);
+            replyKeys.add(key);
+            replyTexts.add(reply);
         }
 
         // EN / MULTI, in the 6th reply's place while both voice models are installed.
@@ -294,8 +328,20 @@ final class BigKeysView extends FrameLayout {
             String e = emoji[i];
             TextView key = textKey(e, colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
                     colorAttr(com.google.android.material.R.attr.colorOnSurface), cell * 0.46f, false);
-            key.setOnClickListener(v -> insertWord(e));
+            final int index = i;
+            key.setOnClickListener(v -> {
+                if (!email) {
+                    insertWord(e);
+                } else {
+                    closeExtras();
+                    stopRead();
+                    host.type(EMAIL_KEYS[index]);
+                    refreshEmail();
+                }
+            });
             grid.add(key, i % 2, 2 + i / 2, 1, 1);
+            emojiKeys.add(key);
+            emojiTexts.add(e);
         }
 
         sayKey = new KeyView(ctx, cell * 0.26f);
@@ -355,8 +401,10 @@ final class BigKeysView extends FrameLayout {
         });
         grid.add(editKey, 4, 4, 1, 1);
 
-        grid.add(markKey("?", cell), 3, 4, 1, 1);
-        grid.add(markKey("!", cell), 2, 4, 1, 1);
+        questionKey = markKey("?", cell);
+        grid.add(questionKey, 3, 4, 1, 1);
+        exclaimKey = markKey("!", cell);
+        grid.add(exclaimKey, 2, 4, 1, 1);
 
         deleteKey = toolKey(R.drawable.ic_backspace, R.string.big_delete, cell);
         bindDeleteKey(deleteKey);
@@ -410,6 +458,18 @@ final class BigKeysView extends FrameLayout {
         board = new Board(ctx);
         board.setVisibility(GONE);
         addView(board, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+        // --- E-mail fields: the endings after the @, over the letters ----------
+        domainStripHeight = Math.round(46 * dp);
+        domainScroll = new android.widget.HorizontalScrollView(ctx);
+        domainScroll.setHorizontalScrollBarEnabled(false);
+        domainScroll.setVisibility(GONE);
+        domainStrip = new LinearLayout(ctx);
+        domainStrip.setOrientation(LinearLayout.HORIZONTAL);
+        domainStrip.setGravity(Gravity.CENTER_VERTICAL);
+        domainScroll.addView(domainStrip, new android.widget.HorizontalScrollView.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
+        addView(domainScroll, new LayoutParams(LayoutParams.MATCH_PARENT, domainStripHeight, Gravity.TOP));
 
         // --- Emoji ------------------------------------------------------------
         emojiPanel = new LinearLayout(ctx);
@@ -645,6 +705,139 @@ final class BigKeysView extends FrameLayout {
     // --- What the service shows ----------------------------------------------
 
     /** Shows a layout: the speak screen or one of the boards. */
+    /** The letters' rows: in an e-mail field, @ . .com in place of comma and space. */
+    private String[][] lettersRows() {
+        if (!email) return letterRows;
+        String[][] rows = new String[letterRows.length][];
+        for (int i = 0; i < letterRows.length - 1; i++) rows[i] = letterRows[i];
+        rows[rows.length - 1] = EMAIL_BOTTOM_ROW;
+        return rows;
+    }
+
+    /**
+     * An e-mail address field (or not): the reply keys show the user's and
+     * remembered addresses, the emoji keys @ . .com .fr, ? and ! become - and
+     * _, Speak says "Say the address", and the letters get @ . .com and the
+     * endings strip. Everything stays in its place.
+     */
+    void setEmailMode(boolean on) {
+        email = on;
+        addressTexts.clear();
+        if (on) addressTexts.addAll(EmailAddresses.forKeys(getContext()));
+        for (int i = 0; i < replyKeys.size(); i++) {
+            TextView key = replyKeys.get(i);
+            if (!on) {
+                key.setText(replyTexts.get(i));
+                key.setContentDescription(replyTexts.get(i));
+                key.setEnabled(true);
+                key.setAlpha(1f);
+                key.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 20));
+                continue;
+            }
+            String a = i < addressTexts.size() ? addressTexts.get(i) : null;
+            key.setEnabled(a != null);
+            key.setAlpha(a != null ? 1f : 0.35f);
+            key.setText(a == null ? "" : addressLabel(a));
+            key.setContentDescription(a == null ? "" : a);
+            boolean mine = a != null && EmailAddresses.isMine(getContext(), a);
+            key.setBackground(keyBackground(colorAttr(mine
+                    ? com.google.android.material.R.attr.colorPrimaryContainer
+                    : com.google.android.material.R.attr.colorSecondaryContainer), 20));
+        }
+        for (int i = 0; i < emojiKeys.size(); i++) {
+            emojiKeys.get(i).setText(on && i < EMAIL_KEYS.length ? EMAIL_KEYS[i] : emojiTexts.get(i));
+        }
+        questionKey.setLabel(on ? "-" : "?");
+        exclaimKey.setLabel(on ? "_" : "!");
+        if (layout == LETTERS) board.setRows(lettersRows());
+        placeDomainStrip();
+        refreshEmail();
+    }
+
+    /** "jean.dupont" over a smaller "@gmail.com". */
+    private CharSequence addressLabel(String address) {
+        int at = address.indexOf('@');
+        if (at < 0) return address;
+        android.text.SpannableStringBuilder s = new android.text.SpannableStringBuilder(address.substring(0, at));
+        s.append('\n');
+        int start = s.length();
+        s.append(address.substring(at));
+        s.setSpan(new android.text.style.RelativeSizeSpan(0.78f), start, s.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
+
+    /** The endings strip shows over the letters in e-mail mode; the board makes room for it. */
+    private void placeDomainStrip() {
+        boolean shown = email && layout == LETTERS;
+        domainScroll.setVisibility(shown ? VISIBLE : GONE);
+        LayoutParams lp = (LayoutParams) board.getLayoutParams();
+        int top = shown ? domainStripHeight : 0;
+        if (lp.topMargin != top) {
+            lp.topMargin = top;
+            board.setLayoutParams(lp);
+        }
+    }
+
+    /**
+     * In e-mail mode, after any change: the check of the address being
+     * written (for the Speak key) and, on the letters, the endings that fit
+     * what follows the @, or the check when none does.
+     */
+    void refreshEmail() {
+        if (!email) return;
+        InputConnection ic = host.ic();
+        CharSequence before = ic == null ? null : ic.getTextBeforeCursor(120, 0);
+        EmailAddresses.Check check = EmailAddresses.check(before);
+        String checkText = checkText(check);
+        emailNote = checkText != null ? checkText : getResources().getString(R.string.email_say);
+        if (layout == VOICE) refreshSpeak();
+        if (layout != LETTERS) return;
+        domainStrip.removeAllViews();
+        String part = EmailAddresses.domainPart(before);
+        List<String> domains = EmailAddresses.domainsFor(part);
+        int pad = Math.round(14 * dp);
+        int gap = Math.round(6 * dp);
+        if (domains.isEmpty()) {
+            TextView msg = new TextView(getContext());
+            msg.setText(checkText != null ? checkText : getResources().getString(R.string.email_chips_hint));
+            msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            msg.setTextColor(colorAttr(check == EmailAddresses.Check.OK
+                    ? androidx.appcompat.R.attr.colorPrimary
+                    : com.google.android.material.R.attr.colorOnSurfaceVariant));
+            msg.setPadding(pad, 0, pad, 0);
+            domainStrip.addView(msg);
+            return;
+        }
+        for (String d : domains) {
+            TextView chip = textKey("@" + d, colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
+                    colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer), 18 * dp, false);
+            chip.setPadding(pad, 0, pad, 0);
+            chip.setOnClickListener(v -> {
+                InputConnection now = host.ic();
+                if (now == null) return;
+                String typed = EmailAddresses.domainPart(now.getTextBeforeCursor(120, 0));
+                if (typed == null) return;
+                if (!typed.isEmpty()) now.deleteSurroundingText(typed.length(), 0);
+                host.type(d);
+                refreshEmail();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, domainStripHeight - gap);
+            lp.setMarginEnd(gap);
+            domainStrip.addView(chip, lp);
+        }
+    }
+
+    private String checkText(EmailAddresses.Check check) {
+        switch (check) {
+            case OK: return getResources().getString(R.string.email_check_ok);
+            case NO_AT: return getResources().getString(R.string.email_check_no_at);
+            case NO_END: return getResources().getString(R.string.email_check_no_end);
+            default: return null;
+        }
+    }
+
     void show(int mode) {
         if (mode != LETTERS && mode != NUMBERS && mode != SYMBOLS && mode != EMOJI) mode = VOICE;
         if (mode != VOICE) {
@@ -658,8 +851,10 @@ final class BigKeysView extends FrameLayout {
         board.setVisibility(onBoard ? VISIBLE : GONE);
         emojiPanel.setVisibility(mode == EMOJI ? VISIBLE : GONE);
         symbolPage = 0;
-        if (onBoard) board.setRows(mode == LETTERS ? letterRows : mode == NUMBERS ? NUMBER_ROWS : SYMBOL_ROWS);
+        if (onBoard) board.setRows(mode == LETTERS ? lettersRows() : mode == NUMBERS ? NUMBER_ROWS : SYMBOL_ROWS);
         else board.cancel();
+        placeDomainStrip();
+        if (email) refreshEmail();
         if (mode == EMOJI && emojiCategory < 0) showEmojiCategory(0);
         updateNextLabel();
     }
@@ -909,7 +1104,7 @@ final class BigKeysView extends FrameLayout {
                 fg = colorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer);
                 icon = R.drawable.ic_mic;
                 label = getResources().getString(R.string.big_speak);
-                note = speakNote;
+                note = speakNote != null || !email ? speakNote : emailNote;
                 break;
         }
         sayKey.setBackground(keyBackground(bg, 18));
@@ -954,7 +1149,10 @@ final class BigKeysView extends FrameLayout {
         key.setOnClickListener(v -> {
             closeExtras();
             stopRead();
-            host.punctuation(mark);
+            if (email && "?".equals(mark)) host.type("-");
+            else if (email && "!".equals(mark)) host.type("_");
+            else host.punctuation(mark);
+            if (email) refreshEmail();
         });
         if (".".equals(mark)) {
             // Held: ! ? ; : … ' " -.
@@ -1668,9 +1866,11 @@ final class BigKeysView extends FrameLayout {
                     if (v.equals(K_BACK)) {
                         host.deleteBackward();
                         handler.postDelayed(repeat, REPEAT_DELAY_MS);
-                    } else if (!liftToType && !v.equals(K_NEXT) && !(layout == LETTERS && v.equals("."))) {
-                        // (The corner key and the letters' full stop go on lift even
-                        // here: held, they open the menu and the punctuation row.)
+                    } else if (!liftToType && !v.equals(K_NEXT)
+                            && !(layout == LETTERS && (v.equals(".") || v.equals(DOT_COM)))) {
+                        // (The corner key, the letters' full stop and .com go on lift
+                        // even here: held, they open the menu, the punctuation and
+                        // the endings.)
                         typedOnPress = true;
                         act(v);
                     }
@@ -1698,20 +1898,23 @@ final class BigKeysView extends FrameLayout {
                     typedOnPress = false;
                     if (shown != null) {
                         if (chosen >= 0) {
-                            // The letter typed on press gives way to the accent.
+                            // The letter typed on press gives way to the accent (or number).
                             if (pressed) host.deleteBackward();
-                            if (!".".equals(v)) {
-                                typeLetter(shown[chosen]);
-                            } else if (".".equals(shown[chosen])) {
-                                host.punctuation(".");
+                            String c = shown[chosen];
+                            if (".".equals(v)) {
+                                if (".".equals(c)) host.punctuation(".");
+                                else host.typeMark(c);
+                            } else if (DOT_COM.equals(v) || isDigit(c)) {
+                                host.type(c);
                             } else {
-                                host.typeMark(shown[chosen]);
+                                typeLetter(c);
                             }
                         }
                     } else if (!pressed && !v.equals(K_BACK)) {
                         act(v);
                     }
                     performClick();
+                    if (email && layout == LETTERS) refreshEmail();
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL:
@@ -1735,7 +1938,8 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(openSettings);
             handler.removeCallbacks(layoutMenu);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])
-                    || (layout == LETTERS && ".".equals(values[r][k]))) {
+                    || (layout == LETTERS && (".".equals(values[r][k]) || DOT_COM.equals(values[r][k])))
+                    || digitFor(r, k) != null) {
                 // The phone's long-press time
                 // (Settings → Accessibility → Touch & hold delay).
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
@@ -1747,24 +1951,34 @@ final class BigKeysView extends FrameLayout {
             invalidate();
         }
 
-        /** The accents of the held vowel, in a row over it (the plain letter first, when lifting types). */
+        /**
+         * The held key's options, in a row over it: a top-row letter's number
+         * first (lit: hold and lift types it), then the plain letter when
+         * lifting types, then a vowel's (or c's) accents; the full stop's
+         * punctuation; .com's other endings.
+         */
         private void openAccents() {
             if (pressedRow < 0) return;
             String base = values[pressedRow][pressedKey];
-            // A vowel's (or c's) accents; the full stop's punctuation.
+            String digit = digitFor(pressedRow, pressedKey);
             String[] marks = ".".equals(base) ? RustInputMethodService.PUNCTUATION
+                    : DOT_COM.equals(base) ? java.util.Arrays.copyOfRange(EmailAddresses.ENDINGS, 1,
+                            EmailAddresses.ENDINGS.length)
                     : RustInputMethodService.ACCENTS.get(base);
-            if (marks == null) return;
-            String[] opts;
-            if (liftToType) {
-                opts = new String[marks.length + 1];
-                opts[0] = base;
-                System.arraycopy(marks, 0, opts, 1, marks.length);
-            } else {
-                opts = marks;
+            if (marks == null) marks = new String[0];
+            if (marks.length == 0 && digit == null) return;
+            List<String> list = new java.util.ArrayList<>();
+            if (digit != null) list.add(digit);
+            // The plain key, so lifting without sliding can still type it (.com
+            // and the full stop act on lift in both modes).
+            if (liftToType || DOT_COM.equals(base) || ".".equals(base)) {
+                if (digit == null || liftToType) list.add(base);
             }
+            list.addAll(java.util.Arrays.asList(marks));
+            String[] opts = list.toArray(new String[0]);
             RectF key = rects[pressedRow][pressedKey];
-            float cw = key.width();
+            // A key's width each, narrower when that wouldn't fit (the wide .com key's endings).
+            float cw = Math.min(key.width(), getWidth() / (float) opts.length);
             float ch = key.height();
             float total = cw * opts.length;
             float top = Math.max(0, key.top - ch);
@@ -1777,7 +1991,8 @@ final class BigKeysView extends FrameLayout {
                 accentRects[i] = new RectF(left, top, left + cw, top + ch);
             }
             accents = opts;
-            accent = liftToType ? 0 : -1;
+            // The number (or, lifting, the plain key) is lit: lifting without sliding types it.
+            accent = liftToType || digit != null || DOT_COM.equals(base) || ".".equals(base) ? 0 : -1;
             // A buzz says the accents are there.
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             invalidate();
@@ -1818,9 +2033,11 @@ final class BigKeysView extends FrameLayout {
                     break;
                 default:
                     if (layout == LETTERS && (v.equals(",") || v.equals("."))) host.punctuation(v);
+                    else if (DOT_COM.equals(v) || "@".equals(v)) host.type(v);
                     else typeLetter(v);
                     break;
             }
+            if (email && layout == LETTERS) refreshEmail();
         }
 
         private void typeLetter(String v) {
@@ -1895,8 +2112,15 @@ final class BigKeysView extends FrameLayout {
                                 : Math.min(rowH * 0.26f, 22 * dp);
                         drawText(canvas, l, tmp, fg, max);
                     }
-                    if (layout == LETTERS && v.equals(".")) drawDotHint(canvas, tmp, pressed ? fg
-                            : colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+                    int hintColor = pressed ? fg
+                            : colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant);
+                    String digit = digitFor(r, k);
+                    if (digit != null) drawCornerHint(canvas, tmp, digit, hintColor);
+                    else if (layout == LETTERS && v.equals(".")) {
+                        drawCornerHint(canvas, tmp, getResources().getString(R.string.ime_dot_more), hintColor);
+                    } else if (layout == LETTERS && v.equals(DOT_COM)) {
+                        drawCornerHint(canvas, tmp, "…", hintColor);
+                    }
                 }
             }
             if (accents != null) {
@@ -1908,15 +2132,29 @@ final class BigKeysView extends FrameLayout {
 
         private final Paint hintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        /** The full stop's "!?" in its top-right corner: it can be held for more marks. */
-        private void drawDotHint(Canvas canvas, RectF box, int color) {
+        /**
+         * What holding a key gives, small in its top-right corner: a top-row
+         * letter's number, the full stop's "!?", .com's "…".
+         */
+        private void drawCornerHint(Canvas canvas, RectF box, String hint, int color) {
             hintPaint.setTypeface(Typeface.DEFAULT_BOLD);
             hintPaint.setTextAlign(Paint.Align.RIGHT);
             hintPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11,
                     getResources().getDisplayMetrics()));
             hintPaint.setColor(color);
-            canvas.drawText(getResources().getString(R.string.ime_dot_more),
-                    box.right - 5 * dp, box.top + 4 * dp - hintPaint.ascent(), hintPaint);
+            canvas.drawText(hint, box.right - 5 * dp, box.top + 4 * dp - hintPaint.ascent(), hintPaint);
+        }
+
+        /** A top-row letter's number on the letters layout (1 to 0), or null. */
+        private String digitFor(int r, int k) {
+            if (layout != LETTERS || r != 0 || values == null || k >= DIGITS.length()) return null;
+            String v = values[r][k];
+            if (v.length() != 1 || !Character.isLetter(v.charAt(0))) return null;
+            return String.valueOf(DIGITS.charAt(k));
+        }
+
+        private boolean isDigit(String s) {
+            return s.length() == 1 && Character.isDigit(s.charAt(0));
         }
 
         private void drawText(Canvas canvas, String l, RectF box, int color, float maxPx) {

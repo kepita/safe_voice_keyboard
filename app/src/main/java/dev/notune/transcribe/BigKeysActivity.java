@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -62,6 +63,94 @@ public class BigKeysActivity extends AppCompatActivity {
         });
         buildReplies();
         buildEmoji(findViewById(R.id.big_emoji));
+        setUpEmailAddresses();
+    }
+
+    // --- E-mail addresses ------------------------------------------------------
+
+    /** The user's own addresses, remembering typed ones, and forgetting them. */
+    private void setUpEmailAddresses() {
+        TextInputEditText field = findViewById(R.id.email_add_field);
+        TextInputLayout fieldLayout = findViewById(R.id.email_add_layout);
+        Runnable add = () -> {
+            CharSequence t = field.getText();
+            String a = t == null ? "" : t.toString().trim().toLowerCase(Locale.ROOT);
+            if (!EmailAddresses.isComplete(a)) {
+                fieldLayout.setError(getString(R.string.email_not_complete));
+                return;
+            }
+            fieldLayout.setError(null);
+            EmailAddresses.Data d = EmailAddresses.load(this);
+            if (!d.mine.contains(a)) d.mine.add(a);
+            d.recent.remove(a);
+            EmailAddresses.save(this, d);
+            field.setText("");
+            showEmailAddresses();
+        };
+        findViewById(R.id.email_add_button).setOnClickListener(v -> add.run());
+        field.setOnEditorActionListener((v, actionId, event) -> {
+            add.run();
+            return true;
+        });
+        MaterialSwitch remember = findViewById(R.id.switch_email_remember);
+        remember.setChecked(EmailAddresses.load(this).remember);
+        remember.setOnCheckedChangeListener((b, on) -> {
+            EmailAddresses.Data d = EmailAddresses.load(this);
+            d.remember = on;
+            EmailAddresses.save(this, d);
+            showEmailAddresses();
+        });
+        findViewById(R.id.email_forget_button).setOnClickListener(v -> {
+            EmailAddresses.Data d = EmailAddresses.load(this);
+            d.recent.clear();
+            EmailAddresses.save(this, d);
+            showEmailAddresses();
+        });
+        showEmailAddresses();
+    }
+
+    private void showEmailAddresses() {
+        EmailAddresses.Data d = EmailAddresses.load(this);
+        LinearLayout mine = findViewById(R.id.email_mine_list);
+        mine.removeAllViews();
+        for (String a : d.mine) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView name = new TextView(this);
+            name.setText(a);
+            name.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+            row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            MaterialButton remove = new MaterialButton(this, null,
+                    com.google.android.material.R.attr.materialIconButtonStyle);
+            remove.setIconResource(R.drawable.ic_close);
+            remove.setContentDescription(getString(R.string.email_remove_desc, a));
+            remove.setOnClickListener(v -> {
+                EmailAddresses.Data now = EmailAddresses.load(this);
+                now.mine.remove(a);
+                EmailAddresses.save(this, now);
+                showEmailAddresses();
+            });
+            row.addView(remove);
+            mine.addView(row);
+        }
+        LinearLayout recent = findViewById(R.id.email_recent_list);
+        recent.removeAllViews();
+        if (d.remember) {
+            for (int i = 0; i < Math.min(4, d.recent.size()); i++) {
+                TextView line = new TextView(this);
+                line.setText(d.recent.get(i));
+                line.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+                line.setTextColor(com.google.android.material.color.MaterialColors.getColor(line,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant));
+                int p = Math.round(4 * getResources().getDisplayMetrics().density);
+                line.setPadding(0, p, 0, p);
+                recent.addView(line);
+            }
+        }
+        MaterialButton forget = findViewById(R.id.email_forget_button);
+        forget.setEnabled(!d.recent.isEmpty());
+        forget.setText(d.recent.isEmpty() ? getString(R.string.email_forget_none)
+                : getString(R.string.email_forget, d.recent.size()));
     }
 
     /** "Français": a language's name, written in that language. */
