@@ -83,7 +83,7 @@ final class BigKeysView extends FrameLayout {
         void openSettings();
         /** The recording is thrown away: nothing is written. */
         void cancelRecording();
-        /** The full stop held: the punctuation strip above it, as on the compact keyboard. */
+        /** The full stop held: the punctuation strip above it. */
         void punctuationMenu(View anchor);
         /** A mark from that strip (or the board's row): ! ? ; : … spaced, ' " - bare. */
         void typeMark(String mark);
@@ -161,7 +161,6 @@ final class BigKeysView extends FrameLayout {
     private final Host host;
     private final float dp;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final boolean readAloud;
     private final boolean liftToType;
     private final String[][] letterRows;
     /** The language of these keys: English with the EN voice model, the MULTI language otherwise. */
@@ -200,8 +199,6 @@ final class BigKeysView extends FrameLayout {
     private final LinearLayout modelKey;
     private final TextView modelEnglish;
     private final TextView modelMulti;
-    private final TextView lastReply;
-
     private int layout = VOICE;
     /** The symbols page shown: 0 (everyday) or 1 (more). */
     private int symbolPage;
@@ -235,7 +232,6 @@ final class BigKeysView extends FrameLayout {
         this.host = host;
         locale = getResources().getConfiguration().getLocales().get(0);
         dp = getResources().getDisplayMetrics().density;
-        readAloud = BigKeysPrefs.readAloud(ctx);
         liftToType = BigKeysPrefs.liftToType(ctx);
         letterRows = BigKeysPrefs.isQwerty(ctx) ? QWERTY : AZERTY;
         setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
@@ -245,8 +241,8 @@ final class BigKeysView extends FrameLayout {
         addView(grid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         float cell = (height - 5 * 6 * dp) / 6f;
 
+        // Five quick replies: the 6th's place holds EN / MULTI and Read.
         String[] replies = BigKeysPrefs.replies(ctx, english);
-        TextView last = null;
         for (int i = 0; i < replies.length; i++) {
             String reply = replies[i];
             TextView key = textKey(reply, colorAttr(com.google.android.material.R.attr.colorSecondaryContainer),
@@ -257,9 +253,7 @@ final class BigKeysView extends FrameLayout {
                 host.insertReply(reply);
             });
             grid.add(key, (i % 3) * 2, i / 3, 2, 1);
-            last = key;
         }
-        lastReply = last;
 
         // EN / MULTI, in the 6th reply's place while both voice models are installed.
         modelKey = new LinearLayout(ctx);
@@ -329,7 +323,6 @@ final class BigKeysView extends FrameLayout {
 
         readKey = toolKey(R.drawable.ic_read_aloud, R.string.big_read, cell);
         readKey.setOnClickListener(v -> read());
-        readKey.setVisibility(readAloud ? VISIBLE : GONE);
         grid.add(readKey, 5, 1, 1, 1);
         placeTopRight();
 
@@ -815,17 +808,15 @@ final class BigKeysView extends FrameLayout {
     }
 
     /**
-     * The 6th reply's place: EN / MULTI and Read side by side, one of them
-     * across both cells when the other isn't there (one voice model, or Read
-     * turned off), or the reply itself.
+     * The 6th reply's place: EN / MULTI and Read side by side, or Read across
+     * both cells with one voice model installed.
      */
     private void placeTopRight() {
-        int placement = (modelOffered ? 1 : 0) | (readAloud ? 2 : 0);
+        int placement = modelOffered ? 1 : 0;
         if (placement == topRightPlaced) return;
         topRightPlaced = placement;
-        boolean both = modelOffered && readAloud;
+        boolean both = modelOffered;
         modelKey.setVisibility(modelOffered ? VISIBLE : GONE);
-        if (lastReply != null) lastReply.setVisibility(modelOffered || readAloud ? GONE : VISIBLE);
         // One cell: EN over MULTI; two: side by side.
         modelKey.setOrientation(both ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams en = both
@@ -935,7 +926,7 @@ final class BigKeysView extends FrameLayout {
         return speakState == SPEAK_LISTENING || speakState == SPEAK_EDIT_LISTENING;
     }
 
-    /** The mic level (0..1) while recording: a glow on the Speak key, like the compact record button. */
+    /** The mic level (0..1) while recording: a glow on the Speak key. */
     void setMicLevel(float level) {
         if (listening()) sayKey.setLevel(level);
     }
@@ -968,7 +959,7 @@ final class BigKeysView extends FrameLayout {
             host.punctuation(mark);
         });
         if (".".equals(mark)) {
-            // Held: ! ? ; : … ' " -, like the compact keyboard's full stop.
+            // Held: ! ? ; : … ' " -.
             key.setContentDescription(getResources().getString(R.string.ime_dot));
             key.setCornerHint(getResources().getString(R.string.ime_dot_more));
             key.setOnLongClickListener(v -> {
@@ -1421,7 +1412,7 @@ final class BigKeysView extends FrameLayout {
         @Override
         protected void dispatchDraw(Canvas canvas) {
             if (level >= 0 && icon.getVisibility() == VISIBLE && icon.getWidth() > 0) {
-                // Behind the icon, like the compact keyboard's record button: louder,
+                // Behind the icon: louder,
                 // bigger, up to most of the key. The square root makes quiet speech show too.
                 float cx = icon.getLeft() + icon.getWidth() / 2f;
                 float cy = icon.getTop() + icon.getHeight() / 2f;
@@ -1753,7 +1744,7 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(layoutMenu);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])
                     || (layout == LETTERS && ".".equals(values[r][k]))) {
-                // As on the compact keyboard: the phone's long-press time
+                // The phone's long-press time
                 // (Settings → Accessibility → Touch & hold delay).
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
             } else if (K_SPACE.equals(values[r][k])) {
@@ -1768,7 +1759,7 @@ final class BigKeysView extends FrameLayout {
         private void openAccents() {
             if (pressedRow < 0) return;
             String base = values[pressedRow][pressedKey];
-            // A vowel's (or c's) accents; the full stop's punctuation, as on the compact keyboard.
+            // A vowel's (or c's) accents; the full stop's punctuation.
             String[] marks = ".".equals(base) ? RustInputMethodService.PUNCTUATION
                     : RustInputMethodService.ACCENTS.get(base);
             if (marks == null) return;

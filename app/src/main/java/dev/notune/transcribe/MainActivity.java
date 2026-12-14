@@ -31,7 +31,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
-import androidx.core.view.ViewCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.color.MaterialColors;
@@ -112,8 +111,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_dictionary).setOnClickListener(v ->
                 startActivity(new Intent(this, DictionaryActivity.class)));
 
-        // Big keys (for big fingers) has its own page.
-        findViewById(R.id.btn_big_keys).setOnClickListener(v ->
+        // The Speak screen's replies, emoji and language have their own page.
+        findViewById(R.id.btn_speak_screen).setOnClickListener(v ->
                 startActivity(new Intent(this, BigKeysActivity.class)));
 
         modelsButton = findViewById(R.id.btn_models);
@@ -138,8 +137,20 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.row_theme).setOnClickListener(v -> showThemeDialog());
         updateThemeRow();
 
-        // Keyboard height, for the standard keyboard and Big keys alike, in
-        // percent of the screen's; it applies the next time the keyboard opens.
+        // Keyboard: letters, how keys type, where it opens, and its height in
+        // percent of the screen's. All apply the next time the keyboard opens.
+        com.google.android.material.button.MaterialButtonToggleGroup letters =
+                findViewById(R.id.toggle_big_letters);
+        letters.check(BigKeysPrefs.isQwerty(this) ? R.id.btn_big_qwerty : R.id.btn_big_azerty);
+        letters.addOnButtonCheckedListener((g, id, checked) -> {
+            if (checked) BigKeysPrefs.setQwerty(this, id == R.id.btn_big_qwerty);
+        });
+        CompoundButton lift = findViewById(R.id.switch_big_lift);
+        lift.setChecked(BigKeysPrefs.liftToType(this));
+        lift.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setLiftToType(this, checked));
+        CompoundButton startSpeak = findViewById(R.id.switch_big_start_speak);
+        startSpeak.setChecked(BigKeysPrefs.startOnSpeak(this));
+        startSpeak.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setStartOnSpeak(this, checked));
         com.google.android.material.slider.Slider height = findViewById(R.id.slider_keyboard_height);
         TextView heightValue = findViewById(R.id.text_keyboard_height);
         int percent = BigKeysPrefs.heightPercent(this);
@@ -151,12 +162,11 @@ public class MainActivity extends AppCompatActivity {
             if (fromUser) BigKeysPrefs.setHeightPercent(this, Math.round(value));
         });
 
-        // Advanced (collapsed by default): CPU threads, and in debug builds the
+        // Advanced: CPU threads, the usage metrics, and in debug builds the
         // Debug mode switch and the language model's instructions.
         setupThreadsSpinner();
         setupMetrics();
         setupDebugPrompts();
-        findViewById(R.id.row_advanced).setOnClickListener(v -> toggleAdvanced());
 
         // Initial check
         updateVoiceInputStatus();
@@ -170,10 +180,34 @@ public class MainActivity extends AppCompatActivity {
         updateKeyboardStatus();
         updateModelState();
         updateDictionarySummary();
+        updateSpeakChips();
         refreshMetrics();
         // (Re)load the engine: on first start, and after models were added or
         // removed. Reports "Ready" right away if it is already loaded.
         initNative(this);
+    }
+
+    /**
+     * The Speak screen card's chips: the quick replies and favourite emoji
+     * the keyboard shows now, for the voice model in use.
+     */
+    private void updateSpeakChips() {
+        com.google.android.material.chip.ChipGroup group = findViewById(R.id.speak_chips);
+        group.removeAllViews();
+        boolean english = ModelStore.startWithEnglish(this);
+        android.content.Context language = BigKeysPrefs.localized(this, BigKeysPrefs.locale(this, english));
+        java.util.List<String> items = new java.util.ArrayList<>(
+                java.util.Arrays.asList(BigKeysPrefs.replies(language, english)));
+        items.addAll(java.util.Arrays.asList(BigKeysPrefs.emoji(this)));
+        for (String item : items) {
+            if (item == null || item.trim().isEmpty()) continue;
+            com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+            chip.setText(item);
+            chip.setClickable(false);
+            chip.setFocusable(false);
+            chip.setEnsureMinTouchTargetSize(false);
+            group.addView(chip);
+        }
     }
 
     /** The dictionary card's counts, once it has any entry. */
@@ -205,8 +239,6 @@ public class MainActivity extends AppCompatActivity {
                 getString(hasModel ? R.string.models_section : R.string.no_model_short));
         findViewById(R.id.img_llm_status).setVisibility(
                 LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
-        findViewById(R.id.img_big_keys_status).setVisibility(
-                BigKeysPrefs.isEnabled(this) ? View.VISIBLE : View.GONE);
     }
 
     /** "International: <model>", and "English: <model>" when one is set, names in bold. */
@@ -961,17 +993,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // --- Advanced -----------------------------------------------------------
-
-    /** Expands or collapses the Advanced part of the Settings card. */
-    private void toggleAdvanced() {
-        View content = findViewById(R.id.advanced_content);
-        boolean expand = content.getVisibility() != View.VISIBLE;
-        content.setVisibility(expand ? View.VISIBLE : View.GONE);
-        View chevron = findViewById(R.id.img_advanced_chevron);
-        chevron.animate().rotation(expand ? 180f : 0f).setDuration(150).start();
-        ViewCompat.setStateDescription(findViewById(R.id.row_advanced),
-                getString(expand ? R.string.state_expanded : R.string.state_collapsed));
-    }
 
 
     /**

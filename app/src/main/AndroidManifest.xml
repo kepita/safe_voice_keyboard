@@ -74,7 +74,7 @@
         <!-- Big keys: the keyboard for big fingers -->
         <activity
             android:name=".BigKeysActivity"
-            android:label="@string/big_keys_title"
+            android:label="@string/big_keys_speak_screen"
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />

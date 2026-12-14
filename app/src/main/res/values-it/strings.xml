@@ -75,8 +75,6 @@
     <string name="voice_no_model">Ancora nessun modello vocale installato. Tocca qui per aggiungerne uno.</string>
     <string name="ime_no_model_hint">Apri l\'app per aggiungerne uno</string>
 
-    <string name="state_expanded">Espanso</string>
-    <string name="state_collapsed">Compresso</string>
     <string name="section_advanced">Avanzate</string>
     <string name="section_test_bench">Prova e benchmark</string>
     <string name="desc_benchmark">Misura la velocità di trascrizione del modello attivo su questo dispositivo usando una registrazione di prova in inglese integrata (11 s).</string>
@@ -113,24 +111,12 @@
     <string name="voice_processing">Elaborazione…</string>
     <string name="voice_need_mic">Serve il permesso del microfono.\nConcedilo nell\'app.</string>
     <string name="ime_tap_to_record">Tocca per registrare</string>
-    <string name="ime_layout_letters">Tastiera lettere</string>
-    <string name="ime_layout_symbols">Tastiera simboli</string>
-    <string name="ime_layout_emoji">Emoji</string>
-    <string name="ime_comma">Virgola</string>
     <string name="ime_dot">Punto, tieni premuto per altra punteggiatura</string>
-    <string name="ime_shift">Maiuscole</string>
     <string name="ime_punctuation">Punteggiatura</string>
-    <string name="ime_caps_lock">Blocco maiuscole</string>
-    <string name="ime_accents">Accenti</string>
-    <string name="ime_layout_numbers">Tasti numerici</string>
-    <string name="ime_layout_voice">Torna all\'input vocale</string>
     <string name="ime_cancel_recording">Annulla registrazione</string>
     <string name="ime_recording_discarded">Registrazione scartata</string>
     <string name="ime_load_error">Errore durante il caricamento della tastiera: %1$s</string>
-    <string name="ime_clipboard">Appunti</string>
-    <string name="ime_paste">Incolla</string>
     <string name="ime_undo">Annulla</string>
-    <string name="ime_redo">Ripeti</string>
     <string name="clipboard_clear_all">Cancella tutto</string>
     <plurals name="clipboard_clear_confirm">
         <item quantity="one">Eliminare %d elemento?</item>
@@ -139,11 +125,9 @@
     </plurals>
     <string name="clipboard_confirm_delete">Elimina</string>
     <string name="clipboard_delete">Elimina</string>
-    <string name="clipboard_empty">Ancora niente di salvato. Copia un testo e poi apri questa tastiera: verrà aggiunto qui.</string>
     <string name="ime_paste_empty">Gli appunti sono vuoti</string>
     <string name="ime_need_mic">Nessun permesso del microfono</string>
     <string name="ime_need_mic_hint">Apri l\'app per concederlo</string>
-    <string name="ime_space">Spazio</string>
     <string name="ime_enter">Invio</string>
     <string name="ime_backspace">Backspace</string>
     <string name="ime_select_all">Seleziona tutto</string>
@@ -184,11 +168,8 @@
     <string name="voice_cleaning">Correzione in corso…</string>
     <string name="llm_card_desc">Facoltativo: Auto Fix corregge i tuoi dettati offline (punteggiatura, intercalari).</string>
     <string name="btn_llm_manage">Gestisci modello linguistico</string>
-    <string name="ime_voice_edit">Modifica il testo a voce</string>
     <string name="ime_voice_edit_listening">Di\' come modificare il testo…</string>
     <string name="ime_voice_edit_running">Modifica in corso…</string>
-    <string name="ime_voice_edit_applied">Applicato</string>
-    <string name="ime_voice_edit_hint">Tieni premuto per tenerlo · tocca per chiudere</string>
     <string name="ime_voice_edit_quoted">«%1$s»</string>
     <string name="ime_voice_edit_nothing">Niente da modificare</string>
     <string name="ime_voice_edit_failed">Impossibile modificare il testo</string>
@@ -338,12 +319,9 @@
         <item quantity="many">%d frasi</item>
     </plurals>
 
-    <!-- Big keys: the keyboard for big fingers (BigKeysView) and its settings (BigKeysActivity). -->
-    <string name="big_keys_title">Tasti grandi</string>
-    <string name="big_keys_card_desc">Per dita grandi e mani tremanti: una schermata per parlare, lettere alte, meno pulsanti piccoli.</string>
-    <string name="btn_big_keys_open">Impostazioni tasti grandi</string>
+    <!-- The keyboard (BigKeysView, made for big fingers), its Settings and the Speak screen page (BigKeysActivity). -->
     <string name="setting_keyboard_height">Altezza della tastiera</string>
-    <string name="setting_keyboard_height_desc">Quanto schermo occupa la tastiera, normale o a tasti grandi. La tastiera normale non diventa più piccola della sua misura abituale. Vale dalla prossima apertura della tastiera.</string>
+    <string name="setting_keyboard_height_desc">Quanto schermo occupa la tastiera. Vale dalla prossima apertura della tastiera.</string>
     <string name="setting_keyboard_height_value">%1$d%% dello schermo</string>
     <string name="big_keys_letters">Lettere</string>
     <string name="big_keys_lift">Scrivi quando il dito si alza</string>
@@ -351,14 +329,17 @@
     <string name="big_keys_start_speak">Inizia parlando</string>
     <string name="big_keys_start_speak_desc">La tastiera si apre sulla schermata Parla.</string>
     <string name="big_keys_speak_screen">Schermata Parla</string>
+    <string name="settings_keyboard">Tastiera</string>
+    <string name="settings_dictation">Dettatura</string>
+    <string name="settings_theme">Tema</string>
+    <string name="speak_card_desc">Cosa dicono i tuoi tasti: le risposte rapide e le emoji preferite della schermata Parla, per EN e MULTI.</string>
+    <string name="speak_card_edit">Modifica la schermata Parla</string>
     <string name="big_keys_replies">Risposte rapide</string>
-    <string name="big_keys_replies_hint">Sei frasi, un tasto ciascuna, in quest\'ordine. Ogni modello vocale, EN e MULTI, ha le sue, nella sua lingua. Lasciane una vuota per riavere il suggerimento. Con entrambi i modelli vocali installati, la 6ª lascia il posto al tasto EN / MULTI.</string>
+    <string name="big_keys_replies_hint">Cinque frasi, un tasto ciascuna, in quest\'ordine. Ogni modello vocale, EN e MULTI, ha le sue, nella sua lingua. Lasciane una vuota per riavere il suggerimento. Cinque, non sei: il 6° posto è per il tasto Leggi, e per EN / MULTI con entrambi i modelli vocali installati.</string>
     <string name="big_keys_reply_n">Risposta rapida %1$d</string>
     <string name="big_keys_emoji">Emoji preferite</string>
     <string name="big_keys_emoji_hint">Tocca una per cambiarla.</string>
     <string name="big_keys_emoji_n">Emoji preferita %1$d</string>
-    <string name="big_keys_read">Lettura ad alta voce</string>
-    <string name="big_keys_read_desc">Un tasto Leggi che dice il messaggio con la voce del telefono, offline.</string>
     <string name="big_speak">Parla</string>
     <string name="big_listening">Ascolto…</string>
     <string name="big_tap_to_stop">Tocca per fermare</string>
@@ -394,10 +375,9 @@
     <string name="big_model_multi">Modello vocale: multilingue. Tocca per inglese.</string>
     <string name="big_next_layout">Tastiera successiva: %1$s</string>
     <string name="big_board_desc">Tasti: premi, scorri fino al tasto giusto, rilascia per scrivere</string>
-    <string name="ime_read_aloud">Leggi ad alta voce</string>
     <string name="ime_model_hold_desc">Tieni premuto per cambiare tastiera</string>
     <string name="big_keys_multi_language">Lingua con MULTI</string>
-    <string name="big_keys_multi_language_desc">Le parole dei tasti grandi e la voce di lettura quando l\'input vocale è su MULTI. EN usa sempre l\'inglese.</string>
+    <string name="big_keys_multi_language_desc">Le parole della tastiera e la voce di lettura quando l\'input vocale è su MULTI. EN usa sempre l\'inglese.</string>
     <string name="big_keys_replies_for">Risposte per</string>
     <string name="big_space_desc">Spazio. Tieni premuto per le impostazioni</string>
     <string name="big_menu_title">Tastiere · tocca per scegliere</string>

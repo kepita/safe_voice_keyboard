@@ -1,7 +1,7 @@
 package dev.notune.transcribe;
 
 /**
- * The emoji of both keyboards' emoji layouts, by category, each with a tab
+ * The emoji of the keyboard's emoji layout, by category, each with a tab
  * icon and a name for screen readers. About 400 everyday emoji; a few of
  * the newest (🤌, 🩺, the coloured circles) may show as boxes on phones
  * older than Android 10 or 11.

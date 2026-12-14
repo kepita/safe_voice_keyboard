@@ -13,7 +13,7 @@ import android.widget.ScrollView;
  * The voice keyboard's root: a vertical LinearLayout that
  * <ul>
  * <li>tells a listener about every touch on it before its children handle it
- * (it closes the voice edit panel on any key tap);</li>
+ * (the Auto Fix A/B panel closes on a touch outside it);</li>
  * <li>leaves no dead space between keys: a touch in a gap between keys, or in
  * the keyboard's edge padding, goes to the nearest key within reach, as if
  * the finger were on its edge. Taps, long presses and key repeat work the
@@ -26,7 +26,7 @@ public class TouchWatchLayout extends LinearLayout {
         void onTouch(MotionEvent event);
     }
 
-    /** How far from a key a touch in a gap still reaches it (covers the 16dp edge padding). */
+    /** How far from a key a touch in a gap still reaches it (covers the edge padding). */
     private static final float REACH_DP = 20f;
 
     private Listener listener;

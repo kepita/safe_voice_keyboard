@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /**
  * Reads the field's text aloud with the phone's own voice (TextToSpeech,
  * offline), underlining each word as it is read, the way the text being
- * typed is underlined. Used by the Read keys of both keyboards. Nothing is
+ * typed is underlined. Used by the keyboard's Read key. Nothing is
  * kept: the text goes to the phone's speech engine and nowhere else.
  */
 final class ReadAloud {

@@ -82,11 +82,7 @@ final class AbPanel {
         }
     };
 
-    AbPanel(View root, Listener listener) {
-        this(root.findViewById(R.id.ime_ab_panel), root.findViewById(R.id.ime_ab_content), false, listener);
-    }
-
-    /** {@code big}: Big keys' panel (see the class comment). */
+    /** {@code big}: larger text and a Neither key (see the class comment). */
     AbPanel(ScrollView scroll, LinearLayout content, boolean big, Listener listener) {
         this.listener = listener;
         this.big = big;
