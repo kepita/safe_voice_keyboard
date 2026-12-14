@@ -1421,15 +1421,18 @@ final class BigKeysView extends FrameLayout {
         @Override
         protected void dispatchDraw(Canvas canvas) {
             if (level >= 0 && icon.getVisibility() == VISIBLE && icon.getWidth() > 0) {
-                // Behind the icon, like the compact keyboard's record button: louder, bigger.
+                // Behind the icon, like the compact keyboard's record button: louder,
+                // bigger, up to most of the key. The square root makes quiet speech show too.
                 float cx = icon.getLeft() + icon.getWidth() / 2f;
                 float cy = icon.getTop() + icon.getHeight() / 2f;
-                float size = icon.getWidth();
-                float r = size * 0.7f + size * 0.6f * shownLevel;
+                float base = icon.getWidth() * 0.8f;
+                float reach = Math.max(base, Math.min(getWidth(), getHeight()) * 0.55f);
+                float boost = (float) Math.sqrt(shownLevel);
+                float r = base + (reach - base) * boost;
                 levelPaint.setColor(label.getCurrentTextColor());
-                levelPaint.setAlpha((int) (45 + 90 * shownLevel));
+                levelPaint.setAlpha((int) (60 + 110 * boost));
                 canvas.drawCircle(cx, cy, r, levelPaint);
-                levelPaint.setAlpha((int) (16 + 40 * shownLevel));
+                levelPaint.setAlpha((int) (25 + 60 * boost));
                 canvas.drawCircle(cx, cy, r * 1.3f, levelPaint);
             }
             super.dispatchDraw(canvas);
