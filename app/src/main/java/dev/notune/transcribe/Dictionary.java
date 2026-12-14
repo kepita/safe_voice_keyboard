@@ -356,7 +356,14 @@ final class Dictionary {
                 Word w = words.get(i);
                 if (i > 0) sb.append("; ");
                 sb.append(w.word);
-                if (!w.heardAs.isEmpty()) sb.append(" (").append(String.join(", ", w.heardAs)).append(')');
+                // Each other spelling once, and never the word itself again.
+                java.util.Set<String> keys = new java.util.HashSet<>();
+                keys.add(key(w.word));
+                List<String> heard = new ArrayList<>();
+                for (String h : w.heardAs) {
+                    if (keys.add(key(h))) heard.add(h);
+                }
+                if (!heard.isEmpty()) sb.append(" (").append(String.join(", ", heard)).append(')');
             }
             sb.append('.');
         }

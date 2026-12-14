@@ -1985,7 +1985,7 @@ public class RustInputMethodService extends InputMethodService {
             // back. Only a failure, an empty answer or one about the
             // instructions instead of the text leaves it as it is.
             if (error != null || cleaned == null || cleaned.trim().isEmpty()
-                    || LlmEngine.echoesInstructions(LlmEngine.prompt(this), original, cleaned)) {
+                    || LlmEngine.echoesInstructions(LlmEngine.autoFixInstructions(this, original), original, cleaned)) {
                 Metrics.record(this, fix.put("result", error != null
                         ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
                 if (statusView != null) statusView.setText(R.string.ime_cleanup_failed);

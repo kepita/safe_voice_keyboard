@@ -189,7 +189,7 @@ The version is set by hand in `app/build.gradle.kts` (`appVersion`):
 - **Every new feature gets the next MINOR**: 0.4, 0.5, … up to 0.99.
 - **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, in its own "Version x.y.z" commit.
 
-**Current version: 0.10.4** (one keyboard, Big keys, with Read always on; Settings regrouped as Speak screen, Keyboard, Dictation, Appearance and Advanced). Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
+**Current version: 0.10.5** (Auto Fix gets the dictation between text tags, so a sentence like "This is a test" is no longer taken as instructions). Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
 
 - Debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100`, so `0.4.0` → `40000`, above the earlier builds, so updates always install. MINOR and PATCH go up to 99.
