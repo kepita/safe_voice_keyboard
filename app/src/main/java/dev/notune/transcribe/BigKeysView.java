@@ -87,6 +87,8 @@ final class BigKeysView extends FrameLayout {
         void typeMark(String mark);
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
+        /** Replaces the {@code count} characters before the cursor with {@code text}: one Undo step. */
+        void replaceBefore(int count, String text);
         /** The Speak screen settings, at the E-mail addresses card (to set your own). */
         void openEmailSettings();
         /** Auto Fix: the selection, or the whole text, corrected by the language model. */
@@ -131,6 +133,8 @@ final class BigKeysView extends FrameLayout {
     private static final String SET_EMAIL = "{set_email}";
     /** What the favourite emoji keys type in e-mail mode. */
     private static final String[] EMAIL_KEYS = {"@", ".", ".com", ".fr"};
+    /** Two taps on shift this close together lock capitals. */
+    private static final long CAPS_LOCK_DOUBLE_TAP_MS = 400;
     /** The numbers held on the letters' top row, left to right. */
     private static final String DIGITS = "1234567890";
     /** The e-mail letters' ending key: held, .fr .nl .be .org .net. */
@@ -844,8 +848,7 @@ final class BigKeysView extends FrameLayout {
                 if (now == null) return;
                 String typed = EmailAddresses.domainPart(now.getTextBeforeCursor(120, 0));
                 if (typed == null) return;
-                if (!typed.isEmpty()) now.deleteSurroundingText(typed.length(), 0);
-                host.type(d);
+                host.replaceBefore(typed.length(), d);
                 refreshEmail();
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1770,6 +1773,9 @@ final class BigKeysView extends FrameLayout {
         private int pressedRow = -1;
         private int pressedKey = -1;
         private boolean shift;
+        /** Shift double-tapped: capitals until it is tapped again. */
+        private boolean capsLock;
+        private long lastShiftTap;
         private String[] accents;
         private RectF[] accentRects;
         private int accent = -1;
@@ -1812,6 +1818,7 @@ final class BigKeysView extends FrameLayout {
         void setRows(String[][] r) {
             rows = r;
             shift = false;
+            capsLock = false;
             cancel();
             layoutKeys();
             invalidate();
@@ -2037,10 +2044,21 @@ final class BigKeysView extends FrameLayout {
 
         private void act(String v) {
             switch (v) {
-                case K_SHIFT:
-                    shift = !shift;
+                case K_SHIFT: {
+                    // Tap: one capital. Double-tap: capitals until shift is tapped again.
+                    long now = SystemClock.uptimeMillis();
+                    if (capsLock) {
+                        capsLock = false;
+                        shift = false;
+                    } else if (shift && now - lastShiftTap <= CAPS_LOCK_DOUBLE_TAP_MS) {
+                        capsLock = true;
+                    } else {
+                        shift = !shift;
+                    }
+                    lastShiftTap = now;
                     invalidate();
                     break;
+                }
                 case K_NEXT:
                     nextLayout();
                     break;
@@ -2069,7 +2087,7 @@ final class BigKeysView extends FrameLayout {
         private void typeLetter(String v) {
             boolean capital = shift && layout == LETTERS;
             host.type(capital ? v.toUpperCase(locale) : v);
-            if (capital) {
+            if (capital && !capsLock) {
                 shift = false;
                 invalidate();
             }
@@ -2091,7 +2109,8 @@ final class BigKeysView extends FrameLayout {
             switch (v) {
                 case K_BACK: return R.drawable.ic_backspace;
                 case K_ENTER: return R.drawable.ic_enter;
-                case K_SHIFT: return shift ? R.drawable.ic_shift_on : R.drawable.ic_shift;
+                case K_SHIFT: return capsLock ? R.drawable.ic_shift_lock
+                        : shift ? R.drawable.ic_shift_on : R.drawable.ic_shift;
                 default: return 0;
             }
         }
