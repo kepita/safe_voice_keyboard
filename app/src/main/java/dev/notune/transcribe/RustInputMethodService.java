@@ -395,7 +395,8 @@ public class RustInputMethodService extends InputMethodService {
         boolean letter = text.codePointCount(0, text.length()) == 1
                 && (Character.isLetterOrDigit(cp) || cp == '\'' || cp == '\u2019' || cp == '-');
         if (!letter) {
-            finishFixWord(-1);
+            // The space (or mark) goes in at the cursor, so what follows it is another word.
+            finishFixWord(-1, true);
             return;
         }
         fixLastEdit = SystemClock.uptimeMillis();
@@ -412,6 +413,15 @@ public class RustInputMethodService extends InputMethodService {
      * where the fix was made when the cursor has moved away since, else -1.
      */
     private void finishFixWord(int at) {
+        finishFixWord(at, false);
+    }
+
+    /**
+     * As above; {@code split} when a space or a mark typed at the cursor
+     * ends the word: the text after the cursor is then a word of its own
+     * ("shed|make" → "shared make" is the fix "shared", not "sharedmake").
+     */
+    private void finishFixWord(int at, boolean split) {
         if (fixRemoved.length() == 0) {
             fixReset();
             return;
@@ -430,7 +440,7 @@ public class RustInputMethodService extends InputMethodService {
             CharSequence b = ic.getTextBeforeCursor(200, 0);
             CharSequence a = ic.getTextAfterCursor(64, 0);
             before = b == null ? "" : b.toString();
-            after = a == null ? "" : a.toString();
+            after = a == null || split ? "" : a.toString();
         } else if (snapBefore != null) {
             // The cursor moved, or the field was emptied: the text as the fix left it.
             before = snapBefore;
@@ -1212,7 +1222,7 @@ public class RustInputMethodService extends InputMethodService {
      * every field with the setting turned off.
      */
     private void typePunctuation(String mark) {
-        finishFixWord(-1);
+        finishFixWord(-1, true);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
@@ -1237,6 +1247,24 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** True for fields where a full stop is part of the text: web addresses, e-mail, passwords. */
+    /**
+     * The letters' shift turns on by itself: in a text field that takes
+     * capitals (not an address, a password or one asking for none), with
+     * the cursor at the start of the text, after . ! ? … or on a new line.
+     */
+    private boolean autoCapital() {
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (info == null || plainPunctuationField()) return false;
+        int variation = info.inputType & EditorInfo.TYPE_MASK_VARIATION;
+        if (variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER) return false;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return false;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) return false;
+        CharSequence before = ic.getTextBeforeCursor(200, 0);
+        return atSentenceStart(before == null ? "" : before.toString());
+    }
+
     private boolean plainPunctuationField() {
         EditorInfo info = getCurrentInputEditorInfo();
         if (info == null) return false;
@@ -1480,7 +1508,7 @@ public class RustInputMethodService extends InputMethodService {
             typePunctuation(mark);
             return;
         }
-        finishFixWord(-1);
+        finishFixWord(-1, true);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         outcomes.onEdit(Metrics.Edit.KEY);
@@ -1534,6 +1562,11 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void deleteWord() {
             deleteLastWord();
+        }
+
+        @Override
+        public boolean autoCapital() {
+            return RustInputMethodService.this.autoCapital();
         }
 
         @Override
@@ -2173,6 +2206,8 @@ public class RustInputMethodService extends InputMethodService {
         }
         // The address being written: its check and endings.
         if (bigKeys != null && isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
+        // A new sentence (or an emptied field): a capital comes next.
+        if (bigKeys != null) bigKeys.refreshAutoCapital();
         // The cursor at the very start may mean the app emptied the field after sending.
         if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();
         // The text or the selection changed: is it (still, or again) clean?

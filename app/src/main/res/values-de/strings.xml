@@ -128,7 +128,6 @@
     <string name="ime_need_mic">Keine Mikrofonberechtigung</string>
     <string name="ime_need_mic_hint">Öffne die App, um sie zu erteilen</string>
     <string name="ime_enter">Eingabe</string>
-    <string name="ime_backspace">Rücktaste</string>
     <string name="ime_select_all">Alles auswählen</string>
     <string name="action_close">Schließen</string>
     <string name="file_preparing">Wird vorbereitet…</string>

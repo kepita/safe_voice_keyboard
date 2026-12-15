@@ -130,7 +130,6 @@
     <string name="ime_need_mic">Нет разрешения на микрофон</string>
     <string name="ime_need_mic_hint">Откройте приложение, чтобы выдать его</string>
     <string name="ime_enter">Ввод</string>
-    <string name="ime_backspace">Удалить</string>
     <string name="ime_select_all">Выделить всё</string>
     <string name="action_close">Закрыть</string>
     <string name="file_preparing">Подготовка…</string>
