@@ -129,7 +129,6 @@
     <string name="ime_need_mic">Sin permiso de micrófono</string>
     <string name="ime_need_mic_hint">Abre la app para concederlo</string>
     <string name="ime_enter">Intro</string>
-    <string name="ime_backspace">Retroceso</string>
     <string name="ime_select_all">Seleccionar todo</string>
     <string name="action_close">Cerrar</string>
     <string name="file_preparing">Preparando…</string>

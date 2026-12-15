@@ -87,12 +87,16 @@ final class BigKeysView extends FrameLayout {
         void typeMark(String mark);
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
+        /** Replaces the {@code count} characters before the cursor with {@code text}: one Undo step. */
+        void replaceBefore(int count, String text);
         /** The Speak screen settings, at the E-mail addresses card (to set your own). */
         void openEmailSettings();
         /** Auto Fix: the selection, or the whole text, corrected by the language model. */
         void autoFix();
         /** Selects the field's whole text. */
         void selectAll();
+        /** True where a letter typed now starts the text or a sentence (and the field takes capitals). */
+        boolean autoCapital();
     }
 
     static final int SPEAK_IDLE = 0;
@@ -131,6 +135,8 @@ final class BigKeysView extends FrameLayout {
     private static final String SET_EMAIL = "{set_email}";
     /** What the favourite emoji keys type in e-mail mode. */
     private static final String[] EMAIL_KEYS = {"@", ".", ".com", ".fr"};
+    /** Two taps on shift this close together lock capitals. */
+    private static final long CAPS_LOCK_DOUBLE_TAP_MS = 400;
     /** The numbers held on the letters' top row, left to right. */
     private static final String DIGITS = "1234567890";
     /** The e-mail letters' ending key: held, .fr .nl .be .org .net. */
@@ -163,8 +169,6 @@ final class BigKeysView extends FrameLayout {
 
     private static final long EDITED_SHOWN_MS = 3200;
     private static final long FLASH_MS = 1800;
-    private static final long REPEAT_DELAY_MS = 400;
-    private static final long REPEAT_MS = 60;
     /** Holding the space bar this long opens the settings. */
     private static final long SETTINGS_HOLD_MS = 800;
 
@@ -172,6 +176,8 @@ final class BigKeysView extends FrameLayout {
     private final float dp;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final boolean liftToType;
+    /** Held delete: one more word this often (Settings › Keyboard). */
+    private final long deleteRepeat;
     private final String[][] letterRows;
     /** In an e-mail address field: addresses, @ . .com keys, and the domain strip over the letters. */
     private boolean email;
@@ -261,6 +267,7 @@ final class BigKeysView extends FrameLayout {
         locale = getResources().getConfiguration().getLocales().get(0);
         dp = getResources().getDisplayMetrics().density;
         liftToType = BigKeysPrefs.liftToType(ctx);
+        deleteRepeat = BigKeysPrefs.deleteRepeatMs(ctx);
         letterRows = BigKeysPrefs.isQwerty(ctx) ? QWERTY : AZERTY;
         setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
 
@@ -544,11 +551,7 @@ final class BigKeysView extends FrameLayout {
             return true;
         });
         KeyView emojiBack = toolKey(R.drawable.ic_backspace, 0, cell);
-        emojiBack.setContentDescription(getResources().getString(R.string.ime_backspace));
-        emojiBack.setOnClickListener(v -> {
-            closeExtras();
-            host.deleteBackward();
-        });
+        bindDeleteKey(emojiBack);
         KeyView emojiEnter = toolKey(R.drawable.ic_enter, 0, cell);
         emojiEnter.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorPrimaryContainer), 14));
         emojiEnter.setColors(colorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer));
@@ -778,6 +781,12 @@ final class BigKeysView extends FrameLayout {
         if (layout == LETTERS) board.setRows(lettersRows());
         placeDomainStrip();
         refreshEmail();
+        refreshAutoCapital();
+    }
+
+    /** Letters: shift on by itself at the start of the text and of each sentence. */
+    void refreshAutoCapital() {
+        if (layout == LETTERS) board.autoShift(host.autoCapital());
     }
 
     /** "jean.dupont" over a smaller "@gmail.com". */
@@ -844,8 +853,7 @@ final class BigKeysView extends FrameLayout {
                 if (now == null) return;
                 String typed = EmailAddresses.domainPart(now.getTextBeforeCursor(120, 0));
                 if (typed == null) return;
-                if (!typed.isEmpty()) now.deleteSurroundingText(typed.length(), 0);
-                host.type(d);
+                host.replaceBefore(typed.length(), d);
                 refreshEmail();
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -883,6 +891,7 @@ final class BigKeysView extends FrameLayout {
         if (email) refreshEmail();
         if (mode == EMOJI && emojiCategory < 0) showEmojiCategory(0);
         updateNextLabel();
+        refreshAutoCapital();
     }
 
     /** The emoji of one category, six big ones a row. */
@@ -1266,7 +1275,7 @@ final class BigKeysView extends FrameLayout {
     }
 
     private void bindDeleteKey(KeyView key) {
-        DeleteHold.attach(key, BigKeysPrefs.deleteRepeatMs(getContext()), new DeleteHold.Actions() {
+        DeleteHold.attach(key, deleteRepeat, new DeleteHold.Actions() {
             @Override
             public void touched() {
                 closeExtras();
@@ -1770,6 +1779,9 @@ final class BigKeysView extends FrameLayout {
         private int pressedRow = -1;
         private int pressedKey = -1;
         private boolean shift;
+        /** Shift double-tapped: capitals until it is tapped again. */
+        private boolean capsLock;
+        private long lastShiftTap;
         private String[] accents;
         private RectF[] accentRects;
         private int accent = -1;
@@ -1778,11 +1790,14 @@ final class BigKeysView extends FrameLayout {
         private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF tmp = new RectF();
+        /** Delete held: the word before the cursor, then one more every so often (Settings). */
+        private boolean wordsDeleted;
         private final Runnable repeat = new Runnable() {
             @Override
             public void run() {
-                host.deleteBackward();
-                handler.postDelayed(this, REPEAT_MS);
+                wordsDeleted = true;
+                host.deleteWord();
+                handler.postDelayed(this, deleteRepeat);
             }
         };
         private final Runnable showAccents = this::openAccents;
@@ -1812,8 +1827,16 @@ final class BigKeysView extends FrameLayout {
         void setRows(String[][] r) {
             rows = r;
             shift = false;
+            capsLock = false;
             cancel();
             layoutKeys();
+            invalidate();
+        }
+
+        /** Shift set by the text before the cursor (caps lock stays as it is). */
+        void autoShift(boolean on) {
+            if (capsLock || shift == on) return;
+            shift = on;
             invalidate();
         }
 
@@ -1890,8 +1913,9 @@ final class BigKeysView extends FrameLayout {
                     press(k[0], k[1]);
                     String v = values[k[0]][k[1]];
                     if (v.equals(K_BACK)) {
-                        host.deleteBackward();
-                        handler.postDelayed(repeat, REPEAT_DELAY_MS);
+                        // As on the Speak screen: a tap is a letter (on lift), held is word by word.
+                        wordsDeleted = false;
+                        handler.postDelayed(repeat, DeleteHold.WORD_MS);
                     } else if (!liftToType && !v.equals(K_NEXT)
                             && !(layout == LETTERS && (v.equals(".") || v.equals(DOT_COM)))) {
                         // (The corner key, the letters' full stop and .com go on lift
@@ -1920,6 +1944,7 @@ final class BigKeysView extends FrameLayout {
                     String[] shown = accents;
                     int chosen = accents != null ? accentAt(e.getX(), e.getY()) : -1;
                     boolean pressed = typedOnPress;
+                    boolean held = wordsDeleted;
                     cancel();
                     typedOnPress = false;
                     if (shown != null) {
@@ -1936,7 +1961,9 @@ final class BigKeysView extends FrameLayout {
                                 typeLetter(c);
                             }
                         }
-                    } else if (!pressed && !v.equals(K_BACK)) {
+                    } else if (v.equals(K_BACK)) {
+                        if (!held) host.deleteBackward();
+                    } else if (!pressed) {
                         act(v);
                     }
                     performClick();
@@ -2037,10 +2064,21 @@ final class BigKeysView extends FrameLayout {
 
         private void act(String v) {
             switch (v) {
-                case K_SHIFT:
-                    shift = !shift;
+                case K_SHIFT: {
+                    // Tap: one capital. Double-tap: capitals until shift is tapped again.
+                    long now = SystemClock.uptimeMillis();
+                    if (capsLock) {
+                        capsLock = false;
+                        shift = false;
+                    } else if (shift && now - lastShiftTap <= CAPS_LOCK_DOUBLE_TAP_MS) {
+                        capsLock = true;
+                    } else {
+                        shift = !shift;
+                    }
+                    lastShiftTap = now;
                     invalidate();
                     break;
+                }
                 case K_NEXT:
                     nextLayout();
                     break;
@@ -2069,7 +2107,7 @@ final class BigKeysView extends FrameLayout {
         private void typeLetter(String v) {
             boolean capital = shift && layout == LETTERS;
             host.type(capital ? v.toUpperCase(locale) : v);
-            if (capital) {
+            if (capital && !capsLock) {
                 shift = false;
                 invalidate();
             }
@@ -2091,7 +2129,8 @@ final class BigKeysView extends FrameLayout {
             switch (v) {
                 case K_BACK: return R.drawable.ic_backspace;
                 case K_ENTER: return R.drawable.ic_enter;
-                case K_SHIFT: return shift ? R.drawable.ic_shift_on : R.drawable.ic_shift;
+                case K_SHIFT: return capsLock ? R.drawable.ic_shift_lock
+                        : shift ? R.drawable.ic_shift_on : R.drawable.ic_shift;
                 default: return 0;
             }
         }

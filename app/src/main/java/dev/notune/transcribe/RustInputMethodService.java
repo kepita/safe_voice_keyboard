@@ -280,18 +280,25 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
         if (ic != null) {
-            fixBeforeDelete(ic);
-            if (outcomes.isTracking()) {
-                // Only whether a selection or a space is deleted; the text isn't kept.
-                CharSequence selected = ic.getSelectedText(0);
-                CharSequence before = ic.getTextBeforeCursor(1, 0);
-                outcomes.onDelete(selected != null && selected.length() > 0,
-                        before != null && before.length() == 1
-                                && Character.isWhitespace(before.charAt(0)));
-            }
-            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
-            ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+            historyBefore(ic, EditHistory.Kind.DELETE);
+            deleteKey(ic);
+            historyAfter(ic, EditHistory.Kind.DELETE);
         }
+    }
+
+    /** One Delete key press: the letter before the cursor, or the selection. */
+    private void deleteKey(InputConnection ic) {
+        fixBeforeDelete(ic);
+        if (outcomes.isTracking()) {
+            // Only whether a selection or a space is deleted; the text isn't kept.
+            CharSequence selected = ic.getSelectedText(0);
+            CharSequence before = ic.getTextBeforeCursor(1, 0);
+            outcomes.onDelete(selected != null && selected.length() > 0,
+                    before != null && before.length() == 1
+                            && Character.isWhitespace(before.charAt(0)));
+        }
+        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
+        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
     }
 
     // --- Add a fixed word ----------------------------------------------------------
@@ -388,7 +395,8 @@ public class RustInputMethodService extends InputMethodService {
         boolean letter = text.codePointCount(0, text.length()) == 1
                 && (Character.isLetterOrDigit(cp) || cp == '\'' || cp == '\u2019' || cp == '-');
         if (!letter) {
-            finishFixWord(-1);
+            // The space (or mark) goes in at the cursor, so what follows it is another word.
+            finishFixWord(-1, true);
             return;
         }
         fixLastEdit = SystemClock.uptimeMillis();
@@ -405,6 +413,15 @@ public class RustInputMethodService extends InputMethodService {
      * where the fix was made when the cursor has moved away since, else -1.
      */
     private void finishFixWord(int at) {
+        finishFixWord(at, false);
+    }
+
+    /**
+     * As above; {@code split} when a space or a mark typed at the cursor
+     * ends the word: the text after the cursor is then a word of its own
+     * ("shed|make" → "shared make" is the fix "shared", not "sharedmake").
+     */
+    private void finishFixWord(int at, boolean split) {
         if (fixRemoved.length() == 0) {
             fixReset();
             return;
@@ -423,7 +440,7 @@ public class RustInputMethodService extends InputMethodService {
             CharSequence b = ic.getTextBeforeCursor(200, 0);
             CharSequence a = ic.getTextAfterCursor(64, 0);
             before = b == null ? "" : b.toString();
-            after = a == null ? "" : a.toString();
+            after = a == null || split ? "" : a.toString();
         } else if (snapBefore != null) {
             // The cursor moved, or the field was emptied: the text as the fix left it.
             before = snapBefore;
@@ -523,120 +540,48 @@ public class RustInputMethodService extends InputMethodService {
         if (ic == null) return;
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) {
-            beginHoldDelete(ic);
-            deleteBackward();
-            endHoldDelete(ic);
+            historyBefore(ic, EditHistory.Kind.HOLD);
+            deleteKey(ic);
+            historyAfter(ic, EditHistory.Kind.HOLD);
             return;
         }
         CharSequence before = ic.getTextBeforeCursor(200, 0);
         if (before == null || before.length() == 0) return;
         java.util.regex.Matcher m = LAST_WORD.matcher(before);
         if (m.find()) {
-            beginHoldDelete(ic);
+            historyBefore(ic, EditHistory.Kind.HOLD);
             // A dictated word deleted whole: what's typed next may be its fix.
             fixStartOver(before.subSequence(m.start(), before.length()).toString().trim());
             outcomes.onDelete(false, false);
             ic.deleteSurroundingText(before.length() - m.start(), 0);
-            endHoldDelete(ic);
+            historyAfter(ic, EditHistory.Kind.HOLD);
         }
     }
 
-    // --- Undo for holding delete ------------------------------------------------
+    // --- The keyboard's own Undo / Redo (see EditHistory) --------------------------
 
-    /**
-     * Holding delete (word after word) as one step the keyboard can
-     * undo itself: many apps leave text removed by an input method out of
-     * their own undo history, so Undo (Ctrl+Z) alone couldn't bring it back.
-     */
-    private static final class HoldUndo {
-        /** The field before the hold, and its cursor. */
-        String text;
-        int cursor;
-        /** The field after it, and its cursor: Undo only acts while it is still so. */
-        String after;
-        int afterCursor;
-        long at;
+    private final EditHistory history = new EditHistory();
+
+    private void historyBefore(InputConnection ic, EditHistory.Kind kind) {
+        history.before(EditHistory.of(ic), kind, SystemClock.uptimeMillis());
     }
 
-    private HoldUndo holdUndo;
-    /** True once {@link #holdUndo} was undone: Redo deletes it again. */
-    private boolean holdUndone;
-    /** Steps of one hold (a word at 0.5 s, then one every 0.1 to 0.6 s) count as one. */
-    private static final long HOLD_STEP_MS = 2500;
-
-    /** The field's whole text and the cursor in it, or null. */
-    private static Object[] fieldText(InputConnection ic) {
-        CharSequence before = ic.getTextBeforeCursor(100000, 0);
-        CharSequence selected = ic.getSelectedText(0);
-        CharSequence after = ic.getTextAfterCursor(100000, 0);
-        // Over this much text, the field can't be read whole: the editor's undo only.
-        if (before == null || after == null || before.length() >= 100000 || after.length() >= 100000) {
-            return null;
-        }
-        String b = before.toString();
-        return new Object[]{b + (selected == null ? "" : selected) + after, b.length()};
-    }
-
-    /** Before a hold step deletes: keeps the field, unless this hold already kept it. */
-    private void beginHoldDelete(InputConnection ic) {
-        Object[] now = fieldText(ic);
-        if (now == null) {
-            holdUndo = null;
-            return;
-        }
-        boolean sameHold = holdUndo != null && !holdUndone
-                && SystemClock.uptimeMillis() - holdUndo.at < HOLD_STEP_MS && now[0].equals(holdUndo.after);
-        if (sameHold) return;
-        holdUndo = new HoldUndo();
-        holdUndo.text = (String) now[0];
-        holdUndo.cursor = (Integer) now[1];
-        holdUndone = false;
-    }
-
-    /** After a hold step deleted: what the field is now. */
-    private void endHoldDelete(InputConnection ic) {
-        if (holdUndo == null) return;
-        Object[] now = fieldText(ic);
-        if (now == null) {
-            holdUndo = null;
-            return;
-        }
-        holdUndo.after = (String) now[0];
-        holdUndo.afterCursor = (Integer) now[1];
-        holdUndo.at = SystemClock.uptimeMillis();
+    private void historyAfter(InputConnection ic, EditHistory.Kind kind) {
+        history.after(EditHistory.of(ic), kind, SystemClock.uptimeMillis());
     }
 
     /**
-     * Undo right after holding delete (nothing changed since) puts the text
-     * back; Redo right after that deletes it again. False when it doesn't
-     * apply: the editor's own undo takes over.
+     * What typing {@code text} is to the history: the first letter of a word
+     * starts a step, the next letters and marks join it, and a whole phrase,
+     * address or emoji is a step of its own.
      */
-    private boolean undoHoldDelete(InputConnection ic, boolean redo) {
-        if (holdUndo == null || holdUndo.after == null || holdUndone != redo) return false;
-        Object[] now = fieldText(ic);
-        if (now == null || !now[0].equals(redo ? holdUndo.text : holdUndo.after)) {
-            holdUndo = null;
-            return false;
-        }
-        fixReset();
-        replaceField(ic, redo ? holdUndo.after : holdUndo.text,
-                redo ? holdUndo.afterCursor : holdUndo.cursor);
-        holdUndone = !redo;
-        return true;
-    }
-
-    /** Puts {@code text} in place of the field's whole text, with the cursor at {@code cursor}. */
-    private static void replaceField(InputConnection ic, String text, int cursor) {
-        CharSequence before = ic.getTextBeforeCursor(100000, 0);
-        CharSequence selected = ic.getSelectedText(0);
-        CharSequence after = ic.getTextAfterCursor(100000, 0);
-        ic.beginBatchEdit();
-        if (selected != null && selected.length() > 0) ic.commitText("", 1);
-        ic.deleteSurroundingText(before == null ? 0 : before.length(), after == null ? 0 : after.length());
-        ic.commitText(text, 1);
-        int at = Math.max(0, Math.min(cursor, text.length()));
-        ic.setSelection(at, at);
-        ic.endBatchEdit();
+    private static EditHistory.Kind typingKind(InputConnection ic, String text) {
+        if (text.codePointCount(0, text.length()) > 1) return EditHistory.Kind.STEP;
+        int cp = text.isEmpty() ? 0 : text.codePointAt(0);
+        if (!Character.isLetterOrDigit(cp)) return EditHistory.Kind.TYPING;
+        CharSequence before = ic.getTextBeforeCursor(1, 0);
+        boolean start = before == null || before.length() == 0 || Character.isWhitespace(before.charAt(0));
+        return start ? EditHistory.Kind.WORD : EditHistory.Kind.TYPING;
     }
 
     private static final java.util.regex.Pattern LAST_WORD =
@@ -699,8 +644,10 @@ public class RustInputMethodService extends InputMethodService {
             android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
             if (editorInfo == null) {
                 outcomes.onEdit(Metrics.Edit.KEY);
+                historyBefore(ic, EditHistory.Kind.STEP);
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
+                historyAfter(ic, EditHistory.Kind.STEP);
                 return;
             }
             int imeOptions = editorInfo.imeOptions;
@@ -728,8 +675,10 @@ public class RustInputMethodService extends InputMethodService {
                 } else {
                     outcomes.onSubmit(Metrics.Via.ENTER);
                 }
+                historyBefore(ic, EditHistory.Kind.STEP);
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
                 ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
+                historyAfter(ic, EditHistory.Kind.STEP);
             }
         }
     }
@@ -968,6 +917,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onStartInput(attribute, restarting);
         // Another field: its dictations are its own.
         if (!restarting) {
+            history.clear();
             dictated.setLength(0);
             fixReset();
             if (fixStrip != null) fixStrip.hide();
@@ -1272,7 +1222,7 @@ public class RustInputMethodService extends InputMethodService {
      * every field with the setting turned off.
      */
     private void typePunctuation(String mark) {
-        finishFixWord(-1);
+        finishFixWord(-1, true);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
@@ -1280,6 +1230,7 @@ public class RustInputMethodService extends InputMethodService {
             return;
         }
         outcomes.onEdit(Metrics.Edit.KEY);
+        historyBefore(ic, EditHistory.Kind.TYPING);
         ic.beginBatchEdit();
         CharSequence selected = ic.getSelectedText(0);
         CharSequence before = ic.getTextBeforeCursor(2, 0);
@@ -1292,9 +1243,28 @@ public class RustInputMethodService extends InputMethodService {
         boolean spaceAfter = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
         ic.commitText(spaceAfter ? mark : mark + " ", 1);
         ic.endBatchEdit();
+        historyAfter(ic, EditHistory.Kind.TYPING);
     }
 
     /** True for fields where a full stop is part of the text: web addresses, e-mail, passwords. */
+    /**
+     * The letters' shift turns on by itself: in a text field that takes
+     * capitals (not an address, a password or one asking for none), with
+     * the cursor at the start of the text, after . ! ? … or on a new line.
+     */
+    private boolean autoCapital() {
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (info == null || plainPunctuationField()) return false;
+        int variation = info.inputType & EditorInfo.TYPE_MASK_VARIATION;
+        if (variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER) return false;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return false;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) return false;
+        CharSequence before = ic.getTextBeforeCursor(200, 0);
+        return atSentenceStart(before == null ? "" : before.toString());
+    }
+
     private boolean plainPunctuationField() {
         EditorInfo info = getCurrentInputEditorInfo();
         if (info == null) return false;
@@ -1406,12 +1376,21 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Types a character (or an emoji) at the cursor. */
     private void commitKey(String text) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        commitKey(text, typingKind(ic, text));
+    }
+
+    /** As above, as this kind of step for Undo. */
+    private void commitKey(String text, EditHistory.Kind kind) {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        historyBefore(ic, kind);
         fixBeforeType(ic, text);
         outcomes.onEdit(Metrics.Edit.KEY);
         ic.commitText(text, 1);
+        historyAfter(ic, kind);
     }
 
     // --- Big keys ---------------------------------------------------------------
@@ -1529,10 +1508,11 @@ public class RustInputMethodService extends InputMethodService {
             typePunctuation(mark);
             return;
         }
-        finishFixWord(-1);
+        finishFixWord(-1, true);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         outcomes.onEdit(Metrics.Edit.KEY);
+        historyBefore(ic, EditHistory.Kind.TYPING);
         ic.beginBatchEdit();
         CharSequence selected = ic.getSelectedText(0);
         CharSequence before = ic.getTextBeforeCursor(8, 0);
@@ -1550,6 +1530,7 @@ public class RustInputMethodService extends InputMethodService {
                 || (after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0)));
         ic.commitText((wordBefore ? "\u202F" : "") + mark + (spaceAfter ? "" : " "), 1);
         ic.endBatchEdit();
+        historyAfter(ic, EditHistory.Kind.TYPING);
     }
 
     private static boolean isSpace(char c) {
@@ -1584,6 +1565,11 @@ public class RustInputMethodService extends InputMethodService {
         }
 
         @Override
+        public boolean autoCapital() {
+            return RustInputMethodService.this.autoCapital();
+        }
+
+        @Override
         public void pressEnter() {
             RustInputMethodService.this.pressEnter();
         }
@@ -1603,9 +1589,11 @@ public class RustInputMethodService extends InputMethodService {
             InputConnection ic = getCurrentInputConnection();
             if (ic == null) return;
             outcomes.onEdit(Metrics.Edit.PASTE);
+            historyBefore(ic, EditHistory.Kind.STEP);
             sealUndoStep(ic);
             ic.commitText(text, 1);
             sealUndoStep(ic);
+            historyAfter(ic, EditHistory.Kind.STEP);
         }
 
         @Override
@@ -1648,6 +1636,19 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void openSettings() {
             RustInputMethodService.this.openSettings();
+        }
+
+        @Override
+        public void replaceBefore(int count, String text) {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic == null) return;
+            historyBefore(ic, EditHistory.Kind.STEP);
+            ic.beginBatchEdit();
+            if (count > 0) ic.deleteSurroundingText(count, 0);
+            ic.commitText(text, 1);
+            ic.endBatchEdit();
+            outcomes.onEdit(Metrics.Edit.KEY);
+            historyAfter(ic, EditHistory.Kind.STEP);
         }
 
         @Override
@@ -1726,9 +1727,11 @@ public class RustInputMethodService extends InputMethodService {
             return;
         }
         outcomes.onEdit(Metrics.Edit.PASTE);
+        historyBefore(ic, EditHistory.Kind.STEP);
         sealUndoStep(ic);
         if (ic.performContextMenuAction(android.R.id.paste)) {
             sealUndoStep(ic);
+            historyAfter(ic, EditHistory.Kind.STEP);
         } else {
             // Editors without a paste action: insert the text directly.
             try {
@@ -1740,6 +1743,7 @@ public class RustInputMethodService extends InputMethodService {
                         ic.commitText(text, 1);
                         sealUndoStep(ic);
                     }
+                    historyAfter(ic, EditHistory.Kind.STEP);
                 }
             } catch (RuntimeException e) {
                 Log.w(TAG, "Paste failed", e);
@@ -1757,7 +1761,12 @@ public class RustInputMethodService extends InputMethodService {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         outcomes.onUndo(redo);
-        if (undoHoldDelete(ic, redo)) return;
+        // The keyboard's own steps first; the app's undo once the text was changed some other way.
+        EditHistory.Field field = EditHistory.of(ic);
+        if (redo ? history.redo(field) : history.undo(field)) {
+            fixReset();
+            return;
+        }
         int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
         if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
         long now = SystemClock.uptimeMillis();
@@ -2197,6 +2206,8 @@ public class RustInputMethodService extends InputMethodService {
         }
         // The address being written: its check and endings.
         if (bigKeys != null && isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
+        // A new sentence (or an emptied field): a capital comes next.
+        if (bigKeys != null) bigKeys.refreshAutoCapital();
         // The cursor at the very start may mean the app emptied the field after sending.
         if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();
         // The text or the selection changed: is it (still, or again) clean?
@@ -2372,20 +2383,24 @@ public class RustInputMethodService extends InputMethodService {
         if (selection) {
             CharSequence selected = ic.getSelectedText(0);
             if (selected == null || !original.contentEquals(selected)) return false;
+            historyBefore(ic, EditHistory.Kind.STEP);
             sealUndoStep(ic);
             boolean ok = ic.commitText(cleaned, 1);
             sealUndoStep(ic);
+            historyAfter(ic, EditHistory.Kind.STEP);
             return ok;
         }
         android.view.inputmethod.ExtractedText et = ic.getExtractedText(
                 new android.view.inputmethod.ExtractedTextRequest(), 0);
         if (et == null || et.text == null || !original.contentEquals(et.text)) return false;
+        historyBefore(ic, EditHistory.Kind.STEP);
         sealUndoStep(ic);
         ic.beginBatchEdit();
         ic.setSelection(0, et.text.length());
         boolean ok = ic.commitText(cleaned, 1);
         ic.endBatchEdit();
         sealUndoStep(ic);
+        historyAfter(ic, EditHistory.Kind.STEP);
         return ok;
     }
 
@@ -2473,9 +2488,11 @@ public class RustInputMethodService extends InputMethodService {
                 committed = " " + committed;
             }
         }
+        historyBefore(ic, EditHistory.Kind.STEP);
         sealUndoStep(ic);
         ic.commitText(committed, 1);
         sealUndoStep(ic);
+        historyAfter(ic, EditHistory.Kind.STEP);
         if (editor == null || !RAW_DICTATION.equals(editor.privateImeOptions) && !isEmailField(editor)) {
             noteDictation(committed);
         }
@@ -2544,7 +2561,7 @@ public class RustInputMethodService extends InputMethodService {
         String text = atSentenceStart(before) ? capitalizeFirst(reply)
                 : continueSentence(before, reply, this::capitalizedDictionaryWords);
         boolean spaced = before.isEmpty() || Character.isWhitespace(before.charAt(before.length() - 1));
-        commitKey(spaced ? text : " " + text);
+        commitKey(spaced ? text : " " + text, EditHistory.Kind.STEP);
     }
 
     /**

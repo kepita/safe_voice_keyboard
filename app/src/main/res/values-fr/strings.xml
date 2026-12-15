@@ -129,7 +129,6 @@
     <string name="ime_need_mic">Pas d\'autorisation du micro</string>
     <string name="ime_need_mic_hint">Ouvrez l\'application pour l\'accorder</string>
     <string name="ime_enter">Entrée</string>
-    <string name="ime_backspace">Retour arrière</string>
     <string name="ime_select_all">Tout sélectionner</string>
     <string name="action_close">Fermer</string>
     <string name="file_preparing">Préparation…</string>

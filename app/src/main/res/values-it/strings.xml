@@ -129,7 +129,6 @@
     <string name="ime_need_mic">Nessun permesso del microfono</string>
     <string name="ime_need_mic_hint">Apri l\'app per concederlo</string>
     <string name="ime_enter">Invio</string>
-    <string name="ime_backspace">Backspace</string>
     <string name="ime_select_all">Seleziona tutto</string>
     <string name="action_close">Chiudi</string>
     <string name="file_preparing">Preparazione…</string>
