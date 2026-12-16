@@ -1001,13 +1001,15 @@ public class RustInputMethodService extends InputMethodService {
         }
         // An e-mail address field: addresses, @ . .com and the endings strip.
         if (bigKeys != null) bigKeys.setEmailMode(isEmailField(info));
-        // Number and phone fields start on the number pad, fields that ask
-        // for letters (the dictionary's) on letters, others on voice.
+        // Number and phone fields start on the number pad; fields that ask
+        // for letters (the dictionary's), search and filter boxes (an app
+        // list, a contact list), web addresses and passwords on letters;
+        // others on voice.
         if (!restarting && !isRecording) {
             int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
             int layout = inputClass == EditorInfo.TYPE_CLASS_NUMBER
                     || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS
-                    : info != null && OPEN_ON_LETTERS.equals(info.privateImeOptions) ? LAYOUT_LETTERS
+                    : opensOnLetters(info) ? LAYOUT_LETTERS
                     : !BigKeysPrefs.startOnSpeak(this) ? LAYOUT_LETTERS
                     : LAYOUT_VOICE;
             switchLayout(layout, Metrics.SwitchedBy.AUTO);
@@ -1257,12 +1259,34 @@ public class RustInputMethodService extends InputMethodService {
         if (info == null || plainPunctuationField()) return false;
         int variation = info.inputType & EditorInfo.TYPE_MASK_VARIATION;
         if (variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER) return false;
+        // A search box ("whatsapp", "mar") only if it asks for capitals itself.
+        if (isSearchField(info) && (info.inputType & EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES) == 0) return false;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return false;
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) return false;
         CharSequence before = ic.getTextBeforeCursor(200, 0);
         return atSentenceStart(before == null ? "" : before.toString());
+    }
+
+    /** Fields better typed than spoken: a few letters to search or filter, an address, a password. */
+    static boolean opensOnLetters(EditorInfo info) {
+        if (info == null) return false;
+        if (OPEN_ON_LETTERS.equals(info.privateImeOptions)) return true;
+        int type = info.inputType;
+        if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
+        int variation = type & EditorInfo.TYPE_MASK_VARIATION;
+        return variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_URI
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD
+                || isSearchField(info);
+    }
+
+    /** A search box: the Search action on the enter key. */
+    private static boolean isSearchField(EditorInfo info) {
+        return (info.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEARCH;
     }
 
     private boolean plainPunctuationField() {
