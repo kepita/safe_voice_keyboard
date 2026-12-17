@@ -326,6 +326,10 @@
     <string name="big_keys_lift_desc">Zeigt die Taste unter dem Finger; zur richtigen gleiten, dann loslassen.</string>
     <string name="big_keys_start_speak">Mit Sprechen beginnen</string>
     <string name="big_keys_start_speak_desc">Die Tastatur öffnet sich mit dem Sprechen-Bildschirm.</string>
+    <string name="big_keys_suggestions">Wortvorschläge</string>
+    <string name="big_keys_suggestions_desc">Drei Wörter über den Buchstaben: das Wort, das Sie tippen, vervollständigt oder mit korrigiertem Tippfehler. Tippen Sie auf eines, um es zu schreiben.</string>
+    <string name="big_keys_fix_space">Mit Leertaste korrigieren</string>
+    <string name="big_keys_fix_space_desc">Die Leertaste ersetzt einen eindeutigen Tippfehler durch den besten Vorschlag. Löschen direkt danach stellt Ihre Eingabe wieder her.</string>
     <string name="big_keys_speak_screen">Sprechen-Bildschirm</string>
     <string name="email_say">Sagen Sie die Adresse</string>
     <string name="email_set_yours">Ihre E-Mail festlegen</string>

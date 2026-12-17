@@ -396,6 +396,10 @@
     <string name="big_keys_lift_desc">Shows the key under the finger; slide to the right one, then let go.</string>
     <string name="big_keys_start_speak">Start on speaking</string>
     <string name="big_keys_start_speak_desc">The keyboard opens on the Speak screen.</string>
+    <string name="big_keys_suggestions">Word suggestions</string>
+    <string name="big_keys_suggestions_desc">Three words above the letters: the word you\'re typing, finished or with a slip fixed. Tap one to write it.</string>
+    <string name="big_keys_fix_space">Fix on space</string>
+    <string name="big_keys_fix_space_desc">The space bar replaces a clear slip with the best suggestion. Delete right after puts back what you typed.</string>
     <string name="big_keys_speak_screen">Speak screen</string>
     <string name="email_say">Say the address</string>
     <string name="email_set_yours">Set your e-mail</string>

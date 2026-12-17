@@ -148,6 +148,12 @@ public class MainActivity extends AppCompatActivity {
         CompoundButton lift = findViewById(R.id.switch_big_lift);
         lift.setChecked(BigKeysPrefs.liftToType(this));
         lift.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setLiftToType(this, checked));
+        CompoundButton suggest = findViewById(R.id.switch_big_suggestions);
+        suggest.setChecked(BigKeysPrefs.suggestions(this));
+        suggest.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setSuggestions(this, checked));
+        CompoundButton fixSpace = findViewById(R.id.switch_big_fix_space);
+        fixSpace.setChecked(BigKeysPrefs.fixOnSpace(this));
+        fixSpace.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setFixOnSpace(this, checked));
         CompoundButton startSpeak = findViewById(R.id.switch_big_start_speak);
         startSpeak.setChecked(BigKeysPrefs.startOnSpeak(this));
         startSpeak.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setStartOnSpeak(this, checked));

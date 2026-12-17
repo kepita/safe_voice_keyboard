@@ -20,6 +20,9 @@ import android.view.inputmethod.EditorInfo;
 import android.view.ContextThemeWrapper;
 import android.os.SystemClock;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -279,6 +282,19 @@ public class RustInputMethodService extends InputMethodService {
     private void deleteBackward() {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
+        if (ic != null && spaceFix != null) {
+            // Delete right after the space bar fixed a word: the word as typed comes back.
+            String[] undo = spaceFix;
+            spaceFix = null;
+            CharSequence before = ic.getTextBeforeCursor(undo[1].length() + 1, 0);
+            if (before != null && before.toString().equals(undo[1] + " ")) {
+                historyBefore(ic, EditHistory.Kind.STEP);
+                ic.deleteSurroundingText(undo[1].length() + 1, 0);
+                ic.commitText(undo[0], 1);
+                historyAfter(ic, EditHistory.Kind.STEP);
+                return;
+            }
+        }
         if (ic != null) {
             historyBefore(ic, EditHistory.Kind.DELETE);
             deleteKey(ic);
@@ -532,6 +548,176 @@ public class RustInputMethodService extends InputMethodService {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Math.round(6 * getResources().getDisplayMetrics().density);
         root.addView(fixStrip, 0, lp);
+    }
+
+    // --- Word suggestions over the letters (WordSuggest) -----------------------------
+
+    /** The word being typed: from a letter, with apostrophes and hyphens inside. */
+    private static final java.util.regex.Pattern TYPED_WORD =
+            java.util.regex.Pattern.compile("\\p{L}[\\p{L}'\u2019-]*$");
+
+    /** What the bar shows now, and the word it was made for. */
+    private List<WordSuggest.Suggestion> suggestions = Collections.emptyList();
+    private String suggestedFor = "";
+    /** The space bar's last fix, {as typed, fixed}, for Delete right after; null otherwise. */
+    private String[] spaceFix;
+    private int suggestRetries;
+    private List<String> myWords = Collections.emptyList();
+    private long myWordsStamp = -1;
+    private final Runnable refreshSuggestions = this::refreshSuggestions;
+
+    /** The word data: English with EN, French with MULTI in French; none otherwise. */
+    private String suggestLanguage() {
+        if (bigKeysEnglish) return "en";
+        return "fr".equals(BigKeysPrefs.multiLanguage(this)) ? "fr" : null;
+    }
+
+    /** On the letters, in a text field that isn't for an address, a password or numbers. */
+    private boolean suggestionsWanted() {
+        if (bigKeys == null || layoutMode != LAYOUT_LETTERS || !BigKeysPrefs.suggestions(this)) return false;
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (info == null || plainPunctuationField() || isEmailField(info)) return false;
+        return (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+    }
+
+    /** The word right before the cursor ("" if none); null with a selection or inside a word. */
+    private static String wordBeforeCursor(InputConnection ic) {
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) return null;
+        CharSequence before = ic.getTextBeforeCursor(48, 0);
+        CharSequence after = ic.getTextAfterCursor(1, 0);
+        if (before == null) return null;
+        if (after != null && after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
+        java.util.regex.Matcher m = TYPED_WORD.matcher(before);
+        return m.find() ? m.group() : "";
+    }
+
+    /** Coalesced: several changes in a row make one new list. */
+    private void scheduleSuggestions() {
+        if (mainHandler == null) return;
+        mainHandler.removeCallbacks(refreshSuggestions);
+        mainHandler.post(refreshSuggestions);
+    }
+
+    private void refreshSuggestions() {
+        if (bigKeys == null) return;
+        List<WordSuggest.Suggestion> list = Collections.emptyList();
+        String typed = "";
+        InputConnection ic = getCurrentInputConnection();
+        String language = suggestLanguage();
+        if (ic != null && language != null && suggestionsWanted()) {
+            String w = wordBeforeCursor(ic);
+            if (w != null && !w.isEmpty()) {
+                typed = w;
+                WordSuggest data = WordSuggest.get(this, language);
+                if (data == null) {
+                    // Still loading: try again shortly (a few times at most).
+                    if (suggestRetries++ < 20) mainHandler.postDelayed(refreshSuggestions, 250);
+                } else {
+                    suggestRetries = 0;
+                    list = data.typing(w, BigKeysPrefs.isQwerty(this), myWords());
+                }
+            }
+        }
+        suggestions = list;
+        suggestedFor = typed;
+        List<String> words = new ArrayList<>();
+        List<Boolean> fixes = new ArrayList<>();
+        for (WordSuggest.Suggestion s : list) {
+            words.add(caseLike(s.word, typed));
+            fixes.add(s.fix);
+        }
+        bigKeys.setSuggestions(words, fixes);
+    }
+
+    /** The dictionary's own words (My words), read again only when the dictionary changes. */
+    private List<String> myWords() {
+        java.io.File f = new java.io.File(getFilesDir(), Dictionary.FILE);
+        long stamp = f.exists() ? f.lastModified() ^ (f.length() << 20) : 0;
+        if (stamp != myWordsStamp) {
+            myWordsStamp = stamp;
+            List<String> list = new ArrayList<>();
+            if (stamp != 0) {
+                for (Dictionary.Word w : Dictionary.load(this).words) {
+                    if (w.word != null && !w.word.trim().isEmpty()) list.add(w.word.trim());
+                }
+            }
+            myWords = list;
+        }
+        return myWords;
+    }
+
+    /** The suggestion written the way the word was typed: Bonj → Bonjour, BONJ → BONJOUR; names keep theirs. */
+    static String caseLike(String word, String typed) {
+        if (typed == null || typed.isEmpty() || word.isEmpty()) return word;
+        for (int i = 0; i < word.length(); i++) {
+            if (Character.isUpperCase(word.charAt(i))) return word;
+        }
+        boolean allCaps = typed.length() >= 2;
+        for (int i = 0; i < typed.length() && allCaps; i++) {
+            char c = typed.charAt(i);
+            if (Character.isLetter(c) && !Character.isUpperCase(c)) allCaps = false;
+        }
+        if (allCaps) return word.toUpperCase(Locale.ROOT);
+        if (Character.isUpperCase(typed.charAt(0))) {
+            return word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
+        }
+        return word;
+    }
+
+    /** The best suggestion, if it clearly fixes a slip in an unknown word: what the space bar puts in. */
+    private WordSuggest.Suggestion confidentFix(String typed) {
+        if (typed == null || typed.isEmpty() || !typed.equals(suggestedFor) || suggestions.isEmpty()) return null;
+        WordSuggest.Suggestion best = suggestions.get(0);
+        if (!best.fix) return null;
+        if (suggestions.size() > 1 && best.score - suggestions.get(1).score < 1.0) return null;
+        String language = suggestLanguage();
+        WordSuggest data = language == null ? null : WordSuggest.get(this, language);
+        if (data == null || data.knows(typed)) return null;
+        for (String w : myWords()) {
+            if (WordSuggest.norm(w).equals(WordSuggest.norm(typed))) return null;
+        }
+        return best;
+    }
+
+    /** A suggestion tapped: it replaces the word being typed, then a space (one Undo step). */
+    private void pickSuggestion(String word) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        stopReading();
+        String typed = wordBeforeCursor(ic);
+        if (typed == null) return;
+        CharSequence after = ic.getTextAfterCursor(1, 0);
+        boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
+        spaceFix = null;
+        historyBefore(ic, EditHistory.Kind.STEP);
+        prepareFixForPick(typed, word);
+        if (!typed.isEmpty()) ic.deleteSurroundingText(typed.length(), 0);
+        ic.commitText(word, 1);
+        // The word is finished: if it fixed a dictated word, the dictionary offer follows.
+        fixBeforeType(ic, " ");
+        if (!spaceFollows) ic.commitText(" ", 1);
+        outcomes.onEdit(Metrics.Edit.KEY);
+        historyAfter(ic, EditHistory.Kind.STEP);
+    }
+
+    /**
+     * A fix of dictated text is under way and the typed letters are about
+     * to become {@code word}: the fix records the word's letters instead,
+     * so the dictionary offer sees the finished word.
+     */
+    private void prepareFixForPick(String typed, String word) {
+        if (!fixPending()) return;
+        String letters = fixTyped.toString();
+        int keep = typed.length() - letters.length();
+        if (keep < 0 || !typed.endsWith(letters) || word.length() < keep
+                || !WordSuggest.norm(word.substring(0, keep)).equals(WordSuggest.norm(typed.substring(0, keep)))) {
+            fixReset();
+            return;
+        }
+        fixTyped.setLength(0);
+        fixTyped.append(word.substring(keep));
+        fixLastEdit = SystemClock.uptimeMillis();
     }
 
     /** The last word before the cursor, with the spaces around it; or the selection. */
@@ -975,6 +1161,10 @@ public class RustInputMethodService extends InputMethodService {
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         inputActive = true;
+        spaceFix = null;
+        // The word list loads in the background, ready for the first letter.
+        String suggestLanguage = suggestLanguage();
+        if (suggestLanguage != null && BigKeysPrefs.suggestions(this)) WordSuggest.get(this, suggestLanguage);
         // A language model may have been imported since the keyboard was built.
         updateCleanupKey();
         // Load the language model now, so the clean-up after a dictation
@@ -1206,6 +1396,7 @@ public class RustInputMethodService extends InputMethodService {
         dismissPunctuation();
         layoutMode = mode;
         bigKeys.show(mode);
+        scheduleSuggestions();
     }
 
     /** Emoji: a scrolling grid, with a row of keys below it. */
@@ -1410,6 +1601,25 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        spaceFix = null;
+        if (" ".equals(text) && BigKeysPrefs.fixOnSpace(this) && suggestionsWanted()) {
+            String typed = wordBeforeCursor(ic);
+            WordSuggest.Suggestion fix = confidentFix(typed);
+            if (fix != null) {
+                // The slip and its fix are one step for Undo; Delete right after puts it back.
+                String fixed = caseLike(fix.word, typed);
+                historyBefore(ic, EditHistory.Kind.STEP);
+                prepareFixForPick(typed, fixed);
+                ic.deleteSurroundingText(typed.length(), 0);
+                ic.commitText(fixed, 1);
+                fixBeforeType(ic, text);
+                outcomes.onEdit(Metrics.Edit.KEY);
+                ic.commitText(text, 1);
+                historyAfter(ic, EditHistory.Kind.STEP);
+                spaceFix = new String[]{typed, fixed};
+                return;
+            }
+        }
         historyBefore(ic, kind);
         fixBeforeType(ic, text);
         outcomes.onEdit(Metrics.Edit.KEY);
@@ -1591,6 +1801,11 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public boolean autoCapital() {
             return RustInputMethodService.this.autoCapital();
+        }
+
+        @Override
+        public void pickSuggestion(String word) {
+            RustInputMethodService.this.pickSuggestion(word);
         }
 
         @Override
@@ -2232,6 +2447,8 @@ public class RustInputMethodService extends InputMethodService {
         if (bigKeys != null && isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
         // A new sentence (or an emptied field): a capital comes next.
         if (bigKeys != null) bigKeys.refreshAutoCapital();
+        // The word being typed changed: new suggestions over the letters.
+        scheduleSuggestions();
         // The cursor at the very start may mean the app emptied the field after sending.
         if (newSelStart == 0 && newSelEnd == 0 && outcomes.isTracking()) checkFieldEmptied();
         // The text or the selection changed: is it (still, or again) clean?

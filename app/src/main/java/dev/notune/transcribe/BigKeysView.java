@@ -33,6 +33,7 @@ import androidx.appcompat.content.res.AppCompatResources;
 
 import com.google.android.material.color.MaterialColors;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -95,6 +96,8 @@ final class BigKeysView extends FrameLayout {
         void autoFix();
         /** Selects the field's whole text. */
         void selectAll();
+        /** A word suggestion over the letters was tapped: it replaces the word being typed. */
+        void pickSuggestion(String word);
         /** True where a letter typed now starts the text or a sentence (and the field takes capitals). */
         boolean autoCapital();
     }
@@ -197,6 +200,11 @@ final class BigKeysView extends FrameLayout {
     private final android.widget.HorizontalScrollView domainScroll;
     private final LinearLayout domainStrip;
     private final int domainStripHeight;
+    /** Word suggestions over the letters: three keys, the best in the middle. */
+    private final LinearLayout suggestBar;
+    private final TextView[] suggestKeys = new TextView[3];
+    private final List<String> suggestWords = new ArrayList<>();
+    private final int suggestHeight;
     /** The language of these keys: English with the EN voice model, the MULTI language otherwise. */
     private final Locale locale;
 
@@ -486,6 +494,28 @@ final class BigKeysView extends FrameLayout {
         domainScroll.addView(domainStrip, new android.widget.HorizontalScrollView.LayoutParams(
                 LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
         addView(domainScroll, new LayoutParams(LayoutParams.MATCH_PARENT, domainStripHeight, Gravity.TOP));
+
+        // --- Word suggestions over the letters: the board makes room for them --
+        suggestHeight = Math.round(52 * dp);
+        suggestBar = new LinearLayout(ctx);
+        suggestBar.setOrientation(LinearLayout.HORIZONTAL);
+        suggestBar.setVisibility(GONE);
+        int sgap = Math.round(5 * dp);
+        suggestBar.setPadding(sgap, 0, sgap, sgap);
+        for (int i = 0; i < suggestKeys.length; i++) {
+            final int slot = i;
+            TextView key = textKey("", colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+                    colorAttr(com.google.android.material.R.attr.colorOnSurface), 22 * dp, false);
+            key.setOnClickListener(v -> {
+                int index = slotIndex(slot);
+                if (index < suggestWords.size()) host.pickSuggestion(suggestWords.get(index));
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            if (i > 0) lp.setMarginStart(sgap);
+            suggestBar.addView(key, lp);
+            suggestKeys[i] = key;
+        }
+        addView(suggestBar, new LayoutParams(LayoutParams.MATCH_PARENT, suggestHeight, Gravity.TOP));
 
         // --- Emoji ------------------------------------------------------------
         emojiPanel = new LinearLayout(ctx);
@@ -802,12 +832,63 @@ final class BigKeysView extends FrameLayout {
         return s;
     }
 
-    /** The endings strip shows over the letters in e-mail mode; the board makes room for it. */
+    /** The best suggestion goes in the middle key, the next two on its sides. */
+    private static int slotIndex(int slot) {
+        return slot == 1 ? 0 : slot == 0 ? 1 : 2;
+    }
+
+    /**
+     * The word suggestions for what's being typed on the letters, best first
+     * ({@code fixes}: those that fix a slip, marked with a line under them).
+     * An empty list hides the bar.
+     */
+    void setSuggestions(List<String> words, List<Boolean> fixes) {
+        suggestWords.clear();
+        suggestWords.addAll(words);
+        for (int slot = 0; slot < suggestKeys.length; slot++) {
+            int index = slotIndex(slot);
+            TextView key = suggestKeys[slot];
+            boolean has = index < words.size();
+            key.setText(has ? words.get(index) : "");
+            key.setEnabled(has);
+            boolean fix = has && index < fixes.size() && fixes.get(index);
+            int bg = colorAttr(slot == 1 && has
+                    ? com.google.android.material.R.attr.colorSecondaryContainer
+                    : com.google.android.material.R.attr.colorSurfaceContainerHighest);
+            key.setBackground(fix ? fixBackground(bg) : keyBackground(bg, 14));
+            key.setTextColor(colorAttr(slot == 1 && has
+                    ? com.google.android.material.R.attr.colorOnSecondaryContainer
+                    : com.google.android.material.R.attr.colorOnSurface));
+        }
+        placeDomainStrip();
+    }
+
+    /** A key with a line along its bottom: the suggestion fixes a slip. */
+    private Drawable fixBackground(int bg) {
+        GradientDrawable line = new GradientDrawable();
+        line.setColor(colorAttr(androidx.appcompat.R.attr.colorError));
+        line.setCornerRadius(2 * dp);
+        android.graphics.drawable.LayerDrawable layers =
+                new android.graphics.drawable.LayerDrawable(new Drawable[]{keyBackground(bg, 14), line});
+        int inset = Math.round(14 * dp);
+        layers.setLayerGravity(1, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
+        layers.setLayerHeight(1, Math.round(3 * dp));
+        layers.setLayerInset(1, inset, 0, inset, 0);
+        return layers;
+    }
+
+    /**
+     * Over the letters: the e-mail endings strip in e-mail mode, else the
+     * word suggestions while there are some. The board makes room for them,
+     * so the keyboard keeps its height.
+     */
     private void placeDomainStrip() {
         boolean shown = email && layout == LETTERS;
+        boolean suggest = !email && layout == LETTERS && !suggestWords.isEmpty();
         domainScroll.setVisibility(shown ? VISIBLE : GONE);
+        suggestBar.setVisibility(suggest ? VISIBLE : GONE);
         LayoutParams lp = (LayoutParams) board.getLayoutParams();
-        int top = shown ? domainStripHeight : 0;
+        int top = shown ? domainStripHeight : suggest ? suggestHeight : 0;
         if (lp.topMargin != top) {
             lp.topMargin = top;
             board.setLayoutParams(lp);

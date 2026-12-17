@@ -334,6 +334,10 @@
     <string name="big_keys_lift_desc">Показывает клавишу под пальцем; сдвиньте на нужную и отпустите.</string>
     <string name="big_keys_start_speak">Начинать с речи</string>
     <string name="big_keys_start_speak_desc">Клавиатура открывается на экране «Говорить».</string>
+    <string name="big_keys_suggestions">Подсказки слов</string>
+    <string name="big_keys_suggestions_desc">Три слова над буквами: слово, которое вы набираете, — дополненное или с исправленной опечаткой. Нажмите на слово, чтобы вставить его.</string>
+    <string name="big_keys_fix_space">Исправлять пробелом</string>
+    <string name="big_keys_fix_space_desc">Пробел заменяет явную опечатку лучшей подсказкой. Удаление сразу после этого возвращает набранное.</string>
     <string name="big_keys_speak_screen">Экран «Говорить»</string>
     <string name="email_say">Скажите адрес</string>
     <string name="email_set_yours">Указать свой e-mail</string>
