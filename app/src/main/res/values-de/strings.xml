@@ -340,6 +340,9 @@
     <string name="suggest_hide_question">„%1$s“ nicht mehr vorschlagen?</string>
     <string name="suggest_hide_remove">Entfernen</string>
     <string name="suggest_hide_keep">Behalten</string>
+    <string name="suggest_desc">Vorschlag: %1$s</string>
+    <string name="suggest_fix_desc">Korrektur: %1$s</string>
+    <string name="suggest_hide_action">Nicht mehr vorschlagen</string>
     <string name="big_keys_speak_screen">Sprechen-Bildschirm</string>
     <string name="email_say">Sagen Sie die Adresse</string>
     <string name="email_set_yours">Ihre E-Mail festlegen</string>

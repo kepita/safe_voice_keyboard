@@ -4,7 +4,7 @@
 For each language (en, fr):
   {lang}_words.txt    word<TAB>zipf*10   about 50,000 words, most frequent first
   {lang}_pairs.txt    w1 w2<TAB>count    the most frequent word pairs
-  {lang}_triples.txt  w1 w2 w3<TAB>count the most frequent word triples
+  {lang}_triples.txt  w1 w2 w3<TAB>count the 80,000 most frequent word triples
 
 Words and frequencies come from wordfreq 3.1.1 (CC BY-SA 4.0). Pairs and
 triples are counted from Tatoeba's sentences (CC BY 2.0 FR); "^" stands for
@@ -28,13 +28,20 @@ import wordfreq
 LANGS = {"en": "eng", "fr": "fra"}
 WORDS = 50000
 NGRAMS = 40000
+TRIPLES = 80000
 MIN_COUNT = 2
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "app", "src", "main", "assets", "suggest")
 
 # A word: letters, with apostrophes or hyphens inside.
 TOKEN = re.compile(r"[^\W\d_]+(?:['-][^\W\d_]+)*")
 # Tatoeba's stock characters: frequent there, rare in anyone's messages.
-SKIP = {"tom", "mary", "john", "marie", "ken"}
+SKIP = {"tom", "mary", "john", "marie", "ken", "layla", "rima", "skura", "ziri", "sami", "mennad",
+        "baya", "yanni", "tatoeba", "manon", "tizi", "boston"}
+
+
+def skipped(t):
+    """A stock character of Tatoeba's sentences, or their possessive (tom's)."""
+    return t in SKIP or t.split("'")[0] in SKIP
 # Single letters that are words.
 SINGLE = {"en": {"a", "i"}, "fr": {"a", "à", "y"}}
 # French elisions are typed as two parts (l' + homme): the keyboard joins them.
@@ -116,10 +123,10 @@ def count(path):
             tokens.update(seq[1:])
             for i in range(1, len(seq)):
                 a, b = seq[i - 1], seq[i]
-                if a in SKIP or b in SKIP:
+                if skipped(a) or skipped(b):
                     continue
                 pairs[(a, b)] += 1
-                if i >= 2 and seq[i - 2] not in SKIP:
+                if i >= 2 and not skipped(seq[i - 2]):
                     triples[(seq[i - 2], a, b)] += 1
     display = {}
     for w, c in cased.items():
@@ -153,7 +160,7 @@ def main():
             return all(t in known or (lang == "fr" and "'" in t) for t in gram)
 
         top_pairs = [(" ".join(k), c) for k, c in pairs.most_common() if c >= MIN_COUNT and ok(k)][:NGRAMS]
-        top_triples = [(" ".join(k), c) for k, c in triples.most_common() if c >= MIN_COUNT and ok(k)][:NGRAMS]
+        top_triples = [(" ".join(k), c) for k, c in triples.most_common() if c >= MIN_COUNT and ok(k)][:TRIPLES]
         write(f"{lang}_words.txt", words)
         write(f"{lang}_pairs.txt", top_pairs)
         write(f"{lang}_triples.txt", top_triples)

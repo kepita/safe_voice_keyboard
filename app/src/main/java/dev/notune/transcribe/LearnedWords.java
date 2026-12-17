@@ -190,6 +190,39 @@ final class LearnedWords {
         trim(d);
     }
 
+    /**
+     * A dictated word turned out misheard (and was replaced): the count it
+     * got from the dictation is taken back, with its pair and triple.
+     */
+    synchronized void unlearn(String language, String prev2, String prev1, String word) {
+        Data d = sets.get(language);
+        if (d == null || word == null || word.isEmpty()) return;
+        String lw = lower(word);
+        if (decrement(d.words, lw)) d.forms.remove(lw);
+        if (prev1 == null || prev1.isEmpty()) return;
+        decrementGram(d.pairs, prev1, lw);
+        if (prev2 != null && !prev2.isEmpty() && !"^".equals(prev1)) decrementGram(d.triples, prev2 + " " + prev1, lw);
+    }
+
+    /** One less; true if it reached 0 and was removed. */
+    private static boolean decrement(Map<String, Integer> m, String key) {
+        Integer v = m.get(key);
+        if (v == null) return false;
+        if (v <= 1) {
+            m.remove(key);
+            return true;
+        }
+        m.put(key, v - 1);
+        return false;
+    }
+
+    private static void decrementGram(Map<String, Map<String, Integer>> grams, String key, String next) {
+        Map<String, Integer> m = grams.get(key);
+        if (m == null) return;
+        decrement(m, next);
+        if (m.isEmpty()) grams.remove(key);
+    }
+
     /** "Don't suggest": hidden, and taken out of everything learned. */
     synchronized void hide(String word) {
         String n = WordSuggest.norm(word);

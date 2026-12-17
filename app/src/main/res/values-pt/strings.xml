@@ -344,6 +344,9 @@
     <string name="suggest_hide_question">Deixar de sugerir «%1$s»?</string>
     <string name="suggest_hide_remove">Remover</string>
     <string name="suggest_hide_keep">Manter</string>
+    <string name="suggest_desc">Sugestão: %1$s</string>
+    <string name="suggest_fix_desc">Correção: %1$s</string>
+    <string name="suggest_hide_action">Deixar de sugerir</string>
     <string name="big_keys_speak_screen">Ecrã Falar</string>
     <string name="email_say">Diga o endereço</string>
     <string name="email_set_yours">Definir o seu e-mail</string>

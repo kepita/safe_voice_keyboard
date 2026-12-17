@@ -594,6 +594,7 @@ final class BigKeysView extends FrameLayout {
                 showHideConfirm(suggestWords.get(index));
                 return true;
             });
+            hideAction(key, true);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
             if (i > 0) lp.setMarginStart(sgap);
             suggestBar.addView(key, lp);
@@ -966,6 +967,7 @@ final class BigKeysView extends FrameLayout {
             key.setText(has ? words.get(index) : "");
             key.setEnabled(has);
             boolean fix = has && index < fixes.size() && fixes.get(index);
+            key.setContentDescription(has ? suggestionDescription(words.get(index), fix) : "");
             int bg = colorAttr(slot == 1 && has
                     ? com.google.android.material.R.attr.colorSecondaryContainer
                     : com.google.android.material.R.attr.colorSurfaceContainerHighest);
@@ -990,9 +992,22 @@ final class BigKeysView extends FrameLayout {
         for (TextView k : suggestKeys) k.setVisibility(VISIBLE);
     }
 
+    /** TalkBack: "Suggestion: maison", or "Fix: maison" for one that fixes a slip. */
+    private String suggestionDescription(String word, boolean fix) {
+        return getResources().getString(fix ? R.string.suggest_fix_desc : R.string.suggest_desc, word);
+    }
+
+    /** TalkBack names the hold on a suggestion "Don't suggest" (none on a quick reply). */
+    private void hideAction(View key, boolean on) {
+        androidx.core.view.ViewCompat.replaceAccessibilityAction(key,
+                androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
+                on ? getResources().getString(R.string.suggest_hide_action) : null, null);
+    }
+
     /** Reply key {@code i} as a quick reply again. */
     private void showReply(int i) {
         TextView key = replyKeys.get(i);
+        hideAction(key, false);
         key.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
         key.setText(replyTexts.get(i));
         key.setContentDescription(replyTexts.get(i));
@@ -1028,7 +1043,9 @@ final class BigKeysView extends FrameLayout {
             TextView key = keys.get(i);
             boolean has = i < words.size();
             key.setText(has ? words.get(i) : "");
-            key.setContentDescription(has ? words.get(i) : "");
+            boolean fixDesc = has && i < fixes.size() && fixes.get(i);
+            key.setContentDescription(has ? suggestionDescription(words.get(i), fixDesc) : "");
+            hideAction(key, has);
             key.setEnabled(has);
             key.setAlpha(has ? 1f : 0.4f);
             int bg = colorAttr(i == 0 && has ? com.google.android.material.R.attr.colorSecondaryContainer

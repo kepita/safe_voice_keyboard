@@ -410,6 +410,9 @@
     <string name="suggest_hide_question">Don\'t suggest «%1$s»?</string>
     <string name="suggest_hide_remove">Remove</string>
     <string name="suggest_hide_keep">Keep</string>
+    <string name="suggest_desc">Suggestion: %1$s</string>
+    <string name="suggest_fix_desc">Fix: %1$s</string>
+    <string name="suggest_hide_action">Don\'t suggest</string>
     <string name="big_keys_speak_screen">Speak screen</string>
     <string name="email_say">Say the address</string>
     <string name="email_set_yours">Set your e-mail</string>

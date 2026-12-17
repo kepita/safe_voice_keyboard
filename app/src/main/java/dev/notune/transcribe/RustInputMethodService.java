@@ -481,9 +481,24 @@ public class RustInputMethodService extends InputMethodService {
             nameLike = !before.endsWith(start)
                     || !atSentenceStart(before.substring(0, before.length() - start.length()));
         }
+        // The misheard word was counted with the dictation: take that back.
+        if (before.endsWith(fixed[2])) {
+            unlearnHeard(before.substring(0, before.length() - fixed[2].length()), fixed[1]);
+        }
         String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
         FixedWords.Offer offer = FixedWords.decide(this, word, fixed[1], language, nameLike);
         if (offer != null) fixStrip.show(offer);
+    }
+
+    /** A dictated word replaced: its count (and pair and triple) from the dictation is taken back. */
+    private void unlearnHeard(String before, String heard) {
+        if (heard == null || heard.trim().isEmpty() || heard.trim().contains(" ")) return;
+        String language = suggestLanguage();
+        LearnedWords learned = LearnedWords.peek(this);
+        if (language == null || learned == null || !BigKeysPrefs.learnTyping(this)) return;
+        String[] context = contextWords(before);
+        learned.unlearn(language, context[0], context[1], heard.trim());
+        learned.saveSoon(this);
     }
 
     /**
@@ -617,54 +632,183 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(refreshSuggestions);
     }
 
+    /** Suggestions are worked out here, off the main thread, one job at a time. */
+    private final java.util.concurrent.ExecutorService suggestWorker =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** The latest job: an older one's result, arriving late, is dropped. */
+    private int suggestGeneration;
+
+    /** What one suggestion job needs (read on the main thread) and what it found. */
+    private static final class SuggestJob {
+        int generation;
+        String language;
+        WordSuggest data;
+        LearnedWords learned;
+        boolean learn;
+        List<String> myWords;
+        java.util.Set<String> hidden;
+        boolean qwerty;
+        // The letters' bar: the word being typed ("" after a space) and the two words before.
+        boolean letters;
+        String typed = "";
+        String[] context;
+        boolean capital;
+        // The Speak screen's keys: how many, the last dictated word if unchanged, the word before the cursor.
+        boolean speak;
+        int n;
+        String heard;
+        String[] heardContext;
+        String speakWord;
+        String[] speakContext;
+        // Found:
+        List<WordSuggest.Suggestion> lettersList = Collections.emptyList();
+        List<WordSuggest.Suggestion> speakList = Collections.emptyList();
+        String speakHeardOut;
+        String speakTypedOut;
+    }
+
+    /** The Speak screen's keys can show suggestions here: not an address, password, number or no-suggestion field. */
+    private boolean speakSuggestionsWanted() {
+        if (bigKeys == null || layoutMode != LAYOUT_VOICE) return false;
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (info == null || isEmailField(info) || plainPunctuationField()) return false;
+        return (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+    }
+
     private void refreshSuggestions() {
         if (bigKeys == null) return;
-        List<WordSuggest.Suggestion> list = Collections.emptyList();
-        String typed = "";
+        SuggestJob job = new SuggestJob();
+        job.generation = ++suggestGeneration;
         InputConnection ic = getCurrentInputConnection();
         String language = suggestLanguage();
-        boolean capital = false;
-        if (ic != null && language != null && suggestionsWanted()) {
-            String w = wordBeforeCursor(ic);
-            if (w != null) {
-                typed = w;
-                WordSuggest data = WordSuggest.get(this, language);
-                LearnedWords learned = LearnedWords.peek(this);
-                if (data == null || learned == null) {
-                    // Still loading: try again shortly (a few times at most).
-                    if (suggestRetries++ < 20) mainHandler.postDelayed(refreshSuggestions, 250);
-                } else {
-                    suggestRetries = 0;
-                    CharSequence b = ic.getTextBeforeCursor(120, 0);
-                    String before = b == null ? "" : b.toString();
-                    before = before.substring(0, Math.max(0, before.length() - w.length()));
-                    String[] context = contextWords(before);
-                    LearnedWords.Data mine = BigKeysPrefs.learnTyping(this) ? learned.data(language) : null;
-                    if (w.isEmpty()) {
-                        // After a space, or at the start: the next word.
-                        list = data.next(context[0], context[1], WordSuggest.SHOWN, myWords(), mine, learned.hiddenNorms());
-                        capital = autoCapital();
-                    } else {
-                        list = data.typing(context[0], context[1], w, BigKeysPrefs.isQwerty(this), myWords(),
-                                mine, learned.hiddenNorms());
+        job.language = language;
+        boolean waiting = false;
+        boolean wantLetters = suggestionsWanted();
+        boolean wantSpeak = speakSuggestionsWanted();
+        if (ic != null && language != null && (wantLetters || wantSpeak)) {
+            WordSuggest data = WordSuggest.get(this, language);
+            LearnedWords learned = LearnedWords.peek(this);
+            if (data == null || learned == null) {
+                waiting = true;
+            } else {
+                job.data = data;
+                job.learned = learned;
+                job.learn = BigKeysPrefs.learnTyping(this);
+                job.myWords = new ArrayList<>(myWords());
+                job.hidden = learned.hiddenNorms();
+                job.qwerty = BigKeysPrefs.isQwerty(this);
+                CharSequence b = ic.getTextBeforeCursor(120, 0);
+                String before = b == null ? "" : b.toString();
+                String w = wordBeforeCursor(ic);
+                if (wantLetters && w != null) {
+                    job.letters = true;
+                    job.typed = w;
+                    job.context = contextWords(before.substring(0, Math.max(0, before.length() - w.length())));
+                    // After a space, or at the start: next words, with a capital at a sentence's start.
+                    job.capital = w.isEmpty() && autoCapital();
+                }
+                CharSequence sel = ic.getSelectedText(0);
+                if (wantSpeak && (sel == null || sel.length() == 0) && !atSentenceStart(before)) {
+                    job.speak = true;
+                    job.n = bigKeysModelOffered() ? 5 : 6;
+                    if (lastSpoken != null && lastSpoken[1].equals(before)) {
+                        String trimmed = before.replaceAll("\\s+$", "");
+                        job.heard = lastSpoken[0];
+                        job.heardContext = contextWords(trimmed.substring(0, trimmed.length() - lastSpoken[0].length()));
                     }
+                    job.speakWord = w;
+                    String upTo = w == null || w.isEmpty() ? before : before.substring(0, before.length() - w.length());
+                    job.speakContext = contextWords(upTo);
                 }
             }
         }
-        suggestions = list;
-        suggestedFor = typed;
+        if (waiting) {
+            // Still loading: try again shortly (a few times at most).
+            if (suggestRetries++ < 20) mainHandler.postDelayed(refreshSuggestions, 250);
+        } else {
+            suggestRetries = 0;
+        }
+        if (!job.letters && !job.speak) {
+            applySuggestions(job);
+            return;
+        }
+        suggestWorker.execute(() -> {
+            computeSuggestions(job);
+            mainHandler.post(() -> {
+                if (job.generation == suggestGeneration) applySuggestions(job);
+            });
+        });
+    }
+
+    /** On the worker: the lists, while the learned words hold still. */
+    private static void computeSuggestions(SuggestJob job) {
+        try {
+            synchronized (job.learned) {
+                LearnedWords.Data mine = job.learn ? job.learned.data(job.language) : null;
+                if (job.letters) {
+                    job.lettersList = job.typed.isEmpty()
+                            ? job.data.next(job.context[0], job.context[1], WordSuggest.SHOWN, job.myWords, mine, job.hidden)
+                            : job.data.typing(job.context[0], job.context[1], job.typed, job.qwerty, job.myWords,
+                                    mine, job.hidden);
+                }
+                if (job.speak) {
+                    List<WordSuggest.Suggestion> list = Collections.emptyList();
+                    if (job.heard != null) {
+                        // Right after a dictation: other words for its last word, if it looks misheard.
+                        list = job.data.spoken(job.heardContext[0], job.heardContext[1], job.heard, job.n,
+                                job.myWords, mine, job.hidden);
+                        if (!list.isEmpty()) job.speakHeardOut = job.heard;
+                    }
+                    if (list.isEmpty()) {
+                        if (job.speakWord != null && !job.speakWord.isEmpty()) {
+                            // A word being written or corrected (letters deleted): finish or fix it,
+                            // as on the letters.
+                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.qwerty,
+                                    job.myWords, mine, job.hidden, job.n);
+                            job.speakTypedOut = job.speakWord;
+                        } else {
+                            list = job.data.next(job.speakContext[0], job.speakContext[1], job.n, job.myWords,
+                                    mine, job.hidden);
+                        }
+                    }
+                    job.speakList = list;
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Suggestions failed", e);
+            job.lettersList = Collections.emptyList();
+            job.speakList = Collections.emptyList();
+        }
+    }
+
+    /** On the main thread: the keys show what the job found. */
+    private void applySuggestions(SuggestJob job) {
+        if (bigKeys == null) return;
+        suggestions = job.lettersList;
+        suggestedFor = job.typed;
         List<String> words = new ArrayList<>();
         List<Boolean> fixes = new ArrayList<>();
-        for (WordSuggest.Suggestion s : list) {
-            String word = caseLike(s.word, typed);
-            if (capital && !word.isEmpty() && Character.isLowerCase(word.charAt(0))) {
+        for (WordSuggest.Suggestion s : job.lettersList) {
+            String word = caseLike(s.word, job.typed);
+            if (job.capital && !word.isEmpty() && Character.isLowerCase(word.charAt(0))) {
                 word = word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
             }
             words.add(word);
             fixes.add(s.fix);
         }
         bigKeys.setSuggestions(words, fixes);
-        refreshSpeakSuggestions(ic, language);
+
+        speakSuggestions = job.speakList;
+        speakHeard = job.speakHeardOut;
+        speakTyped = job.speakTypedOut;
+        List<String> speakWords = new ArrayList<>();
+        List<Boolean> speakFixes = new ArrayList<>();
+        for (WordSuggest.Suggestion s : job.speakList) {
+            String along = speakHeard != null ? speakHeard : speakTyped;
+            speakWords.add(along != null ? caseLike(s.word, along) : s.word);
+            speakFixes.add(speakHeard != null || (speakTyped != null && s.fix));
+        }
+        bigKeys.setSpeakSuggestions(speakWords, speakFixes);
     }
 
     /** What the Speak screen's reply keys offer now, and for which word (null: next words). */
@@ -672,67 +816,6 @@ public class RustInputMethodService extends InputMethodService {
     private String speakHeard;
     /** The word being written or corrected before the cursor, when the keys finish it. */
     private String speakTyped;
-
-    /**
-     * The Speak screen: the quick replies at a sentence's start; else, right
-     * after a dictation, other words for its last word if it looks misheard,
-     * or the next words (5, or 6 without EN / MULTI).
-     */
-    private void refreshSpeakSuggestions(InputConnection ic, String language) {
-        List<WordSuggest.Suggestion> list = Collections.emptyList();
-        String heard = null;
-        String typed = null;
-        EditorInfo info = getCurrentInputEditorInfo();
-        if (ic != null && language != null && layoutMode == LAYOUT_VOICE && info != null
-                && !isEmailField(info) && !plainPunctuationField()
-                && (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0) {
-            CharSequence b = ic.getTextBeforeCursor(120, 0);
-            CharSequence sel = ic.getSelectedText(0);
-            String before = b == null ? "" : b.toString();
-            WordSuggest data = WordSuggest.get(this, language);
-            LearnedWords learned = LearnedWords.peek(this);
-            if ((data == null || learned == null) && suggestRetries++ < 20) {
-                // Still loading: try again shortly.
-                mainHandler.postDelayed(refreshSuggestions, 250);
-            }
-            if (data != null && learned != null && (sel == null || sel.length() == 0) && !atSentenceStart(before)) {
-                LearnedWords.Data mine = BigKeysPrefs.learnTyping(this) ? learned.data(language) : null;
-                int n = bigKeysModelOffered() ? 5 : 6;
-                if (lastSpoken != null && lastSpoken[1].equals(before)) {
-                    String trimmed = before.replaceAll("\\s+$", "");
-                    String[] context = contextWords(trimmed.substring(0, trimmed.length() - lastSpoken[0].length()));
-                    list = data.spoken(context[0], context[1], lastSpoken[0], n, myWords(), mine, learned.hiddenNorms());
-                    if (!list.isEmpty()) heard = lastSpoken[0];
-                }
-                if (list.isEmpty()) {
-                    String w = wordBeforeCursor(ic);
-                    String upTo = w == null || w.isEmpty() ? before : before.substring(0, before.length() - w.length());
-                    String[] context = contextWords(upTo);
-                    if (w != null && !w.isEmpty()) {
-                        // A word being written or corrected (letters deleted): finish or fix it,
-                        // as on the letters.
-                        list = data.typing(context[0], context[1], w, BigKeysPrefs.isQwerty(this), myWords(),
-                                mine, learned.hiddenNorms(), n);
-                        typed = w;
-                    } else {
-                        list = data.next(context[0], context[1], n, myWords(), mine, learned.hiddenNorms());
-                    }
-                }
-            }
-        }
-        speakSuggestions = list;
-        speakHeard = heard;
-        speakTyped = typed;
-        if (bigKeys == null) return;
-        List<String> words = new ArrayList<>();
-        List<Boolean> fixes = new ArrayList<>();
-        for (WordSuggest.Suggestion s : list) {
-            String along = heard != null ? heard : typed;
-            words.add(along != null ? caseLike(s.word, along) : s.word);
-            fixes.add(heard != null || (typed != null && s.fix));
-        }
-        bigKeys.setSpeakSuggestions(words, fixes);
-    }
 
     /** True while the EN / MULTI key is on the Speak screen (the English model is installed). */
     private boolean bigKeysModelOffered() {
@@ -761,12 +844,15 @@ public class RustInputMethodService extends InputMethodService {
         historyBefore(ic, EditHistory.Kind.STEP);
         if (heard != null && lastSpoken != null && lastSpoken[1].equals(before)) {
             int spaces = before.length() - before.replaceAll("\\s+$", "").length();
+            String heardStart = before.substring(0, before.length() - spaces - heard.length());
+            unlearnHeard(heardStart, heard);
             ic.deleteSurroundingText(heard.length() + spaces, 0);
             ic.commitText(word, 1);
             learnFinishedWord(ic);
             ic.commitText(" ", 1);
             lastSpoken = null;
             outcomes.onEdit(Metrics.Edit.SUGGESTION);
+            Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.SPOKEN);
             historyAfter(ic, EditHistory.Kind.STEP);
             String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
             String trimmed = before.replaceAll("\\s+$", "");
@@ -785,6 +871,7 @@ public class RustInputMethodService extends InputMethodService {
         learnFinishedWord(ic);
         ic.commitText(" ", 1);
         outcomes.onEdit(Metrics.Edit.SUGGESTION);
+        Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.NEXT);
         historyAfter(ic, EditHistory.Kind.STEP);
     }
 
@@ -937,6 +1024,15 @@ public class RustInputMethodService extends InputMethodService {
         learned.saveSoon(this);
     }
 
+    /** True if the tapped word was shown as fixing a slip (rather than finishing the word). */
+    private boolean fixPicked(String word) {
+        String n = WordSuggest.norm(word.trim());
+        for (WordSuggest.Suggestion s : layoutMode == LAYOUT_VOICE ? speakSuggestions : suggestions) {
+            if (WordSuggest.norm(s.word).equals(n) || n.endsWith(WordSuggest.norm(s.word))) return s.fix;
+        }
+        return false;
+    }
+
     /** A suggestion tapped: it replaces the word being typed, then a space (one Undo step). */
     private void pickSuggestion(String word) {
         InputConnection ic = getCurrentInputConnection();
@@ -964,6 +1060,9 @@ public class RustInputMethodService extends InputMethodService {
         fixBeforeType(ic, " ");
         if (!spaceFollows) ic.commitText(" ", 1);
         outcomes.onEdit(Metrics.Edit.SUGGESTION);
+        Metrics.recordSuggestion(this, layoutMode == LAYOUT_VOICE ? Metrics.Layout.VOICE : Metrics.Layout.LETTERS,
+                typed.isEmpty() ? Metrics.SuggestKind.NEXT : fixPicked(word) ? Metrics.SuggestKind.FIX
+                        : Metrics.SuggestKind.COMPLETE);
         historyAfter(ic, EditHistory.Kind.STEP);
     }
 

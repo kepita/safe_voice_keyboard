@@ -62,7 +62,19 @@ final class Metrics {
 
     // --- Fixed labels (the only text an event can hold) ---------------------
 
-    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH, AB_FIX }
+    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH, AB_FIX, SUGGESTION }
+
+    /** A word suggestion tapped: which kind (never the word). */
+    enum SuggestKind {
+        /** Finished the word being typed. */
+        COMPLETE,
+        /** Fixed a slip in it. */
+        FIX,
+        /** The next word, after a space. */
+        NEXT,
+        /** Another word for a misheard dictated one. */
+        SPOKEN
+    }
 
     /**
      * Auto Fix A/B (debug): which answer went into the field. SAME: both gave
@@ -268,6 +280,11 @@ final class Metrics {
         record(ctx, new Event(Type.SWITCH).put("from", from).put("to", to).put("via", by));
     }
 
+    /** A word suggestion was tapped, on the letters or the Speak screen: its kind only. */
+    static void recordSuggestion(Context ctx, Layout where, SuggestKind kind) {
+        record(ctx, new Event(Type.SUGGESTION).put("to", where).put("kind", kind));
+    }
+
     private static void append(Context app, String line) {
         File f = new File(app.getFilesDir(), LOG_FILE);
         try {
@@ -396,6 +413,8 @@ final class Metrics {
         final int[] switchesByKey = new int[Layout.values().length];
         /** Switches the keyboard made by itself, by destination. */
         final int[] switchesAuto = new int[Layout.values().length];
+        /** Suggestions tapped, by kind ({@link SuggestKind} order). */
+        final int[] suggestions = new int[SuggestKind.values().length];
 
         int switchesByKeyTotal() {
             int n = 0;
@@ -464,6 +483,11 @@ final class Metrics {
                 else ab.neither++;
                 if (e.has("a_s")) { abA += e.optDouble("a_s"); nA++; }
                 if (e.has("b_s")) { abB += e.optDouble("b_s"); nB++; }
+            } else if ("suggestion".equals(type)) {
+                for (SuggestKind k : SuggestKind.values()) {
+                    if (k.name().toLowerCase(Locale.ROOT).equals(e.optString("kind"))) st.suggestions[k.ordinal()]++;
+                }
+                continue;
             } else if ("switch".equals(type)) {
                 int to = layoutIndex(e.optString("to"));
                 if (to < 0) continue;
@@ -583,7 +607,7 @@ final class Metrics {
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
             "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "corrections", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "suggestions", "more_dictations", "secs_to_end", "auto_fix",
-            "dict_fixes", "speech_model", "picked", "a_s", "b_s", "a_out_chars", "b_out_chars",
+            "dict_fixes", "speech_model", "picked", "kind", "a_s", "b_s", "a_out_chars", "b_out_chars",
     };
 
     /**
@@ -619,6 +643,7 @@ final class Metrics {
             llmSummary(sb, "Auto Fix", "result kept, no corrections afterwards", st.autoFix);
             llmSummary(sb, "Voice edit", "first voice edit kept, no corrections afterwards", st.voiceEdit);
             switchSummary(sb, st);
+            suggestionSummary(sb, st);
         }
         return sb.toString();
     }
@@ -626,6 +651,16 @@ final class Metrics {
     private static void switchSummary(StringBuilder sb, Stats st) {
         sb.append("Switches with a key: ").append(switchList(st.switchesByKey)).append('\n');
         sb.append("  By itself: ").append(switchList(st.switchesAuto)).append('\n');
+    }
+
+    private static void suggestionSummary(StringBuilder sb, Stats st) {
+        int total = 0;
+        for (int c : st.suggestions) total += c;
+        if (total == 0) return;
+        sb.append("Suggestion taps: complete ").append(st.suggestions[SuggestKind.COMPLETE.ordinal()])
+                .append(", fix ").append(st.suggestions[SuggestKind.FIX.ordinal()])
+                .append(", next ").append(st.suggestions[SuggestKind.NEXT.ordinal()])
+                .append(", misheard ").append(st.suggestions[SuggestKind.SPOKEN.ordinal()]).append('\n');
     }
 
     private static String switchList(int[] counts) {

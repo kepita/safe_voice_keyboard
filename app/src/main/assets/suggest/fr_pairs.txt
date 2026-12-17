@@ -158,7 +158,6 @@ elle ne	2064
 faire ça	2057
 je l'ai	2055
 s'il vous	2054
-^ sami	2052
 la nuit	2033
 plus de	2031
 je dois	2024
@@ -305,7 +304,6 @@ la même	1131
 vous n'êtes	1125
 pas du	1114
 de te	1107
-à boston	1104
 ^ y	1101
 a eu	1092
 dans ce	1086
@@ -727,7 +725,6 @@ pas te	562
 que c'était	561
 n'avait pas	560
 je préfère	560
-sami a	560
 une lettre	559
 de travail	558
 parler de	557
@@ -2199,7 +2196,6 @@ je souhaite	221
 te parler	221
 c'est pourquoi	221
 elle vous	221
-sami est	221
 le déjeuner	220
 ^ j'attends	220
 et son	220
@@ -2591,7 +2587,6 @@ comme vous	189
 ^ l'argent	189
 chaque année	189
 gestion des	189
-à tizi	189
 le passé	188
 pas l'intention	188
 mes devoirs	188
@@ -2854,7 +2849,6 @@ le pouvoir	174
 ses propres	174
 c'est en	174
 la mosquée	174
-^ manon	174
 as un	173
 ta chambre	173
 comment tu	173
@@ -3075,7 +3069,6 @@ sa main	163
 j'en suis	163
 pensait que	163
 en paix	163
-et manon	163
 elle dit	162
 semblant de	162
 telle chose	162
@@ -3711,7 +3704,6 @@ voir les	137
 amoureuse de	137
 lui avez	137
 discussion sur	137
-sami ne	137
 le berbère	137
 a trop	136
 voulais juste	136
@@ -3853,7 +3845,6 @@ depuis quand	132
 nous irons	132
 faire avec	132
 le bâtiment	132
-^ layla	132
 est maintenant	131
 on devrait	131
 la station	131
@@ -4037,7 +4028,6 @@ où ils	127
 je faisais	127
 te fait	127
 quelle couleur	127
-de boston	127
 personnes qui	127
 penses que	127
 le sable	127
@@ -4100,8 +4090,6 @@ il mange	125
 fait les	125
 le pire	125
 je mangerai	125
-de sami	125
-sami était	125
 ne supporte	124
 tu serais	124
 l'école à	124
@@ -4181,7 +4169,6 @@ pas demandé	123
 un être	123
 n'ont rien	123
 les cadeaux	123
-sami et	123
 d'être un	122
 vous connaissez	122
 couper les	122
@@ -4264,7 +4251,6 @@ elle en	121
 travailler avec	121
 il faudrait	121
 comment écrire	121
-tizi ouzou	121
 vivre sans	120
 a aidé	120
 pu le	120
@@ -4897,7 +4883,6 @@ vérité est	107
 ça n'est	107
 dû le	107
 fait quelque	107
-et layla	107
 le genre	106
 ^ ouvrez	106
 la faim	106
@@ -6021,7 +6006,6 @@ m'y rendre	88
 obligée de	88
 thomas ne	88
 ^ william	88
-que manon	88
 dan va	88
 le couscous	88
 achèterai une	88
@@ -7261,7 +7245,6 @@ est fermée	73
 et l'a	73
 t'ai jamais	73
 ont regardé	73
-de layla	73
 long terme	72
 leur vie	72
 ça arrive	72
@@ -7590,7 +7573,6 @@ cherche à	70
 le principe	70
 choses ne	70
 pressé d'aller	70
-sami avait	70
 toujours plus	69
 des coups	69
 les allemands	69
@@ -8437,7 +8419,6 @@ mon copain	63
 que trois	63
 n'allons pas	63
 n'étiez pas	63
-de tizi	63
 mon mieux	62
 t'es un	62
 occupé à	62
@@ -10909,7 +10890,6 @@ vers lui	49
 tôt aujourd'hui	49
 souvient pas	49
 posé le	49
-de manon	49
 déménage à	49
 ^ l'éducation	48
 une tâche	48
@@ -11149,8 +11129,6 @@ pas vendu	48
 encore dit	48
 sécurité ici	48
 elles font	48
-à layla	48
-sami s'est	48
 avez embarqué	48
 à souk	48
 des frères	47
@@ -11396,7 +11374,6 @@ veut me	47
 manteau derrière	47
 l'huile d'olive	47
 jean regarda	47
-sami n'a	47
 kabyles sont	47
 sont retournés	47
 pas retournées	47
@@ -11660,7 +11637,6 @@ pas partie	46
 les négociations	46
 leur dire	46
 voulais vous	46
-boston avec	46
 pas sommeil	46
 faisons pas	46
 tes commentaires	46
@@ -11668,7 +11644,6 @@ jean mange	46
 nos cœurs	46
 sont retournées	46
 jean regardait	46
-vers tizi	46
 sera la	45
 devraient pas	45
 temps cela	45
@@ -11924,7 +11899,6 @@ de bougies	45
 en berbère	45
 j'ai simplement	45
 ^ vladimir	45
-à manon	45
 c'est agaçant	45
 qu'un jour	44
 vécu ici	44
@@ -12474,7 +12448,6 @@ comme avant	43
 examine les	43
 font du	43
 des palestiniens	43
-sami voulait	43
 william a	43
 astuces sur	43
 es tellement	42
@@ -12765,7 +12738,6 @@ y sont	42
 est entre	42
 la poudre	42
 sens comme	42
-manon a	42
 les natifs	42
 apporté une	42
 pas prête	42
@@ -12776,9 +12748,7 @@ n'êtes plus	42
 mot en	42
 une brochure	42
 elles regardent	42
-boston pour	42
 que dan	42
-manon ne	42
 ça dépend	41
 ne saurais	41
 peut qu'il	41
@@ -13083,7 +13053,6 @@ de cauchemars	41
 les enjeux	41
 elles à	41
 femelle est	41
-sami se	41
 kabyle en	41
 pas retournée	41
 retourneront à	41
@@ -14497,7 +14466,6 @@ mon beau	37
 la géopolitique	37
 regardé des	37
 beau canard	37
-layla a	37
 lorsqu'il a	36
 suis fou	36
 un papillon	36
@@ -14673,7 +14641,6 @@ capitaine de	36
 blanc et	36
 la feuille	36
 appuyez sur	36
-pour boston	36
 me lave	36
 dos de	36
 de chat	36
@@ -14754,7 +14721,6 @@ de prévu	36
 chien aboie	36
 plus avec	36
 le tribunal	36
-boston en	36
 feu a	36
 auras besoin	36
 le beau	36
@@ -15349,7 +15315,6 @@ thomas s'est	35
 parfaite pour	35
 idéologie raciste	35
 ça n'est-ce	35
-que layla	35
 joyeux anniversaire	34
 de m'envoyer	34
 aimé la	34
@@ -18495,7 +18460,6 @@ sécurité des	29
 commentaires arrogants	29
 ça demain	29
 veille sur	29
-que sami	29
 l'impact des	29
 ^ simon	29
 joueurs d'échecs	29
@@ -20609,7 +20573,6 @@ et linda	26
 l'a bien	26
 le chacal	26
 t'a cherché	26
-layla était	26
 les troyens	26
 ^ l'ont-ils	26
 littérature kabyle	26
@@ -21457,7 +21420,6 @@ a hâte	25
 s'est enfuie	25
 droit international	25
 pas uniquement	25
-^ boston	25
 en hongrois	25
 des juifs	25
 restée avec	25
@@ -21465,8 +21427,6 @@ porté sur	25
 elles regarderont	25
 noël cette	25
 les comportements	25
-layla ont	25
-layla est	25
 un selfie	25
 kabyles ont	25
 espaces de	25
@@ -22339,7 +22299,6 @@ nous vendons	24
 y rester	24
 ont lavé	24
 avant noël	24
-manon est	24
 des médias	24
 rendues à	24
 des grecs	24
@@ -24266,7 +24225,6 @@ faire pleurer	22
 te regarder	22
 avons l'habitude	22
 pouvez nous	22
-boston le	22
 ses derniers	22
 vous croire	22
 sa naissance	22
@@ -24297,13 +24255,11 @@ en erreur	22
 vin bon	22
 mangez des	22
 en société	22
-sami va	22
 pas pressées	22
 du journalisme	22
 il déménage	22
 l'algérie ne	22
 mécanique quantique	22
-manon ont	22
 achèterai du	22
 ^ felix	22
 agaçant de	22
@@ -25404,7 +25360,6 @@ partager avec	21
 vous déteste	21
 sûres que	21
 tes poches	21
-boston la	21
 qu'ils les	21
 le souhaitez	21
 monter les	21
@@ -25455,7 +25410,6 @@ jeanne regardait	21
 jeanne regardera	21
 pourquoi n'ont-ils	21
 retournerai à	21
-avec layla	21
 livre d'histoire	21
 convertir à	21
 sure que	21
@@ -28023,7 +27977,6 @@ lieu pour	19
 ont jeté	19
 toujours ouverte	19
 n'en reste	19
-manon se	19
 faisait longtemps	19
 était derrière	19
 dirait qu'ils	19
@@ -29509,7 +29462,6 @@ victime d'une	18
 beaucoup d'amies	18
 début d'une	18
 peut t'aider	18
-boston à	18
 est rose	18
 langue c'est	18
 êtes mon	18
@@ -29608,7 +29560,6 @@ aimait bien	18
 emmanuel macron	18
 ^ leïla	18
 convient de	18
-sami n'est	18
 ses compétences	18
 le militant	18
 a écrasé	18
@@ -29626,7 +29577,6 @@ pas partis	18
 tardé à	18
 mots kabyles	18
 pourrions acheter	18
-avec manon	18
 de nettoyage	18
 goûté un	18
 pas passés	18
@@ -31096,7 +31046,6 @@ brûlé les	17
 soirée de	17
 dotée d'une	17
 la cerise	17
-boston est	17
 le câble	17
 prenez vos	17
 mon regard	17
@@ -31249,7 +31198,6 @@ si occupée	17
 porté les	17
 thomas me	17
 s'agit-il d'une	17
-jusqu'à boston	17
 une baguette	17
 traduire en	17
 a appelés	17
@@ -31269,7 +31217,6 @@ certains écureuils	17
 cracher le	17
 vois plus	17
 en peinture	17
-sami veut	17
 des troyens	17
 le rappel	17
 puisé de	17
@@ -32862,7 +32809,6 @@ a assassiné	16
 arrivé aujourd'hui	16
 grande joie	16
 ses courses	16
-boston pendant	16
 me démange	16
 un abîme	16
 n'en étais	16
@@ -33154,7 +33100,6 @@ des berbères	16
 le basilic	16
 traite les	16
 débarqué à	16
-pourquoi manon	16
 peur d'elles	16
 algérienne a	16
 poutine est	16
@@ -35303,10 +35248,6 @@ deux joueurs	15
 pluie tombe	15
 la croûte	15
 santé mentale	15
-layla se	15
-à sami	15
-sami doit	15
-sami aime	15
 prenez des	15
 serpent est	15
 kabyle dans	15
@@ -35318,7 +35259,6 @@ facilite la	15
 facilite le	15
 kabyle ne	15
 les rôles	15
-manon était	15
 les cases	15
 rôle des	15
 achèterai de	15
@@ -37765,7 +37705,6 @@ caractères latins	14
 c'est formidable	14
 ^ emmanuel	14
 cela n'arrivera	14
-layla sont	14
 les pas	14
 ^ rodrigue	14
 tout doucement	14
@@ -39998,3 +39937,64 @@ reporter la	13
 vraiment important	13
 la toiture	13
 vous amuser	13
+à égalité	13
+m'a réveillé	13
+prennent la	13
+des discussions	13
+troisième fois	13
+te trouverais	13
+tombées dans	13
+leurs études	13
+éteindre le	13
+a écrits	13
+les performances	13
+d'une équipe	13
+un noir	13
+viande que	13
+le manuel	13
+mieux ce	13
+tout entendu	13
+m'en réjouis	13
+durant un	13
+un putain	13
+bâtiment de	13
+enceinte et	13
+à employer	13
+arrosé les	13
+adore se	13
+est fragile	13
+doit trouver	13
+sur quelqu'un	13
+dira la	13
+le colonel	13
+ce moteur	13
+as probablement	13
+sera prête	13
+j'ai même	13
+un pari	13
+ferai ça	13
+en argentine	13
+journée difficile	13
+vais donner	13
+manque vraiment	13
+même aux	13
+jamais faite	13
+prêtes pour	13
+apporté les	13
+le conserver	13
+soyez venu	13
+soyez venues	13
+sois venue	13
+touche de	13
+habite la	13
+garantir la	13
+plus cela	13
+^ l'accès	13
+divers sujets	13
+les commerçants	13
+disputée avec	13
+elle pour	13
+aller mais	13
+être beau	13
+constamment en	13
+allée voir	13
