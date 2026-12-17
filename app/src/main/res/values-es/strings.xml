@@ -330,8 +330,6 @@
     <string name="big_keys_lift_desc">Muestra la tecla bajo el dedo; deslice hasta la correcta y suelte.</string>
     <string name="big_keys_start_speak">Empezar hablando</string>
     <string name="big_keys_start_speak_desc">El teclado se abre en la pantalla Hablar.</string>
-    <string name="big_keys_suggestions">Sugerencias de palabras</string>
-    <string name="big_keys_suggestions_desc">Tres palabras sobre las letras: la palabra que escribe, completada o con un error de tecleo corregido. Toque una para escribirla.</string>
     <string name="big_keys_fix_space">Corregir con el espacio</string>
     <string name="big_keys_fix_space_desc">La barra espaciadora sustituye un error de tecleo claro por la mejor sugerencia. Borrar justo después devuelve lo que escribió.</string>
     <string name="big_keys_speak_screen">Pantalla Hablar</string>

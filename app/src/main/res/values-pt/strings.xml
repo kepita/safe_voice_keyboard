@@ -330,8 +330,6 @@
     <string name="big_keys_lift_desc">Mostra a tecla sob o dedo; deslize até à certa e solte.</string>
     <string name="big_keys_start_speak">Começar a falar</string>
     <string name="big_keys_start_speak_desc">O teclado abre no ecrã Falar.</string>
-    <string name="big_keys_suggestions">Sugestões de palavras</string>
-    <string name="big_keys_suggestions_desc">Três palavras acima das letras: a palavra que está a escrever, completada ou com um erro de digitação corrigido. Toque numa para a escrever.</string>
     <string name="big_keys_fix_space">Corrigir com o espaço</string>
     <string name="big_keys_fix_space_desc">A barra de espaço substitui um erro de digitação claro pela melhor sugestão. Apagar logo a seguir repõe o que escreveu.</string>
     <string name="big_keys_speak_screen">Ecrã Falar</string>

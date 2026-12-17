@@ -330,8 +330,6 @@
     <string name="big_keys_lift_desc">Mostra il tasto sotto il dito; scorri fino a quello giusto, poi rilascia.</string>
     <string name="big_keys_start_speak">Inizia parlando</string>
     <string name="big_keys_start_speak_desc">La tastiera si apre sulla schermata Parla.</string>
-    <string name="big_keys_suggestions">Suggerimenti di parole</string>
-    <string name="big_keys_suggestions_desc">Tre parole sopra le lettere: la parola che sta scrivendo, completata o con un errore di battitura corretto. Ne tocchi una per scriverla.</string>
     <string name="big_keys_fix_space">Correggi con lo spazio</string>
     <string name="big_keys_fix_space_desc">La barra spaziatrice sostituisce un chiaro errore di battitura con il suggerimento migliore. Cancella subito dopo rimette ciò che ha scritto.</string>
     <string name="big_keys_speak_screen">Schermata Parla</string>

@@ -574,7 +574,7 @@ public class RustInputMethodService extends InputMethodService {
 
     /** On the letters, in a text field that isn't for an address, a password or numbers. */
     private boolean suggestionsWanted() {
-        if (bigKeys == null || layoutMode != LAYOUT_LETTERS || !BigKeysPrefs.suggestions(this)) return false;
+        if (bigKeys == null || layoutMode != LAYOUT_LETTERS) return false;
         EditorInfo info = getCurrentInputEditorInfo();
         if (info == null || plainPunctuationField() || isEmailField(info)) return false;
         return (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
@@ -1164,7 +1164,7 @@ public class RustInputMethodService extends InputMethodService {
         spaceFix = null;
         // The word list loads in the background, ready for the first letter.
         String suggestLanguage = suggestLanguage();
-        if (suggestLanguage != null && BigKeysPrefs.suggestions(this)) WordSuggest.get(this, suggestLanguage);
+        if (suggestLanguage != null) WordSuggest.get(this, suggestLanguage);
         // A language model may have been imported since the keyboard was built.
         updateCleanupKey();
         // Load the language model now, so the clean-up after a dictation
