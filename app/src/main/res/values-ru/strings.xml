@@ -351,6 +351,16 @@
     <string name="suggest_desc">Подсказка: %1$s</string>
     <string name="suggest_fix_desc">Исправление: %1$s</string>
     <string name="suggest_hide_action">Больше не предлагать</string>
+    <string name="backup_title">Настройки и данные</string>
+    <string name="backup_desc">Экспорт создаёт один файл с вашими настройками, словарём, адресами e-mail и выученными словами — чтобы сохранить или настроить другой телефон. В нём личные данные: храните его в надёжном месте. Буфер обмена, модели речи и языка и статистика использования не включаются.</string>
+    <string name="backup_export">Экспорт</string>
+    <string name="backup_import">Импорт</string>
+    <string name="backup_exported">Экспортировано</string>
+    <string name="backup_export_failed">Не удалось экспортировать</string>
+    <string name="backup_import_title">Заменить настройки и данные?</string>
+    <string name="backup_import_message">Настройки, словарь, адреса e-mail и выученные слова этого телефона будут заменены данными из файла. Затем приложение перезапустится.</string>
+    <string name="backup_import_button">Заменить</string>
+    <string name="backup_import_failed">Этот файл не является резервной копией Safe Voice Keyboard или повреждён. Ничего не изменено.</string>
     <string name="big_keys_speak_screen">Экран «Говорить»</string>
     <string name="email_say">Скажите адрес</string>
     <string name="email_set_yours">Указать свой e-mail</string>

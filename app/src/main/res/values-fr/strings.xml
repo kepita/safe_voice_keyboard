@@ -347,6 +347,16 @@
     <string name="suggest_desc">Suggestion : %1$s</string>
     <string name="suggest_fix_desc">Correction : %1$s</string>
     <string name="suggest_hide_action">Ne plus proposer</string>
+    <string name="backup_title">Réglages et données</string>
+    <string name="backup_desc">Exporter crée un fichier avec vos réglages, votre dictionnaire, vos adresses e-mail et les mots appris, à garder ou pour configurer un autre téléphone. Il contient des données personnelles : gardez-le en lieu sûr. Le presse-papiers, les modèles de voix et de langage et les statistiques d\'usage n\'y sont pas.</string>
+    <string name="backup_export">Exporter</string>
+    <string name="backup_import">Importer</string>
+    <string name="backup_exported">Exporté</string>
+    <string name="backup_export_failed">Impossible d\'exporter</string>
+    <string name="backup_import_title">Remplacer les réglages et les données ?</string>
+    <string name="backup_import_message">Les réglages, le dictionnaire, les adresses e-mail et les mots appris de ce téléphone sont remplacés par ceux du fichier. L\'application redémarre ensuite.</string>
+    <string name="backup_import_button">Remplacer</string>
+    <string name="backup_import_failed">Ce fichier n\'est pas une sauvegarde de Safe Voice Keyboard, ou il est abîmé. Rien n\'a été changé.</string>
     <string name="big_keys_speak_screen">Écran Parler</string>
     <string name="email_say">Dites l\'adresse</string>
     <string name="email_set_yours">Définir votre e-mail</string>

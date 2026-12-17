@@ -413,6 +413,16 @@
     <string name="suggest_desc">Suggestion: %1$s</string>
     <string name="suggest_fix_desc">Fix: %1$s</string>
     <string name="suggest_hide_action">Don\'t suggest</string>
+    <string name="backup_title">Settings and data</string>
+    <string name="backup_desc">Export makes one file with your settings, dictionary, e-mail addresses and learned words, to keep or to set up another phone. It holds personal data: keep it private. The clipboard, the speech and language models and the usage metrics are left out.</string>
+    <string name="backup_export">Export</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_exported">Exported</string>
+    <string name="backup_export_failed">Could not export</string>
+    <string name="backup_import_title">Replace settings and data?</string>
+    <string name="backup_import_message">This phone\'s settings, dictionary, e-mail addresses and learned words are replaced with those in the file. The app then restarts.</string>
+    <string name="backup_import_button">Replace</string>
+    <string name="backup_import_failed">This file isn\'t a Safe Voice Keyboard backup, or it\'s damaged. Nothing was changed.</string>
     <string name="big_keys_speak_screen">Speak screen</string>
     <string name="email_say">Say the address</string>
     <string name="email_set_yours">Set your e-mail</string>

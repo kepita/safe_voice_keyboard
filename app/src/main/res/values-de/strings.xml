@@ -343,6 +343,16 @@
     <string name="suggest_desc">Vorschlag: %1$s</string>
     <string name="suggest_fix_desc">Korrektur: %1$s</string>
     <string name="suggest_hide_action">Nicht mehr vorschlagen</string>
+    <string name="backup_title">Einstellungen und Daten</string>
+    <string name="backup_desc">Exportieren erstellt eine Datei mit Ihren Einstellungen, Ihrem Wörterbuch, E-Mail-Adressen und gelernten Wörtern, zum Aufbewahren oder für ein anderes Telefon. Sie enthält persönliche Daten: Bewahren Sie sie sicher auf. Zwischenablage, Sprach- und Sprachmodelle und Nutzungsstatistiken sind nicht enthalten.</string>
+    <string name="backup_export">Exportieren</string>
+    <string name="backup_import">Importieren</string>
+    <string name="backup_exported">Exportiert</string>
+    <string name="backup_export_failed">Export fehlgeschlagen</string>
+    <string name="backup_import_title">Einstellungen und Daten ersetzen?</string>
+    <string name="backup_import_message">Einstellungen, Wörterbuch, E-Mail-Adressen und gelernte Wörter dieses Telefons werden durch die der Datei ersetzt. Danach startet die App neu.</string>
+    <string name="backup_import_button">Ersetzen</string>
+    <string name="backup_import_failed">Diese Datei ist keine Safe-Voice-Keyboard-Sicherung oder beschädigt. Nichts wurde geändert.</string>
     <string name="big_keys_speak_screen">Sprechen-Bildschirm</string>
     <string name="email_say">Sagen Sie die Adresse</string>
     <string name="email_set_yours">Ihre E-Mail festlegen</string>
