@@ -411,6 +411,7 @@ public class RustInputMethodService extends InputMethodService {
         boolean letter = text.codePointCount(0, text.length()) == 1
                 && (Character.isLetterOrDigit(cp) || cp == '\'' || cp == '\u2019' || cp == '-');
         if (!letter) {
+            learnFinishedWord(ic);
             // The space (or mark) goes in at the cursor, so what follows it is another word.
             finishFixWord(-1, true);
             return;
@@ -605,17 +606,31 @@ public class RustInputMethodService extends InputMethodService {
         String typed = "";
         InputConnection ic = getCurrentInputConnection();
         String language = suggestLanguage();
+        boolean capital = false;
         if (ic != null && language != null && suggestionsWanted()) {
             String w = wordBeforeCursor(ic);
-            if (w != null && !w.isEmpty()) {
+            if (w != null) {
                 typed = w;
                 WordSuggest data = WordSuggest.get(this, language);
-                if (data == null) {
+                LearnedWords learned = LearnedWords.peek(this);
+                if (data == null || learned == null) {
                     // Still loading: try again shortly (a few times at most).
                     if (suggestRetries++ < 20) mainHandler.postDelayed(refreshSuggestions, 250);
                 } else {
                     suggestRetries = 0;
-                    list = data.typing(w, BigKeysPrefs.isQwerty(this), myWords());
+                    CharSequence b = ic.getTextBeforeCursor(120, 0);
+                    String before = b == null ? "" : b.toString();
+                    before = before.substring(0, Math.max(0, before.length() - w.length()));
+                    String[] context = contextWords(before);
+                    LearnedWords.Data mine = BigKeysPrefs.learnTyping(this) ? learned.data(language) : null;
+                    if (w.isEmpty()) {
+                        // After a space, or at the start: the next word.
+                        list = data.next(context[0], context[1], WordSuggest.SHOWN, myWords(), mine, learned.hiddenNorms());
+                        capital = autoCapital();
+                    } else {
+                        list = data.typing(context[0], context[1], w, BigKeysPrefs.isQwerty(this), myWords(),
+                                mine, learned.hiddenNorms());
+                    }
                 }
             }
         }
@@ -624,7 +639,11 @@ public class RustInputMethodService extends InputMethodService {
         List<String> words = new ArrayList<>();
         List<Boolean> fixes = new ArrayList<>();
         for (WordSuggest.Suggestion s : list) {
-            words.add(caseLike(s.word, typed));
+            String word = caseLike(s.word, typed);
+            if (capital && !word.isEmpty() && Character.isLowerCase(word.charAt(0))) {
+                word = word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
+            }
+            words.add(word);
             fixes.add(s.fix);
         }
         bigKeys.setSuggestions(words, fixes);
@@ -680,6 +699,105 @@ public class RustInputMethodService extends InputMethodService {
         return best;
     }
 
+    /** A word or a number (with @), for the words before the cursor. */
+    private static final java.util.regex.Pattern ANY_WORD =
+            java.util.regex.Pattern.compile("[\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*");
+    /** The same, or the end of a sentence. */
+    private static final java.util.regex.Pattern WORD_OR_END =
+            java.util.regex.Pattern.compile("([\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*)|([.!?\u2026\\n])");
+
+    /**
+     * The two words before the cursor in the same sentence, lower case:
+     * {word before, last word}; "^" for the sentence's start ({"", "^"} at
+     * the very start, {"^", "word"} after a first word).
+     */
+    static String[] contextWords(String before) {
+        int cut = -1;
+        for (int i = before.length() - 1; i >= 0; i--) {
+            char c = before.charAt(i);
+            if (c == '.' || c == '!' || c == '?' || c == '\u2026' || c == '\n') {
+                cut = i;
+                break;
+            }
+        }
+        java.util.regex.Matcher m = ANY_WORD.matcher(before.substring(cut + 1));
+        String p1 = "^";
+        String p2 = "";
+        while (m.find()) {
+            p2 = p1;
+            p1 = LearnedWords.lower(m.group());
+        }
+        if ("^".equals(p1)) p2 = "";
+        return new String[]{p2, p1};
+    }
+
+    /** Words are learned here: a text field that isn't for an address, a password, numbers or incognito. */
+    private boolean learningAllowed() {
+        if (!BigKeysPrefs.learnTyping(this) || suggestLanguage() == null) return false;
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (info == null || plainPunctuationField() || isEmailField(info)) return false;
+        if (RAW_DICTATION.equals(info.privateImeOptions)) return false;
+        return (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+    }
+
+    /** The text before the cursor when a word was last learned: each word counts once. */
+    private String lastLearned;
+
+    /** A word just finished (a space, a mark, Send, a suggestion): counted, with the words before it. */
+    private void learnFinishedWord(InputConnection ic) {
+        if (ic == null || !learningAllowed()) return;
+        CharSequence b = ic.getTextBeforeCursor(120, 0);
+        if (b == null) return;
+        String before = b.toString();
+        if (before.equals(lastLearned)) return;
+        java.util.regex.Matcher m = ANY_WORD.matcher(before);
+        String word = null;
+        int start = 0;
+        while (m.find()) {
+            if (m.end() == before.length()) {
+                word = m.group();
+                start = m.start();
+            }
+        }
+        if (word == null) return;
+        lastLearned = before;
+        String[] context = contextWords(before.substring(0, start));
+        learnOne(context[0], context[1], word);
+    }
+
+    /** A dictation's words, after the text that was before it. */
+    private void learnText(String before, String text) {
+        if (!learningAllowed()) return;
+        String[] context = contextWords(before);
+        String p2 = context[0];
+        String p1 = context[1];
+        java.util.regex.Matcher m = WORD_OR_END.matcher(text);
+        while (m.find()) {
+            if (m.group(2) != null) {
+                p2 = "";
+                p1 = "^";
+                continue;
+            }
+            learnOne(p2, p1, m.group(1));
+            p2 = p1;
+            p1 = LearnedWords.lower(m.group(1));
+        }
+    }
+
+    private void learnOne(String p2, String p1, String word) {
+        String language = suggestLanguage();
+        LearnedWords learned = LearnedWords.peek(this);
+        if (language == null || learned == null) return;
+        WordSuggest data = WordSuggest.get(this, language);
+        List<String> mine = myWords();
+        learned.learn(language, p2, p1, word, "^".equals(p1), w -> {
+            if (data != null && data.knows(w)) return true;
+            for (String d : mine) if (d.equalsIgnoreCase(w)) return true;
+            return false;
+        });
+        learned.saveSoon(this);
+    }
+
     /** A suggestion tapped: it replaces the word being typed, then a space (one Undo step). */
     private void pickSuggestion(String word) {
         InputConnection ic = getCurrentInputConnection();
@@ -692,12 +810,21 @@ public class RustInputMethodService extends InputMethodService {
         spaceFix = null;
         historyBefore(ic, EditHistory.Kind.STEP);
         prepareFixForPick(typed, word);
-        if (!typed.isEmpty()) ic.deleteSurroundingText(typed.length(), 0);
+        if (!typed.isEmpty()) {
+            ic.deleteSurroundingText(typed.length(), 0);
+        } else {
+            // A next word: apart from the word before it.
+            CharSequence b = ic.getTextBeforeCursor(1, 0);
+            if (b != null && b.length() > 0 && !Character.isWhitespace(b.charAt(0))
+                    && "([{\"'«“‘-/".indexOf(b.charAt(0)) < 0) {
+                word = " " + word;
+            }
+        }
         ic.commitText(word, 1);
         // The word is finished: if it fixed a dictated word, the dictionary offer follows.
         fixBeforeType(ic, " ");
         if (!spaceFollows) ic.commitText(" ", 1);
-        outcomes.onEdit(Metrics.Edit.KEY);
+        outcomes.onEdit(Metrics.Edit.SUGGESTION);
         historyAfter(ic, EditHistory.Kind.STEP);
     }
 
@@ -823,6 +950,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void pressEnter() {
         stopReading();
+        learnFinishedWord(getCurrentInputConnection());
         finishFixWord(-1);
         rememberEmailAddresses();
         InputConnection ic = getCurrentInputConnection();
@@ -1164,7 +1292,10 @@ public class RustInputMethodService extends InputMethodService {
         spaceFix = null;
         // The word list loads in the background, ready for the first letter.
         String suggestLanguage = suggestLanguage();
-        if (suggestLanguage != null) WordSuggest.get(this, suggestLanguage);
+        if (suggestLanguage != null) {
+            WordSuggest.get(this, suggestLanguage);
+            LearnedWords.preload(this);
+        }
         // A language model may have been imported since the keyboard was built.
         updateCleanupKey();
         // Load the language model now, so the clean-up after a dictation
@@ -1415,6 +1546,7 @@ public class RustInputMethodService extends InputMethodService {
      * every field with the setting turned off.
      */
     private void typePunctuation(String mark) {
+        learnFinishedWord(getCurrentInputConnection());
         finishFixWord(-1, true);
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
@@ -1806,6 +1938,14 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void pickSuggestion(String word) {
             RustInputMethodService.this.pickSuggestion(word);
+        }
+
+        @Override
+        public void hideSuggestion(String word) {
+            LearnedWords learned = LearnedWords.get(RustInputMethodService.this);
+            learned.hide(word);
+            learned.saveSoon(RustInputMethodService.this);
+            scheduleSuggestions();
         }
 
         @Override
@@ -2729,6 +2869,7 @@ public class RustInputMethodService extends InputMethodService {
                 committed = " " + committed;
             }
         }
+        CharSequence learnBefore = ic.getTextBeforeCursor(120, 0);
         historyBefore(ic, EditHistory.Kind.STEP);
         sealUndoStep(ic);
         ic.commitText(committed, 1);
@@ -2736,6 +2877,8 @@ public class RustInputMethodService extends InputMethodService {
         historyAfter(ic, EditHistory.Kind.STEP);
         if (editor == null || !RAW_DICTATION.equals(editor.privateImeOptions) && !isEmailField(editor)) {
             noteDictation(committed);
+            // Dictated words are your words too: counted for the suggestions.
+            learnText(learnBefore == null ? "" : learnBefore.toString(), committed);
         }
         return committed.length();
     }

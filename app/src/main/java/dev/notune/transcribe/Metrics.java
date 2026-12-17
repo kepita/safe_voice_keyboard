@@ -121,7 +121,7 @@ final class Metrics {
     }
 
     /** Changes the keyboard made to the field after the text went in. */
-    enum Edit { KEY, DELETE, UNDO, PASTE, AUTO_FIX, VOICE_EDIT }
+    enum Edit { KEY, DELETE, UNDO, PASTE, AUTO_FIX, VOICE_EDIT, SUGGESTION }
 
     /** One event: numbers, yes/no values and fixed labels only. */
     static final class Event {
@@ -582,7 +582,7 @@ final class Metrics {
             "date", "version", "build", "debug_mode", "type", "result", "from", "to", "next", "via", "perfect",
             "words", "chars", "out_chars", "instr_words", "nth", "rec_s", "wait_s", "secs",
             "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "corrections", "keys", "deletes", "undos",
-            "pastes", "auto_fixes", "voice_edits", "more_dictations", "secs_to_end", "auto_fix",
+            "pastes", "auto_fixes", "voice_edits", "suggestions", "more_dictations", "secs_to_end", "auto_fix",
             "dict_fixes", "speech_model", "picked", "a_s", "b_s", "a_out_chars", "b_out_chars",
     };
 

@@ -21,7 +21,7 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * The personal files (dictionary, exclusion list, e-mail addresses,
- * clipboard list), encrypted on the phone with AES-256-GCM. The key is made
+ * clipboard list, the words learned for suggestions), encrypted on the phone with AES-256-GCM. The key is made
  * once in the Android Keystore (the phone's secure hardware, TEE) and can't
  * be read out of it: a copy of the file, a backup or a USB extraction is
  * unreadable anywhere else. No user authentication: typing never asks for

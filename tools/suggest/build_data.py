@@ -43,8 +43,9 @@ EN_CONTRACTION = re.compile(r"(n't|'m|'s|'re|'ll|'ve|'d)$")
 # Real words that look like a contraction without its apostrophe: kept.
 EN_KEEP = {"its", "well", "were", "wed", "shed", "hell", "ill", "cant", "wont", "id", "lets", "shell",
            "hed", "wee", "whos", "weve"}
-ROMAN = re.compile(r"^[ivxlcdm]{2,}(e|er|ème|eme)?$|^[ivxlcdm]+(e|er|ème|eme)$")
-ROMAN_WORDS = {"mix", "mid", "dim", "civil", "mild", "lid", "dic", "mic", "lix", "vic", "mi", "di", "il", "li"}
+# Roman numerals (ii, xiv, mcm), but not the words that happen to be one.
+ROMAN = re.compile(r"^m{0,4}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
+ROMAN_WORDS = {"mix", "dix", "mil", "ci", "mi", "di", "li", "vi", "cd", "dc", "mm", "cc", "xl", "lc"}
 
 
 def words_for(lang, display, elided):
@@ -68,7 +69,7 @@ def words_for(lang, display, elided):
     for w in top:
         if len(w) == 1 and w not in SINGLE[lang]:
             continue
-        if ROMAN.match(w) and w not in ROMAN_WORDS:
+        if len(w) >= 2 and ROMAN.match(w) and w not in ROMAN_WORDS:
             continue
         if lang == "fr" and (w in FR_CLITICS or EN_CONTRACTION.search(w)):
             continue

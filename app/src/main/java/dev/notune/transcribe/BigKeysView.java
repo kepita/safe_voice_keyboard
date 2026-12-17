@@ -98,6 +98,8 @@ final class BigKeysView extends FrameLayout {
         void selectAll();
         /** A word suggestion over the letters was tapped: it replaces the word being typed. */
         void pickSuggestion(String word);
+        /** "Don't suggest": the word is hidden from the suggestions. */
+        void hideSuggestion(String word);
         /** True where a letter typed now starts the text or a sentence (and the field takes capitals). */
         boolean autoCapital();
     }
@@ -205,6 +207,10 @@ final class BigKeysView extends FrameLayout {
     private final TextView[] suggestKeys = new TextView[3];
     private final List<String> suggestWords = new ArrayList<>();
     private final int suggestHeight;
+    /** Held on a suggestion: "Don't suggest «word»?" with Remove and Keep, over the three keys. */
+    private final LinearLayout hideConfirm;
+    private final TextView hideQuestion;
+    private String hideWord;
     /** The language of these keys: English with the EN voice model, the MULTI language otherwise. */
     private final Locale locale;
 
@@ -510,11 +516,46 @@ final class BigKeysView extends FrameLayout {
                 int index = slotIndex(slot);
                 if (index < suggestWords.size()) host.pickSuggestion(suggestWords.get(index));
             });
+            key.setOnLongClickListener(v -> {
+                int index = slotIndex(slot);
+                if (index >= suggestWords.size()) return false;
+                showHideConfirm(suggestWords.get(index));
+                return true;
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
             if (i > 0) lp.setMarginStart(sgap);
             suggestBar.addView(key, lp);
             suggestKeys[i] = key;
         }
+        hideConfirm = new LinearLayout(ctx);
+        hideConfirm.setOrientation(LinearLayout.HORIZONTAL);
+        hideConfirm.setGravity(Gravity.CENTER_VERTICAL);
+        hideConfirm.setVisibility(GONE);
+        hideQuestion = new TextView(ctx);
+        hideQuestion.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        hideQuestion.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurface));
+        hideQuestion.setMaxLines(2);
+        hideQuestion.setPadding(Math.round(10 * dp), 0, sgap, 0);
+        hideConfirm.addView(hideQuestion, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.6f));
+        TextView remove = textKey(getResources().getString(R.string.suggest_hide_remove),
+                colorAttr(com.google.android.material.R.attr.colorErrorContainer),
+                colorAttr(com.google.android.material.R.attr.colorOnErrorContainer), 18 * dp, false);
+        remove.setOnClickListener(v -> {
+            String w = hideWord;
+            closeHideConfirm();
+            if (w != null) host.hideSuggestion(w);
+        });
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        rl.setMarginStart(sgap);
+        hideConfirm.addView(remove, rl);
+        TextView keepKey = textKey(getResources().getString(R.string.suggest_hide_keep),
+                colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+                colorAttr(com.google.android.material.R.attr.colorOnSurface), 18 * dp, false);
+        keepKey.setOnClickListener(v -> closeHideConfirm());
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        kl.setMarginStart(sgap);
+        hideConfirm.addView(keepKey, kl);
+        suggestBar.addView(hideConfirm, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 3f));
         addView(suggestBar, new LayoutParams(LayoutParams.MATCH_PARENT, suggestHeight, Gravity.TOP));
 
         // --- Emoji ------------------------------------------------------------
@@ -843,6 +884,8 @@ final class BigKeysView extends FrameLayout {
      * An empty list hides the bar.
      */
     void setSuggestions(List<String> words, List<Boolean> fixes) {
+        // Typing on: the question about a word no longer shown goes away.
+        if (hideWord != null && !words.equals(suggestWords)) closeHideConfirm();
         suggestWords.clear();
         suggestWords.addAll(words);
         for (int slot = 0; slot < suggestKeys.length; slot++) {
@@ -861,6 +904,19 @@ final class BigKeysView extends FrameLayout {
                     : com.google.android.material.R.attr.colorOnSurface));
         }
         placeDomainStrip();
+    }
+
+    private void showHideConfirm(String word) {
+        hideWord = word;
+        hideQuestion.setText(getResources().getString(R.string.suggest_hide_question, word));
+        for (TextView k : suggestKeys) k.setVisibility(GONE);
+        hideConfirm.setVisibility(VISIBLE);
+    }
+
+    private void closeHideConfirm() {
+        hideWord = null;
+        hideConfirm.setVisibility(GONE);
+        for (TextView k : suggestKeys) k.setVisibility(VISIBLE);
     }
 
     /** A key with a line along its bottom: the suggestion fixes a slip. */

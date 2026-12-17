@@ -10,6 +10,7 @@
     <exclude domain="file" path="dictionary.json"/>
     <exclude domain="file" path="dictionary_exclusions.json"/>
     <exclude domain="file" path="email_addresses.json"/>
+    <exclude domain="file" path="suggestions.json"/>
     <exclude domain="file" path="llm/"/>
     <exclude domain="file" path="metrics.jsonl"/>
     <exclude domain="file" path="metrics_install_id"/>

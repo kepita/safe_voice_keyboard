@@ -32,7 +32,7 @@ final class OutcomeTracker {
     private static final class Open {
         final Metrics.Event event;
         final long since = SystemClock.elapsedRealtime();
-        int keys, deletes, undos, pastes, autoFixes, voiceEdits, moreDictations;
+        int keys, deletes, undos, pastes, autoFixes, voiceEdits, suggestions, moreDictations;
         int corrections;
         /** Characters typed or dictated after the step that weren't deleted yet. */
         int typedPending;
@@ -59,7 +59,7 @@ final class OutcomeTracker {
         }
 
         int edits() {
-            return keys + deletes + undos + pastes + autoFixes + voiceEdits;
+            return keys + deletes + undos + pastes + autoFixes + voiceEdits + suggestions;
         }
     }
 
@@ -126,6 +126,7 @@ final class OutcomeTracker {
                     if (o.event.type != Metrics.Type.DICTATION) o.corrections++;
                     break;
                 case VOICE_EDIT: o.voiceEdits++; o.corrections++; break;
+                case SUGGESTION: o.suggestions++; break;
             }
         }
     }
@@ -192,6 +193,7 @@ final class OutcomeTracker {
             e.put("pastes", o.pastes);
             e.put("auto_fixes", o.autoFixes);
             e.put("voice_edits", o.voiceEdits);
+            e.put("suggestions", o.suggestions);
             if (e.type == Metrics.Type.DICTATION) e.put("more_dictations", o.moreDictations);
             e.put("secs_to_end", (now - o.since) / 1000.0);
             Metrics.record(context, e);

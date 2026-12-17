@@ -35,11 +35,13 @@ i know	19711
 have to	18811
 to go	18428
 i was	18034
+did you	17687
 i have	17643
 is the	17413
 i didn't	17402
 are you	17192
 at the	16800
+told me	16507
 need to	15795
 think that	15077
 a lot	14852
@@ -53,6 +55,7 @@ know that	13945
 ^ he's	13633
 this is	13625
 go to	13543
+^ did	13436
 don't think	13391
 wanted to	13364
 ^ i'll	13134
@@ -102,6 +105,7 @@ from the	8848
 ^ we're	8796
 have you	8779
 lot of	8594
+me to	8575
 ^ let's	8444
 would be	8286
 sami was	8280
@@ -111,8 +115,10 @@ to see	8193
 ^ have	8134
 has been	8103
 used to	8053
+me that	8015
 and i	7855
 that they	7825
+to me	7801
 the same	7755
 ^ no	7671
 ^ please	7557
@@ -144,6 +150,7 @@ in his	6861
 you can	6773
 be able	6694
 of a	6692
+did that	6674
 ^ his	6661
 don't want	6660
 know what	6609
@@ -186,6 +193,7 @@ the world	5547
 you are	5537
 when i	5523
 you were	5495
+for me	5491
 and the	5477
 don't have	5468
 there is	5419
@@ -205,6 +213,7 @@ you like	5170
 if i	5169
 the door	5161
 supposed to	5157
+tell me	5154
 would you	5121
 to talk	5103
 was in	5098
@@ -278,6 +287,7 @@ with her	4118
 him to	4106
 you do	4099
 ^ would	4036
+let me	4035
 ^ they're	4022
 to her	4015
 about that	4008
@@ -300,9 +310,12 @@ they said	3799
 i saw	3795
 about it	3772
 the best	3771
+with me	3762
 we were	3759
+live in	3757
 she said	3750
 can i	3736
+me a	3729
 try to	3726
 why don't	3708
 they are	3703
@@ -348,6 +361,7 @@ you can't	3282
 by himself	3268
 at all	3267
 got a	3265
+to live	3263
 do this	3256
 ^ some	3252
 seem to	3240
@@ -395,6 +409,7 @@ way to	2969
 the car	2967
 tell you	2960
 it would	2955
+i did	2946
 think i	2928
 it to	2922
 the party	2907
@@ -427,6 +442,7 @@ to give	2744
 to speak	2742
 care of	2740
 through the	2739
+me he	2727
 and layla	2727
 for him	2726
 how long	2722
@@ -468,6 +484,7 @@ made a	2594
 not going	2593
 he wanted	2591
 over the	2590
+how did	2588
 that is	2585
 likely to	2585
 should do	2583
@@ -481,6 +498,7 @@ in your	2536
 better than	2527
 why do	2516
 says he	2516
+help me	2512
 got to	2509
 to keep	2509
 as well	2506
@@ -489,22 +507,27 @@ by a	2496
 to ask	2482
 the whole	2477
 in her	2476
+he did	2468
 up with	2465
 of your	2463
 like the	2453
 is there	2453
+give me	2452
 have no	2449
 for us	2447
 seems to	2443
 her to	2440
+asked me	2432
 had no	2415
 the right	2413
 like this	2410
+why did	2408
 as he	2398
 ^ now	2397
 ^ after	2386
 know where	2384
 i couldn't	2382
+did not	2382
 he wants	2381
 ^ which	2376
 is no	2374
@@ -518,6 +541,7 @@ the table	2337
 you're not	2335
 the next	2330
 there's no	2324
+where did	2322
 make a	2317
 be the	2312
 get a	2306
@@ -578,6 +602,7 @@ sure that	2129
 buy a	2128
 i've never	2122
 do anything	2121
+what did	2108
 on her	2107
 you must	2106
 lives in	2104
@@ -689,6 +714,7 @@ to wait	1828
 on your	1826
 like you	1824
 is too	1824
+who did	1822
 a while	1820
 says she	1818
 that he'd	1818
@@ -710,6 +736,7 @@ at that	1779
 my life	1778
 listen to	1775
 no idea	1766
+you did	1765
 of it	1765
 ^ every	1764
 they had	1764
@@ -734,6 +761,7 @@ find out	1739
 my mother	1737
 the park	1736
 could be	1736
+me the	1735
 this book	1735
 under the	1735
 willing to	1732
@@ -742,6 +770,7 @@ the children	1726
 what a	1724
 hope that	1721
 last time	1719
+did it	1719
 feel like	1714
 is really	1713
 left the	1709
@@ -771,6 +800,7 @@ his car	1656
 the road	1655
 the man	1652
 i bought	1652
+want me	1650
 and his	1650
 he went	1649
 that he's	1647
@@ -867,6 +897,7 @@ it looks	1528
 of their	1527
 end of	1525
 from his	1522
+me what	1522
 shouldn't have	1519
 go with	1518
 he says	1514
@@ -895,6 +926,7 @@ they want	1481
 isn't the	1481
 make sure	1477
 find a	1474
+at me	1470
 he knew	1468
 was an	1467
 very much	1466
@@ -923,6 +955,7 @@ some of	1441
 to understand	1441
 to think	1440
 having a	1440
+gave me	1434
 it seems	1429
 ^ thank	1428
 my parents	1428
@@ -1001,6 +1034,7 @@ do something	1343
 with this	1342
 at his	1341
 this afternoon	1341
+me she	1341
 tell him	1340
 a large	1340
 ^ didn't	1338
@@ -1037,6 +1071,7 @@ and then	1304
 the rest	1303
 i tried	1303
 is probably	1302
+she did	1302
 i'm glad	1299
 this year	1298
 play the	1297
@@ -1069,6 +1104,7 @@ over there	1266
 the woods	1266
 to kill	1265
 do we	1265
+me they	1265
 the floor	1263
 the boy	1262
 we must	1260
@@ -1077,6 +1113,7 @@ a dog	1259
 life is	1258
 the weather	1258
 i felt	1257
+the middle	1256
 a doctor	1255
 will never	1252
 if they	1250
@@ -1142,6 +1179,7 @@ some people	1198
 i should've	1198
 about her	1197
 the situation	1196
+when did	1196
 on that	1196
 sami doesn't	1196
 are still	1195
@@ -1149,6 +1187,7 @@ he can't	1195
 ^ where's	1195
 ^ paul	1194
 they thought	1194
+of me	1193
 they can	1192
 on doing	1192
 let's go	1191
@@ -1162,6 +1201,7 @@ you come	1177
 the wrong	1177
 here for	1177
 to walk	1176
+me how	1174
 of these	1171
 ^ neither	1171
 where i	1170
@@ -1208,12 +1248,14 @@ was able	1137
 ^ william	1137
 became a	1135
 he took	1135
+me in	1132
 ^ were	1132
 number of	1131
 talked to	1130
 of things	1129
 that in	1127
 the game	1127
+did he	1127
 he needed	1127
 ^ antonio	1126
 will come	1125
@@ -1245,6 +1287,7 @@ that as	1110
 anything about	1109
 was at	1108
 thought he	1107
+they did	1107
 the accident	1106
 ^ only	1102
 ^ david	1101
@@ -1305,6 +1348,7 @@ where are	1062
 on their	1062
 you that	1060
 agreed to	1060
+me for	1059
 open the	1059
 ^ am	1059
 rest of	1058
@@ -1312,6 +1356,7 @@ his family	1058
 enough money	1058
 ^ santiago	1058
 you all	1057
+i live	1056
 the airport	1056
 ^ oleg	1056
 the sea	1055
@@ -1355,6 +1400,7 @@ right to	1030
 didn't get	1030
 couldn't do	1030
 worried about	1029
+call me	1028
 by myself	1028
 the movie	1027
 tell us	1026
@@ -1393,7 +1439,9 @@ he made	1010
 worry about	1010
 ^ tobias	1010
 instead of	1009
+did the	1009
 close to	1007
+me about	1006
 it has	1005
 the office	1005
 ^ stefan	1005
@@ -1404,6 +1452,7 @@ before the	1002
 could not	1002
 why you	1002
 what would	1001
+on me	1001
 it's been	1001
 ^ robert	1001
 name is	1000
@@ -1416,9 +1465,11 @@ when we	996
 say anything	996
 his dog	995
 was no	993
+did she	992
 up a	991
 that it's	991
 ^ mark	991
+than me	991
 you might	990
 ^ gustavo	990
 get up	989
@@ -1509,6 +1560,7 @@ is likely	943
 go on	941
 be as	941
 ^ felix	941
+to die	940
 does the	940
 ^ should	940
 to sing	939
@@ -1526,6 +1578,7 @@ so many	933
 what you're	933
 the more	933
 it's the	933
+middle of	932
 as long	932
 no matter	932
 don't believe	931
@@ -1587,6 +1640,7 @@ you take	900
 three times	900
 to their	900
 wouldn't have	899
+me if	899
 behind the	899
 went out	899
 ^ mary's	899
@@ -1628,6 +1682,7 @@ may have	886
 the letter	885
 to sell	885
 just want	885
+see me	882
 and it	880
 we've got	880
 the top	880
@@ -1668,12 +1723,15 @@ was surprised	862
 his name	862
 the capital	862
 sense of	861
+like me	861
 not in	861
+we did	861
 to turn	860
 i'm in	860
 and you	859
 but not	857
 the name	857
+made me	856
 is coming	856
 was there	856
 the forest	856
@@ -1697,6 +1755,7 @@ without a	849
 the tree	849
 didn't say	849
 people in	848
+ice cream	848
 of life	847
 is better	847
 like him	846
@@ -1720,6 +1779,7 @@ about him	837
 ^ sorry	836
 the exam	836
 at him	836
+did what	836
 the story	834
 you remember	834
 along with	833
@@ -1870,6 +1930,7 @@ were the	776
 something like	776
 ^ god	776
 thanks for	775
+me and	775
 the government	774
 in english	774
 a kid	774
@@ -1905,6 +1966,7 @@ so he	763
 the second	763
 in time	763
 to worry	762
+show me	762
 for all	762
 said you	762
 ^ carlos	762
@@ -1942,6 +2004,7 @@ is afraid	747
 after a	746
 surprised when	746
 are many	745
+me know	745
 come with	745
 a month	744
 that one	744
@@ -1981,6 +2044,7 @@ a different	732
 top of	732
 quite a	731
 of tom's	731
+me with	731
 is here	731
 way of	730
 i'll never	730
@@ -2009,10 +2073,12 @@ the rules	724
 they will	724
 his hands	724
 your help	723
+me why	723
 got up	722
 is only	721
 we get	721
 were very	721
+about me	720
 are no	720
 he always	719
 even know	719
@@ -2042,6 +2108,7 @@ much more	712
 pair of	712
 the town	711
 come in	711
+did i	710
 us a	710
 ^ adriano	710
 that are	709
@@ -2094,6 +2161,7 @@ than he	698
 you've been	698
 never be	697
 i put	697
+me i	697
 out a	697
 car is	697
 when will	696
@@ -2121,6 +2189,7 @@ is trying	689
 idea what	688
 her husband	688
 get here	687
+make me	686
 ^ two	686
 name of	686
 and left	686
@@ -2130,6 +2199,7 @@ not very	685
 since i	684
 glad to	684
 let's not	684
+did they	684
 good for	684
 waited for	684
 the year	684
@@ -2139,6 +2209,7 @@ will take	683
 they should	683
 think you're	683
 don't tell	683
+me do	683
 the child	682
 why she	682
 someone else	681
@@ -2191,6 +2262,7 @@ is our	669
 things to	668
 from my	668
 to solve	668
+me you	668
 you knew	668
 says he's	668
 the team	667
@@ -2202,6 +2274,7 @@ the price	666
 her mother	666
 what makes	666
 were both	666
+me where	665
 ^ while	665
 he found	665
 a party	665
@@ -2372,6 +2445,7 @@ studying french	621
 we just	620
 is from	620
 than to	619
+from me	619
 best friend	619
 very long	619
 he put	619
@@ -2388,6 +2462,7 @@ say it	617
 promised to	617
 in october	617
 are your	616
+wanted me	616
 i'd never	616
 with all	615
 next monday	615
@@ -2417,6 +2492,7 @@ his brother	606
 be home	606
 i'll get	605
 don't eat	605
+me your	605
 making a	605
 to hide	605
 a piece	604
@@ -2426,6 +2502,7 @@ i tell	604
 and started	604
 that man	604
 to quit	604
+me when	602
 and to	602
 asked to	602
 left his	602
@@ -2438,6 +2515,7 @@ my way	600
 your mother	600
 give him	600
 i spent	600
+me up	600
 hear the	600
 has become	600
 how old	600
@@ -2447,6 +2525,7 @@ a movie	598
 had never	597
 call you	597
 only person	597
+excuse me	596
 from you	596
 type of	596
 been told	596
@@ -2473,6 +2552,8 @@ could i	592
 speak english	592
 too many	592
 your car	592
+ask me	592
+me some	592
 once a	592
 ones who	592
 thing to	591
@@ -2617,6 +2698,7 @@ i'm here	563
 said she's	563
 hear that	562
 is made	562
+makes me	562
 ^ leave	562
 the basement	562
 her car	562
@@ -2661,10 +2743,12 @@ a baby	554
 anyone else	554
 he started	554
 ^ algiers	554
+did this	553
 lack of	553
 ^ without	553
 he heard	553
 not so	552
+live with	552
 keep your	552
 what will	552
 time is	552
@@ -2723,6 +2807,7 @@ the pool	542
 got into	542
 leave early	542
 won't likely	542
+me at	541
 wish you	541
 to follow	541
 in jail	541
@@ -2794,6 +2879,7 @@ just got	530
 the language	530
 really need	529
 read a	529
+you live	529
 how is	529
 down and	529
 think the	529
@@ -2809,6 +2895,7 @@ you understand	527
 pick up	527
 while i	527
 go for	527
+did a	527
 what else	527
 ^ excuse	526
 my eyes	526
@@ -2978,6 +3065,7 @@ far away	501
 he's very	501
 believe it	501
 should get	501
+me of	501
 about how	501
 to improve	501
 is right	500
@@ -3025,6 +3113,7 @@ they couldn't	493
 can't find	493
 read this	492
 be too	492
+a lie	492
 the guitar	492
 that much	492
 she gave	492
@@ -3096,6 +3185,7 @@ people like	483
 ^ somebody	483
 admit that	482
 it happened	482
+helped me	482
 you put	482
 based on	482
 can't stand	482
@@ -3143,6 +3233,7 @@ it could	475
 about three	475
 not an	474
 ^ whose	474
+live on	474
 to wash	474
 the flowers	474
 she made	474
@@ -3242,6 +3333,7 @@ won't tell	461
 should've done	461
 not that	460
 the others	460
+me out	460
 the big	460
 that kind	459
 told to	459
@@ -3269,6 +3361,7 @@ never going	456
 ^ hello	456
 over and	456
 to forget	456
+me this	456
 known as	456
 for being	455
 he died	455
@@ -3277,6 +3370,7 @@ come out	455
 understand french	455
 wouldn't want	455
 the berber	455
+lie to	454
 belong to	454
 it from	454
 win the	454
@@ -3300,10 +3394,12 @@ most important	451
 he gets	451
 isn't that	451
 ability to	450
+me on	450
 thirty years	450
 for many	450
 was all	450
 ever do	450
+me not	449
 should not	449
 the university	449
 when are	449
@@ -3320,6 +3416,7 @@ was tired	448
 some help	448
 and put	448
 the video	448
+that did	448
 really wanted	448
 the bridge	447
 had some	447
@@ -3429,6 +3526,7 @@ he lost	434
 know you're	434
 buy it	434
 any money	434
+love me	434
 showed up	434
 get my	434
 in many	434
@@ -3444,6 +3542,7 @@ a trip	433
 care what	433
 might need	433
 not allowed	432
+we live	432
 my uncle	432
 wasn't in	432
 in germany	432
@@ -3587,6 +3686,7 @@ it by	417
 angry with	417
 ran into	417
 of food	417
+leave me	417
 really know	417
 be like	416
 in touch	416
@@ -3646,6 +3746,7 @@ its own	410
 to discuss	410
 in charge	410
 knows where	410
+did everything	410
 he's an	409
 now that	409
 are good	409
@@ -3690,6 +3791,8 @@ that house	406
 over his	406
 to prevent	406
 knew she	406
+take me	405
+me as	405
 young man	405
 eat lunch	405
 the film	405
@@ -3786,6 +3889,7 @@ walked into	397
 he hoped	397
 my new	396
 for hours	396
+telling me	396
 your family	396
 by bus	396
 and there	396
@@ -3851,6 +3955,7 @@ my office	391
 still haven't	391
 a bottle	391
 has three	391
+wants me	391
 is taking	391
 only thing	391
 you made	390
@@ -3875,6 +3980,7 @@ everyone was	389
 two of	389
 what's wrong	389
 there will	388
+took me	388
 hard time	388
 the public	388
 father was	388
@@ -3920,6 +4026,7 @@ to remember	385
 for school	385
 man in	385
 a bicycle	385
+me but	385
 who have	385
 sami isn't	385
 ^ next	384
@@ -3947,6 +4054,7 @@ to arrive	382
 say they're	382
 idea to	381
 the hill	381
+called me	381
 your dog	381
 this a	381
 gave up	381
@@ -3979,6 +4087,7 @@ been trying	379
 a french	379
 that until	379
 he loved	379
+promised me	379
 told everybody	379
 ^ first	378
 take my	378
@@ -3999,6 +4108,7 @@ my opinion	377
 my grandfather	377
 why we	377
 three hundred	377
+showed me	377
 by ourselves	377
 read it	376
 him up	376
@@ -4087,6 +4197,7 @@ her for	368
 you try	368
 of music	368
 a foreign	368
+me from	368
 that he'll	368
 without any	368
 depends on	367
@@ -4177,6 +4288,7 @@ us all	359
 of town	359
 was quite	359
 stay away	359
+to lie	359
 he's still	359
 isn't really	359
 he wrote	359
@@ -4186,6 +4298,7 @@ in danger	358
 pay the	358
 expect to	358
 hear you	358
+lend me	358
 hundreds of	358
 came into	358
 to set	358
@@ -4217,6 +4330,7 @@ was working	356
 rather not	356
 known for	356
 speak berber	356
+me back	355
 no i	355
 getting ready	355
 to thank	355
@@ -4257,6 +4371,7 @@ cross the	353
 that question	353
 of any	353
 was scared	353
+taught me	353
 wait a	353
 let's see	353
 i'm happy	353
@@ -4364,6 +4479,7 @@ just have	345
 went home	345
 if a	345
 so happy	345
+me who	345
 a game	345
 was with	345
 much does	345
@@ -4372,6 +4488,7 @@ your friend	344
 his back	344
 and their	344
 bought some	344
+get me	344
 home with	344
 never heard	344
 wished that	344
@@ -4459,6 +4576,7 @@ her children	338
 one who's	338
 any chance	337
 in every	337
+the ice	337
 foreign language	337
 her head	337
 car was	337
@@ -4522,10 +4640,12 @@ a certain	332
 have known	332
 can trust	332
 writing a	332
+me like	332
 room for	332
 covered with	332
 you heard	332
 was playing	332
+me again	332
 everything to	332
 even a	332
 ^ cats	332
@@ -4596,6 +4716,7 @@ eyes and	327
 but he's	327
 is extremely	327
 know we	327
+me he'd	327
 an excellent	326
 so you	326
 job is	326
@@ -4681,6 +4802,7 @@ the sentence	322
 room was	322
 he's doing	322
 where it	321
+live here	321
 getting a	321
 your new	321
 can't come	321
@@ -4759,6 +4881,7 @@ on top	316
 miss the	316
 go fishing	316
 probably isn't	316
+me anymore	316
 knows who	316
 just to	316
 day in	316
@@ -4819,6 +4942,7 @@ caught a	312
 does anyone	312
 ^ mom	312
 he lived	312
+sami did	312
 fun to	311
 to prove	311
 was clear	311
@@ -4924,6 +5048,7 @@ off your	306
 own way	306
 run away	306
 ^ write	306
+me feel	306
 are looking	306
 years in	306
 for money	306
@@ -4958,6 +5083,7 @@ don't plan	305
 it over	304
 than we	304
 dance with	304
+me something	304
 and go	304
 a key	304
 the edge	304
@@ -5063,6 +5189,7 @@ a kind	299
 ^ avoid	299
 so they	299
 more to	299
+much did	299
 my french	299
 what's that	299
 got some	299
@@ -5111,6 +5238,7 @@ women are	296
 family is	296
 the bird	296
 the original	296
+and me	296
 works at	296
 like she's	296
 food and	295
@@ -5290,6 +5418,7 @@ wanted him	287
 gets here	287
 wasn't planning	287
 in cairo	287
+long did	286
 you gave	286
 of bed	286
 to those	286
@@ -5364,6 +5493,7 @@ a professional	283
 is happy	283
 they came	283
 the theater	283
+bring me	283
 to enter	283
 he called	283
 solar system	283
@@ -5534,6 +5664,7 @@ been the	276
 it's like	275
 be glad	275
 it's still	275
+teach me	275
 that really	275
 many books	275
 meet her	275
@@ -5574,6 +5705,7 @@ an apartment	274
 lost a	274
 one i	274
 thirty dollars	274
+did was	274
 the ivy	274
 it so	273
 of one	273
@@ -5624,6 +5756,7 @@ your mouth	271
 go anywhere	271
 the event	271
 whether you	271
+believe me	271
 been on	271
 it's easy	271
 life was	271
@@ -5671,6 +5804,7 @@ you drink	269
 but no	269
 for several	269
 it off	269
+sent me	269
 turned into	269
 have ever	269
 think we're	269
@@ -5689,6 +5823,7 @@ wouldn't like	268
 under his	268
 might get	268
 her boyfriend	268
+did something	268
 that happen	268
 obsessed with	268
 knows he	268
@@ -5700,6 +5835,7 @@ all in	267
 is interested	267
 your money	267
 day off	267
+me all	267
 car to	267
 for five	267
 a full	267
@@ -5708,8 +5844,10 @@ some food	267
 their way	267
 new zealand	267
 it's possible	267
+me his	267
 those are	267
 at us	267
+me she'd	267
 don't ask	266
 are often	266
 who he	266
@@ -5721,6 +5859,7 @@ be dangerous	266
 house for	266
 was taking	266
 going through	266
+they live	266
 was three	266
 her with	266
 what we're	266
@@ -5813,6 +5952,7 @@ lost their	261
 too small	261
 life of	261
 work hard	261
+me an	261
 if i'm	261
 reason that	261
 it down	261
@@ -6022,6 +6162,7 @@ ways to	252
 been more	252
 you stop	252
 house to	252
+me so	252
 some water	252
 the history	252
 i ever	252
@@ -6043,6 +6184,7 @@ job in	251
 had left	251
 he began	251
 please come	251
+forgive me	251
 out from	251
 to choose	251
 says the	251
@@ -6132,6 +6274,7 @@ way that	248
 with its	248
 the shower	248
 to borrow	248
+me they'd	248
 no use	247
 a speech	247
 of love	247
@@ -6156,6 +6299,7 @@ his apartment	247
 sami couldn't	247
 so what	246
 it's your	246
+allow me	246
 consists of	246
 he makes	246
 you pay	246
@@ -6163,6 +6307,7 @@ to relax	246
 i borrow	246
 i waited	246
 you left	246
+did his	246
 down at	246
 a heavy	246
 had my	246
@@ -6182,6 +6327,7 @@ drank a	246
 today's meeting	246
 i'm having	246
 there and	246
+really did	246
 his truck	246
 and no	245
 and this	245
@@ -6271,6 +6417,7 @@ to shoot	242
 already left	242
 i leave	242
 is her	242
+time did	242
 is closed	242
 i help	242
 were at	242
@@ -6337,6 +6484,7 @@ made some	240
 then he	240
 a tough	240
 the country's	240
+kill me	240
 over here	240
 hoping that	240
 miss you	239
@@ -6603,9 +6751,11 @@ i worked	230
 walked to	230
 i write	230
 a note	230
+me here	230
 only three	230
 they just	230
 boston on	230
+trust me	229
 no money	229
 it into	229
 types of	229
@@ -6637,6 +6787,7 @@ to someone	229
 any better	229
 was alone	229
 ^ finally	229
+saw me	229
 who else	229
 can't imagine	229
 still want	229
@@ -6681,6 +6832,7 @@ for ten	227
 understand how	227
 afraid i	227
 hours a	227
+me by	227
 heard someone	227
 the driver	227
 and walked	227
@@ -6713,6 +6865,7 @@ we eat	226
 other in	226
 to paint	226
 find his	226
+me anything	226
 was i	226
 waiting in	226
 a liar	226
@@ -6725,9 +6878,11 @@ the judge	226
 was staring	226
 like what	226
 to retire	226
+did all	226
 spend more	226
 teach french	226
 i be	225
+need me	225
 to hit	225
 ^ speak	225
 the eye	225
@@ -6766,7 +6921,9 @@ up by	224
 isn't good	224
 of death	224
 night in	224
+me alone	224
 home for	224
+me now	224
 through his	224
 idea where	224
 from one	224
@@ -6793,8 +6950,10 @@ six months	223
 something is	223
 sleep on	223
 the picnic	223
+me go	223
 swimming with	223
 in silence	223
+reminds me	223
 he stood	223
 long to	223
 gave his	223
@@ -7095,12 +7254,14 @@ as hard	214
 come by	214
 your heart	214
 open to	214
+hit me	214
 we make	214
 broke out	214
 have their	214
 rude to	214
 see in	214
 he stayed	214
+did nothing	214
 the guests	214
 a result	214
 of many	214
@@ -7128,9 +7289,11 @@ sami lived	214
 weeks ago	213
 take him	213
 game of	213
+me off	213
 you drive	213
 to smoke	213
 long way	213
+never did	213
 have lunch	213
 never come	213
 hurry to	213
@@ -7191,6 +7354,7 @@ isn't much	212
 known that	212
 that room	212
 ^ today's	212
+me get	212
 listens to	212
 started talking	212
 should stop	212
@@ -7282,6 +7446,7 @@ be working	210
 they tried	210
 walked away	210
 ever met	210
+live without	209
 very hot	209
 do people	209
 it anymore	209
@@ -7377,6 +7542,7 @@ is algeria	207
 ^ why's	207
 sami can	207
 an artist	206
+me too	206
 leave him	206
 anything but	206
 ^ had	206
@@ -7464,6 +7630,7 @@ his class	204
 should help	204
 a home	204
 i moved	204
+left me	204
 don't work	204
 they're all	204
 so beautiful	204
@@ -7497,6 +7664,7 @@ know everything	203
 assumed that	203
 chose to	203
 human rights	203
+loved me	203
 done for	203
 really happy	203
 was thirty	203
@@ -7523,6 +7691,7 @@ very interested	202
 the exact	202
 had just	202
 still living	202
+me tell	202
 been sick	202
 what about	202
 waiting to	202
@@ -7596,6 +7765,8 @@ with another	201
 they shouldn't	201
 seem surprised	201
 australia in	201
+send me	200
+know me	200
 ^ haven't	200
 jealous of	200
 now the	200
@@ -7616,6 +7787,7 @@ bus to	200
 one and	200
 my aunt	200
 eat at	200
+as me	200
 friends to	200
 learning french	200
 to cover	200
@@ -7632,6 +7804,7 @@ really needed	200
 sami could	200
 he's glad	200
 can algeria	200
+me more	199
 ^ better	199
 of humor	199
 soon be	199
@@ -7658,6 +7831,7 @@ doesn't happen	199
 and are	199
 understand you	199
 grateful for	199
+don't live	199
 this situation	199
 my kids	199
 is obviously	199
@@ -7698,6 +7872,7 @@ is older	198
 plans on	198
 a healthy	198
 here again	198
+me he's	198
 does what	198
 the cafe	198
 you'd do	198
@@ -7716,6 +7891,7 @@ not being	197
 on board	197
 the captain	197
 they speak	197
+buy me	197
 every week	197
 in person	197
 on business	197
@@ -7735,6 +7911,7 @@ think they're	197
 yelled at	197
 really should	197
 thinks he's	197
+kiss me	197
 of algiers	197
 that everything	196
 jumped out	196
@@ -7766,6 +7943,7 @@ really care	196
 never wanted	196
 the fourth	196
 the philippines	196
+loves me	196
 bed and	196
 the hijab	196
 that our	195
@@ -7798,6 +7976,7 @@ new year's	195
 any questions	195
 have happened	195
 the green	195
+me my	195
 a night	195
 there's not	195
 the medicine	195
@@ -7837,6 +8016,7 @@ you wait	194
 water to	194
 stay up	194
 to others	194
+hear me	194
 everybody knows	194
 father and	194
 around for	194
@@ -7850,6 +8030,7 @@ fixed the	194
 the windshield	194
 do such	193
 happens to	193
+asking me	193
 phone call	193
 a dictionary	193
 an idea	193
@@ -7864,6 +8045,7 @@ a close	193
 and that's	193
 hired a	193
 not understand	193
+meet me	193
 since last	193
 play golf	193
 off of	193
@@ -7935,6 +8117,7 @@ first i	191
 i drink	191
 just before	191
 that may	191
+me everything	191
 out here	191
 your favourite	191
 whole time	191
@@ -8003,11 +8186,13 @@ yourself to	189
 good reason	189
 borrow your	189
 half the	189
+me is	189
 happen in	189
 time it	189
 classical music	189
 no intention	189
 appreciate your	189
+me one	189
 than ever	189
 else in	189
 play in	189
@@ -8032,11 +8217,13 @@ orange juice	188
 it's getting	188
 despite the	188
 will arrive	188
+did your	188
 the trouble	188
 why were	188
 many days	188
 the novel	188
 understand this	188
+me any	188
 help the	188
 ^ young	188
 teacher was	188
@@ -8138,6 +8325,7 @@ the less	186
 building is	186
 where's your	186
 didn't show	186
+hurt me	186
 two or	186
 would win	186
 a towel	186
@@ -8175,6 +8363,7 @@ he cannot	185
 it away	185
 find someone	185
 were wrong	185
+remind me	185
 be getting	185
 watch out	185
 of children	185
@@ -8197,6 +8386,7 @@ stole the	185
 australia is	185
 didn't pay	185
 didn't recognize	185
+me or	185
 oil and	185
 really liked	185
 isn't supposed	185
@@ -8334,6 +8524,7 @@ was mary's	182
 she's still	182
 i probably	182
 isn't planning	182
+can't live	181
 food in	181
 are right	181
 because we	181
@@ -8370,6 +8561,7 @@ to other	181
 morning i	181
 found an	181
 wanted her	181
+without me	181
 european union	181
 you've ever	181
 dan was	181
@@ -8401,6 +8593,7 @@ are three	180
 there alone	180
 a window	180
 bitten by	180
+invited me	180
 very big	180
 who's that	180
 of dollars	180
@@ -8465,6 +8658,7 @@ on some	179
 at them	179
 who can't	179
 who needs	179
+promise me	179
 is worried	179
 she's the	179
 be nervous	179
@@ -8514,6 +8708,7 @@ weren't able	178
 his bag	178
 need this	178
 argue with	178
+doesn't live	178
 and kissed	178
 us is	177
 solution to	177
@@ -8565,6 +8760,7 @@ hold on	176
 hours of	176
 series of	176
 decide to	176
+in me	176
 for at	176
 these shoes	176
 at five	176
@@ -8576,6 +8772,7 @@ is cold	176
 marry him	176
 has one	176
 hope for	176
+was ill	176
 there must	176
 you'll need	176
 to rent	176
@@ -8606,6 +8803,7 @@ figured that	176
 likes you	176
 sami worked	176
 way it	175
+helping me	175
 are an	175
 that make	175
 i consider	175
@@ -8697,6 +8895,7 @@ gave them	174
 has anyone	174
 i'm at	173
 always the	173
+expect me	173
 you finished	173
 birth to	173
 an email	173
@@ -8849,6 +9048,7 @@ a german	171
 sold his	171
 her home	171
 you're saying	171
+did to	171
 at today's	171
 was convinced	171
 aren't very	171
@@ -8906,9 +9106,11 @@ didn't agree	170
 his grandfather	170
 say yes	170
 that dog	170
+tells me	170
 stayed with	170
 great time	170
 believe this	170
+bought me	170
 we've had	170
 i'm your	170
 ^ he'd	170
@@ -9080,6 +9282,7 @@ of french	167
 the gods	167
 very friendly	167
 gas station	167
+did we	167
 hasn't told	167
 to allow	167
 if someone	167
@@ -9150,6 +9353,7 @@ which they	165
 in spain	165
 i stay	165
 wasn't expecting	165
+do me	165
 made to	165
 an honest	165
 for food	165
@@ -9204,6 +9408,7 @@ them on	164
 was well	164
 lose your	164
 all their	164
+me please	164
 having to	164
 about all	164
 from there	164
@@ -9231,6 +9436,7 @@ has very	164
 he takes	164
 was locked	164
 again tomorrow	164
+me very	164
 next one	164
 from its	164
 grabbed the	164
@@ -9313,6 +9519,7 @@ french speaker	163
 but then	162
 bother you	162
 is someone	162
+live near	162
 ^ cut	162
 that and	162
 should eat	162
@@ -9405,6 +9612,7 @@ cleaning the	161
 somewhere in	161
 a ball	161
 has four	161
+brought me	161
 exactly how	161
 going anywhere	161
 hand to	161
@@ -9412,6 +9620,7 @@ very few	161
 to fire	161
 that's one	161
 you're supposed	161
+me it	161
 go skiing	161
 want anyone	161
 this might	161
@@ -9493,6 +9702,7 @@ students in	159
 a pizza	159
 in favor	159
 a variety	159
+me see	159
 larger than	159
 need is	159
 i care	159
@@ -9523,6 +9733,7 @@ was time	159
 my party	159
 to myself	159
 himself as	159
+me into	159
 ^ who'll	159
 girlfriend is	159
 we're having	159
@@ -9706,6 +9917,7 @@ we've already	156
 and threw	156
 who got	156
 ate all	156
+me tomorrow	156
 the trail	156
 should've asked	156
 sami walked	156
@@ -9747,6 +9959,7 @@ brother and	155
 their eyes	155
 the curtains	155
 had given	155
+pay me	155
 for today	155
 born and	155
 this shirt	155
@@ -9783,6 +9996,7 @@ wrote to	154
 feeling well	154
 the waves	154
 the nurse	154
+behind me	154
 his opinion	154
 in april	154
 the christmas	154
@@ -9803,6 +10017,7 @@ tomorrow night	154
 should call	154
 this plan	154
 she ran	154
+^ me	154
 james was	154
 to hate	154
 is staying	154
@@ -9948,6 +10163,8 @@ dad is	152
 ^ follow	152
 the military	152
 she goes	152
+still live	152
+else did	152
 wasn't here	152
 what it's	151
 loss of	151
@@ -9981,6 +10198,7 @@ game is	151
 hot water	151
 the company's	151
 a paper	151
+people live	151
 can run	151
 keep in	151
 where will	151
@@ -10052,10 +10270,12 @@ has enough	150
 ^ americans	150
 was fine	150
 the pacific	150
+it did	150
 a monster	150
 used as	150
 have money	150
 ever get	150
+of ice	150
 no such	150
 getting up	150
 easier than	150
@@ -10068,6 +10288,7 @@ has any	150
 never knew	150
 that anybody	150
 got tired	150
+live a	150
 being here	150
 forgotten to	150
 can't trust	150
@@ -10094,6 +10315,7 @@ the spot	149
 sense to	149
 just come	149
 in japanese	149
+a mile	149
 one with	149
 dropped out	149
 our dog	149
@@ -10141,8 +10363,10 @@ french better	149
 this without	149
 you're making	148
 like playing	148
+pass me	148
 ^ nowadays	148
 we expect	148
+can live	148
 regardless of	148
 since you	148
 our party	148
@@ -10179,6 +10403,7 @@ best thing	148
 wouldn't mind	148
 the type	148
 can't give	148
+me three	148
 can wait	148
 were happy	148
 from high	148
@@ -10208,6 +10433,7 @@ really busy	148
 know who's	148
 ^ nobody's	148
 everyone here	148
+me isn't	148
 from layla	148
 algeria for	148
 my side	147
@@ -10250,7 +10476,9 @@ of control	147
 ^ change	147
 the late	147
 hands with	147
+stop me	147
 he let	147
+die in	147
 in hospital	147
 brought his	147
 survived the	147
@@ -10289,6 +10517,7 @@ your feet	146
 brought you	146
 must take	146
 for advice	146
+lie down	146
 have passed	146
 some day	146
 is absolutely	146
@@ -10346,6 +10575,7 @@ hundred and	145
 language and	145
 the form	145
 was filled	145
+wake me	145
 between and	145
 he passed	145
 the problems	145
@@ -10383,6 +10613,7 @@ the full	145
 said this	145
 party last	145
 a friendly	145
+find me	145
 some fresh	145
 ^ hand	145
 acted like	145
@@ -10411,6 +10642,7 @@ can't sleep	144
 quality of	144
 you met	144
 the voice	144
+me before	144
 work of	144
 i sleep	144
 fish in	144
@@ -10422,6 +10654,7 @@ have decided	144
 the near	144
 are happy	144
 ^ due	144
+gives me	144
 was easy	144
 house of	144
 caught up	144
@@ -10455,6 +10688,7 @@ a nearby	144
 family to	144
 alone at	144
 that must	144
+understand me	144
 just get	144
 her not	144
 fed the	144
@@ -10489,6 +10723,7 @@ health is	143
 he finished	143
 your back	143
 know them	143
+will die	143
 i'm about	143
 addition to	143
 you run	143
@@ -10542,6 +10777,7 @@ care whether	143
 like us	143
 yelling at	143
 be worried	143
+me what's	143
 to hug	143
 from algiers	143
 i'm probably	143
@@ -10652,6 +10888,7 @@ will let	141
 forty years	141
 boy in	141
 up before	141
+me help	141
 nothing left	141
 left home	141
 times have	141
@@ -10734,6 +10971,7 @@ take any	140
 they seem	140
 we be	140
 coming in	140
+remember me	140
 book i	140
 to prison	140
 its way	140
@@ -10904,6 +11142,7 @@ feel safe	138
 whatever it	138
 she's never	138
 you afraid	138
+just did	138
 a hug	138
 spent time	138
 ^ promise	138
@@ -10915,6 +11154,7 @@ who's supposed	138
 ^ sociopaths	138
 sami met	138
 and walid	138
+me another	137
 hate it	137
 than two	137
 a mystery	137
@@ -10967,6 +11207,7 @@ that dress	137
 not many	137
 it later	137
 things for	137
+me her	137
 discuss this	137
 not from	137
 coffee with	137
@@ -10997,6 +11238,7 @@ our plan	136
 your umbrella	136
 it's clear	136
 the mud	136
+pick me	136
 you'll see	136
 you getting	136
 boys are	136
@@ -11022,6 +11264,7 @@ upside down	136
 the oil	136
 and eat	136
 of weeks	136
+calling me	136
 is driving	136
 the nation	136
 train to	136
@@ -11055,6 +11298,7 @@ artificial intelligence	136
 home soon	136
 keep her	136
 a unique	136
+me she's	136
 my apartment	136
 taking pictures	136
 women and	136
@@ -11062,6 +11306,7 @@ his garden	136
 everybody he	136
 to never	136
 was following	136
+hate me	136
 never ever	136
 tom's family	136
 ^ jessica	136
@@ -11102,6 +11347,7 @@ to and	135
 loves his	135
 together with	135
 i'm studying	135
+making me	135
 of myself	135
 be impossible	135
 a habit	135
@@ -11130,6 +11376,7 @@ beautiful and	135
 what really	135
 over three	135
 broke my	135
+around me	135
 to last	135
 they make	135
 doesn't drink	135
@@ -11229,6 +11476,7 @@ upon him	133
 finish it	133
 the button	133
 stick to	133
+me happy	133
 by mistake	133
 came on	133
 is even	133
@@ -11270,6 +11518,7 @@ existence of	133
 the taxi	133
 been better	133
 his grandmother	133
+hand me	133
 civil war	133
 three people	133
 the mediterranean	133
@@ -11361,6 +11610,7 @@ here last	132
 my only	132
 her feet	132
 he'll come	132
+me today	132
 was studying	132
 just couldn't	132
 the lift	132
@@ -11402,6 +11652,7 @@ get sick	131
 get one	131
 was safe	131
 night at	131
+visit me	131
 wind is	131
 ^ want	131
 not feeling	131
@@ -11411,11 +11662,13 @@ contribute to	131
 here when	131
 to grab	131
 till the	131
+me down	131
 next morning	131
 we use	131
 we put	131
 table and	131
 couldn't keep	131
+cost me	131
 too cold	131
 the swimming	131
 good on	131
@@ -11444,6 +11697,7 @@ my legs	131
 yesterday morning	131
 he drove	131
 along well	131
+me right	131
 up until	131
 parents to	131
 this right	131
@@ -11454,6 +11708,7 @@ and handed	131
 struggling to	131
 didn't sleep	131
 railway station	131
+not me	131
 she often	131
 be awake	131
 the fuck	131
@@ -11641,6 +11896,7 @@ every evening	128
 with many	128
 phone rang	128
 to expect	128
+given me	128
 say when	128
 my arm	128
 guilty of	128
@@ -11797,6 +12053,7 @@ couldn't hear	127
 was beautiful	127
 the bushes	127
 had their	127
+lent me	127
 husband and	127
 these words	127
 still the	127
@@ -11986,16 +12243,19 @@ come down	125
 keep going	125
 early this	125
 one knew	125
+bother me	125
 in black	125
 that done	125
 day on	125
 was adopted	125
 the guards	125
 isn't like	125
+me there	125
 father died	125
 all sorts	125
 change their	125
 i'll probably	125
+middle school	125
 the bomb	125
 they lost	125
 i lied	125
@@ -12072,6 +12332,7 @@ you next	124
 ^ mike	124
 will agree	124
 some friends	124
+marry me	124
 he explained	124
 going up	124
 but nobody	124
@@ -12209,6 +12470,7 @@ shouldn't tell	123
 was super	123
 wouldn't cry	123
 sami sat	123
+me i'm	122
 prove it	122
 to produce	122
 very useful	122
@@ -12245,6 +12507,7 @@ almost no	122
 the plants	122
 learn about	122
 of everyone	122
+live to	122
 go but	122
 down by	122
 is needed	122
@@ -12287,6 +12550,7 @@ them as	122
 like about	122
 aren't here	122
 i'm interested	122
+me they're	122
 about himself	122
 wasn't that	122
 i now	122
@@ -12301,6 +12565,7 @@ a man's	121
 have such	121
 wise to	121
 should keep	121
+me whether	121
 french than	121
 your office	121
 of speech	121
@@ -12406,6 +12671,7 @@ i'll pay	120
 the spirit	120
 right at	120
 do well	120
+giving me	120
 you down	120
 a dentist	120
 your shirt	120
@@ -12454,6 +12720,7 @@ the site	120
 my nose	120
 searched for	120
 lives near	120
+me last	120
 her i	120
 decided what	120
 terrified of	120
@@ -12498,6 +12765,7 @@ god and	119
 ^ winter	119
 strength to	119
 to respect	119
+me yesterday	119
 master of	119
 not work	119
 have breakfast	119
@@ -12673,6 +12941,7 @@ actually a	118
 their friends	118
 a god	118
 waited until	118
+did anyone	118
 that about	118
 and work	118
 she helped	118
@@ -12930,6 +13199,7 @@ their best	115
 more interesting	115
 the flames	115
 stopped talking	115
+did her	115
 ends meet	115
 my pocket	115
 could swim	115
@@ -12963,8 +13233,10 @@ is suffering	115
 sun was	115
 is way	115
 a shirt	115
+an ice	115
 the address	115
 per day	115
+me you're	115
 not how	115
 bad things	115
 visited australia	115
@@ -13020,6 +13292,7 @@ were wearing	114
 a garden	114
 begun to	114
 about two	114
+me home	114
 ^ something's	114
 be sick	114
 shook his	114
@@ -13077,6 +13350,7 @@ every weekend	114
 help if	114
 that things	114
 they called	114
+only did	114
 kept a	114
 looks at	114
 such thing	114
@@ -13103,6 +13377,7 @@ it's easier	113
 that stupid	113
 ^ unlike	113
 time are	113
+owe me	113
 some books	113
 please go	113
 my coat	113
@@ -13116,6 +13391,7 @@ search of	113
 the stream	113
 designed to	113
 worth a	113
+advised me	113
 the temple	113
 of students	113
 many ways	113
@@ -13123,6 +13399,7 @@ for themselves	113
 help from	113
 and say	113
 outside and	113
+helps me	113
 themselves to	113
 by plane	113
 we play	113
@@ -13154,6 +13431,7 @@ job at	113
 is anyone	113
 doesn't take	113
 only for	113
+me because	113
 country and	113
 won't eat	113
 what sort	113
@@ -13196,6 +13474,7 @@ to repeat	113
 they eat	113
 is expecting	113
 ^ she'd	113
+some ice	113
 you've already	113
 leave us	113
 australia a	113
@@ -13208,6 +13487,7 @@ sami likes	113
 and farid	113
 my berber	113
 is alone	112
+who live	112
 changes in	112
 against a	112
 ^ freedom	112
@@ -13354,6 +13634,7 @@ in them	111
 you around	111
 tired when	111
 after being	111
+keep me	111
 everyone can	111
 call this	111
 talked with	111
@@ -13381,6 +13662,7 @@ a fly	111
 a millionaire	111
 as bad	111
 but is	111
+follow me	111
 drop by	111
 some weight	111
 it smells	111
@@ -13451,6 +13733,7 @@ the soil	110
 the rise	110
 you happen	110
 to rise	110
+middle east	110
 the teachers	110
 go straight	110
 the mansion	110
@@ -13459,6 +13742,7 @@ his watch	110
 play soccer	110
 your home	110
 weather will	110
+against me	110
 or do	110
 is crying	110
 americans are	110
@@ -13500,6 +13784,7 @@ committed to	110
 was acting	110
 ready by	110
 dollars in	110
+by me	110
 could eat	110
 is calling	110
 pleasure to	110
@@ -13793,11 +14078,13 @@ this neighborhood	107
 are hard	107
 more in	107
 in sight	107
+put me	107
 victim of	107
 ^ move	107
 year i	107
 not until	107
 the ambulance	107
+kept me	107
 school was	107
 i'm dying	107
 of breath	107
@@ -13821,6 +14108,7 @@ are over	107
 water for	107
 her umbrella	107
 and wait	107
+drive me	107
 anybody in	107
 peanut butter	107
 miles from	107
@@ -13866,6 +14154,7 @@ home tomorrow	107
 dead in	107
 bad person	107
 day today	107
+warned me	107
 like swimming	107
 just happened	107
 the silence	107
@@ -13908,6 +14197,7 @@ your love	106
 am looking	106
 two are	106
 you three	106
+did for	106
 had dinner	106
 whether they	106
 ^ modern	106
@@ -13940,6 +14230,7 @@ send it	106
 effect on	106
 man that	106
 from to	106
+live there	106
 late because	106
 always wear	106
 the rice	106
@@ -14035,6 +14326,7 @@ your bicycle	105
 beautiful as	105
 makes sense	105
 good one	105
+did well	105
 is amazing	105
 have arrived	105
 so soon	105
@@ -14124,6 +14416,7 @@ do their	105
 like cats	105
 go inside	105
 stop thinking	105
+likes me	105
 his dream	105
 think he'll	105
 he get	105
@@ -14182,6 +14475,7 @@ are taking	104
 my garden	104
 explain why	104
 flower is	104
+did some	104
 other hand	104
 you smell	104
 all is	104
@@ -14279,6 +14573,7 @@ one there	103
 but because	103
 himself from	103
 owned a	103
+me crazy	103
 dancing with	103
 things up	103
 you taking	103
@@ -14421,6 +14716,7 @@ writing in	102
 the speaker	102
 share the	102
 about things	102
+beat me	102
 has long	102
 and vegetables	102
 an engineer	102
@@ -14481,6 +14777,7 @@ if one	102
 a class	102
 ran as	102
 my doctor	102
+live by	102
 apples are	102
 so difficult	102
 proposed to	102
@@ -14561,6 +14858,7 @@ return the	101
 ideas are	101
 on account	101
 it's you	101
+got me	101
 three men	101
 money with	101
 over at	101
@@ -14585,6 +14883,7 @@ i sit	101
 food at	101
 cost a	101
 get dressed	101
+me around	101
 love each	101
 and waited	101
 recommend a	101
@@ -14727,6 +15026,7 @@ watch that	100
 sell their	100
 seems very	100
 when that	100
+did anything	100
 little about	100
 very clear	100
 life as	100
@@ -14761,6 +15061,7 @@ in southern	100
 ^ chinese	100
 stay and	100
 walking towards	100
+actually did	100
 know they're	100
 has she	100
 still got	100
@@ -14800,6 +15101,7 @@ any moment	99
 my neighbors	99
 an earthquake	99
 flowers for	99
+me have	99
 glanced at	99
 of taking	99
 the café	99
@@ -14822,6 +15124,7 @@ to two	99
 once and	99
 called out	99
 than ten	99
+me show	99
 summer is	99
 nobody could	99
 cold to	99
@@ -14853,6 +15156,7 @@ clothes in	99
 her mouth	99
 than before	99
 are known	99
+me think	99
 nice if	99
 they ought	99
 it needs	99
@@ -14968,6 +15272,7 @@ in full	98
 wine and	98
 an alien	98
 many a	98
+live for	98
 bus was	98
 we plan	98
 don't read	98
@@ -15023,6 +15328,7 @@ to pursue	98
 us next	98
 bring him	98
 amounts of	98
+me was	98
 pick him	98
 australia three	98
 boston before	98
@@ -15041,6 +15347,7 @@ tom's eyes	98
 tom's plan	98
 my stuff	98
 paid more	98
+me talk	98
 i'd help	98
 they're ready	98
 here isn't	98
@@ -15125,6 +15432,7 @@ just take	97
 him my	97
 almost got	97
 it once	97
+me take	97
 together on	97
 was first	97
 the waitress	97
@@ -15135,6 +15443,7 @@ than five	97
 him down	97
 been watching	97
 couldn't stand	97
+phone me	97
 they ran	97
 throw it	97
 to count	97
@@ -15179,8 +15488,10 @@ of china	97
 released from	97
 is glad	97
 a delicious	97
+i die	97
 all summer	97
 his door	97
+exactly did	97
 the campsite	97
 they'd like	97
 i kissed	97
@@ -15188,6 +15499,7 @@ you'd want	97
 school i	96
 a robot	96
 things on	96
+live together	96
 mention it	96
 my decision	96
 of another	96
@@ -15212,18 +15524,21 @@ a tendency	96
 stand by	96
 ^ imagine	96
 the seat	96
+surprised me	96
 up into	96
 save money	96
 the lack	96
 scene of	96
 another week	96
 set in	96
+did last	96
 last winter	96
 and became	96
 a flight	96
 i apologize	96
 impressed with	96
 is holding	96
+over me	96
 don't throw	96
 is required	96
 to these	96
@@ -15249,6 +15564,7 @@ got one	96
 bed for	96
 high in	96
 ship is	96
+me laugh	96
 of history	96
 have visited	96
 please speak	96
@@ -15315,6 +15631,7 @@ almost died	96
 with mary's	96
 both want	96
 might win	96
+me find	96
 move back	96
 isn't wearing	96
 even notice	96
@@ -15327,9 +15644,12 @@ sami won't	96
 he'd try	96
 they'd help	96
 and amanda	96
+surprise me	95
 for having	95
+you die	95
 up too	95
 ^ politicians	95
+and did	95
 using it	95
 our kids	95
 he jumped	95
@@ -15402,6 +15722,7 @@ baby in	95
 haven't spoken	95
 ^ otherwise	95
 ^ spanish	95
+after me	95
 try the	95
 an official	95
 is but	95
@@ -15470,8 +15791,10 @@ bet you	95
 said there	95
 he's good	95
 his guitar	95
+kissed me	95
 my questions	95
 she hates	95
+following me	95
 eat together	95
 new girlfriend	95
 to invest	95
@@ -15563,6 +15886,7 @@ a library	94
 even look	94
 who lived	94
 my personal	94
+me just	94
 the soccer	94
 choose a	94
 to shake	94
@@ -15628,6 +15952,7 @@ my problem	94
 in ukraine	94
 think we've	94
 you asking	94
+liked me	94
 has probably	94
 started laughing	94
 teaching berber	94
@@ -15716,6 +16041,7 @@ heard what	93
 to getting	93
 ^ million	93
 show him	93
+it's me	93
 is simply	93
 another day	93
 spread the	93
@@ -15979,6 +16305,7 @@ him an	91
 no difference	91
 wondered whether	91
 feeling of	91
+driving me	91
 there all	91
 a face	91
 my eye	91
@@ -16154,6 +16481,7 @@ ran a	90
 hard in	90
 share your	90
 hold your	90
+been ill	90
 is most	90
 see no	90
 mine is	90
@@ -16226,6 +16554,7 @@ act as	90
 of white	90
 for most	90
 him there	90
+towards me	90
 although the	90
 drinking a	90
 was quiet	90
@@ -16336,6 +16665,7 @@ admire your	89
 of stars	89
 is beginning	89
 the blackboard	89
+treat me	89
 not satisfied	89
 will look	89
 be sorry	89
@@ -16538,6 +16868,7 @@ a crack	88
 speak about	88
 two things	88
 movie with	88
+offered me	88
 the lost	88
 knew exactly	88
 for in	88
@@ -16558,12 +16889,14 @@ likes his	88
 very early	88
 that child	88
 the shoulder	88
+ring me	88
 food that	88
 is allergic	88
 was thirsty	88
 york city	88
 pack of	88
 the tall	88
+did my	88
 information is	88
 who started	88
 mean it	88
@@ -16696,6 +17029,7 @@ are safe	87
 studying english	87
 always keep	87
 is bound	87
+me give	87
 is stronger	87
 you've just	87
 trust them	87
@@ -16862,6 +17196,7 @@ at isabella	87
 are saying	86
 really weird	86
 everyone wants	86
+wasn't me	86
 dedicated to	86
 already a	86
 do have	86
@@ -16915,6 +17250,7 @@ any plans	86
 in going	86
 they stopped	86
 not knowing	86
+middle ages	86
 her so	86
 please have	86
 well you	86
@@ -16931,6 +17267,7 @@ brush your	86
 back again	86
 again next	86
 doing so	86
+live alone	86
 kind and	86
 a well	86
 got over	86
@@ -17047,6 +17384,7 @@ hoping you	86
 they're glad	86
 fig jam	86
 i grow	85
+before me	85
 knock on	85
 sherlock holmes	85
 you're welcome	85
@@ -17079,6 +17417,7 @@ head is	85
 beautiful in	85
 drink it	85
 really got	85
+live the	85
 had expected	85
 often than	85
 home late	85
@@ -17240,6 +17579,7 @@ should start	84
 through with	84
 you broke	84
 friends of	84
+ill of	84
 done all	84
 this poem	84
 your seat	84
@@ -17261,6 +17601,7 @@ third of	84
 up our	84
 person isn't	84
 to adjust	84
+live and	84
 the waters	84
 are busy	84
 are allowed	84
@@ -17274,6 +17615,7 @@ is five	84
 after it	84
 of five	84
 home isn't	84
+me after	84
 ^ nothing's	84
 ^ talking	84
 not talking	84
@@ -17284,6 +17626,7 @@ was thrown	84
 cancel the	84
 know in	84
 year old	84
+will live	84
 a growing	84
 don't keep	84
 a person's	84
@@ -17314,6 +17657,7 @@ we stopped	84
 waiting at	84
 took advantage	84
 streets of	84
+owes me	84
 truck was	84
 keeps a	84
 to reason	84
@@ -17355,6 +17699,7 @@ get another	84
 was five	84
 call back	84
 come see	84
+and live	84
 ^ friends	84
 his sons	84
 he reads	84
@@ -17535,6 +17880,7 @@ stand in	83
 people you	83
 eat what	83
 stop and	83
+^ live	83
 probably just	83
 eight o'clock	83
 an alcoholic	83
@@ -17552,6 +17898,7 @@ everyone should	83
 suppose i	83
 angry when	83
 a career	83
+hates me	83
 the boxes	83
 christmas present	83
 very complicated	83
@@ -17659,6 +18006,7 @@ are rich	82
 not allow	82
 night to	82
 airport to	82
+not live	82
 how late	82
 is speaking	82
 he wondered	82
@@ -17817,6 +18165,7 @@ his passport	82
 he'll go	82
 they work	82
 only does	82
+never lie	82
 they worked	82
 killed herself	82
 lit the	82
@@ -17860,10 +18209,12 @@ method of	81
 known about	81
 if i'll	81
 early as	81
+live up	81
 your english	81
 has improved	81
 i'll look	81
 of jail	81
+me which	81
 which can	81
 your wallet	81
 an instant	81
@@ -17910,6 +18261,7 @@ woken up	81
 are born	81
 one ever	81
 after we	81
+blame me	81
 the cellar	81
 to contribute	81
 been late	81
@@ -18062,6 +18414,7 @@ leave here	80
 pay off	80
 shall have	80
 you return	80
+could live	80
 i'll lend	80
 against you	80
 to hand	80
@@ -18296,6 +18649,7 @@ don't run	79
 can't control	79
 in september	79
 the foreign	79
+is ill	79
 cold outside	79
 morning of	79
 walk the	79
@@ -18397,6 +18751,7 @@ got three	79
 my real	79
 a tourist	79
 son a	79
+me drive	79
 to test	79
 he's only	79
 the sun's	79
@@ -18458,6 +18813,7 @@ bad habit	78
 give in	78
 or your	78
 ten dollars	78
+money did	78
 left before	78
 phone you	78
 our money	78
@@ -18513,6 +18869,7 @@ sister to	78
 found them	78
 are becoming	78
 the fox	78
+die of	78
 can show	78
 and happy	78
 capital city	78
@@ -18582,6 +18939,7 @@ paid attention	78
 my lawyer	78
 she sent	78
 stupid as	78
+did as	78
 in debt	78
 had fallen	78
 deep breath	78
@@ -18661,6 +19019,7 @@ gives us	77
 saying goodbye	77
 brought him	77
 a clue	77
+scare me	77
 was set	77
 with milk	77
 works of	77
@@ -18758,6 +19117,7 @@ it weren't	77
 favorite color	77
 and locked	77
 a position	77
+me i'll	77
 maybe he	77
 well be	77
 who says	77
@@ -19001,8 +19361,10 @@ brought back	76
 christmas day	76
 her bed	76
 never played	76
+lie about	76
 nobody ever	76
 walk around	76
+did anybody	76
 else can	76
 a relatively	76
 can borrow	76
@@ -19078,6 +19440,7 @@ a butterfly	75
 be fixed	75
 come visit	75
 so do	75
+miss me	75
 things aren't	75
 be understood	75
 brain is	75
@@ -19146,6 +19509,7 @@ houses are	75
 have problems	75
 blue and	75
 countries have	75
+recognize me	75
 but an	75
 that film	75
 like taking	75
@@ -19163,6 +19527,7 @@ woman of	75
 regret not	75
 will write	75
 ^ begin	75
+me every	75
 started playing	75
 herself with	75
 the tiger	75
@@ -19178,6 +19543,7 @@ wear glasses	75
 hour and	75
 eggs in	75
 her bicycle	75
+me are	75
 jesus christ	75
 a music	75
 time left	75
@@ -19330,6 +19696,7 @@ studied hard	74
 how tall	74
 last sunday	74
 so to	74
+reminded me	74
 read your	74
 as mine	74
 saying is	74
@@ -19412,6 +19779,7 @@ they usually	74
 make ends	74
 there won't	74
 knew his	74
+me while	74
 has this	74
 there now	74
 you money	74
@@ -19508,6 +19876,7 @@ was calling	74
 gets the	74
 doesn't see	74
 thinks of	74
+long live	74
 don't allow	74
 i immediately	74
 he understands	74
@@ -19515,6 +19884,7 @@ is funny	74
 right place	74
 and family	74
 he drew	74
+convinced me	74
 a husband	74
 wrote about	74
 kill herself	74
@@ -19699,6 +20069,7 @@ this field	73
 done on	73
 which were	73
 a coin	73
+calls me	73
 a friend's	73
 has their	73
 in from	73
@@ -19956,6 +20327,7 @@ many women	72
 been seeing	72
 i closed	72
 but some	72
+me clean	72
 good guy	72
 must find	72
 can remember	72
@@ -19985,6 +20357,7 @@ were angry	72
 she talked	72
 ask us	72
 our hearts	72
+live like	72
 loved his	72
 the bakery	72
 that risk	72
@@ -20065,6 +20438,7 @@ more we	71
 by using	71
 ^ tokyo	71
 a passport	71
+so did	71
 us can	71
 expect him	71
 game on	71
@@ -20077,11 +20451,13 @@ rest in	71
 felt tired	71
 whatever happens	71
 ^ above	71
+bothering me	71
 now or	71
 was turned	71
 ^ marriage	71
 nice place	71
 a rumor	71
+live next	71
 this umbrella	71
 wish it	71
 like reading	71
@@ -20184,6 +20560,7 @@ it one	71
 the opposition	71
 order a	71
 send him	71
+didn't live	71
 forgot what	71
 ever talk	71
 isn't far	71
@@ -20222,6 +20599,7 @@ conversion to	71
 think both	71
 the islamic	71
 layla at	71
+layla did	71
 english teacher's	71
 melissa to	71
 not important	70
@@ -20453,6 +20831,7 @@ was writing	70
 been happy	70
 as stupid	70
 took pictures	70
+die for	70
 she pretended	70
 spying on	70
 i'd get	70
@@ -20521,6 +20900,7 @@ there today	69
 behind my	69
 room without	69
 and cheese	69
+me say	69
 up or	69
 out some	69
 on drugs	69
@@ -20568,6 +20948,7 @@ baseball game	69
 absence of	69
 the hope	69
 with only	69
+join me	69
 so lucky	69
 wished to	69
 dollars a	69
@@ -20619,6 +21000,7 @@ that's quite	69
 a fat	69
 who called	69
 clean it	69
+begged me	69
 section of	69
 place was	69
 a scar	69
@@ -20664,6 +21046,7 @@ replaced by	69
 the upcoming	69
 allow us	69
 we understand	69
+me ask	69
 dark by	69
 be removed	69
 week i	69
@@ -20701,6 +21084,7 @@ we've seen	69
 are and	69
 a favorite	69
 most powerful	69
+don't lie	69
 someone told	69
 started making	69
 we ever	69
@@ -20718,6 +21102,7 @@ truck driver	69
 told what	69
 wants that	69
 remember doing	69
+thank me	69
 was haunted	69
 already tried	69
 wasn't willing	69
@@ -20771,6 +21156,7 @@ to strike	68
 you'll regret	68
 lost time	68
 problem of	68
+would die	68
 at two	68
 can't pay	68
 prices have	68
@@ -20904,6 +21290,7 @@ drank some	68
 the structure	68
 and four	68
 times when	68
+write me	68
 can't answer	68
 on well	68
 the tongue	68
@@ -21018,6 +21405,7 @@ the germans	67
 there should	67
 life sentence	67
 led by	67
+caught me	67
 anything without	67
 calling for	67
 do at	67
@@ -21130,6 +21518,7 @@ a sick	67
 than enough	67
 he's no	67
 stand it	67
+pardon me	67
 one minute	67
 of in	67
 be rude	67
@@ -21146,6 +21535,7 @@ school as	67
 later in	67
 our hands	67
 eat pizza	67
+did in	67
 nose is	67
 his pajamas	67
 a permanent	67
@@ -21198,6 +21588,7 @@ natural gas	67
 this ring	67
 is haunted	67
 show the	67
+but me	67
 until noon	67
 than yesterday	67
 boys were	67
@@ -21353,6 +21744,7 @@ i share	66
 come or	66
 probably have	66
 are sold	66
+rather die	66
 a bat	66
 to in	66
 some cash	66
@@ -21424,6 +21816,7 @@ be eaten	66
 another beer	66
 come soon	66
 invented the	66
+me carry	66
 really hungry	66
 liked by	66
 are great	66
@@ -21436,6 +21829,7 @@ beer is	66
 can fly	66
 not sleepy	66
 woman to	66
+me cry	66
 hot day	66
 his day	66
 anybody can	66
@@ -21517,10 +21911,12 @@ not hear	66
 a role	66
 switched off	66
 to measure	66
+me it's	66
 get from	66
 he laughed	66
 police arrested	66
 anything out	66
+assured me	66
 be tough	66
 been taking	66
 moving out	66
@@ -21717,6 +22113,7 @@ day we	65
 there many	65
 thai food	65
 him you	65
+me once	65
 have him	65
 girl that	65
 spanish is	65
@@ -21747,6 +22144,7 @@ been teaching	65
 sleep for	65
 japanese is	65
 ^ sing	65
+introduce me	65
 booked a	65
 just look	65
 ^ traffic	65
@@ -21826,6 +22224,7 @@ she writes	65
 ^ religion	65
 path of	65
 never gets	65
+me explain	65
 buy your	65
 windows open	65
 hide in	65
@@ -21867,6 +22266,7 @@ life will	65
 all need	65
 we not	65
 i killed	65
+me be	65
 my sandwich	65
 week after	65
 already bought	65
@@ -21930,9 +22330,11 @@ suits you	64
 the success	64
 the doll	64
 almost impossible	64
+watching me	64
 to deny	64
 fast for	64
 feet are	64
+die than	64
 arriving at	64
 i'll phone	64
 shook hands	64
@@ -22073,6 +22475,7 @@ parents about	64
 poor and	64
 was then	64
 too happy	64
+a live	64
 his property	64
 no hope	64
 two cars	64
@@ -22083,6 +22486,7 @@ up about	64
 her this	64
 her child	64
 player in	64
+answer me	64
 a street	64
 to punish	64
 been home	64
@@ -22159,6 +22563,7 @@ didn't kill	64
 she's pretty	64
 head with	64
 the blinds	64
+me yet	64
 without even	64
 whole week	64
 my guitar	64
@@ -22237,6 +22642,7 @@ not any	63
 to both	63
 if you'll	63
 cannot see	63
+convince me	63
 the balloon	63
 that young	63
 of heart	63
@@ -22307,6 +22713,7 @@ and sound	63
 they sent	63
 fairy tales	63
 guess that's	63
+me over	63
 know and	63
 of charge	63
 more work	63
@@ -22325,6 +22732,7 @@ can't drink	63
 clothes were	63
 she learned	63
 friendly to	63
+asks me	63
 were drunk	63
 made their	63
 some changes	63
@@ -22347,6 +22755,7 @@ you set	63
 didn't move	63
 they be	63
 might find	63
+me make	63
 your jacket	63
 was suddenly	63
 only what	63
@@ -22358,6 +22767,7 @@ crowd of	63
 cost him	63
 borrowed from	63
 now let's	63
+did yesterday	63
 pictures in	63
 the kettle	63
 the sunrise	63
@@ -22417,6 +22827,7 @@ gun to	63
 ^ friendship	63
 clean out	63
 hid his	63
+bothers me	63
 last of	63
 children should	63
 learning the	63
@@ -22453,8 +22864,10 @@ he deserves	63
 was unemployed	63
 told about	63
 german and	63
+me money	63
 eats lunch	63
 he's here	63
+did exactly	63
 he woke	63
 cleaning his	63
 rubbed his	63
@@ -22476,7 +22889,9 @@ and without	63
 he's eating	63
 learn german	63
 girlfriend was	63
+me want	63
 kids at	63
+protect me	63
 ^ italian	63
 my neighbour	63
 know i'd	63
@@ -22512,6 +22927,7 @@ went missing	63
 that quite	63
 tom's name	63
 buy those	63
+me their	63
 salad is	63
 swimming today	63
 a camping	63
@@ -22533,6 +22949,7 @@ money they	62
 things the	62
 days before	62
 have spent	62
+earth did	62
 go about	62
 parents didn't	62
 problems in	62
@@ -22684,6 +23101,7 @@ japanese and	62
 without asking	62
 love their	62
 does is	62
+annoys me	62
 through an	62
 married next	62
 ^ goodbye	62
@@ -22843,6 +23261,7 @@ australia together	62
 teach berber	62
 the dung	62
 place the	61
+found me	61
 always say	61
 tomorrow and	61
 can one	61
@@ -22972,6 +23391,7 @@ caught on	61
 can meet	61
 can cook	61
 college in	61
+hated me	61
 has five	61
 to spain	61
 this fish	61
@@ -23003,6 +23423,7 @@ the towels	61
 nothing you	61
 difficult as	61
 a compliment	61
+save me	61
 was by	61
 us an	61
 his only	61
@@ -23014,6 +23435,7 @@ his answer	61
 watching him	61
 finished with	61
 fairy tale	61
+introduced me	61
 this task	61
 and laughed	61
 let's put	61
@@ -23031,6 +23453,7 @@ then what	61
 the hero	61
 that over	61
 now my	61
+fit me	61
 better this	61
 next few	61
 knife to	61
@@ -23150,6 +23573,7 @@ of russia	61
 was canadian	61
 they're good	61
 wasn't prepared	61
+me french	61
 to mess	61
 the locker	61
 are canadians	61
@@ -23233,6 +23657,7 @@ relieved to	60
 new home	60
 flight was	60
 to sort	60
+fell ill	60
 for water	60
 be away	60
 paid his	60
@@ -23336,6 +23761,7 @@ tells the	60
 is flat	60
 the wallet	60
 large and	60
+seen me	60
 recovering from	60
 survive the	60
 the robot	60
@@ -23453,6 +23879,7 @@ gives you	60
 kissed the	60
 their legs	60
 been suspended	60
+in middle	60
 a dump	60
 just needs	60
 you almost	60
@@ -23460,6 +23887,7 @@ he's feeling	60
 get those	60
 really necessary	60
 it work	60
+you lie	60
 this have	60
 to sacrifice	60
 ^ climate	60
@@ -23519,7 +23947,9 @@ she say	59
 make use	59
 not keep	59
 a passion	59
+did an	59
 read any	59
+speak ill	59
 yet have	59
 one do	59
 this ticket	59
@@ -23647,6 +24077,7 @@ meet his	59
 eating an	59
 of apples	59
 i added	59
+contact me	59
 a smaller	59
 should use	59
 writing to	59
@@ -23668,6 +24099,7 @@ was barely	59
 thousand people	59
 his pockets	59
 though we	59
+thanked me	59
 at war	59
 the appointment	59
 this trip	59
@@ -23719,6 +24151,7 @@ poor people	59
 to rush	59
 on buying	59
 didn't wake	59
+people did	59
 know many	59
 this pen	59
 taking this	59
@@ -23771,6 +24204,7 @@ sex is	59
 i parked	59
 way into	59
 hung the	59
+me thirty	59
 sing well	59
 problems that	59
 he accepted	59
@@ -23867,6 +24301,7 @@ i'm definitely	59
 aren't likely	59
 nobody here	59
 struggling with	59
+was me	59
 more help	59
 in moscow	59
 permit you	59
@@ -23885,6 +24320,7 @@ algeria need	59
 to amanda	59
 leonid is	59
 something i'd	58
+live forever	58
 since it's	58
 therefore i	58
 we won	58
@@ -23997,6 +24433,7 @@ bad thing	58
 he joined	58
 living as	58
 we drove	58
+ice and	58
 speak russian	58
 arrested and	58
 handed in	58
@@ -24022,6 +24459,7 @@ lead a	58
 prize in	58
 let's look	58
 which made	58
+me through	58
 went from	58
 behind them	58
 had arrived	58
@@ -24090,6 +24528,7 @@ be open	58
 and father	58
 he earns	58
 making friends	58
+me stay	58
 would call	58
 was constantly	58
 for bed	58
@@ -24155,17 +24594,20 @@ taken off	58
 i refused	58
 in is	58
 to yell	58
+except me	58
 our love	58
 our future	58
 walk before	58
 kitchen floor	58
 has at	58
 the cooking	58
+parents live	58
 big fan	58
 walking home	58
 had everything	58
 you're from	58
 to doubt	58
+interest me	58
 her promise	58
 meeting tomorrow	58
 in sweden	58
@@ -24190,6 +24632,7 @@ lit a	58
 the religion	58
 wave of	58
 my ass	58
+paid me	58
 a celebrity	58
 once was	58
 looking through	58
@@ -24237,6 +24680,7 @@ a homeless	58
 volunteer to	58
 sounds of	58
 what i'll	58
+chocolate ice	58
 exactly are	58
 a retired	58
 anyone what	58
@@ -24254,6 +24698,7 @@ start crying	58
 them both	58
 wasn't right	58
 the spa	58
+did someone	58
 we'll try	58
 liked my	58
 his cellphone	58
@@ -24265,6 +24710,7 @@ that correctly	58
 never lied	58
 tom's story	58
 you'd asked	58
+die soon	58
 algiers for	58
 likely win	58
 layla never	58
@@ -24471,6 +24917,7 @@ after three	57
 left arm	57
 government to	57
 foot on	57
+me sick	57
 his future	57
 broken the	57
 to about	57
@@ -24481,6 +24928,7 @@ played on	57
 ^ focus	57
 street and	57
 was enough	57
+me no	57
 here than	57
 my plans	57
 all good	57
@@ -24539,6 +24987,7 @@ is low	57
 he seldom	57
 are found	57
 a community	57
+did do	57
 normal to	57
 just turned	57
 even be	57
@@ -24584,6 +25033,7 @@ people the	57
 ^ phone	57
 a prank	57
 beauty and	57
+me exactly	57
 knows something	57
 give his	57
 our language	57
@@ -24685,6 +25135,7 @@ taste in	56
 freedom to	56
 let's discuss	56
 losing my	56
+lie in	56
 team won	56
 went well	56
 the seaside	56
@@ -24862,10 +25313,12 @@ the deepest	56
 the action	56
 forbidden to	56
 for forty	56
+me much	56
 as before	56
 is apparently	56
 enough water	56
 that shop	56
+touch me	56
 best player	56
 who'll be	56
 their daughter	56
@@ -24918,6 +25371,7 @@ investigating the	56
 than of	56
 to free	56
 at peace	56
+me first	56
 now i've	56
 actually have	56
 guess it	56
@@ -24933,6 +25387,7 @@ suggesting that	56
 be involved	56
 on oil	56
 until late	56
+live close	56
 kept quiet	56
 my university	56
 a junior	56
@@ -24987,6 +25442,7 @@ gets along	56
 he's now	56
 job back	56
 didn't respond	56
+heard me	56
 and helped	56
 sold all	56
 here except	56
@@ -25143,6 +25599,7 @@ they helped	55
 independent of	55
 are required	55
 foreign country	55
+did their	55
 myself from	55
 a battle	55
 you travel	55
@@ -25320,12 +25777,14 @@ tastes good	55
 paper is	55
 experience is	55
 behind this	55
+killing me	55
 get our	55
 regret this	55
 head off	55
 to classical	55
 to question	55
 his sleeve	55
+me look	55
 hope i'm	55
 can spend	55
 now lives	55
@@ -25473,6 +25932,7 @@ won't speak	55
 somebody was	55
 just having	55
 the broom	55
+expected me	55
 pulled off	55
 knew he'd	55
 to linda	55
@@ -25557,6 +26017,7 @@ we sang	54
 traveled around	54
 the benefit	54
 and we'll	54
+bit me	54
 in days	54
 keep away	54
 cream in	54
@@ -25609,6 +26070,7 @@ together we	54
 be poor	54
 too strong	54
 him yet	54
+catch me	54
 fish for	54
 the knives	54
 week but	54
@@ -25677,6 +26139,7 @@ taken from	54
 holding the	54
 her neck	54
 mountains of	54
+followed me	54
 stretched out	54
 of plastic	54
 a maid	54
@@ -25704,8 +26167,10 @@ paying the	54
 never visited	54
 of champagne	54
 breakfast is	54
+didn't die	54
 travel around	54
 ^ soccer	54
+invite me	54
 these trees	54
 these boxes	54
 old book	54
@@ -25756,6 +26221,7 @@ drink to	54
 this mean	54
 a blood	54
 traveling to	54
+live far	54
 customer service	54
 time passes	54
 less time	54
@@ -25830,6 +26296,7 @@ wanted my	54
 ^ wanna	54
 it's her	54
 ^ often	54
+just me	54
 got worse	54
 raised the	54
 sleeping with	54
@@ -25995,9 +26462,11 @@ a wet	53
 prayed for	53
 share my	53
 the thick	53
+me buy	53
 you offer	53
 haven't met	53
 don't study	53
+takes me	53
 stays in	53
 bent over	53
 broken leg	53
@@ -26018,6 +26487,7 @@ eating meat	53
 too fat	53
 committed a	53
 major in	53
+live at	53
 an alternative	53
 eating now	53
 stop now	53
@@ -26062,6 +26532,7 @@ he fled	53
 met your	53
 the tension	53
 discuss with	53
+me two	53
 i'd just	53
 just then	53
 at making	53
@@ -26095,6 +26566,7 @@ that important	53
 police searched	53
 that went	53
 let in	53
+times did	53
 never happens	53
 not happen	53
 a billion	53
@@ -26153,6 +26625,7 @@ against them	53
 found nothing	53
 they give	53
 months since	53
+me introduce	53
 be saved	53
 a stable	53
 my guess	53
@@ -26419,6 +26892,7 @@ ocean is	52
 hurt yourself	52
 replaced the	52
 took three	52
+me several	52
 we helped	52
 of democracy	52
 we set	52
@@ -26490,6 +26964,7 @@ gone up	52
 ^ nor	52
 manager of	52
 now have	52
+me waiting	52
 was frozen	52
 appearance of	52
 french has	52
@@ -26513,6 +26988,7 @@ off that	52
 he appeared	52
 don't stand	52
 read on	52
+permit me	52
 games on	52
 the tape	52
 a virus	52
@@ -26525,6 +27001,7 @@ didn't smoke	52
 weren't so	52
 ride my	52
 you're about	52
+fool me	52
 joy in	52
 this party	52
 had difficulty	52
@@ -26599,6 +27076,7 @@ town to	52
 making out	52
 been released	52
 important as	52
+me than	52
 i'm seeing	52
 we became	52
 the tub	52
@@ -26703,6 +27181,7 @@ shot and	52
 hated the	52
 which language	52
 student here	52
+rio de	52
 guy named	52
 golf with	52
 be first	52
@@ -26726,6 +27205,7 @@ where exactly	52
 can now	52
 be annoyed	52
 something here	52
+texted me	52
 ever does	52
 could've helped	52
 more weeks	52
@@ -26756,6 +27236,7 @@ bite you	51
 paris is	51
 italy is	51
 so cool	51
+cannot live	51
 reputation for	51
 no different	51
 was approaching	51
@@ -26783,6 +27264,7 @@ find yourself	51
 the harvest	51
 sister in	51
 your request	51
+lie on	51
 button on	51
 my part	51
 left your	51
@@ -26901,6 +27383,7 @@ i'm away	51
 would she	51
 will grow	51
 don't write	51
+me try	51
 didn't quite	51
 too noisy	51
 herself on	51
@@ -26936,6 +27419,7 @@ so rich	51
 my secret	51
 right with	51
 to spell	51
+knows me	51
 watching baseball	51
 understand them	51
 all there	51
@@ -27009,6 +27493,7 @@ at these	51
 this fact	51
 many eggs	51
 should drink	51
+me mad	51
 well together	51
 text is	51
 we're working	51
@@ -27022,6 +27507,7 @@ the wooden	51
 ^ different	51
 from getting	51
 a handkerchief	51
+not die	51
 begins with	51
 or bad	51
 the fig	51
@@ -27238,6 +27724,7 @@ not play	50
 ought not	50
 better care	50
 the responsibility	50
+me don't	50
 earth are	50
 right or	50
 there no	50
@@ -27432,6 +27919,7 @@ to poison	50
 out well	50
 share with	50
 contains a	50
+people die	50
 expect a	50
 it herself	50
 my grandfather's	50
@@ -27574,6 +28062,7 @@ cooking dinner	50
 one left	50
 good relationship	50
 only because	50
+did so	50
 put sugar	50
 my alarm	50
 a bow	50
@@ -27912,6 +28401,7 @@ also called	49
 had always	49
 job i	49
 house he	49
+me tonight	49
 a pistol	49
 a calculator	49
 by someone	49
@@ -27935,6 +28425,7 @@ while watching	49
 for reading	49
 like nothing	49
 fat and	49
+ignored me	49
 computer to	49
 just stand	49
 away my	49
@@ -27987,6 +28478,7 @@ public opinion	49
 by then	49
 my hometown	49
 runs the	49
+saved me	49
 interrupted by	49
 his attention	49
 of spain	49
@@ -28049,13 +28541,16 @@ children play	49
 the knowledge	49
 be worse	49
 ^ arabic	49
+middle class	49
 them was	49
 in green	49
 she meant	49
+have me	49
 it much	49
 much snow	49
 into you	49
 they passed	49
+^ ice	49
 are even	49
 billion people	49
 leave immediately	49
@@ -28071,6 +28566,7 @@ reach a	49
 found you	49
 of kids	49
 last two	49
+me finish	49
 ^ tanaka	49
 like children	49
 than their	49
@@ -28145,11 +28641,14 @@ stay but	49
 water over	49
 they cried	49
 they slept	49
+ignoring me	49
 long hours	49
+expects me	49
 up everything	49
 class to	49
 cook than	49
 and making	49
+or did	49
 you're pretty	49
 got their	49
 needs the	49
@@ -28183,12 +28682,14 @@ it'll work	49
 suddenly realized	49
 he swore	49
 scanned the	49
+me earlier	49
 they're afraid	49
 hell out	49
 bring his	49
 watched as	49
 the comments	49
 he buy	49
+de janeiro	49
 a peanut	49
 lost track	49
 much help	49
@@ -28210,6 +28711,7 @@ wedding dress	49
 isn't about	49
 just seen	49
 your password	49
+a middle	49
 one not	49
 still wanted	49
 were expecting	49
@@ -28217,6 +28719,7 @@ you kissed	49
 this more	49
 isn't right	49
 hate doing	49
+me aren't	49
 started eating	49
 been following	49
 should've taken	49
@@ -28408,6 +28911,7 @@ touched by	48
 elected president	48
 other animals	48
 this team	48
+accused me	48
 everyone i	48
 my youth	48
 with fire	48
@@ -28455,6 +28959,7 @@ rural area	48
 this dish	48
 stressed out	48
 the pan	48
+me nervous	48
 on but	48
 his emotions	48
 some pretty	48
@@ -28588,6 +29093,7 @@ them before	48
 fresh start	48
 after death	48
 our side	48
+whom did	48
 to animals	48
 it's way	48
 please close	48
@@ -28597,6 +29103,7 @@ your presence	48
 were up	48
 the accused	48
 he's angry	48
+me angry	48
 accused him	48
 ^ fresh	48
 ^ languages	48
@@ -28627,6 +29134,7 @@ ten times	48
 a greek	48
 doubt the	48
 that took	48
+teaching me	48
 i value	48
 i support	48
 was advised	48
@@ -28702,6 +29210,7 @@ pretty big	48
 think in	48
 fun as	48
 i'm bored	48
+me you'll	48
 start from	48
 her too	48
 a magic	48
@@ -28846,12 +29355,15 @@ add up	47
 got wet	47
 you're never	47
 filled up	47
+live longer	47
 war was	47
 this meeting	47
 was calm	47
+greeted me	47
 to collapse	47
 during our	47
 now at	47
+must die	47
 are suffering	47
 shouting at	47
 would cost	47
@@ -28902,6 +29414,7 @@ money now	47
 less expensive	47
 come pick	47
 or if	47
+be ill	47
 her plan	47
 for seven	47
 they grow	47
@@ -28953,6 +29466,7 @@ your flight	47
 plane crash	47
 last night's	47
 a radio	47
+forced me	47
 conscious of	47
 ^ chess	47
 not everybody	47
@@ -29011,6 +29525,7 @@ and economic	47
 weeks of	47
 soccer is	47
 was down	47
+treated me	47
 never dreamed	47
 letters in	47
 my ability	47
@@ -29143,6 +29658,7 @@ didn't change	47
 show his	47
 spend his	47
 he actually	47
+me away	47
 coming tomorrow	47
 but are	47
 they doing	47
@@ -29183,6 +29699,7 @@ issues with	47
 a fuck	47
 who caused	47
 don't recognize	47
+did just	47
 billion years	47
 who's coming	47
 really my	47
@@ -29215,6 +29732,7 @@ to french	47
 i'd see	47
 deserve this	47
 following us	47
+needed me	47
 things got	47
 be offended	47
 we're done	47
@@ -29289,6 +29807,7 @@ talk too	46
 thinking is	46
 into practice	46
 friends but	46
+did wrong	46
 or he	46
 making an	46
 your call	46
@@ -29498,6 +30017,7 @@ and thin	46
 were full	46
 that look	46
 my imagination	46
+off me	46
 truck is	46
 never looked	46
 lowered his	46
@@ -29909,6 +30429,7 @@ cannot get	45
 no match	45
 the earliest	45
 the increase	45
+ice is	45
 nose and	45
 solve it	45
 office was	45
@@ -29969,6 +30490,7 @@ results were	45
 you sick	45
 bad boy	45
 i'm dead	45
+might die	45
 i swim	45
 from morning	45
 girl on	45
@@ -30062,7 +30584,9 @@ in question	45
 fruit of	45
 later that	45
 could pass	45
+me well	45
 began his	45
+near me	45
 revealed the	45
 single person	45
 so complicated	45
@@ -30086,6 +30610,7 @@ anywhere near	45
 out every	45
 most is	45
 waste any	45
+me many	45
 use for	45
 is thought	45
 american and	45
@@ -30193,6 +30718,7 @@ more closely	45
 many opportunities	45
 defend the	45
 office today	45
+scares me	45
 convinced of	45
 kept my	45
 the cover	45
@@ -30235,12 +30761,14 @@ they wish	45
 is water	45
 a hopeless	45
 drink of	45
+couldn't live	45
 from outside	45
 drunk that	45
 he once	45
 the buck	45
 buying that	45
 and cultural	45
+ice skating	45
 rules to	45
 seldom does	45
 the massive	45
@@ -30303,6 +30831,7 @@ sentences and	45
 divided by	45
 the vatican	45
 the email	45
+between me	45
 this just	45
 a drinking	45
 that islam	45
@@ -30482,6 +31011,7 @@ promised you	44
 will lend	44
 might take	44
 should lose	44
+beside me	44
 one noticed	44
 ^ hunger	44
 line to	44
@@ -30511,6 +31041,7 @@ first child	44
 a serial	44
 school teacher	44
 your ability	44
+prevented me	44
 there's enough	44
 his lungs	44
 had four	44
@@ -30785,6 +31316,7 @@ their help	44
 either a	44
 wears the	44
 kept an	44
+me later	44
 coffee at	44
 art and	44
 up around	44
@@ -30819,6 +31351,7 @@ when have	44
 would hurt	44
 i trusted	44
 learn some	44
+all live	44
 sat around	44
 every saturday	44
 little older	44
@@ -30838,6 +31371,7 @@ short story	44
 embarrassed by	44
 leaned forward	44
 and shook	44
+did very	44
 one the	44
 right person	44
 bad driver	44
@@ -30859,6 +31393,7 @@ makes people	44
 life than	44
 a broom	44
 his grades	44
+that live	44
 really nervous	44
 teacher asked	44
 the ship's	44
@@ -30879,6 +31414,7 @@ he's learning	44
 fighting with	44
 his bags	44
 was displeased	44
+wrote me	44
 rode his	44
 asleep during	44
 brushed his	44
@@ -30942,6 +31478,7 @@ of options	44
 don't owe	44
 really say	44
 inspected the	44
+me borrow	44
 they're so	44
 her here	44
 you glad	44
@@ -31061,6 +31598,7 @@ knowledge and	43
 can't hide	43
 more polite	43
 but who	43
+led me	43
 today or	43
 work before	43
 fall from	43
@@ -31167,6 +31705,7 @@ from english	43
 sent us	43
 man came	43
 doctor was	43
+had me	43
 doctor says	43
 no no	43
 ahead with	43
@@ -31210,6 +31749,7 @@ a character	43
 his date	43
 ready soon	43
 his appointment	43
+is me	43
 i'm putting	43
 the jacket	43
 driven a	43
@@ -31225,6 +31765,7 @@ are alive	43
 like spinach	43
 full speed	43
 wall was	43
+neither did	43
 contributed to	43
 table was	43
 he soon	43
@@ -31237,6 +31778,7 @@ also want	43
 much beer	43
 come after	43
 bathroom is	43
+letting me	43
 of by	43
 would believe	43
 the rear	43
@@ -31276,6 +31818,7 @@ that gives	43
 very slow	43
 about twenty	43
 will require	43
+me even	43
 upon it	43
 kept to	43
 always looking	43
@@ -31344,6 +31887,7 @@ halfway through	43
 comfortable in	43
 snow this	43
 please look	43
+me move	43
 right man	43
 that type	43
 the fuel	43
@@ -31361,6 +31905,7 @@ honey is	43
 a couch	43
 your mother's	43
 vegetables in	43
+allowed me	43
 our daughter	43
 any work	43
 of juice	43
@@ -31513,6 +32058,7 @@ anyone help	43
 very mad	43
 ^ thankfully	43
 of ukraine	43
+die if	43
 ^ native	43
 ^ thy	43
 real world	43
@@ -31572,7 +32118,9 @@ boston so	43
 definitely be	43
 one told	43
 that number	43
+middle name	43
 ruined everything	43
+forget me	43
 would anybody	43
 stay very	43
 be last	43
@@ -31603,6 +32151,7 @@ else here	43
 crying and	43
 might've done	43
 in disbelief	43
+me you'd	43
 you'd already	43
 our jobs	43
 lord god	43
@@ -31620,6 +32169,7 @@ layla from	43
 layla said	43
 knew layla	43
 sami refused	43
+did whatever	43
 layla up	43
 sami finished	43
 sami looks	43
@@ -31666,6 +32216,7 @@ shouldn't talk	42
 leave home	42
 your position	42
 done about	42
+me whenever	42
 can't agree	42
 certain to	42
 is entirely	42
@@ -31742,6 +32293,7 @@ a loaf	42
 watering the	42
 when an	42
 the diet	42
+die from	42
 the rivers	42
 to ease	42
 in society	42
@@ -31832,6 +32384,7 @@ had lots	42
 came close	42
 her away	42
 so this	42
+ago did	42
 without looking	42
 york is	42
 minutes and	42
@@ -31847,6 +32400,7 @@ the symptoms	42
 bring myself	42
 know either	42
 cannot tell	42
+rather live	42
 lent you	42
 ^ information	42
 decided where	42
@@ -32102,6 +32656,7 @@ and lost	42
 he listens	42
 his fate	42
 who i'm	42
+me sing	42
 was learning	42
 hated his	42
 and disappeared	42
@@ -32120,6 +32675,7 @@ bike and	42
 towards her	42
 watches the	42
 eat much	42
+read me	42
 a digital	42
 after class	42
 currently in	42
@@ -32226,6 +32782,7 @@ heard voices	42
 be meeting	42
 still wearing	42
 we're pretty	42
+probably did	42
 was overweight	42
 often wears	42
 something i've	42
@@ -32375,12 +32932,14 @@ abandoned the	41
 were over	41
 so unhappy	41
 a turn	41
+all die	41
 fast and	41
 was fully	41
 team was	41
 heat and	41
 new product	41
 a kitchen	41
+very ill	41
 were different	41
 the label	41
 into pieces	41
@@ -32388,6 +32947,7 @@ set on	41
 out soon	41
 human mind	41
 the atomic	41
+ill in	41
 i'll fix	41
 found their	41
 feed your	41
@@ -32403,6 +32963,7 @@ pushed his	41
 music teacher	41
 cried all	41
 long journey	41
+^ lie	41
 him it	41
 this office	41
 first man	41
@@ -32834,6 +33395,7 @@ aren't always	41
 playing guitar	41
 sentence and	41
 any sleep	41
+me i'd	41
 peel the	41
 wasn't your	41
 kicked off	41
@@ -32893,6 +33455,7 @@ feeling pretty	41
 hates this	41
 be fooled	41
 heard everything	41
+mentally ill	41
 ^ muhammad	41
 didn't steal	41
 hanging up	41
@@ -33020,6 +33583,7 @@ to meeting	40
 ^ needless	40
 wallet was	40
 you mad	40
+encouraged me	40
 questions and	40
 lower than	40
 decorated with	40
@@ -33206,6 +33770,7 @@ loses his	40
 work alone	40
 she wondered	40
 he hired	40
+he live	40
 buy tickets	40
 this bad	40
 not listen	40
@@ -33259,6 +33824,7 @@ filed a	40
 is somewhere	40
 every three	40
 from yours	40
+but did	40
 burned his	40
 she noticed	40
 ticket is	40
@@ -33337,6 +33903,7 @@ of falling	40
 of just	40
 any real	40
 as tough	40
+suit me	40
 shows a	40
 my high	40
 many trees	40
@@ -33428,6 +33995,7 @@ at fault	40
 uses this	40
 is smoking	40
 more chance	40
+pushed me	40
 a stubborn	40
 advised to	40
 dressing room	40
@@ -33497,6 +34065,7 @@ had lied	40
 deserves the	40
 is paid	40
 ring on	40
+kicked me	40
 favorite book	40
 get himself	40
 stupid questions	40
@@ -33506,6 +34075,7 @@ to release	40
 pretty close	40
 never spoken	40
 she know	40
+handed me	40
 her lover	40
 she washed	40
 wake her	40
@@ -33519,6 +34089,7 @@ was packed	40
 ^ mix	40
 a verb	40
 so was	40
+expecting me	40
 herd of	40
 and walk	40
 i'm unable	40
@@ -33691,6 +34262,7 @@ ivy vines	40
 jonas found	40
 that's because	39
 that's possible	39
+scared me	39
 english very	39
 making her	39
 the happiness	39
@@ -33898,6 +34470,7 @@ tired he	39
 have married	39
 been changed	39
 practice the	39
+me then	39
 heavy traffic	39
 today's paper	39
 chance he	39
@@ -34034,6 +34607,7 @@ them right	39
 manages to	39
 ^ switzerland	39
 happily married	39
+me use	39
 you'd let	39
 minutes from	39
 there had	39
@@ -34204,6 +34778,7 @@ honestly i	39
 much they	39
 pushed him	39
 survive on	39
+worries me	39
 others is	39
 maybe she	39
 the loud	39
@@ -34233,6 +34808,7 @@ he ignored	39
 was denied	39
 he in	39
 was granted	39
+brings me	39
 very fat	39
 ran the	39
 hasn't made	39
@@ -34401,6 +34977,7 @@ drinking problem	39
 anyone do	39
 very aggressive	39
 sri lanka	39
+would lie	39
 could've happened	39
 didn't anyone	39
 village of	39
@@ -34460,6 +35037,7 @@ sent them	38
 their books	38
 of minutes	38
 him he's	38
+annoy me	38
 ^ wolves	38
 believe my	38
 busy man	38
@@ -34607,6 +35185,7 @@ a hunch	38
 am interested	38
 the passage	38
 high blood	38
+me questions	38
 you're much	38
 many parts	38
 going swimming	38
@@ -34683,6 +35262,7 @@ in hokkaido	38
 the luggage	38
 hope i'll	38
 got plenty	38
+me speak	38
 dollars an	38
 the wheat	38
 tennis racket	38
@@ -34742,6 +35322,7 @@ want everything	38
 than twenty	38
 still open	38
 she hit	38
+me such	38
 see through	38
 pass on	38
 water please	38
@@ -34810,6 +35391,7 @@ word on	38
 my order	38
 truth but	38
 studying abroad	38
+woke me	38
 bring that	38
 happens again	38
 offered his	38
@@ -34874,6 +35456,7 @@ some words	38
 smoke here	38
 my concern	38
 rain for	38
+keeps me	38
 goes swimming	38
 blond hair	38
 cream and	38
@@ -34884,6 +35467,7 @@ whales are	38
 then do	38
 so does	38
 something up	38
+me without	38
 escaped the	38
 ^ hot	38
 draw the	38
@@ -34972,6 +35556,7 @@ sitting with	38
 seldom do	38
 church with	38
 followed her	38
+treats me	38
 like traveling	38
 of stories	38
 fur coat	38
@@ -35024,6 +35609,7 @@ no experience	38
 is leading	38
 his chin	38
 died after	38
+amazes me	38
 no bounds	38
 finding it	38
 doesn't read	38
@@ -35174,6 +35760,7 @@ aren't like	38
 the cia	38
 a kidney	38
 email to	38
+did have	38
 respect your	38
 to mom	38
 started barking	38
@@ -35200,6 +35787,7 @@ this mosque	38
 is retired	38
 into berber	38
 quran in	38
+needs me	38
 hitting on	38
 stole it	38
 of mistake	38
@@ -35702,6 +36290,7 @@ other night	37
 people really	37
 this beach	37
 and stayed	37
+drives me	37
 reaction to	37
 don't share	37
 language the	37
@@ -35766,6 +36355,7 @@ lost to	37
 confused with	37
 of politics	37
 out right	37
+today did	37
 performance of	37
 it snow	37
 you prepared	37
@@ -35929,6 +36519,7 @@ installed a	37
 beyond our	37
 father didn't	37
 eating his	37
+vice president	37
 and security	37
 radio station	37
 know our	37
@@ -36076,6 +36667,7 @@ serious relationship	37
 was intrigued	37
 they've lost	37
 drove past	37
+impress me	37
 checked on	37
 the laptop	37
 kissed a	37
@@ -36104,6 +36696,7 @@ i'd expected	37
 may of	37
 for like	37
 the bullseye	37
+text me	37
 many canadians	37
 morocco and	37
 his van	37
@@ -36144,6 +36737,7 @@ who let	36
 not less	36
 certain of	36
 set your	36
+me wrong	36
 not smoke	36
 act in	36
 overcome the	36
@@ -36153,6 +36747,7 @@ your answers	36
 income is	36
 pain of	36
 more a	36
+divide the	36
 here first	36
 girl you	36
 i'm counting	36
@@ -36169,6 +36764,7 @@ to withdraw	36
 valuable than	36
 money can	36
 the teeth	36
+me these	36
 garbage disposal	36
 virtue of	36
 was defeated	36
@@ -36274,6 +36870,7 @@ yet another	36
 word he	36
 something the	36
 person can	36
+live long	36
 doctor gave	36
 be unable	36
 was fined	36
@@ -36373,6 +36970,7 @@ english fluently	36
 free this	36
 from somewhere	36
 as hot	36
+struck me	36
 she chose	36
 cannot understand	36
 was slightly	36
@@ -36506,6 +37104,7 @@ carry her	36
 the eight	36
 music on	36
 sit and	36
+always did	36
 ^ wood	36
 our neighbor	36
 if by	36
@@ -36764,6 +37363,7 @@ june of	36
 on google	36
 gold coins	36
 really isn't	36
+sell me	36
 have beautiful	36
 both had	36
 ^ slowly	36
@@ -36844,6 +37444,7 @@ to imply	36
 several languages	36
 much junk	36
 drink from	36
+did really	36
 mary's hair	36
 understands that	36
 mom i	36
@@ -37003,6 +37604,7 @@ smoking and	35
 you solve	35
 the like	35
 look just	35
+me good	35
 associate with	35
 started this	35
 your friendship	35
@@ -37125,6 +37727,8 @@ changes to	35
 at in	35
 goods are	35
 summer and	35
+and ice	35
+like ice	35
 my kid	35
 include the	35
 are yellow	35
@@ -37133,7 +37737,9 @@ of drinks	35
 recite the	35
 keeping the	35
 she screamed	35
+interrupt me	35
 be healthy	35
+force me	35
 preferable to	35
 eat whatever	35
 it come	35
@@ -37181,6 +37787,7 @@ mother would	35
 a temple	35
 the explanation	35
 has opened	35
+seriously ill	35
 can neither	35
 parents aren't	35
 defeated the	35
@@ -37283,6 +37890,7 @@ moment for	35
 you're mistaken	35
 and closer	35
 can that	35
+i lie	35
 happy ending	35
 a noble	35
 a salesman	35
@@ -37315,6 +37923,7 @@ with fresh	35
 explanation was	35
 burning house	35
 to crawl	35
+hold me	35
 the products	35
 his opinions	35
 out against	35
@@ -37467,6 +38076,7 @@ happened there	35
 fed his	35
 this because	35
 changes his	35
+notice me	35
 check his	35
 police had	35
 reflected in	35
@@ -37546,10 +38156,12 @@ let myself	35
 foolish enough	35
 lunch now	35
 finding out	35
+live my	35
 a vacuum	35
 bedroom window	35
 special to	35
 about buying	35
+visited me	35
 persuade her	35
 car by	35
 could sit	35
@@ -37575,11 +38187,13 @@ was sold	35
 you drinking	35
 long i	35
 toll on	35
+did things	35
 he prayed	35
 point at	35
 likes a	35
 ^ absolutely	35
 then we'll	35
+drove me	35
 to rewrite	35
 innocent people	35
 he served	35
@@ -37738,6 +38352,7 @@ mary's office	35
 birthday was	35
 that piece	35
 she learn	35
+avoiding me	35
 the medication	35
 least as	35
 seeks to	35
@@ -37775,6 +38390,7 @@ shouldn't drink	35
 chances to	35
 switched to	35
 use these	35
+now live	35
 been hanging	35
 guys like	35
 french now	35
@@ -37960,6 +38576,7 @@ behave yourself	34
 your emotions	34
 about such	34
 eaten so	34
+much ice	34
 brush up	34
 your dress	34
 age i	34
@@ -38010,6 +38627,7 @@ tourists in	34
 of doubt	34
 three cars	34
 your kind	34
+spare me	34
 financial problems	34
 passed his	34
 think our	34
@@ -38044,6 +38662,7 @@ captured the	34
 of bees	34
 for students	34
 the slope	34
+did our	34
 since we've	34
 aim at	34
 fight to	34
@@ -38062,6 +38681,7 @@ dog had	34
 ask about	34
 in flames	34
 the household	34
+me leave	34
 stuff to	34
 is subject	34
 send my	34
@@ -38099,6 +38719,7 @@ is entitled	34
 of medical	34
 gone and	34
 will fail	34
+the cd	34
 i've no	34
 went ahead	34
 feelings and	34
@@ -38157,6 +38778,7 @@ still no	34
 still busy	34
 hope we'll	34
 first came	34
+me seriously	34
 hold her	34
 bet i	34
 his assistant	34
@@ -38221,6 +38843,7 @@ habit to	34
 i shut	34
 be opened	34
 a reflection	34
+phoned me	34
 so my	34
 fresh fruit	34
 cream for	34
@@ -38343,6 +38966,7 @@ the leftovers	34
 busy for	34
 this my	34
 thing of	34
+me until	34
 this pair	34
 the agency	34
 cat doesn't	34
@@ -38352,6 +38976,7 @@ honored to	34
 trip in	34
 met yesterday	34
 their gloves	34
+look me	34
 this accident	34
 and development	34
 safe from	34
@@ -38360,6 +38985,7 @@ new in	34
 better days	34
 for change	34
 the butcher	34
+sold me	34
 wide and	34
 are blue	34
 this family	34
@@ -38371,6 +38997,7 @@ to clarify	34
 of birth	34
 they no	34
 the route	34
+informed me	34
 day because	34
 we split	34
 were such	34
@@ -38437,6 +39064,7 @@ will increase	34
 youngest of	34
 felt in	34
 my rights	34
+me check	34
 war has	34
 finger at	34
 more space	34
@@ -38455,6 +39083,7 @@ i've taken	34
 everything down	34
 a widower	34
 her i'm	34
+me since	34
 was blue	34
 reached an	34
 i'll wash	34
@@ -38470,6 +39099,7 @@ what he'll	34
 future generations	34
 on water	34
 were sorry	34
+live as	34
 are crying	34
 children by	34
 brother lives	34
@@ -38694,6 +39324,7 @@ the rocky	34
 amongst the	34
 friend isn't	34
 new here	34
+won't live	34
 shame that	34
 i explain	34
 i've promised	34
@@ -38785,6 +39416,7 @@ mary's not	34
 money doing	34
 never considered	34
 must really	34
+eat ice	34
 you seeing	34
 directly at	34
 protect himself	34
@@ -39091,6 +39723,7 @@ went hunting	33
 ^ salt	33
 old castle	33
 climb trees	33
+drop me	33
 when speaking	33
 english isn't	33
 speaks german	33
@@ -39238,6 +39871,7 @@ now all	33
 crawled out	33
 the tablecloth	33
 got through	33
+me could	33
 ^ chocolate	33
 be important	33
 want someone	33
@@ -39254,6 +39888,7 @@ be turned	33
 so cruel	33
 buy such	33
 you'll end	33
+little did	33
 dress like	33
 those three	33
 a custom	33
@@ -39363,638 +39998,3 @@ married my	33
 an incredibly	33
 like japanese	33
 at reading	33
-countries and	33
-know there's	33
-and understand	33
-not impossible	33
-accept our	33
-^ louis	33
-to cats	33
-cooked for	33
-blamed the	33
-she borrowed	33
-time passed	33
-goodbye and	33
-we begin	33
-shows up	33
-main thing	33
-afraid i'm	33
-of as	33
-food as	33
-^ detective	33
-both men	33
-abroad in	33
-these tickets	33
-on i'll	33
-ever loved	33
-train that	33
-didn't fit	33
-bought in	33
-been published	33
-and beyond	33
-seem that	33
-reservation for	33
-the book's	33
-a mutual	33
-sugar is	33
-the characters	33
-short stories	33
-sentence to	33
-smells of	33
-a cash	33
-this garden	33
-of crime	33
-reading novels	33
-this application	33
-can join	33
-you weigh	33
-this lesson	33
-this exam	33
-hire him	33
-lives to	33
-a wallet	33
-taste better	33
-to peel	33
-been difficult	33
-these pants	33
-room on	33
-big eyes	33
-things here	33
-it's illegal	33
-i've run	33
-or tea	33
-beautiful things	33
-worked until	33
-ate one	33
-finish her	33
-into debt	33
-of christmas	33
-be delighted	33
-the lovely	33
-out she	33
-a bribe	33
-of christianity	33
-before them	33
-must love	33
-heads of	33
-never walk	33
-both french	33
-to rule	33
-^ feed	33
-feel i	33
-you hungry	33
-and won	33
-he blew	33
-trust people	33
-not belong	33
-birds have	33
-confidence and	33
-respect is	33
-and tie	33
-stupid and	33
-aunt is	33
-australia or	33
-try some	33
-to locate	33
-oh you're	33
-animals have	33
-a dolphin	33
-just does	33
-his master	33
-strange man	33
-we're always	33
-couple more	33
-had great	33
-a lorry	33
-a raft	33
-wealth and	33
-his experience	33
-one morning	33
-friend has	33
-i've looked	33
-with most	33
-whom we	33
-guy like	33
-a buyer	33
-the polls	33
-^ um	33
-are truly	33
-you've only	33
-filling in	33
-park yesterday	33
-the mysterious	33
-between an	33
-say your	33
-we've met	33
-think to	33
-free in	33
-^ adam	33
-don't happen	33
-race is	33
-th is	33
-old you	33
-friday the	33
-a legal	33
-and full	33
-for asking	33
-heading for	33
-in i	33
-a shy	33
-across his	33
-kilograms of	33
-so embarrassed	33
-coming or	33
-in marriage	33
-parties are	33
-exactly a	33
-workers to	33
-water as	33
-a microscope	33
-an antique	33
-leaves a	33
-magnifying glass	33
-civil rights	33
-mouth full	33
-the lucky	33
-was signed	33
-week with	33
-should show	33
-house this	33
-tennis this	33
-but please	33
-our land	33
-hot coffee	33
-pay much	33
-work when	33
-night so	33
-i flew	33
-kill all	33
-murder and	33
-fresh and	33
-also know	33
-the changing	33
-child he	33
-washed their	33
-children often	33
-taught to	33
-love playing	33
-always told	33
-protection of	33
-she woke	33
-true for	33
-we sometimes	33
-are prepared	33
-music with	33
-we're friends	33
-told by	33
-breakfast every	33
-i fail	33
-a stronger	33
-is arriving	33
-^ hear	33
-to anger	33
-shower every	33
-together all	33
-won an	33
-traveled all	33
-coffee every	33
-which makes	33
-she graduated	33
-being at	33
-a haunted	33
-every second	33
-luck with	33
-reading about	33
-great things	33
-my aunt's	33
-this early	33
-at skiing	33
-have drunk	33
-can't deal	33
-plenty to	33
-day except	33
-at drawing	33
-very efficient	33
-are calling	33
-serious mistake	33
-the voices	33
-buy new	33
-better understand	33
-to south	33
-never believed	33
-hurt by	33
-be hurt	33
-fingers on	33
-can't forgive	33
-irritated by	33
-always look	33
-scared as	33
-it's sad	33
-we celebrate	33
-car crash	33
-already too	33
-their mistakes	33
-a spiritual	33
-wouldn't speak	33
-^ build	33
-childhood in	33
-charges against	33
-strange noises	33
-gun was	33
-always talks	33
-tourists visit	33
-between him	33
-^ victory	33
-be brave	33
-the beaches	33
-didn't complain	33
-myself into	33
-might see	33
-filthy rich	33
-his wish	33
-stored in	33
-creator of	33
-that beach	33
-a fraud	33
-the principles	33
-others think	33
-foreign policy	33
-living is	33
-there looking	33
-tomorrow it	33
-said last	33
-seen again	33
-when two	33
-hear someone	33
-a missing	33
-the shots	33
-they're my	33
-first world	33
-own this	33
-everybody says	33
-why no	33
-the culprit	33
-goal was	33
-to scratch	33
-the breakfast	33
-the korean	33
-a trial	33
-slipped into	33
-^ philosophy	33
-philosophy is	33
-than gold	33
-picked on	33
-jam on	33
-more so	33
-been running	33
-breast cancer	33
-^ agriculture	33
-bruise on	33
-his reasons	33
-had decided	33
-confirm that	33
-daughter who	33
-she cooked	33
-wife doesn't	33
-of laughter	33
-has money	33
-of honey	33
-he's gonna	33
-he complained	33
-he prepared	33
-he advised	33
-and makes	33
-he removed	33
-he translated	33
-hasn't read	33
-didn't hesitate	33
-he's sitting	33
-he searched	33
-wondering why	33
-and works	33
-hurried back	33
-just playing	33
-to torture	33
-an arrogant	33
-a monk	33
-open with	33
-car while	33
-his nails	33
-angry but	33
-he inherited	33
-where her	33
-wrapped around	33
-handed her	33
-and waved	33
-only get	33
-boy with	33
-nowhere else	33
-of cookies	33
-and heard	33
-are arguing	33
-a culture	33
-she quit	33
-a guess	33
-her ears	33
-she's making	33
-started dancing	33
-speaks a	33
-terrible things	33
-she owns	33
-likes reading	33
-only interested	33
-shared her	33
-is positive	33
-her food	33
-traveling around	33
-beautiful young	33
-with hot	33
-for college	33
-love letters	33
-but decided	33
-walk out	33
-and married	33
-stuck with	33
-cash on	33
-always getting	33
-directly from	33
-^ based	33
-expect them	33
-tried this	33
-square root	33
-^ translation	33
-getting pretty	33
-there's going	33
-and these	33
-find everything	33
-an evening	33
-have guests	33
-trip and	33
-of girl	33
-kept going	33
-that possibility	33
-you'll just	33
-been saying	33
-today it's	33
-a force	33
-no rush	33
-your profile	33
-the user	33
-know just	33
-places where	33
-the darkest	33
-american dream	33
-was headed	33
-some areas	33
-the possibilities	33
-other nations	33
-continue this	33
-eaten yet	33
-guys know	33
-like riding	33
-he's also	33
-also said	33
-only speaks	33
-she's eating	33
-about sports	33
-really am	33
-of woman	33
-let's order	33
-feeling really	33
-not kill	33
-need these	33
-shit in	33
-my most	33
-it's sunny	33
-the crimes	33
-translate from	33
-attend that	33
-kids love	33
-wrong turn	33
-a friendship	33
-was weird	33
-he created	33
-varieties of	33
-are meant	33
-needed him	33
-the camel	33
-single thing	33
-the onions	33
-he's leaving	33
-a swiss	33
-protect their	33
-southern hemisphere	33
-would someone	33
-has what	33
-speak turkish	33
-can lose	33
-lower your	33
-he's decided	33
-your enemies	33
-the environmental	33
-done right	33
-giving birth	33
-tom's explanation	33
-a dishwasher	33
-tom's dream	33
-to board	33
-the mattress	33
-very tense	33
-a vaccine	33
-color are	33
-year later	33
-that seem	33
-shalt not	33
-homeless man	33
-lot less	33
-i'm totally	33
-^ italians	33
-he learnt	33
-but without	33
-species in	33
-so soft	33
-the egyptian	33
-can finally	33
-wouldn't buy	33
-a software	33
-was sacked	33
-would eventually	33
-vast majority	33
-their guns	33
-take control	33
-be needed	33
-was huge	33
-not today	33
-he's mad	33
-of busy	33
-making dinner	33
-last seen	33
-pregnant women	33
-she intends	33
-has bad	33
-glad i'm	33
-go meet	33
-other as	33
-soap opera	33
-youtube video	33
-the cosmos	33
-discussed this	33
-bullied at	33
-a burger	33
-as excited	33
-we're staying	33
-to interact	33
-be published	33
-something right	33
-likes boston	33
-construction worker	33
-yesterday in	33
-on between	33
-tom's question	33
-mary's death	33
-stopped him	33
-too spicy	33
-likes living	33
-as mary's	33
-his password	33
-enjoy studying	33
-he'd wanted	33
-dating for	33
-where tom's	33
-are amazing	33
-he's dead	33
-listen and	33
-allow this	33
-you're likely	33
-a nightclub	33
-money right	33
-time he's	33
-own home	33
-she's now	33
-i'm lying	33
-pregnant and	33
-^ how'd	33
-my mental	33
-^ hedgehogs	33
-ok i'll	33
-cowboy hat	33
-same hotel	33
-has value	33
-tom's home	33
-great teacher	33
-age isn't	33
-who turned	33
-is ignoring	33
-in kindergarten	33
-they discovered	33
-tow truck	33
-is october	33
-a dictator	33
-a ski	33
-drinks for	33
-ever know	33
-the throat	33
-new south	33
-the vocabulary	33
-days were	33
-in tagalog	33
-need us	33
-really tell	33
-have anybody	33
-stuff and	33
-couldn't breathe	33
-what brings	33
-would've let	33
-find somewhere	33
-accidentally shot	33
-still together	33
-healthier food	33
-be terrified	33
-drank all	33
-working alone	33
-for yourselves	33
-follow tom's	33
-religion in	33
-are huge	33
-he baked	33
-never understood	33
-understand tom's	33
-herself if	33
-his kitchen	33
-the paperwork	33
-already spoken	33
-wish we'd	33
-a monday	33
-there somewhere	33
-effects on	33
-i'd wait	33
-stopped going	33
-looked outside	33
-shouldn't try	33
-he's sorry	33
-what're the	33
-song you	33
-right path	33
-were canadians	33
-aren't hungry	33
-both going	33
-he's gay	33
-control your	33
-watched that	33
-why exactly	33
-the diner	33
-earl grey	33
-dirt road	33
-the folder	33
-sees you	33
-watching his	33
-michael and	33
-^ authorities	33
-language family	33
-we sing	33
-old isn't	33
-off again	33
-better driver	33
-stranded in	33
-went silent	33
-they taught	33
-political crisis	33
-good drummer	33
-kill his	33
-to detect	33
-hadn't promised	33
-be skeptical	33
-swim better	33
-many french	33
-layla what	33
-invited layla	33
-hit layla	33
-sami agreed	33
-was smarter	33
-never denied	33
-started hanging	33
-hoping we'd	33
-they'd go	33
-really supposed	33
-likely cry	33
-admitted she'd	33
-creeped out	33
-leaving australia	33
-berber every	33
-algeria produces	33
-and aaron	33
-the jackals	33
-^ michael's	33
-yuri is	33
-bangladesh bank	33
-amanda was	33
-martha in	33
-for sandra	33
-felix didn't	33
-jonas didn't	33
-alberto had	33
-with melissa	33
-wish adriano	33
-diego didn't	33
-boris saw	33
-dmitri and	33

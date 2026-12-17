@@ -70,6 +70,16 @@ final class WordSuggest {
     /** l' + a word, for elisions not in the list (the common ones are: j'ai, c'est). */
     static final double ELISION_PENALTY = 2.0;
     static final int SHOWN = 3;
+    /** Your own words: 1.5 × log2(1 + times written), at most this. */
+    static final double YOURS_MAX = 4.0;
+    /** Following the word(s) before, from the shipped pairs and triples: at most this. */
+    static final double SHIPPED_CONTEXT = 6.0;
+    /** Following them in what you wrote: 1.5 × log2(1 + 2 × triples + pairs), at most this. */
+    static final double YOUR_CONTEXT = 5.0;
+    static final double CONTEXT_MAX = 8.0;
+    /** Next words: how common counts less, the words before count more. */
+    static final double NEXT_FREQUENCY = 0.4;
+    static final double NEXT_CONTEXT = 1.5;
 
     /** French elisions, typed as two parts: l' + homme. */
     private static final Set<String> FR_CLITICS = new HashSet<>(java.util.Arrays.asList(
@@ -89,11 +99,25 @@ final class WordSuggest {
     private final String[] norms;
     /** The same without apostrophes: "jai" finds j'ai, "dont" finds don't. */
     private final String[] loose;
+    /** Lower case, accents kept: the key for the pairs, triples and your counts. */
+    private final String[] lowers;
     private final byte[] zipf;
     private final Map<Character, int[]> byFirst;
     private final Map<String, Integer> byNorm = new HashMap<>();
+    /** Lower case (accents kept) → index, for the pairs and triples. */
+    private final Map<String, Integer> byLower = new HashMap<>();
+    /** Word (or "^") → followers, each (index << 32 | count); and their total. */
+    private final Map<String, long[]> pairs = new HashMap<>();
+    private final Map<String, Long> pairTotals = new HashMap<>();
+    /** "Word word" → followers, the same way. */
+    private final Map<String, long[]> triples = new HashMap<>();
+    private final Map<String, Long> tripleTotals = new HashMap<>();
 
     WordSuggest(String language, List<String> lines) {
+        this(language, lines, Collections.emptyList(), Collections.emptyList());
+    }
+
+    WordSuggest(String language, List<String> lines, List<String> pairLines, List<String> tripleLines) {
         this.language = language;
         List<String> w = new ArrayList<>();
         List<Byte> z = new ArrayList<>();
@@ -110,6 +134,7 @@ final class WordSuggest {
         words = w.toArray(new String[0]);
         norms = new String[words.length];
         loose = new String[words.length];
+        lowers = new String[words.length];
         zipf = new byte[words.length];
         Map<Character, List<Integer>> first = new HashMap<>();
         for (int i = 0; i < words.length; i++) {
@@ -118,6 +143,8 @@ final class WordSuggest {
             zipf[i] = z.get(i);
             if (norms[i].isEmpty()) continue;
             byNorm.putIfAbsent(norms[i], i);
+            lowers[i] = LearnedWords.lower(words[i]);
+            byLower.putIfAbsent(lowers[i], i);
             first.computeIfAbsent(norms[i].charAt(0), k -> new ArrayList<>()).add(i);
         }
         byFirst = new HashMap<>();
@@ -125,6 +152,34 @@ final class WordSuggest {
             int[] a = new int[e.getValue().size()];
             for (int i = 0; i < a.length; i++) a[i] = e.getValue().get(i);
             byFirst.put(e.getKey(), a);
+        }
+        readGrams(pairLines, pairs, pairTotals);
+        readGrams(tripleLines, triples, tripleTotals);
+    }
+
+    /** "a b<TAB>count" lines: everything before the last word is the key. */
+    private void readGrams(List<String> lines, Map<String, long[]> out, Map<String, Long> totals) {
+        Map<String, List<Long>> m = new HashMap<>();
+        for (String line : lines) {
+            int tab = line.indexOf('\t');
+            int space = tab < 0 ? -1 : line.lastIndexOf(' ', tab);
+            if (space <= 0) continue;
+            Integer idx = byLower.get(line.substring(space + 1, tab));
+            if (idx == null) continue;
+            long count;
+            try {
+                count = Long.parseLong(line.substring(tab + 1).trim());
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            String key = line.substring(0, space);
+            m.computeIfAbsent(key, k -> new ArrayList<>()).add(((long) idx << 32) | (count & 0xffffffffL));
+            totals.merge(key, count, Long::sum);
+        }
+        for (Map.Entry<String, List<Long>> e : m.entrySet()) {
+            long[] a = new long[e.getValue().size()];
+            for (int i = 0; i < a.length; i++) a[i] = e.getValue().get(i);
+            out.put(e.getKey(), a);
         }
     }
 
@@ -138,21 +193,26 @@ final class WordSuggest {
         }
         Context app = ctx.getApplicationContext();
         loader.execute(() -> {
-            List<String> lines = new ArrayList<>();
-            try (InputStream in = app.getAssets().open("suggest/" + language + "_words.txt");
-                 BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = r.readLine()) != null) lines.add(line);
-            } catch (IOException e) {
-                Log.w(TAG, "No word list for " + language, e);
-            }
-            WordSuggest s = new WordSuggest(language, lines);
+            WordSuggest s = new WordSuggest(language, asset(app, language + "_words.txt"),
+                    asset(app, language + "_pairs.txt"), asset(app, language + "_triples.txt"));
             synchronized (loaded) {
                 loaded.put(language, s);
                 loading.remove(language);
             }
         });
         return null;
+    }
+
+    private static List<String> asset(Context app, String name) {
+        List<String> lines = new ArrayList<>();
+        try (InputStream in = app.getAssets().open("suggest/" + name);
+             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) lines.add(line);
+        } catch (IOException e) {
+            Log.w(TAG, "No " + name, e);
+        }
+        return lines;
     }
 
     /** Lower case, accents off: "Été" and "ete" are the same. Apostrophes and hyphens stay. */
@@ -176,16 +236,26 @@ final class WordSuggest {
      * best first. {@code myWords} are the dictionary's own words.
      */
     List<Suggestion> typing(String typed, boolean qwerty, Collection<String> myWords) {
+        return typing(null, null, typed, qwerty, myWords, null, Collections.emptySet());
+    }
+
+    /**
+     * As above, after {@code prev2 prev1} (lower case; "^" for a sentence
+     * start), with what you wrote ({@code mine}) and the hidden words.
+     */
+    List<Suggestion> typing(String prev2, String prev1, String typed, boolean qwerty, Collection<String> myWords,
+                            LearnedWords.Data mine, Set<String> hidden) {
         if (typed == null || typed.isEmpty()) return Collections.emptyList();
+        Map<String, Double> context = context(prev2, prev1, mine);
         List<Suggestion> found = new ArrayList<>();
-        collect(norm(typed), "", qwerty, myWords, found);
+        collect(norm(typed), "", qwerty, myWords, mine, context, found);
         // l'hom → l' + homme, for elided forms not in the list themselves
         int apos = typed.indexOf('\'') >= 0 ? typed.indexOf('\'') : typed.indexOf('\u2019');
         if ("fr".equals(language) && apos > 0 && apos < typed.length() - 1
                 && FR_CLITICS.contains(norm(typed.substring(0, apos)))) {
             String clitic = typed.substring(0, apos + 1).replace('\u2019', '\'');
             List<Suggestion> after = new ArrayList<>();
-            collect(norm(typed.substring(apos + 1)), clitic, qwerty, null, after);
+            collect(norm(typed.substring(apos + 1)), clitic, qwerty, null, null, Collections.emptyMap(), after);
             for (Suggestion s : after) {
                 // Only before a vowel or h, and not on short words (j'à, j'au).
                 String rest = norm(s.word.substring(clitic.length()));
@@ -198,16 +268,111 @@ final class WordSuggest {
         List<Suggestion> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (Suggestion s : found) {
-            if (!seen.add(norm(s.word))) continue;
+            String n = norm(s.word);
+            if (hidden.contains(n) || !seen.add(n)) continue;
             out.add(s);
             if (out.size() == SHOWN) break;
         }
         return out;
     }
 
+    /**
+     * Words to write next, after {@code prev2 prev1} (lower case; "^" alone
+     * for a sentence start), best first: those that followed these words,
+     * in the shipped pairs and triples and in what you wrote, then the most
+     * common words to fill up.
+     */
+    List<Suggestion> next(String prev2, String prev1, int limit, Collection<String> myWords,
+                          LearnedWords.Data mine, Set<String> hidden) {
+        if (prev1 == null || prev1.isEmpty()) prev1 = "^";
+        Map<String, Double> context = context(prev2, prev1, mine);
+        Set<String> dict = new HashSet<>();
+        if (myWords != null) for (String w : myWords) dict.add(LearnedWords.lower(w));
+        List<Suggestion> found = new ArrayList<>();
+        for (Map.Entry<String, Double> e : context.entrySet()) {
+            String lw = e.getKey();
+            Integer i = byLower.get(lw);
+            String word = i != null ? words[i] : mine != null ? mine.form(lw) : lw;
+            double f = i != null ? zipf[i] / 10.0 : 0;
+            double s = f * NEXT_FREQUENCY + yours(lw, mine, dict) + e.getValue() * NEXT_CONTEXT;
+            found.add(new Suggestion(word, false, s));
+        }
+        found.sort((x, y) -> Double.compare(y.score, x.score));
+        List<Suggestion> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        seen.add(norm(prev1));
+        for (Suggestion s : found) {
+            String n = norm(s.word);
+            if (hidden.contains(n) || !seen.add(n)) continue;
+            out.add(s);
+            if (out.size() == limit) return out;
+        }
+        for (int i = 0; i < words.length && out.size() < limit; i++) {
+            String n = norms[i];
+            if (n.length() < 2 && !"a".equals(n) && !"i".equals(n) && !"y".equals(n)) continue;
+            if (hidden.contains(n) || !seen.add(n)) continue;
+            out.add(new Suggestion(words[i], false, zipf[i] / 10.0 * NEXT_FREQUENCY));
+        }
+        return out;
+    }
+
+    /** Your own words: written often, or in My words. */
+    private static double yours(String lw, LearnedWords.Data mine, Set<String> dict) {
+        double y = 0;
+        if (mine != null) {
+            int c = mine.count(lw);
+            if (c > 0) y = Math.min(YOURS_MAX, 1.5 * Math.log(1 + c) / Math.log(2));
+        }
+        if (dict != null && dict.contains(lw)) y += MY_WORD;
+        return y;
+    }
+
+    /**
+     * How well each word follows {@code prev2 prev1}, lower case → points:
+     * the shipped pairs and triples by their share of what follows (a
+     * triple counts fully, a pair 0.7), plus what you wrote.
+     */
+    Map<String, Double> context(String prev2, String prev1, LearnedWords.Data mine) {
+        Map<String, Double> out = new HashMap<>();
+        if (prev1 == null || prev1.isEmpty()) return out;
+        Map<String, Double> share = new HashMap<>();
+        addShares(pairs.get(prev1), pairTotals.get(prev1), 0.7, share);
+        if (prev2 != null && !prev2.isEmpty() && !"^".equals(prev1)) {
+            String key = prev2 + " " + prev1;
+            addShares(triples.get(key), tripleTotals.get(key), 1.0, share);
+        }
+        for (Map.Entry<String, Double> e : share.entrySet()) {
+            out.put(e.getKey(), SHIPPED_CONTEXT * Math.sqrt(e.getValue()));
+        }
+        if (mine != null) {
+            Map<String, Integer> p = mine.after(prev1);
+            Map<String, Integer> t = prev2 == null || prev2.isEmpty() || "^".equals(prev1) ? null : mine.after(prev2, prev1);
+            Set<String> keys = new HashSet<>();
+            if (p != null) keys.addAll(p.keySet());
+            if (t != null) keys.addAll(t.keySet());
+            for (String k : keys) {
+                int pc = p == null || p.get(k) == null ? 0 : p.get(k);
+                int tc = t == null || t.get(k) == null ? 0 : t.get(k);
+                double v = Math.min(YOUR_CONTEXT, 1.5 * Math.log(1 + 2.0 * tc + pc) / Math.log(2));
+                out.merge(k, v, Double::sum);
+            }
+        }
+        out.replaceAll((k, v) -> Math.min(CONTEXT_MAX, v));
+        return out;
+    }
+
+    private void addShares(long[] followers, Long total, double weight, Map<String, Double> share) {
+        if (followers == null || total == null || total == 0) return;
+        for (long f : followers) {
+            String lw = lowers[(int) (f >>> 32)];
+            double s = weight * (f & 0xffffffffL) / (double) total;
+            share.merge(lw, s, Math::max);
+        }
+    }
+
     /** Every candidate for {@code a} (normalized), its word written after {@code prefix}. */
     private void collect(String a, String prefix, boolean qwerty, Collection<String> myWords,
-                         List<Suggestion> found) {
+                         LearnedWords.Data mine, Map<String, Double> context, List<Suggestion> found) {
         int len = a.length();
         if (len == 0) return;
         double budget = len <= 2 ? 0 : len <= 4 ? 1.0 : 2.0;
@@ -222,23 +387,41 @@ final class WordSuggest {
                 if (c != c0 && near(pos, c0, c)) firsts.add(c);
             }
         }
+        Set<String> dict = new HashSet<>();
+        if (myWords != null) for (String w : myWords) dict.add(LearnedWords.lower(w));
         for (char f : firsts) {
             int[] list = byFirst.get(f);
             if (list == null) continue;
             for (int i : list) {
-                Suggestion s = score(a, budget, pos, words[i], noApostrophe ? loose[i] : norms[i], zipf[i] / 10.0, 0);
+                String b = noApostrophe ? loose[i] : norms[i];
+                if (!b.startsWith(a) && budget == 0) continue;
+                String lw = lowers[i];
+                Double c = context.get(lw);
+                double bonus = yours(lw, mine, null) + (c == null ? 0 : c);
+                Suggestion s = score(a, budget, pos, words[i], b, zipf[i] / 10.0, bonus);
                 if (s != null) found.add(prefix.isEmpty() ? s : new Suggestion(prefix + s.word, s.fix, s.score));
             }
         }
-        if (myWords != null) {
-            for (String w : myWords) {
-                String n = norm(w);
-                if (noApostrophe) n = n.replace("'", "");
-                if (n.isEmpty() || !(n.charAt(0) == c0 || (budget > 0 && near(pos, c0, n.charAt(0))))) continue;
-                Integer i = byNorm.get(norm(w));
-                Suggestion s = score(a, budget, pos, w, n, i == null ? MY_WORD_BASE : zipf[i] / 10.0, MY_WORD);
-                if (s != null) found.add(s);
+        // My words, and words you've written often that aren't in the list.
+        Set<String> extra = new HashSet<>();
+        if (myWords != null) extra.addAll(myWords);
+        if (mine != null) {
+            for (Map.Entry<String, Integer> e : mine.words.entrySet()) {
+                if (e.getValue() >= LearnedWords.KNOWN_AFTER && !byLower.containsKey(e.getKey())) {
+                    extra.add(mine.form(e.getKey()));
+                }
             }
+        }
+        for (String w : extra) {
+            String n = norm(w);
+            if (noApostrophe) n = n.replace("'", "");
+            if (n.isEmpty() || !(n.charAt(0) == c0 || (budget > 0 && near(pos, c0, n.charAt(0))))) continue;
+            String lw = LearnedWords.lower(w);
+            Integer i = byNorm.get(norm(w));
+            Double c = context.get(lw);
+            double base = i != null ? zipf[i] / 10.0 : dict.contains(lw) ? MY_WORD_BASE : 0;
+            Suggestion s = score(a, budget, pos, w, n, base, yours(lw, mine, dict) + (c == null ? 0 : c));
+            if (s != null) found.add(s);
         }
     }
 
