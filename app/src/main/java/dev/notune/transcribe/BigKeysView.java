@@ -98,6 +98,8 @@ final class BigKeysView extends FrameLayout {
         void selectAll();
         /** A word suggestion over the letters was tapped: it replaces the word being typed. */
         void pickSuggestion(String word);
+        /** A suggestion in the Speak screen's reply keys was tapped. */
+        void pickSpeakSuggestion(String word);
         /** "Don't suggest": the word is hidden from the suggestions. */
         void hideSuggestion(String word);
         /** True where a letter typed now starts the text or a sentence (and the field takes capitals). */
@@ -207,6 +209,16 @@ final class BigKeysView extends FrameLayout {
     private final TextView[] suggestKeys = new TextView[3];
     private final List<String> suggestWords = new ArrayList<>();
     private final int suggestHeight;
+    /** Mid-sentence, the Speak screen's reply keys (and a 6th without EN / MULTI) show suggestions. */
+    private boolean speakSuggest;
+    private final List<String> speakWords = new ArrayList<>();
+    private final TextView sixthKey;
+    /** Over the Speak screen's two top rows: "Don't suggest «word»?" */
+    private final LinearLayout speakHide;
+    private final TextView speakHideQuestion;
+    private final int topRowsHeight;
+    /** "Add to my words?", over the keys (its place depends on the layout). */
+    private FixOfferStrip offerStrip;
     /** Held on a suggestion: "Don't suggest «word»?" with Remove and Keep, over the three keys. */
     private final LinearLayout hideConfirm;
     private final TextView hideQuestion;
@@ -300,7 +312,9 @@ final class BigKeysView extends FrameLayout {
             key.setOnClickListener(v -> {
                 closeExtras();
                 stopRead();
-                if (!email) {
+                if (!email && speakSuggest) {
+                    if (index < speakWords.size()) host.pickSpeakSuggestion(speakWords.get(index));
+                } else if (!email) {
                     host.insertReply(reply);
                 } else if (index < addressTexts.size()) {
                     String a = addressTexts.get(index);
@@ -311,6 +325,11 @@ final class BigKeysView extends FrameLayout {
                         refreshEmail();
                     }
                 }
+            });
+            key.setOnLongClickListener(v -> {
+                if (email || !speakSuggest || index >= speakWords.size()) return false;
+                showSpeakHide(speakWords.get(index));
+                return true;
             });
             grid.add(key, (i % 3) * 2, i / 3, 2, 1);
             replyKeys.add(key);
@@ -398,6 +417,21 @@ final class BigKeysView extends FrameLayout {
         readKey = toolKey(R.drawable.ic_read_aloud, R.string.big_read, cell);
         readKey.setOnClickListener(v -> read());
         grid.add(readKey, 5, 1, 1, 1);
+
+        // Without EN / MULTI, mid-sentence: a 6th suggestion beside Read.
+        sixthKey = textKey("", colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+                colorAttr(com.google.android.material.R.attr.colorOnSurface), cell * 0.30f, true);
+        sixthKey.setVisibility(GONE);
+        sixthKey.setOnClickListener(v -> {
+            closeExtras();
+            if (speakWords.size() > 5) host.pickSpeakSuggestion(speakWords.get(5));
+        });
+        sixthKey.setOnLongClickListener(v -> {
+            if (speakWords.size() <= 5) return false;
+            showSpeakHide(speakWords.get(5));
+            return true;
+        });
+        grid.add(sixthKey, 4, 1, 1, 1);
         placeTopRight();
 
         KeyView selectAll = toolKey(R.drawable.ic_select_all, R.string.big_select_all, cell);
@@ -483,6 +517,44 @@ final class BigKeysView extends FrameLayout {
             host.pressEnter();
         });
         grid.add(sendKey, 5, 5, 1, 1);
+
+        // --- "Don't suggest «word»?" over the Speak screen's two top rows ----
+        topRowsHeight = Math.round(2 * cell + 6 * dp);
+        speakHide = new LinearLayout(ctx);
+        speakHide.setOrientation(LinearLayout.VERTICAL);
+        speakHide.setGravity(Gravity.CENTER_VERTICAL);
+        speakHide.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh), 16));
+        int hp = Math.round(10 * dp);
+        speakHide.setPadding(hp, hp, hp, hp);
+        speakHide.setClickable(true);
+        speakHide.setVisibility(GONE);
+        speakHideQuestion = new TextView(ctx);
+        speakHideQuestion.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        speakHideQuestion.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSurface));
+        speakHideQuestion.setGravity(Gravity.CENTER);
+        speakHide.addView(speakHideQuestion, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout hideRow = new LinearLayout(ctx);
+        hideRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView speakRemove = textKey(getResources().getString(R.string.suggest_hide_remove),
+                colorAttr(com.google.android.material.R.attr.colorErrorContainer),
+                colorAttr(com.google.android.material.R.attr.colorOnErrorContainer), cell * 0.30f, false);
+        speakRemove.setOnClickListener(v -> {
+            String w = hideWord;
+            closeSpeakHide();
+            if (w != null) host.hideSuggestion(w);
+        });
+        hideRow.addView(speakRemove, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        TextView speakKeep = textKey(getResources().getString(R.string.suggest_hide_keep),
+                colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
+                colorAttr(com.google.android.material.R.attr.colorOnSurface), cell * 0.30f, false);
+        speakKeep.setOnClickListener(v -> closeSpeakHide());
+        LinearLayout.LayoutParams skl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        skl.setMarginStart(Math.round(6 * dp));
+        hideRow.addView(speakKeep, skl);
+        speakHide.addView(hideRow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                Math.round(cell * 0.9f)));
+        addView(speakHide, new LayoutParams(LayoutParams.MATCH_PARENT, topRowsHeight, Gravity.TOP));
 
         // --- Letters, numbers and symbols -------------------------------------
         board = new Board(ctx);
@@ -805,6 +877,10 @@ final class BigKeysView extends FrameLayout {
      */
     void setEmailMode(boolean on) {
         email = on;
+        speakSuggest = false;
+        speakWords.clear();
+        closeSpeakHide();
+        placeTopRight();
         addressTexts.clear();
         if (on) {
             // No address of your own yet: the first key sets it (in Settings).
@@ -816,12 +892,7 @@ final class BigKeysView extends FrameLayout {
         for (int i = 0; i < replyKeys.size(); i++) {
             TextView key = replyKeys.get(i);
             if (!on) {
-                key.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
-                key.setText(replyTexts.get(i));
-                key.setContentDescription(replyTexts.get(i));
-                key.setEnabled(true);
-                key.setAlpha(1f);
-                key.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 20));
+                showReply(i);
                 continue;
             }
             String a = i < addressTexts.size() ? addressTexts.get(i) : null;
@@ -919,6 +990,98 @@ final class BigKeysView extends FrameLayout {
         for (TextView k : suggestKeys) k.setVisibility(VISIBLE);
     }
 
+    /** Reply key {@code i} as a quick reply again. */
+    private void showReply(int i) {
+        TextView key = replyKeys.get(i);
+        key.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
+        key.setText(replyTexts.get(i));
+        key.setContentDescription(replyTexts.get(i));
+        key.setEnabled(true);
+        key.setAlpha(1f);
+        key.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 20));
+    }
+
+    /**
+     * The Speak screen's reply keys: suggestions mid-sentence (best first:
+     * the five reply keys, then a 6th beside Read without EN / MULTI), the
+     * quick replies again for an empty list. In e-mail mode they keep the
+     * addresses. {@code fixes}: other words for a misheard one.
+     */
+    void setSpeakSuggestions(List<String> words, List<Boolean> fixes) {
+        if (email) return;
+        if (hideWord != null && speakHide.getVisibility() == VISIBLE && !words.equals(speakWords)) closeSpeakHide();
+        if (words.isEmpty()) {
+            if (speakSuggest) {
+                speakSuggest = false;
+                speakWords.clear();
+                for (int i = 0; i < replyKeys.size(); i++) showReply(i);
+                placeTopRight();
+            }
+            return;
+        }
+        speakSuggest = true;
+        speakWords.clear();
+        speakWords.addAll(words);
+        List<TextView> keys = new ArrayList<>(replyKeys);
+        keys.add(sixthKey);
+        for (int i = 0; i < keys.size(); i++) {
+            TextView key = keys.get(i);
+            boolean has = i < words.size();
+            key.setText(has ? words.get(i) : "");
+            key.setContentDescription(has ? words.get(i) : "");
+            key.setEnabled(has);
+            key.setAlpha(has ? 1f : 0.4f);
+            int bg = colorAttr(i == 0 && has ? com.google.android.material.R.attr.colorSecondaryContainer
+                    : com.google.android.material.R.attr.colorSurfaceContainerHighest);
+            boolean fix = has && i < fixes.size() && fixes.get(i);
+            key.setBackground(fix ? fixBackground(bg) : keyBackground(bg, 20));
+            key.setTextColor(colorAttr(i == 0 && has ? com.google.android.material.R.attr.colorOnSecondaryContainer
+                    : com.google.android.material.R.attr.colorOnSurface));
+        }
+        placeTopRight();
+    }
+
+    private void showSpeakHide(String word) {
+        hideWord = word;
+        speakHideQuestion.setText(getResources().getString(R.string.suggest_hide_question, word));
+        speakHide.setVisibility(VISIBLE);
+    }
+
+    private void closeSpeakHide() {
+        if (speakHide.getVisibility() == VISIBLE) hideWord = null;
+        speakHide.setVisibility(GONE);
+    }
+
+    /**
+     * The "Add to my words?" strip lives over the keys: over the Speak
+     * screen's two top rows, or as one row in the suggestion bar's place
+     * over the boards (which make room for it). The keyboard never grows.
+     */
+    void setOfferStrip(FixOfferStrip strip) {
+        offerStrip = strip;
+        addView(strip, new LayoutParams(LayoutParams.MATCH_PARENT, topRowsHeight, Gravity.TOP));
+        strip.setOnShown(this::placeOffer);
+        placeOffer();
+    }
+
+    private void placeOffer() {
+        if (offerStrip == null) return;
+        boolean voice = layout == VOICE;
+        offerStrip.setRow(!voice);
+        LayoutParams lp = (LayoutParams) offerStrip.getLayoutParams();
+        int h = voice ? topRowsHeight : suggestHeight;
+        if (lp.height != h) {
+            lp.height = h;
+            offerStrip.setLayoutParams(lp);
+        }
+        offerStrip.bringToFront();
+        placeDomainStrip();
+    }
+
+    private boolean offerShown() {
+        return offerStrip != null && offerStrip.getVisibility() == VISIBLE;
+    }
+
     /** A key with a line along its bottom: the suggestion fixes a slip. */
     private Drawable fixBackground(int bg) {
         GradientDrawable line = new GradientDrawable();
@@ -941,10 +1104,11 @@ final class BigKeysView extends FrameLayout {
     private void placeDomainStrip() {
         boolean shown = email && layout == LETTERS;
         boolean suggest = !email && layout == LETTERS && !suggestWords.isEmpty();
+        boolean offer = offerShown() && layout != VOICE && layout != EMOJI;
         domainScroll.setVisibility(shown ? VISIBLE : GONE);
         suggestBar.setVisibility(suggest ? VISIBLE : GONE);
         LayoutParams lp = (LayoutParams) board.getLayoutParams();
-        int top = shown ? domainStripHeight : suggest ? suggestHeight : 0;
+        int top = shown ? domainStripHeight : (suggest || offer) ? suggestHeight : 0;
         if (lp.topMargin != top) {
             lp.topMargin = top;
             board.setLayoutParams(lp);
@@ -1024,7 +1188,9 @@ final class BigKeysView extends FrameLayout {
         symbolPage = 0;
         if (onBoard) board.setRows(mode == LETTERS ? lettersRows() : mode == NUMBERS ? NUMBER_ROWS : SYMBOL_ROWS);
         else board.cancel();
+        if (mode != VOICE) closeSpeakHide();
         placeDomainStrip();
+        placeOffer();
         if (email) refreshEmail();
         if (mode == EMOJI && emojiCategory < 0) showEmojiCategory(0);
         updateNextLabel();
@@ -1177,9 +1343,11 @@ final class BigKeysView extends FrameLayout {
      * both cells with one voice model installed.
      */
     private void placeTopRight() {
-        int placement = modelOffered ? 1 : 0;
+        // 0: Read in two cells; 1: EN / MULTI and Read; 2: a 6th suggestion and Read.
+        int placement = modelOffered ? 1 : speakSuggest ? 2 : 0;
         if (placement == topRightPlaced) return;
         topRightPlaced = placement;
+        sixthKey.setVisibility(placement == 2 ? VISIBLE : GONE);
         boolean both = modelOffered;
         modelKey.setVisibility(modelOffered ? VISIBLE : GONE);
         // One cell: EN over MULTI; two: side by side.
@@ -1196,7 +1364,8 @@ final class BigKeysView extends FrameLayout {
         modelEnglish.setLayoutParams(en);
         modelMulti.setLayoutParams(multi);
         grid.move(modelKey, 4, 1, both ? 1 : 2, 1);
-        grid.move(readKey, both ? 5 : 4, 1, both ? 1 : 2, 1);
+        boolean narrow = placement != 0;
+        grid.move(readKey, narrow ? 5 : 4, 1, narrow ? 1 : 2, 1);
     }
 
     /** The send key's name: the editor's action (Send, Search, Go, Next) or Enter. */

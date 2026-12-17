@@ -545,6 +545,11 @@ public class RustInputMethodService extends InputMethodService {
                 FixedWords.exclude(RustInputMethodService.this, offer.word, offer.heard, offer.language);
             }
         });
+        if (bigKeys != null) {
+            // Inside the keys, so the keyboard never grows.
+            bigKeys.setOfferStrip(fixStrip);
+            return;
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Math.round(6 * getResources().getDisplayMetrics().density);
@@ -591,6 +596,18 @@ public class RustInputMethodService extends InputMethodService {
         if (after != null && after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
         java.util.regex.Matcher m = TYPED_WORD.matcher(before);
         return m.find() ? m.group() : "";
+    }
+
+    /** The last dictation's last word, and the text before the cursor right after it. */
+    private String[] lastSpoken;
+
+    private void rememberSpoken(InputConnection ic) {
+        lastSpoken = null;
+        CharSequence b = ic.getTextBeforeCursor(120, 0);
+        if (b == null) return;
+        String before = b.toString();
+        java.util.regex.Matcher m = TYPED_WORD.matcher(before.replaceAll("\\s+$", ""));
+        if (m.find()) lastSpoken = new String[]{m.group(), before};
     }
 
     /** Coalesced: several changes in a row make one new list. */
@@ -647,6 +664,110 @@ public class RustInputMethodService extends InputMethodService {
             fixes.add(s.fix);
         }
         bigKeys.setSuggestions(words, fixes);
+        refreshSpeakSuggestions(ic, language);
+    }
+
+    /** What the Speak screen's reply keys offer now, and for which word (null: next words). */
+    private List<WordSuggest.Suggestion> speakSuggestions = Collections.emptyList();
+    private String speakHeard;
+
+    /**
+     * The Speak screen: the quick replies at a sentence's start; else, right
+     * after a dictation, other words for its last word if it looks misheard,
+     * or the next words (5, or 6 without EN / MULTI).
+     */
+    private void refreshSpeakSuggestions(InputConnection ic, String language) {
+        List<WordSuggest.Suggestion> list = Collections.emptyList();
+        String heard = null;
+        EditorInfo info = getCurrentInputEditorInfo();
+        if (ic != null && language != null && layoutMode == LAYOUT_VOICE && info != null
+                && !isEmailField(info) && !plainPunctuationField()
+                && (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0) {
+            CharSequence b = ic.getTextBeforeCursor(120, 0);
+            CharSequence sel = ic.getSelectedText(0);
+            String before = b == null ? "" : b.toString();
+            WordSuggest data = WordSuggest.get(this, language);
+            LearnedWords learned = LearnedWords.peek(this);
+            if ((data == null || learned == null) && suggestRetries++ < 20) {
+                // Still loading: try again shortly.
+                mainHandler.postDelayed(refreshSuggestions, 250);
+            }
+            if (data != null && learned != null && (sel == null || sel.length() == 0) && !atSentenceStart(before)) {
+                LearnedWords.Data mine = BigKeysPrefs.learnTyping(this) ? learned.data(language) : null;
+                int n = bigKeysModelOffered() ? 5 : 6;
+                if (lastSpoken != null && lastSpoken[1].equals(before)) {
+                    String trimmed = before.replaceAll("\\s+$", "");
+                    String[] context = contextWords(trimmed.substring(0, trimmed.length() - lastSpoken[0].length()));
+                    list = data.spoken(context[0], context[1], lastSpoken[0], n, myWords(), mine, learned.hiddenNorms());
+                    if (!list.isEmpty()) heard = lastSpoken[0];
+                }
+                if (list.isEmpty()) {
+                    String w = wordBeforeCursor(ic);
+                    String upTo = w == null || w.isEmpty() ? before : before.substring(0, before.length() - w.length());
+                    String[] context = contextWords(upTo);
+                    if (w != null && !w.isEmpty()) context = new String[]{context[1], LearnedWords.lower(w)};
+                    list = data.next(context[0], context[1], n, myWords(), mine, learned.hiddenNorms());
+                }
+            }
+        }
+        speakSuggestions = list;
+        speakHeard = heard;
+        if (bigKeys == null) return;
+        List<String> words = new ArrayList<>();
+        List<Boolean> fixes = new ArrayList<>();
+        for (WordSuggest.Suggestion s : list) {
+            words.add(heard != null ? caseLike(s.word, heard) : s.word);
+            fixes.add(heard != null);
+        }
+        bigKeys.setSpeakSuggestions(words, fixes);
+    }
+
+    /** True while the EN / MULTI key is on the Speak screen (the English model is installed). */
+    private boolean bigKeysModelOffered() {
+        return ModelStore.hasEnglishModel(this);
+    }
+
+    /**
+     * A suggestion in the Speak screen's reply keys: it replaces a misheard
+     * word (and the "Add to my words?" offer follows), or comes next. One
+     * Undo step; the word is learned.
+     */
+    private void pickSpeakSuggestion(String word) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        stopReading();
+        spaceFix = null;
+        CharSequence b = ic.getTextBeforeCursor(120, 0);
+        String before = b == null ? "" : b.toString();
+        String heard = speakHeard;
+        historyBefore(ic, EditHistory.Kind.STEP);
+        if (heard != null && lastSpoken != null && lastSpoken[1].equals(before)) {
+            int spaces = before.length() - before.replaceAll("\\s+$", "").length();
+            ic.deleteSurroundingText(heard.length() + spaces, 0);
+            ic.commitText(word, 1);
+            learnFinishedWord(ic);
+            ic.commitText(" ", 1);
+            lastSpoken = null;
+            outcomes.onEdit(Metrics.Edit.SUGGESTION);
+            historyAfter(ic, EditHistory.Kind.STEP);
+            String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
+            String trimmed = before.replaceAll("\\s+$", "");
+            String start = trimmed.substring(0, trimmed.length() - heard.length());
+            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !atSentenceStart(start);
+            FixedWords.Offer offer = FixedWords.decide(this, word, heard, language, nameLike);
+            if (offer != null && fixStrip != null) fixStrip.show(offer);
+            return;
+        }
+        String text = word;
+        if (!before.isEmpty()) {
+            char last = before.charAt(before.length() - 1);
+            if (!Character.isWhitespace(last) && "([{\"'«“‘-/".indexOf(last) < 0) text = " " + word;
+        }
+        ic.commitText(text, 1);
+        learnFinishedWord(ic);
+        ic.commitText(" ", 1);
+        outcomes.onEdit(Metrics.Edit.SUGGESTION);
+        historyAfter(ic, EditHistory.Kind.STEP);
     }
 
     /** The dictionary's own words (My words), read again only when the dictionary changes. */
@@ -1290,6 +1411,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onStartInputView(info, restarting);
         inputActive = true;
         spaceFix = null;
+        lastSpoken = null;
         // The word list loads in the background, ready for the first letter.
         String suggestLanguage = suggestLanguage();
         if (suggestLanguage != null) {
@@ -1938,6 +2060,11 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void pickSuggestion(String word) {
             RustInputMethodService.this.pickSuggestion(word);
+        }
+
+        @Override
+        public void pickSpeakSuggestion(String word) {
+            RustInputMethodService.this.pickSpeakSuggestion(word);
         }
 
         @Override
@@ -2879,6 +3006,7 @@ public class RustInputMethodService extends InputMethodService {
             noteDictation(committed);
             // Dictated words are your words too: counted for the suggestions.
             learnText(learnBefore == null ? "" : learnBefore.toString(), committed);
+            rememberSpoken(ic);
         }
         return committed.length();
     }

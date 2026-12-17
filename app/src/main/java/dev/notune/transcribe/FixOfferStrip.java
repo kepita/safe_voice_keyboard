@@ -46,6 +46,10 @@ final class FixOfferStrip extends LinearLayout {
     private final TextView text;
     private final LinearLayout buttons;
     private FixedWords.Offer offer;
+    /** Told when the strip shows or goes (the keys make room for it). */
+    private Runnable onShown;
+    private TextView addButton;
+    private View noButton;
 
     FixOfferStrip(Context ctx, boolean big, Listener listener) {
         super(ctx);
@@ -100,6 +104,8 @@ final class FixOfferStrip extends LinearLayout {
             hide();
             if (o != null) listener.onNo(o);
         });
+        addButton = add;
+        noButton = no;
         if (big) {
             buttons.addView(add, new LayoutParams(0, Math.round(52 * dp), 1f));
             LayoutParams np = new LayoutParams(0, Math.round(52 * dp), 1f);
@@ -111,6 +117,44 @@ final class FixOfferStrip extends LinearLayout {
             buttons.addView(add, ap);
             buttons.addView(no, new LayoutParams(Math.round(44 * dp), Math.round(44 * dp)));
         }
+    }
+
+    void setOnShown(Runnable r) {
+        onShown = r;
+    }
+
+    /**
+     * One row (the text, then Add and No on its right) in the suggestion
+     * bar's place over the letters; else two lines over the Speak screen's
+     * two top rows.
+     */
+    void setRow(boolean row) {
+        if (!big) return;
+        setOrientation(row ? HORIZONTAL : VERTICAL);
+        int p = Math.round((row ? 4 : 10) * dp);
+        setPadding(Math.round(12 * dp), p, Math.round((row ? 6 : 12) * dp), p);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, row ? 15 : 18);
+        text.setMaxLines(row ? 2 : 4);
+        text.setLayoutParams(row ? new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+                : new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        LayoutParams bp = row ? new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
+                : new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        if (!row) bp.topMargin = Math.round(8 * dp);
+        buttons.setLayoutParams(bp);
+        int h = Math.round((row ? 44 : 52) * dp);
+        LayoutParams ap = row ? new LayoutParams(Math.round(84 * dp), h) : new LayoutParams(0, h, 1f);
+        if (row) ap.setMarginStart(Math.round(6 * dp));
+        addButton.setLayoutParams(ap);
+        LayoutParams np = row ? new LayoutParams(Math.round(84 * dp), h) : new LayoutParams(0, h, 1f);
+        np.setMarginStart(Math.round((row ? 6 : 10) * dp));
+        noButton.setLayoutParams(np);
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        boolean changed = visibility != getVisibility();
+        super.setVisibility(visibility);
+        if (changed && onShown != null) onShown.run();
     }
 
     private TextView button(String label, int bg, int fg) {

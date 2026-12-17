@@ -80,6 +80,8 @@ final class WordSuggest {
     /** Next words: how common counts less, the words before count more. */
     static final double NEXT_FREQUENCY = 0.4;
     static final double NEXT_CONTEXT = 1.5;
+    /** A real spoken word is only swapped for one that sounds at least this much like it. */
+    static final double SOUND_ALIKE = 0.3;
 
     /** French elisions, typed as two parts: l' + homme. */
     private static final Set<String> FR_CLITICS = new HashSet<>(java.util.Arrays.asList(
@@ -314,6 +316,100 @@ final class WordSuggest {
             out.add(new Suggestion(words[i], false, zipf[i] / 10.0 * NEXT_FREQUENCY));
         }
         return out;
+    }
+
+    /**
+     * Other words for a misheard spoken word ({@code heard}, the last of a
+     * dictation, after {@code prev2 prev1}): a spoken word can be wrong in
+     * every letter and in its length, so the words before count most
+     * (× 2), how common a word is a little (× 0.3), and how it sounds at
+     * most 1. Empty when none beats the heard word itself by 1 point: then
+     * it was probably right.
+     */
+    List<Suggestion> spoken(String prev2, String prev1, String heard, int limit, Collection<String> myWords,
+                            LearnedWords.Data mine, Set<String> hidden) {
+        if (heard == null || heard.isEmpty()) return Collections.emptyList();
+        if (prev1 == null || prev1.isEmpty()) prev1 = "^";
+        Map<String, Double> context = context(prev2, prev1, mine);
+        Set<String> dict = new HashSet<>();
+        if (myWords != null) for (String w : myWords) dict.add(LearnedWords.lower(w));
+        String heardLower = LearnedWords.lower(heard);
+        String heardSound = sound(heard, language);
+        Set<String> candidates = new HashSet<>(context.keySet());
+        candidates.add(heardLower);
+        List<Suggestion> found = new ArrayList<>();
+        double own = Double.NEGATIVE_INFINITY;
+        // A real word is only swapped for one that sounds like it; a word
+        // the list doesn't know may have been heard completely wrong.
+        boolean real = knows(heard);
+        for (String lw : candidates) {
+            Integer i = byLower.get(lw);
+            String word = i != null ? words[i] : lw.equals(heardLower) ? heard : mine != null ? mine.form(lw) : lw;
+            double f = i != null ? zipf[i] / 10.0 : 0;
+            Double c = context.get(lw);
+            String s = sound(word, language);
+            int longer = Math.max(1, Math.max(s.length(), heardSound.length()));
+            double alike = Math.max(0, 1.0 - levenshtein(s, heardSound) / (double) longer);
+            double score = (c == null ? 0 : c) * 2 + yours(lw, mine, dict) + f * 0.3 + alike;
+            if (lw.equals(heardLower)) {
+                own = score;
+                continue;
+            }
+            if (real && alike < SOUND_ALIKE) continue;
+            found.add(new Suggestion(word, true, score));
+        }
+        found.sort((x, y) -> Double.compare(y.score, x.score));
+        if (found.isEmpty() || found.get(0).score - own < 1.0) return Collections.emptyList();
+        List<Suggestion> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Suggestion s : found) {
+            String n = norm(s.word);
+            if (hidden.contains(n) || !seen.add(n)) continue;
+            out.add(s);
+            if (out.size() == limit) break;
+        }
+        return out;
+    }
+
+    /**
+     * How a word sounds, roughly: silent letters dropped and spellings of
+     * one sound folded, so "méson" and "maison" both give "mezon".
+     */
+    static String sound(String word, String language) {
+        String s = norm(word).replaceAll("[^a-z]", "");
+        if ("fr".equals(language)) {
+            s = s.replace("eau", "o").replace("au", "o")
+                    .replace("ai", "e").replace("ei", "e")
+                    .replaceAll("(er|ez|et)$", "e")
+                    .replace("ph", "f")
+                    .replaceAll("qu|ck|c(?=[aou])", "k")
+                    .replaceAll("(?<=[aeiouy])s(?=[aeiouy])", "z")
+                    .replaceAll("[stxdp]$", "")
+                    .replaceAll("e$", "");
+        } else {
+            s = s.replace("ph", "f").replace("wh", "w").replace("ck", "k")
+                    .replaceAll("(ey|ay)$", "a")
+                    .replaceAll("(ew|ou|oo)$", "u")
+                    .replaceAll("e$", "");
+        }
+        return s.replaceAll("(.)\\1+", "$1");
+    }
+
+    static int levenshtein(String a, String b) {
+        int[] prev = new int[b.length() + 1];
+        int[] cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int sub = prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1);
+                cur[j] = Math.min(sub, Math.min(prev[j] + 1, cur[j - 1] + 1));
+            }
+            int[] t = prev;
+            prev = cur;
+            cur = t;
+        }
+        return prev[b.length()];
     }
 
     /** Your own words: written often, or in My words. */
