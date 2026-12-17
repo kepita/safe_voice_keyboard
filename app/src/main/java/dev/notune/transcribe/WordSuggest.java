@@ -247,6 +247,12 @@ final class WordSuggest {
      */
     List<Suggestion> typing(String prev2, String prev1, String typed, boolean qwerty, Collection<String> myWords,
                             LearnedWords.Data mine, Set<String> hidden) {
+        return typing(prev2, prev1, typed, qwerty, myWords, mine, hidden, SHOWN);
+    }
+
+    /** As above, up to {@code limit} words (the Speak screen's reply keys show five or six). */
+    List<Suggestion> typing(String prev2, String prev1, String typed, boolean qwerty, Collection<String> myWords,
+                            LearnedWords.Data mine, Set<String> hidden, int limit) {
         if (typed == null || typed.isEmpty()) return Collections.emptyList();
         Map<String, Double> context = context(prev2, prev1, mine);
         List<Suggestion> found = new ArrayList<>();
@@ -273,7 +279,7 @@ final class WordSuggest {
             String n = norm(s.word);
             if (hidden.contains(n) || !seen.add(n)) continue;
             out.add(s);
-            if (out.size() == SHOWN) break;
+            if (out.size() == limit) break;
         }
         return out;
     }

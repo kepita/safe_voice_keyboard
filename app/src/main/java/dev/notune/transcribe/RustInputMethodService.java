@@ -670,6 +670,8 @@ public class RustInputMethodService extends InputMethodService {
     /** What the Speak screen's reply keys offer now, and for which word (null: next words). */
     private List<WordSuggest.Suggestion> speakSuggestions = Collections.emptyList();
     private String speakHeard;
+    /** The word being written or corrected before the cursor, when the keys finish it. */
+    private String speakTyped;
 
     /**
      * The Speak screen: the quick replies at a sentence's start; else, right
@@ -679,6 +681,7 @@ public class RustInputMethodService extends InputMethodService {
     private void refreshSpeakSuggestions(InputConnection ic, String language) {
         List<WordSuggest.Suggestion> list = Collections.emptyList();
         String heard = null;
+        String typed = null;
         EditorInfo info = getCurrentInputEditorInfo();
         if (ic != null && language != null && layoutMode == LAYOUT_VOICE && info != null
                 && !isEmailField(info) && !plainPunctuationField()
@@ -705,19 +708,28 @@ public class RustInputMethodService extends InputMethodService {
                     String w = wordBeforeCursor(ic);
                     String upTo = w == null || w.isEmpty() ? before : before.substring(0, before.length() - w.length());
                     String[] context = contextWords(upTo);
-                    if (w != null && !w.isEmpty()) context = new String[]{context[1], LearnedWords.lower(w)};
-                    list = data.next(context[0], context[1], n, myWords(), mine, learned.hiddenNorms());
+                    if (w != null && !w.isEmpty()) {
+                        // A word being written or corrected (letters deleted): finish or fix it,
+                        // as on the letters.
+                        list = data.typing(context[0], context[1], w, BigKeysPrefs.isQwerty(this), myWords(),
+                                mine, learned.hiddenNorms(), n);
+                        typed = w;
+                    } else {
+                        list = data.next(context[0], context[1], n, myWords(), mine, learned.hiddenNorms());
+                    }
                 }
             }
         }
         speakSuggestions = list;
         speakHeard = heard;
+        speakTyped = typed;
         if (bigKeys == null) return;
         List<String> words = new ArrayList<>();
         List<Boolean> fixes = new ArrayList<>();
         for (WordSuggest.Suggestion s : list) {
-            words.add(heard != null ? caseLike(s.word, heard) : s.word);
-            fixes.add(heard != null);
+            String along = heard != null ? heard : typed;
+            words.add(along != null ? caseLike(s.word, along) : s.word);
+            fixes.add(heard != null || (typed != null && s.fix));
         }
         bigKeys.setSpeakSuggestions(words, fixes);
     }
@@ -737,6 +749,12 @@ public class RustInputMethodService extends InputMethodService {
         if (ic == null) return;
         stopReading();
         spaceFix = null;
+        if (speakTyped != null && speakHeard == null) {
+            // Finishing a word being written or corrected: as on the letters
+            // (replaced with a space, one Undo step, the dictionary offer).
+            pickSuggestion(word);
+            return;
+        }
         CharSequence b = ic.getTextBeforeCursor(120, 0);
         String before = b == null ? "" : b.toString();
         String heard = speakHeard;
