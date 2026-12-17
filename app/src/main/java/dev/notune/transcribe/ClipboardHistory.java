@@ -10,9 +10,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,15 +43,14 @@ final class ClipboardHistory {
     /** The saved texts, newest first. */
     static List<String> load(Context ctx) {
         List<String> items = new ArrayList<>();
-        File f = file(ctx);
-        if (!f.exists()) return items;
+        String text = SecureStore.read(ctx, FILE_NAME);
+        if (text == null) return items;
         try {
-            JSONArray array = new JSONArray(
-                    new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            JSONArray array = new JSONArray(text);
             for (int i = 0; i < array.length(); i++) {
                 items.add(array.getString(i));
             }
-        } catch (IOException | JSONException e) {
+        } catch (JSONException e) {
             Log.w(TAG, "Failed to read the clipboard list", e);
         }
         return items;
@@ -63,10 +59,8 @@ final class ClipboardHistory {
     private static void save(Context ctx, List<String> items) {
         JSONArray array = new JSONArray();
         for (String item : items) array.put(item);
-        try {
-            Files.write(file(ctx).toPath(), array.toString().getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.w(TAG, "Failed to write the clipboard list", e);
+        if (!SecureStore.write(ctx, FILE_NAME, array.toString())) {
+            Log.w(TAG, "Failed to write the clipboard list");
         }
     }
 

@@ -7,10 +7,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,14 +44,14 @@ final class EmailAddresses {
 
     static Data load(Context ctx) {
         Data d = new Data();
-        File f = new File(ctx.getFilesDir(), FILE);
-        if (!f.exists()) return d;
+        String text = SecureStore.read(ctx, FILE);
+        if (text == null) return d;
         try {
-            JSONObject o = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            JSONObject o = new JSONObject(text);
             readList(o.optJSONArray("mine"), d.mine);
             readList(o.optJSONArray("recent"), d.recent);
             d.remember = o.optBoolean("remember", true);
-        } catch (IOException | JSONException e) {
+        } catch (JSONException e) {
             Log.w(TAG, "Could not read " + FILE, e);
         }
         return d;
@@ -75,9 +71,8 @@ final class EmailAddresses {
             o.put("mine", new JSONArray(d.mine));
             o.put("recent", new JSONArray(d.recent));
             o.put("remember", d.remember);
-            Files.write(new File(ctx.getFilesDir(), FILE).toPath(), o.toString().getBytes(StandardCharsets.UTF_8));
-            return true;
-        } catch (IOException | JSONException e) {
+            return SecureStore.write(ctx, FILE, o.toString());
+        } catch (JSONException e) {
             Log.w(TAG, "Could not save " + FILE, e);
             return false;
         }
