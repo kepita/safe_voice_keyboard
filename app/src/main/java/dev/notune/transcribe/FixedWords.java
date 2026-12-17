@@ -7,10 +7,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -145,10 +141,10 @@ final class FixedWords {
 
     static List<Excluded> exclusions(Context ctx) {
         List<Excluded> out = new ArrayList<>();
-        File f = new File(ctx.getFilesDir(), EXCLUSIONS_FILE);
-        if (!f.exists()) return out;
+        String text = SecureStore.read(ctx, EXCLUSIONS_FILE);
+        if (text == null) return out;
         try {
-            JSONArray a = new JSONArray(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+            JSONArray a = new JSONArray(text);
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 String word = o.optString("word").trim();
@@ -156,7 +152,7 @@ final class FixedWords {
                     out.add(new Excluded(word, o.optString("heard").trim(), o.optString("language").trim()));
                 }
             }
-        } catch (IOException | JSONException e) {
+        } catch (JSONException e) {
             Log.w(TAG, "Could not read " + EXCLUSIONS_FILE, e);
         }
         return out;
@@ -196,9 +192,8 @@ final class FixedWords {
             for (Excluded e : list) {
                 a.put(new JSONObject().put("word", e.word).put("heard", e.heard).put("language", e.language));
             }
-            Files.write(new File(ctx.getFilesDir(), EXCLUSIONS_FILE).toPath(),
-                    a.toString(1).getBytes(StandardCharsets.UTF_8));
-        } catch (IOException | JSONException e) {
+            SecureStore.write(ctx, EXCLUSIONS_FILE, a.toString(1));
+        } catch (JSONException e) {
             Log.w(TAG, "Could not save " + EXCLUSIONS_FILE, e);
         }
     }

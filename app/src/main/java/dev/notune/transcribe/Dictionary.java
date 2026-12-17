@@ -90,11 +90,11 @@ final class Dictionary {
     // --- Storage ---------------------------------------------------------------------
 
     static Data load(Context ctx) {
-        File f = new File(ctx.getFilesDir(), FILE);
-        if (!f.exists()) return new Data();
+        String text = SecureStore.read(ctx, FILE);
+        if (text == null) return new Data();
         try {
-            return parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
-        } catch (IOException | JSONException e) {
+            return parse(text);
+        } catch (JSONException e) {
             Log.e(TAG, "Failed to read " + FILE, e);
             return new Data();
         }
@@ -102,10 +102,7 @@ final class Dictionary {
 
     static boolean save(Context ctx, Data data) {
         try {
-            File f = new File(ctx.getFilesDir(), FILE);
-            File tmp = new File(ctx.getFilesDir(), FILE + ".tmp");
-            Files.write(tmp.toPath(), toJson(data).getBytes(StandardCharsets.UTF_8));
-            if (!tmp.renameTo(f)) throw new IOException("rename failed");
+            if (!SecureStore.write(ctx, FILE, toJson(data))) throw new IOException("write failed");
             synchronized (Dictionary.class) {
                 cache = new Compiled[2];
             }

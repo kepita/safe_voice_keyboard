@@ -191,7 +191,7 @@ The version is set by hand in `app/build.gradle.kts` (`appVersion`):
 - **Every new feature gets the next MINOR**: 0.4, 0.5, … up to 0.99.
 - **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, in its own "Version x.y.z" commit.
 
-**Current version: 0.12.1** (search and filter boxes, web addresses and passwords open on letters). Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
+**Current version: 0.13.0** (personal files encrypted on the phone). Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
 
 - Debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100`, so `0.4.0` → `40000`, above the earlier builds, so updates always install. MINOR and PATCH go up to 99.
@@ -210,6 +210,8 @@ The app works fully offline and has no `INTERNET` permission, so Android blocks 
   - checks the Rust crates with [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) ([`deny.toml`](deny.toml)): known vulnerabilities, banned network crates (HTTP, TLS, sockets), crates.io only;
   - scans the app's source for network code (`java.net`, OkHttp, WebView, `std::net`, sockets).
 - **CodeQL** ([`.github/workflows/codeql.yml`](.github/workflows/codeql.yml)) scans the Java code and the workflows; results are under the repository's Security tab.
+
+**Personal files are encrypted on the phone.** The dictionary, its exclusion list, the e-mail addresses and the clipboard list are stored with AES-256-GCM, under a key made once in the Android Keystore (the phone's secure hardware). The key can't be read out of the phone, so a copied file, a backup or a USB extraction is unreadable anywhere else; typing never asks for a password or fingerprint. Older plain files are encrypted the first time they're read after the update. A file that can't be decrypted is set aside (`*.unreadable`) and the app starts that list empty instead of crashing; if the Keystore can't be used at all, the file is kept plain rather than lost. This doesn't keep out someone using the unlocked phone itself: the screen lock does that (and Android's own storage encryption, which covers all app data while the phone is locked). These files are also left out of Android backups and device transfer.
 
 To add a permission on purpose, add it to `allowed-permissions.txt` and say why in the pull request; network permissions are never accepted. After reviewing a new library, update the list with `./gradlew auditDependencies -PwriteAuditAllowlist` and commit it. To block merging when a check fails, make **Security audit** a required status check for `main` (Settings → Branches).
 
