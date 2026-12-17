@@ -40,6 +40,8 @@ final class BigKeysPrefs {
     static final int HEIGHT_DEFAULT = 36;
     private static final String QWERTY = "qwerty";
     private static final String LIFT_TO_TYPE = "lift_to_type";
+    private static final String FIX_ON_SPACE = "fix_on_space";
+    private static final String LEARN_TYPING = "learn_typing";
     private static final String START_ON_SPEAK = "start_on_speak";
     /** Replies of the first Big keys build, before each voice model had its own: read as MULTI's. */
     private static final String OLD_REPLY = "reply_";
@@ -110,6 +112,20 @@ final class BigKeysPrefs {
     static boolean liftToType(Context c) {
         return load(c).getProperty(LIFT_TO_TYPE, "true").equals("true");
     }
+
+    /** The space bar replaces a clear slip with the best suggestion (off by default). */
+    static boolean fixOnSpace(Context c) {
+        return load(c).getProperty(FIX_ON_SPACE, "false").equals("true");
+    }
+
+    static void setFixOnSpace(Context c, boolean on) { set(c, FIX_ON_SPACE, on); }
+
+    /** Suggestions learn the words you write, kept on the phone (on by default). */
+    static boolean learnTyping(Context c) {
+        return load(c).getProperty(LEARN_TYPING, "true").equals("true");
+    }
+
+    static void setLearnTyping(Context c, boolean on) { set(c, LEARN_TYPING, on); }
 
     static boolean startOnSpeak(Context c) {
         return load(c).getProperty(START_ON_SPEAK, "true").equals("true");

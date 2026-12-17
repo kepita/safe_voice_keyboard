@@ -148,6 +148,24 @@ public class MainActivity extends AppCompatActivity {
         CompoundButton lift = findViewById(R.id.switch_big_lift);
         lift.setChecked(BigKeysPrefs.liftToType(this));
         lift.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setLiftToType(this, checked));
+        CompoundButton fixSpace = findViewById(R.id.switch_big_fix_space);
+        fixSpace.setChecked(BigKeysPrefs.fixOnSpace(this));
+        fixSpace.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setFixOnSpace(this, checked));
+        CompoundButton learn = findViewById(R.id.switch_big_learn);
+        learn.setChecked(BigKeysPrefs.learnTyping(this));
+        learn.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setLearnTyping(this, checked));
+        findViewById(R.id.btn_hidden_words).setOnClickListener(v -> showHiddenWords());
+        findViewById(R.id.btn_forget_learned).setOnClickListener(v ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.big_keys_forget_title)
+                        .setMessage(R.string.big_keys_forget_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.big_keys_forget_button, (d, w) -> {
+                            LearnedWords learned = LearnedWords.get(this);
+                            learned.forget();
+                            learned.saveSoon(this);
+                        })
+                        .show());
         CompoundButton startSpeak = findViewById(R.id.switch_big_start_speak);
         startSpeak.setChecked(BigKeysPrefs.startOnSpeak(this));
         startSpeak.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setStartOnSpeak(this, checked));
@@ -1099,4 +1117,31 @@ public class MainActivity extends AppCompatActivity {
 
     private native void reloadModelNative(MainActivity activity);
 
+
+    /** The words held on a suggestion ("Don't suggest"): tick some to bring them back. */
+    private void showHiddenWords() {
+        LearnedWords learned = LearnedWords.get(this);
+        java.util.List<String> hidden = learned.hiddenWords();
+        if (hidden.isEmpty()) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.big_keys_hidden_words)
+                    .setMessage(R.string.big_keys_hidden_none)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        String[] items = hidden.toArray(new String[0]);
+        boolean[] ticked = new boolean[items.length];
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.big_keys_hidden_words)
+                .setMultiChoiceItems(items, ticked, (d, which, on) -> ticked[which] = on)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.big_keys_hidden_bring_back, (d, w) -> {
+                    java.util.List<String> back = new java.util.ArrayList<>();
+                    for (int k = 0; k < items.length; k++) if (ticked[k]) back.add(items[k]);
+                    learned.bringBack(back);
+                    learned.saveSoon(this);
+                })
+                .show();
+    }
 }
