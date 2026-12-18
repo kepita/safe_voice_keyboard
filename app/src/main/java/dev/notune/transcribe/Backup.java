@@ -113,7 +113,8 @@ final class Backup {
      * nothing) otherwise.
      */
     static void restore(String packageName, File dir, InputStream in) throws IOException {
-        Map<String, byte[]> files = new HashMap<>();
+        Map<File, byte[]> files = new HashMap<>();
+        String dirPath = dir.getCanonicalPath() + File.separator;
         JSONObject manifest = null;
         long total = 0;
         try (ZipInputStream zip = new ZipInputStream(in)) {
@@ -131,7 +132,13 @@ final class Backup {
                         throw new IOException("bad manifest", x);
                     }
                 } else if (name.startsWith(PREFIX) && isBackupName(name.substring(PREFIX.length()))) {
-                    files.put(name.substring(PREFIX.length()), bytes);
+                    // Only a file directly in the app's folder ("Zip Slip": never a path out of it).
+                    File target = new File(dir, name.substring(PREFIX.length()));
+                    String path = target.getCanonicalPath();
+                    if (!path.startsWith(dirPath) || path.indexOf(File.separatorChar, dirPath.length()) >= 0) {
+                        throw new IOException("bad entry");
+                    }
+                    files.put(target, bytes);
                 }
             }
         }
@@ -146,9 +153,9 @@ final class Backup {
                 if (backedUp(f) && !f.delete()) Log.w(TAG, "Could not remove " + f.getName());
             }
         }
-        for (Map.Entry<String, byte[]> e : files.entrySet()) {
-            File f = new File(dir, e.getKey());
-            if (ENCRYPTED.contains(e.getKey())) {
+        for (Map.Entry<File, byte[]> e : files.entrySet()) {
+            File f = e.getKey();
+            if (ENCRYPTED.contains(f.getName())) {
                 SecureStore.write(f, new String(e.getValue(), StandardCharsets.UTF_8));
             } else {
                 Files.write(f.toPath(), e.getValue());
