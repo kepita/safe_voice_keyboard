@@ -1,0 +1,59 @@
+# Changelog
+
+What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
+
+## 0.15.0 – 2026-12-18
+- Export and import of settings and data (Settings › Advanced): one file to keep or to set up another phone; the clipboard, models and metrics are left out.
+
+## 0.14.5 – 2026-12-17
+_Builds 0.14.0 to 0.14.5._
+- Word suggestions on the letters: finish the word, fix a slip onto a nearby key, next words after a space; *Fix on space* (off by default).
+- On the Speak screen, mid-sentence: the reply keys offer suggestions, and other words for a misheard last word.
+- Suggestions learn your words on the phone only (counts, never sentences; encrypted; fade after a month). Hold a suggestion to hide it.
+- The "Add to my words?" offer sits inside the keyboard, so the keyboard never grows.
+
+## 0.13.0 – 2026-12-17
+- Personal files (dictionary, e-mail addresses, clipboard) are encrypted on the phone.
+
+## 0.12.1 – 2026-12-16
+_Builds 0.12.0 to 0.12.1._
+- Search and filter boxes, web addresses and passwords open on the letters.
+
+## 0.11.3 – 2026-12-15
+_Builds 0.11.2 to 0.11.3._
+- The keyboard's own Undo and Redo, the same in every app.
+- Caps lock on a shift double-tap; automatic capitals at a sentence start.
+- Hold Delete to delete word by word on every layout.
+- Fix: a word fixed by typing no longer joins the next word in the dictionary offer.
+
+## 0.11.1 – 2026-12-14
+_Builds 0.10.5 to 0.11.1._
+- E-mail address fields: your addresses on the reply keys, @ . .com keys, endings after the @, addresses by voice.
+- Hold a key of the top row for its number.
+- Hold Delete to delete word by word, at a speed set in Settings.
+- Auto Fix keeps to the text it was given.
+
+## 0.10.4 – 2026-12-14
+_Builds 0.10.0 to 0.10.4._
+- One keyboard (the compact one is gone) and a new Settings screen.
+- Clipboard list, Auto Fix A/B panel and a voice level glow on the Speak key.
+- Undo after holding Delete.
+
+## 0.9.3 – 2026-12-14
+_Builds 0.8.0 to 0.9.3._
+- Add a fixed word to the dictionary after correcting a dictation, also after deleting letters; new heard-as spellings; the app's own Send counts.
+- Punctuation keys, Fix and Select all on the big keys.
+
+## 0.7.0 – 2026-12-13
+- Keyboard height slider; the bottom rows rearranged.
+
+## 0.5.1 – 2026-12-13
+_Builds 0.5.0 to 0.5.1._
+- One layout key that goes round, a layout menu on hold, emoji by category.
+- Delete is Cancel while recording.
+
+## 0.4.6 – 2026-12-13
+- Big keys: a keyboard for big fingers and shaky hands, in the voice model's language, with Read aloud and a delete hold.
+
+## 0.3.2 – 2026-12-11
+- Dictionary export and import, Auto Fix A/B, Auto Fix answers used as written.

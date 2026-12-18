@@ -145,13 +145,24 @@ jobs:
         name: app-release-aab-v${{ env.VERSION_NAME }}
         path: safe_voice_keyboard_v${{ env.VERSION_NAME }}.aab
 
+    - name: Release notes from CHANGELOG.md
+      if: startsWith(github.ref, 'refs/tags/')
+      env:
+        COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+      run: |
+        # This version's section of CHANGELOG.md (from its "## <version>" heading
+        # to the next one); the tagged commit's message if it has none.
+        V="${VERSION_NAME%-debug}"
+        awk -v v="$V" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > release_notes.md
+        if [ ! -s release_notes.md ]; then printf '%s\n' "$COMMIT_MESSAGE" > release_notes.md; fi
+        cat release_notes.md
+
     - name: Create Release
       if: startsWith(github.ref, 'refs/tags/')
       uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
       with:
         name: Release v${{ env.VERSION_NAME }}
-        # Use the tagged commit's message as the release notes.
-        body: ${{ github.event.head_commit.message }}
+        body_path: release_notes.md
         files: |
           safe_voice_keyboard_v${{ env.VERSION_NAME }}.apk
           safe_voice_keyboard_v${{ env.VERSION_NAME }}.aab

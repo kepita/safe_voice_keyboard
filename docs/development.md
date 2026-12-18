@@ -1,0 +1,106 @@
+# Development
+
+## Prerequisites
+
+| Dependency | Installation |
+|---|---|
+| **JDK 17** | Android Studio (bundled) or `sudo pacman -S jdk17-openjdk` |
+| **Android SDK** | Via Android Studio or `sdkmanager` |
+| **Android NDK** | `sdkmanager "ndk;28.0.13004108"` |
+| **Rust** | [rustup.rs](https://rustup.rs) + `rustup target add aarch64-linux-android` |
+| **cargo-ndk** | `cargo install cargo-ndk` |
+
+### Local configuration
+
+Create a `local.properties` file in the project root (this file is gitignored):
+
+```properties
+sdk.dir=/path/to/your/Android/Sdk
+```
+
+Gradle uses `JAVA_HOME`. If your default Java is not JDK 17 (Gradle 8.9 can't run on JDK 22+), point Gradle at one in your user-level `~/.gradle/gradle.properties` instead of the project file:
+
+```properties
+org.gradle.java.home=/path/to/jdk17
+# Examples:
+#   /opt/android-studio/jbr          (Android Studio bundled JBR, if it is JDK 17/21)
+#   /usr/lib/jvm/java-17-openjdk     (System JDK 17)
+```
+
+## Building
+
+The build commands are in the [README](../README.md#building).
+
+## Signing
+
+Release builds are signed with `release.keystore` in the project root. Without it (or with an empty file), release APKs are built **unsigned** instead of failing. The keystore and its password are never committed (`release.keystore` is in `.gitignore`).
+
+**Create the key once, on your own computer.** `keytool` comes with any JDK (Android Studio: `jbr/bin`):
+
+```bash
+keytool -genkeypair -v -keystore release.keystore -alias release -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Back up the file and its password. Without them, installed copies can't be updated any more.
+
+**Local release builds:** put the keystore in the project root and set:
+
+```bash
+export KEY_ALIAS=release
+export KEY_PASS=yourpassword
+export STORE_PASS=yourpassword
+```
+
+**GitHub Actions** reads the key from repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | the keystore, base64-encoded (`base64 -w0 release.keystore` on Linux, `base64 -i release.keystore` on macOS) |
+| `KEY_ALIAS` | `release` |
+| `STORE_PASS` | the keystore password |
+| `KEY_PASS` | the key password |
+
+Without these secrets, branch builds still succeed with unsigned APKs, but a release tag (`v*`) fails on purpose, so an unsigned release is never published. The F-Droid job only runs in the upstream repository.
+
+## Model assets
+
+The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded from HuggingFace during the first `standard` build via a Gradle task. The checksum is verified with SHA-256. No manual download is needed. `fdroid` builds never download it.
+
+
+## Versioning
+
+The version is set by hand in `app/build.gradle.kts` (`appVersion`):
+
+- **Every new feature gets the next MINOR**: 0.4, 0.5, … up to 0.99.
+- **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, in its own "Version x.y.z" commit.
+
+
+What changed in each version is in [CHANGELOG.md](../CHANGELOG.md): each build adds its lines there, under its feature's newest version. Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
+
+- Debug builds add `-debug`. The app shows its version at the bottom of the home screen.
+- The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100`, so `0.4.0` → `40000`, above the earlier builds, so updates always install. MINOR and PATCH go up to 99.
+- A release is a tag `v<version>` on a commit with that version, e.g. `git tag v0.4.0 && git push origin v0.4.0`. Pushing the tag builds the release on GitHub, and the build fails if the tag and the version differ.
+- `./gradlew -q printVersionName` and `./gradlew -q printVersionCode` print what a build will use.
+- A release's notes on GitHub are its section of `CHANGELOG.md` (the commit message if it has none).
+
+## Project structure
+
+```
+├── app/
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── java/dev/notune/transcribe/   # Android Java code
+│       ├── res/                          # Resources (layouts, drawables, etc.)
+│       ├── assets/                       # Model files (downloaded at build time)
+│       └── jniLibs/                      # Native .so files (built by cargo-ndk)
+├── src/                                  # Rust source code (cdylib): speech engine
+├── llm/                                  # Rust: on-device language model (llama.cpp, own cdylib)
+├── Cargo.toml                            # Rust workspace and speech engine manifest
+├── build.gradle.kts                      # Root Gradle config
+├── app/build.gradle.kts                  # App module config (AGP 8.13.2)
+├── settings.gradle.kts
+├── gradle.properties
+└── fastlane/metadata/android/            # F-Droid store listing
+```
+
+[← Back to the README](../README.md)
