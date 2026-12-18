@@ -83,6 +83,10 @@ The main screen's **Language model** card opens a page for an optional, fully of
 
 To try models and prompts on a computer: `cargo run --release -p ultra_llm --example cleanup -- model.gguf "um so the text"`.
 
+### Export and import
+
+**Settings › Advanced › Settings and data** makes one file (`safe-voice-keyboard-<date>.zip`) with every setting and your personal data: the dictionary and its exclusion list, the e-mail addresses, the words learned for suggestions and hidden words, and the language model's instructions. Use it to keep a copy or to set up another phone. The file holds personal data in readable form (the encryption key never leaves the phone), so keep it private. Left out: the clipboard list (codes, copied texts), the speech and language models and which ones are picked (download them again on the other phone), and the usage metrics with their install ID. **Import** asks first, then replaces this phone's settings and data with the file's (a setting on here but off in the file ends up off), encrypts the personal files again, and restarts the app. A file that isn't this app's backup, or is damaged, changes nothing. Android's file picker does the saving and opening, so the app still needs no storage or internet permission.
+
 ### Usage metrics (on the phone only)
 
 To measure how well the keyboard works, it counts how each step goes, and whether its text is then **kept** (success: no corrections afterwards, whether it is sent or the field is left) or corrected:
@@ -197,7 +201,7 @@ The version is set by hand in `app/build.gradle.kts` (`appVersion`):
 - **Every new feature gets the next MINOR**: 0.4, 0.5, … up to 0.99.
 - **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, in its own "Version x.y.z" commit.
 
-**Current version: 0.14.5** (word suggestions: background work, unlearning misheard words, more triples, TalkBack, metrics). Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
+**Current version: 0.15.0** (export and import of settings and data). Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
 
 - Debug builds add `-debug`. The app shows its version at the bottom of the home screen.
 - The `versionCode` is computed from the name: `((MAJOR*100 + MINOR)*100 + PATCH)*100`, so `0.4.0` → `40000`, above the earlier builds, so updates always install. MINOR and PATCH go up to 99.

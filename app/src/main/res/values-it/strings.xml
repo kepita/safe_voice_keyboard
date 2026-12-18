@@ -347,6 +347,16 @@
     <string name="suggest_desc">Suggerimento: %1$s</string>
     <string name="suggest_fix_desc">Correzione: %1$s</string>
     <string name="suggest_hide_action">Non suggerire più</string>
+    <string name="backup_title">Impostazioni e dati</string>
+    <string name="backup_desc">Esporta crea un file con le impostazioni, il dizionario, gli indirizzi e-mail e le parole apprese, da conservare o per configurare un altro telefono. Contiene dati personali: lo tenga al sicuro. Appunti, modelli vocali e linguistici e statistiche d\'uso non sono inclusi.</string>
+    <string name="backup_export">Esporta</string>
+    <string name="backup_import">Importa</string>
+    <string name="backup_exported">Esportato</string>
+    <string name="backup_export_failed">Esportazione non riuscita</string>
+    <string name="backup_import_title">Sostituire impostazioni e dati?</string>
+    <string name="backup_import_message">Impostazioni, dizionario, indirizzi e-mail e parole apprese di questo telefono vengono sostituiti da quelli del file. Poi l\'app si riavvia.</string>
+    <string name="backup_import_button">Sostituisci</string>
+    <string name="backup_import_failed">Questo file non è un backup di Safe Voice Keyboard o è danneggiato. Non è stato cambiato nulla.</string>
     <string name="big_keys_speak_screen">Schermata Parla</string>
     <string name="email_say">Di\' l\'indirizzo</string>
     <string name="email_set_yours">Imposta la tua e-mail</string>

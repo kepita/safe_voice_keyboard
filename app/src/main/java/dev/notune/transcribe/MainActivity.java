@@ -199,6 +199,7 @@ public class MainActivity extends AppCompatActivity {
         // Advanced: CPU threads, the usage metrics, and in debug builds the
         // Debug mode switch and the language model's instructions.
         setupThreadsSpinner();
+        setupBackup();
         setupMetrics();
         setupDebugPrompts();
 
@@ -500,6 +501,84 @@ public class MainActivity extends AppCompatActivity {
      * switch, how many events are kept, the dashboard for the last 7 days, Copy
      * summary, Export CSV (every event, to a file the user picks) and Reset.
      */
+    /** Settings › Advanced: export every setting and the personal data to one file, or import one. */
+    private void setupBackup() {
+        findViewById(R.id.btn_backup_export).setOnClickListener(v -> {
+            try {
+                exportBackup.launch("safe-voice-keyboard-" + Metrics.day(new java.util.Date()) + ".zip");
+            } catch (android.content.ActivityNotFoundException e) {
+                snackbar(getString(R.string.backup_export_failed));
+            }
+        });
+        findViewById(R.id.btn_backup_import).setOnClickListener(v -> {
+            try {
+                importBackup.launch(new String[]{"application/zip", "application/octet-stream"});
+            } catch (android.content.ActivityNotFoundException e) {
+                snackbar(getString(R.string.backup_import_failed));
+            }
+        });
+    }
+
+    private final ActivityResultLauncher<String> exportBackup = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("application/zip"), uri -> {
+                if (uri == null) return;
+                android.content.Context app = getApplicationContext();
+                new Thread(() -> {
+                    boolean ok;
+                    try (OutputStream out = app.getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new IOException("no output stream");
+                        Backup.write(app, app.getFilesDir(), out);
+                        ok = true;
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "Export failed", e);
+                        ok = false;
+                    }
+                    boolean done = ok;
+                    runOnUiThread(() -> snackbar(getString(done
+                            ? R.string.backup_exported : R.string.backup_export_failed)));
+                }).start();
+            });
+
+    private final ActivityResultLauncher<String[]> importBackup = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.backup_import_title)
+                        .setMessage(R.string.backup_import_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.backup_import_button, (d, w) -> restoreBackup(uri))
+                        .show();
+            });
+
+    /** Replaces the settings and data with the backup's, then starts the app again (fresh caches). */
+    private void restoreBackup(android.net.Uri uri) {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            boolean ok;
+            try (java.io.InputStream in = app.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException("no input stream");
+                Backup.restore(app.getPackageName(), app.getFilesDir(), in);
+                ok = true;
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "Import failed", e);
+                ok = false;
+            }
+            boolean done = ok;
+            runOnUiThread(() -> {
+                if (!done) {
+                    snackbar(getString(R.string.backup_import_failed));
+                    return;
+                }
+                // Everything read before (the keyboard's too) is from before the import:
+                // start again from the files.
+                Intent restart = new Intent(app, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(restart);
+                Runtime.getRuntime().exit(0);
+            });
+        }).start();
+    }
+
     private void setupMetrics() {
         CompoundButton metricsSwitch = findViewById(R.id.switch_metrics);
         metricsSwitch.setChecked(Metrics.isEnabled(this));

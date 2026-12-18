@@ -347,6 +347,16 @@
     <string name="suggest_desc">Sugestão: %1$s</string>
     <string name="suggest_fix_desc">Correção: %1$s</string>
     <string name="suggest_hide_action">Deixar de sugerir</string>
+    <string name="backup_title">Definições e dados</string>
+    <string name="backup_desc">Exportar cria um ficheiro com as suas definições, dicionário, endereços de e-mail e palavras aprendidas, para guardar ou configurar outro telemóvel. Contém dados pessoais: guarde-o em segurança. A área de transferência, os modelos de voz e de linguagem e as estatísticas de uso ficam de fora.</string>
+    <string name="backup_export">Exportar</string>
+    <string name="backup_import">Importar</string>
+    <string name="backup_exported">Exportado</string>
+    <string name="backup_export_failed">Não foi possível exportar</string>
+    <string name="backup_import_title">Substituir definições e dados?</string>
+    <string name="backup_import_message">As definições, o dicionário, os endereços de e-mail e as palavras aprendidas deste telemóvel são substituídos pelos do ficheiro. Depois a app reinicia.</string>
+    <string name="backup_import_button">Substituir</string>
+    <string name="backup_import_failed">Este ficheiro não é uma cópia do Safe Voice Keyboard ou está danificado. Nada foi alterado.</string>
     <string name="big_keys_speak_screen">Ecrã Falar</string>
     <string name="email_say">Diga o endereço</string>
     <string name="email_set_yours">Definir o seu e-mail</string>
