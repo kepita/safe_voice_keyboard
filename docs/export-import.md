@@ -1,0 +1,5 @@
+# Export and import
+
+**Settings › Advanced › Settings and data** makes one file (`safe-voice-keyboard-<date>.zip`) with every setting and your personal data: the dictionary and its exclusion list, the e-mail addresses, the words learned for suggestions and hidden words, and the language model's instructions. Use it to keep a copy or to set up another phone. The file holds personal data in readable form (the encryption key never leaves the phone), so keep it private. Left out: the clipboard list (codes, copied texts), the speech and language models and which ones are picked (download them again on the other phone), and the usage metrics with their install ID. **Import** asks first, then replaces this phone's settings and data with the file's (a setting on here but off in the file ends up off), encrypts the personal files again, and restarts the app. A file that isn't this app's backup, or is damaged, changes nothing. Android's file picker does the saving and opening, so the app still needs no storage or internet permission.
+
+[← Back to the README](../README.md)
