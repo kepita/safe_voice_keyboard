@@ -921,15 +921,17 @@ public class RustInputMethodService extends InputMethodService {
      * the very start, {"^", "word"} after a first word).
      */
     static String[] contextWords(String before) {
-        int cut = -1;
-        for (int i = before.length() - 1; i >= 0; i--) {
-            char c = before.charAt(i);
-            if (c == '.' || c == '!' || c == '?' || c == '\u2026' || c == '\n') {
-                cut = i;
+        // The sentence starts after its last . ! ? … new line or emoji.
+        int from = 0;
+        for (int i = before.length(); i > 0; ) {
+            int cp = before.codePointBefore(i);
+            if (cp == '.' || cp == '!' || cp == '?' || cp == '\u2026' || cp == '\n' || EmojiSpacing.isEmoji(cp)) {
+                from = i;
                 break;
             }
+            i -= Character.charCount(cp);
         }
-        java.util.regex.Matcher m = ANY_WORD.matcher(before.substring(cut + 1));
+        java.util.regex.Matcher m = ANY_WORD.matcher(before.substring(from));
         String p1 = "^";
         String p2 = "";
         while (m.find()) {
@@ -1844,6 +1846,37 @@ public class RustInputMethodService extends InputMethodService {
                 || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD;
     }
 
+    /**
+     * An emoji (a favourite key, the emoji layout), spaced like a full stop
+     * ({@link EmojiSpacing}): apart from the word before, a space after (so
+     * the next word starts with a capital), and side by side with the emoji
+     * before it. Web address, e-mail and password fields get it bare.
+     */
+    private void typeEmoji(String emoji) {
+        stopReading();
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        if (plainPunctuationField()) {
+            commitKey(emoji);
+            return;
+        }
+        spaceFix = null;
+        CharSequence b = ic.getTextBeforeCursor(32, 0);
+        CharSequence a = ic.getTextAfterCursor(1, 0);
+        boolean spaceAfter = !new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists();
+        EmojiSpacing.Edit edit = EmojiSpacing.place(b == null ? "" : b.toString(), a == null ? "" : a.toString(),
+                emoji, spaceAfter);
+        historyBefore(ic, EditHistory.Kind.STEP);
+        // The word before is finished: learned, and maybe offered for the dictionary.
+        fixBeforeType(ic, emoji);
+        ic.beginBatchEdit();
+        if (edit.delete > 0) ic.deleteSurroundingText(edit.delete, 0);
+        ic.commitText(edit.text, 1);
+        ic.endBatchEdit();
+        outcomes.onEdit(Metrics.Edit.KEY);
+        historyAfter(ic, EditHistory.Kind.STEP);
+    }
+
     /** A mark from the full stop's strip: ! ? ; : … spaced like the full stop, ' " - bare. */
     private void typeMark(String mark) {
         if (mark.length() == 1 && SPACED_MARKS.contains(mark)) {
@@ -2289,6 +2322,11 @@ public class RustInputMethodService extends InputMethodService {
         public void punctuationMenu(View anchor) {
             showMarks(anchor, PUNCTUATION, R.string.ime_punctuation, true, 0, 1.4f,
                     RustInputMethodService.this::typeMark);
+        }
+
+        @Override
+        public void typeEmoji(String emoji) {
+            RustInputMethodService.this.typeEmoji(emoji);
         }
 
         @Override
@@ -3126,6 +3164,7 @@ public class RustInputMethodService extends InputMethodService {
                                    java.util.function.Supplier<java.util.Set<String>> keep) {
         String trimmed = before.replaceAll("\\s+$", "");
         if (trimmed.isEmpty() || before.substring(trimmed.length()).indexOf('\n') >= 0) return dictation;
+        if (EmojiSpacing.endsWithEmoji(trimmed)) return dictation;
         int end = trimmed.length();
         while (end > 0 && CLOSING.indexOf(trimmed.charAt(end - 1)) >= 0) end--;
         if (end == 0) return dictation;
@@ -3182,6 +3221,8 @@ public class RustInputMethodService extends InputMethodService {
     static boolean atSentenceStart(String before) {
         String trimmed = before.replaceAll("\\s+$", "");
         if (trimmed.isEmpty() || before.substring(trimmed.length()).indexOf('\n') >= 0) return true;
+        // An emoji ends a sentence, like a full stop.
+        if (EmojiSpacing.endsWithEmoji(trimmed)) return true;
         int end = trimmed.length();
         while (end > 0 && CLOSING.indexOf(trimmed.charAt(end - 1)) >= 0) end--;
         if (end == 0) return true;

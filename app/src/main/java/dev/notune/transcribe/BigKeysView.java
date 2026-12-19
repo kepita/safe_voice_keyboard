@@ -86,6 +86,8 @@ final class BigKeysView extends FrameLayout {
         void punctuationMenu(View anchor);
         /** A mark from that strip (or the board's row): ! ? ; : … spaced, ' " - bare. */
         void typeMark(String mark);
+        /** An emoji, spaced like a full stop (a space after, none between two). */
+        void typeEmoji(String emoji);
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
         /** Replaces the {@code count} characters before the cursor with {@code text}: one Undo step. */
@@ -392,7 +394,9 @@ final class BigKeysView extends FrameLayout {
             final int index = i;
             key.setOnClickListener(v -> {
                 if (!email) {
-                    insertWord(e);
+                    closeExtras();
+                    stopRead();
+                    host.typeEmoji(e);
                 } else {
                     closeExtras();
                     stopRead();
@@ -1271,7 +1275,7 @@ final class BigKeysView extends FrameLayout {
                 cellView.setFocusable(true);
                 cellView.setOnClickListener(v -> {
                     closeExtras();
-                    host.type(emoji);
+                    host.typeEmoji(emoji);
                 });
                 row.addView(cellView, lp);
             }
@@ -1508,17 +1512,6 @@ final class BigKeysView extends FrameLayout {
     private CharSequence quoted(CharSequence text) {
         if (text == null || text.length() == 0) return null;
         return getResources().getString(R.string.ime_voice_edit_quoted, text);
-    }
-
-    /** An emoji: after a space, unless it starts the text. */
-    private void insertWord(String word) {
-        closeExtras();
-        stopRead();
-        InputConnection ic = host.ic();
-        if (ic == null) return;
-        CharSequence before = ic.getTextBeforeCursor(1, 0);
-        boolean spaced = before == null || before.length() == 0 || Character.isWhitespace(before.charAt(0));
-        host.type(spaced ? word : " " + word);
     }
 
     private KeyView markKey(String mark, float cell) {
