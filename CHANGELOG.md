@@ -2,6 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.21.0 – 2026-12-19
+- A capital at every sentence's start: a dictation after a full stop (or ! ? … an emoji, a new line) starts with one even if the speech model wrote none; shift turns on with a word selected right after a full stop; the suggestions for a tapped or selected word there start with a capital.
+
 ## 0.20.0 – 2026-12-19
 - The app is the keyboard only: voice input for other apps is gone (the voice input popup for other keyboards and websites, the speech service other keyboards called, transcribing a shared audio file), with its setup card, the *Try voice input* button and the *Auto-stop after silence* setting. Nothing in the app is offered to other apps any more.
 - The home screen's keyboard card also asks for the microphone.
