@@ -29,6 +29,9 @@ interface TextField {
     /** Deletes {@code n} characters before the cursor. */
     void deleteBefore(int n);
 
+    /** Deletes {@code n} characters after the cursor. */
+    void deleteAfter(int n);
+
     /** Puts {@code text} at the cursor (in place of a selection). */
     void commit(CharSequence text);
 
@@ -62,6 +65,11 @@ interface TextField {
             @Override
             public void deleteBefore(int n) {
                 ic.deleteSurroundingText(n, 0);
+            }
+
+            @Override
+            public void deleteAfter(int n) {
+                ic.deleteSurroundingText(0, n);
             }
 
             @Override

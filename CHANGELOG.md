@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.17.1 – 2026-12-19
+_Builds 0.17.0 to 0.17.1._
+- Tap a word (or select it) and the suggestion keys offer other words for that word, on the Speak screen and over the letters: chosen by how it sounds and is spelled and by the words around it. Its other forms come first (*switch* → *switched*, *switches*). A tap replaces the whole word; a dictated word replaced may be added to My words.
+
 ## 0.16.0 – 2026-12-19
 - *Fix on space* works: it is worked out when the space is pressed, fixes swapped, doubled and missing letters (*teh*, *realy*, *bonjoir*), puts back accents (*apres* → *après*), and leaves real words, your words and names alone.
 - "Add to my words?" comes again after fixing dictated words: also after holding Delete, and after a Speak-screen suggestion finishes a half-deleted word.

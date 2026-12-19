@@ -70,6 +70,11 @@ final class FakeField implements TextField, EditHistory.Field {
         selEnd -= removed;
     }
 
+    @Override
+    public void deleteAfter(int n) {
+        text.delete(selEnd, Math.min(text.length(), selEnd + n));
+    }
+
     /** The Delete key: the selection, or the character before the cursor. */
     void deleteKey() {
         if (selStart != selEnd) {
