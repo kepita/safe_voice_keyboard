@@ -1,6 +1,6 @@
 # The keyboard
 
-Prefer voice input as its own keyboard? Enable the **Safe Voice Keyboard** via *Open Keyboard Settings* on the home screen, switch to it from your keyboard switcher, then tap **Speak**. By default the recording keeps running even if you switch apps or the keyboard closes (turn off *Record in background* in settings if you don't want that) — the text is inserted when you come back.
+Enable the **Safe Voice Keyboard** via *Open Keyboard Settings* on the home screen, switch to it from your keyboard switcher, then tap **Speak**. By default the recording keeps running even if you switch apps or the keyboard closes (turn off *Record in background* in settings if you don't want that) — the text is inserted when you come back.
 
 ## The Speak screen and the layouts
 

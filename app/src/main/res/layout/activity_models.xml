@@ -192,20 +192,12 @@
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:layout_marginBottom="12dp"/>
 
-                    <!-- International / English: which model the test and the
-                         benchmark use. -->
+                    <!-- International / English: which model the benchmark uses. -->
                     <include
                         layout="@layout/view_model_choice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"/>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_voice_try"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_try"/>
 
                     <TextView
                         android:id="@+id/text_bench_result"

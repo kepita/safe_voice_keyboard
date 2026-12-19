@@ -46,101 +46,9 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp"/>
 
-            <!-- 1. Voice input readiness card (primary flow: keyboard mic / web voice
-                 search fire RECOGNIZE_SPEECH, which RecognizeActivity handles). The
-                 status text/icon and button visibility are set in MainActivity;
-                 once everything is ready the card shrinks to its header. -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:contentPadding="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:id="@+id/voice_header"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="8dp">
-
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_mic"
-                            android:contentDescription="@string/section_voice"
-                            app:tint="?attr/colorPrimary"
-                            android:layout_marginEnd="12dp"/>
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/section_voice"
-                            android:textAppearance="?attr/textAppearanceTitleLarge"/>
-
-                        <ImageView
-                            android:id="@+id/img_voice_status"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:src="@drawable/ic_check_circle"
-                            android:contentDescription="@string/section_voice"
-                            app:tint="@color/status_ok"/>
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/text_voice_status"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/voice_status_ready"
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginBottom="16dp"/>
-
-                    <!-- Shown only when RECORD_AUDIO is missing. -->
-                    <Button
-                        android:id="@+id/btn_voice_grant"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_grant"
-                        android:visibility="gone"
-                        android:layout_marginBottom="8dp"/>
-
-                    <!-- Shown only while no speech model is available. -->
-                    <Button
-                        android:id="@+id/btn_voice_add_model"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_add_model"
-                        android:visibility="gone"
-                        android:layout_marginBottom="8dp"/>
-
-                    <!-- Shown only while another app (or a chooser) handles voice input:
-                         fires RECOGNIZE_SPEECH so the user can pick us and "Always". -->
-                    <Button
-                        android:id="@+id/btn_voice_default"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_set_default"
-                        android:visibility="gone"/>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_voice_help"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_voice_help"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 2. Voice keyboard (IME): enable it in the system settings. Like the
-                 voice input card, it shrinks to its header with a green tick once
-                 the keyboard is enabled (set in MainActivity). -->
+            <!-- 1. The keyboard: enable it in the system settings and allow the
+                 microphone. It shrinks to its header with a green tick once
+                 both are done (set in MainActivity). -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -198,10 +106,19 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/btn_ime_settings"/>
+
+                    <!-- Shown only when RECORD_AUDIO is missing. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_mic_grant"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/btn_voice_grant"
+                        android:visibility="gone"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 3. Speech model card -->
+            <!-- 2. Speech model card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -445,7 +362,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 4. Settings Card -->
+            <!-- 3. Settings Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -878,42 +795,6 @@
 
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switch_record_background"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"/>
-                    </LinearLayout>
-
-                    <!-- Auto-stop after silence -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="16dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical"
-                            android:layout_marginEnd="16dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_auto_stop"
-                                android:textAppearance="?attr/textAppearanceBodyLarge"/>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_auto_stop_desc"
-                                android:textAppearance="?attr/textAppearanceBodySmall"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:layout_marginTop="2dp"/>
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switch_auto_stop"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"/>
                     </LinearLayout>

@@ -4,16 +4,8 @@
 -keepclassmembers class dev.notune.transcribe.** {
     void onStatusUpdate(java.lang.String);
     void onAudioLevel(float);
-    void onAutoStop();
     void onTextTranscribed(java.lang.String);
-    void onPartialText(java.lang.String);
     void onBenchmarkResult(float, float, java.lang.String);
-    void onReadyForSpeech();
-    void onBeginningOfSpeech();
-    void onEndOfSpeech();
-    void onRmsChanged(float);
-    void onResults(java.lang.String);
-    void onError(int);
 }
 
 # Shrink and optimize, but keep class and method names, so stack traces in

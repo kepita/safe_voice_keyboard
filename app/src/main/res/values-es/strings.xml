@@ -2,9 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Totalmente sin conexión, privado y rápido.</string>
 
-    <string name="section_ime">Alternativa: teclado de voz</string>
     <string name="section_ime_enable">Activar teclado</string>
-    <string name="desc_ime">¿Prefieres un teclado dedicado? Activa el teclado Safe Voice Keyboard y cambia a él desde el selector de teclados cuando quieras la entrada de voz como teclado propio.</string>
+    <string name="desc_ime">Activa Safe Voice Keyboard en los ajustes de teclado del teléfono y elígelo con el selector de teclados (o hazlo tu teclado predeterminado).</string>
     <string name="btn_ime_settings">Abrir ajustes del teclado</string>
 
     <string name="section_settings">Ajustes</string>
@@ -17,8 +16,6 @@
     <string name="setting_record_background">Grabar en segundo plano</string>
     <string name="setting_record_background_desc">Seguir grabando cuando el teclado de voz está oculto, incluso si cambias de app durante la grabación; el texto se inserta al volver a la app original</string>
 
-    <string name="setting_auto_stop">Parada automática tras silencio</string>
-    <string name="setting_auto_stop_desc">Cerrar la ventana de entrada de voz automáticamente ~2 segundos después de dejar de hablar</string>
     <string name="setting_final_full_stop">Punto al final de los dictados</string>
     <string name="setting_final_full_stop_desc">Desactivado: los dictados y Auto Fix omiten el punto final; la tecla de punto lo añade</string>
     <string name="setting_full_stop_space">Espacio tras la puntuación</string>
@@ -70,9 +67,7 @@
     <string name="btn_download_recommended">Descargar el modelo recomendado (486 MB)</string>
     <string name="btn_add_model">Añadir un modelo de voz</string>
     <string name="models_desc_no_builtin">Importa cualquier modelo GGUF de transcribe.cpp que hayas descargado. La app permanece totalmente sin conexión; las descargas se hacen en tu navegador.</string>
-    <string name="voice_status_need_model">Se necesita un modelo de voz para la entrada de voz.</string>
     <string name="no_model_short">No hay ningún modelo de voz instalado. Abre Safe Voice Keyboard para añadir uno.</string>
-    <string name="voice_no_model">Aún no hay ningún modelo de voz instalado. Toca aquí para añadir uno.</string>
     <string name="ime_no_model_hint">Abre la app para añadir uno</string>
 
     <string name="section_advanced">Avanzado</string>
@@ -89,27 +84,12 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
 
-    <string name="section_voice">Activar entrada de voz</string>
-    <string name="voice_status_ready">Listo. En cualquier app, toca el micrófono de un teclado compatible y tu voz se escribe en el campo de texto.</string>
     <string name="voice_status_need_mic">Se necesita acceso al micrófono para la entrada de voz.</string>
-    <string name="voice_status_almost">Casi listo. Cuando toques el micrófono de tu teclado, elige «Safe Voice Keyboard» y luego «Siempre». Toca «Establecer como entrada de voz predeterminada» abajo para configurarlo ahora.</string>
-    <string name="btn_voice_try">Probar entrada de voz</string>
-    <string name="btn_voice_set_default">Establecer como entrada de voz predeterminada</string>
     <string name="btn_voice_grant">Conceder acceso al micrófono</string>
-    <string name="btn_voice_help">Ayuda de configuración</string>
 
-    <string name="voice_test_ok">¡Funciona! Se escuchó: %1$s</string>
-    <string name="voice_test_empty">Funciona, pero no se detectó ninguna voz.</string>
-    <string name="voice_test_failed">No se pudo iniciar la entrada de voz en este dispositivo.</string>
-
-    <string name="voice_help_title">Configuración de la entrada de voz</string>
-    <string name="voice_help_body">Cómo usarlo\n• Abre cualquier app y toca el micrófono de un teclado/una app compatible. Aparece un panel pequeño, hablas, tocas para detener y el texto se inserta. (Activa «Parada automática tras silencio» en los ajustes para que se detenga solo.)\n\nQué teclados abren el panel de voz\n• Microsoft SwiftKey (no es de código abierto) y la búsqueda por voz de los sitios web abren el panel directamente.\n• AnySoftKeyboard es la vía de código abierto al panel: su tecla de micrófono lo abre mientras no haya ningún teclado de voz activado en tu sistema.\n\nOtros teclados de código abierto\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard y Unexpected Keyboard no abren el panel: su tecla de micrófono cambia al teclado «Safe Voice Keyboard». Actívalo una vez (mira «Alternativa: teclado de voz»), habla allí y vuelve con su tecla de cambio de teclado. FUTO Keyboard trae su propia entrada de voz.\n• Gboard solo usa la entrada de voz de Google y no puede usar esta app en absoluto.\n\nSi se abre la entrada de voz propia de SwiftKey\n• Ajustes → Entrada enriquecida → desactiva «Entrada de voz multimodal».\n• Luego toca de nuevo el micrófono y elige «Safe Voice Keyboard».\n\nSi Android pregunta qué app usar\n• Elige «Safe Voice Keyboard» y toca «Siempre».\n\nSi siempre se abre otra app\n• Abre Ajustes → Aplicaciones → esa app → «Abrir de forma predeterminada» → Borrar valores predeterminados, e inténtalo de nuevo.</string>
-
-    <!-- Voice panel, keyboard and file transcription -->
-    <string name="voice_listening">Escuchando… (toca para detener)</string>
+    <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">No se reconoció voz</string>
     <string name="voice_processing">Procesando…</string>
-    <string name="voice_need_mic">Se necesita permiso de micrófono.\nConcédelo en la app.</string>
     <string name="ime_tap_to_record">Toca para grabar</string>
     <string name="ime_dot">Punto, mantén pulsado para más signos</string>
     <string name="ime_punctuation">Signos de puntuación</string>
@@ -130,18 +110,6 @@
     <string name="ime_need_mic_hint">Abre la app para concederlo</string>
     <string name="ime_enter">Intro</string>
     <string name="ime_select_all">Seleccionar todo</string>
-    <string name="action_close">Cerrar</string>
-    <string name="file_preparing">Preparando…</string>
-    <string name="file_decoding">Decodificando audio…</string>
-    <string name="file_transcribing">Transcribiendo…</string>
-    <string name="file_transcribing_progress">Transcribiendo… %1$s / %2$s</string>
-    <string name="file_transcribing_at">Transcribiendo… %1$s</string>
-    <string name="file_copy">Copiar al portapapeles</string>
-    <string name="file_copied">Copiado al portapapeles</string>
-    <string name="file_copied_auto">Transcripción copiada al portapapeles</string>
-    <string name="file_no_audio">No se recibió ningún archivo de audio</string>
-    <string name="file_decode_error">No se pudo decodificar este archivo de audio</string>
-    <string name="file_no_speech">No se reconoció voz en este archivo</string>
     <string name="bg_recording_channel">Grabación en segundo plano</string>
     <string name="bg_recording_title">El teclado de voz está escuchando</string>
 

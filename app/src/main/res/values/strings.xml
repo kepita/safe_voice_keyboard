@@ -3,9 +3,8 @@
     <string name="app_name" translatable="false">Safe Voice Keyboard</string>
     <string name="welcome_subtitle">Fully offline, private, and fast.</string>
     
-    <string name="section_ime">Alternative: Voice keyboard</string>
     <string name="section_ime_enable">Enable keyboard</string>
-    <string name="desc_ime">Prefer a dedicated keyboard? Enable the Safe Voice Keyboard keyboard, then switch to it from your keyboard switcher when you want voice input as its own keyboard.</string>
+    <string name="desc_ime">Turn on Safe Voice Keyboard in your phone\'s keyboard settings, then choose it with the keyboard switcher (or make it your default keyboard).</string>
     <string name="btn_ime_settings">Open Keyboard Settings</string>
 
     <string name="section_settings">Settings</string>
@@ -18,14 +17,10 @@
     <string name="setting_record_background">Record in background</string>
     <string name="setting_record_background_desc">Keep recording when the voice keyboard is hidden, even if you switch to another app mid-recording; the text is inserted when you return to the original app</string>
 
-    <string name="setting_auto_stop">Auto-stop after silence</string>
-    <string name="setting_auto_stop_desc">End the voice input popup automatically ~2 seconds after you stop speaking</string>
     <string name="setting_final_full_stop">Full stop at the end of dictations</string>
     <string name="setting_final_full_stop_desc">Off: dictations and Auto Fix leave out the final full stop; the full stop key adds it</string>
     <string name="setting_full_stop_space">Space after punctuation</string>
     <string name="setting_full_stop_space_desc">The full stop, comma, ! ? ; : and … add a space after them, in place of the one before; tap the full stop again for … without spaces</string>
-
-    <string name="recognition_service_label" translatable="false">Safe Voice Keyboard</string>
 
     <!-- Speech model management (transcribe.cpp GGUF backend) -->
     <string name="models_title">Speech models</string>
@@ -75,9 +70,7 @@
     <string name="btn_download_recommended">Download recommended model (486 MB)</string>
     <string name="btn_add_model">Add a speech model</string>
     <string name="models_desc_no_builtin">Import any transcribe.cpp GGUF model you\'ve downloaded. The app stays fully offline; downloads happen in your browser.</string>
-    <string name="voice_status_need_model">A speech model is needed before voice input can work.</string>
     <string name="no_model_short">No speech model installed. Open Safe Voice Keyboard to add one.</string>
-    <string name="voice_no_model">No speech model installed yet. Tap here to add one.</string>
     <string name="ime_no_model_hint">Open the app to add one</string>
 
     <string name="section_advanced">Advanced</string>
@@ -95,28 +88,13 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
 
-    <!-- Primary voice-input flow: apps fire RECOGNIZE_SPEECH and RecognizeActivity handles it. -->
-    <string name="section_voice">Enable voice input</string>
-    <string name="voice_status_ready">Ready. In any app, tap the microphone on a supported keyboard and your speech is typed into the text field.</string>
+    <!-- Microphone access (the keyboard card on the main screen) -->
     <string name="voice_status_need_mic">Microphone access is needed before voice input can work.</string>
-    <string name="voice_status_almost">Almost there. When you tap your keyboard\'s mic, pick “Safe Voice Keyboard” and choose “Always”. Tap “Set as default voice input” below to set it now.</string>
-    <string name="btn_voice_try">Try voice input</string>
-    <string name="btn_voice_set_default">Set as default voice input</string>
     <string name="btn_voice_grant">Grant microphone access</string>
-    <string name="btn_voice_help">Setup help</string>
 
-    <string name="voice_test_ok">It works! Heard: %1$s</string>
-    <string name="voice_test_empty">It works, but no speech was detected.</string>
-    <string name="voice_test_failed">Couldn\'t start voice input on this device.</string>
-
-    <string name="voice_help_title">Voice input setup</string>
-    <string name="voice_help_body">How to use it\n• Open any app and tap the microphone on a supported keyboard/app. A small panel slides up, you speak, tap to stop, and the text is inserted. (Enable “Auto-stop after silence” in the settings to have it stop by itself.)\n\nWhich keyboards open the voice panel\n• Microsoft SwiftKey (not open source) and website voice search open the panel directly.\n• AnySoftKeyboard is the open-source way to get the panel: its mic key opens it as long as no voice keyboard is enabled on your system.\n\nOther open-source keyboards\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard and Unexpected Keyboard don\'t open the panel: their mic key switches to the “Safe Voice Keyboard” keyboard instead. Enable it once (see “Alternative: Voice keyboard”), speak there, and use its keyboard-switch key to go back. FUTO Keyboard ships its own voice input.\n• Gboard only uses Google\'s own voice typing and can\'t use this app at all.\n\nIf SwiftKey\'s own voice typing opens instead\n• Settings → Rich input → turn off “Multi-modal voice typing”.\n• Then tap the mic again and pick “Safe Voice Keyboard”.\n\nIf Android asks which app to use\n• Choose “Safe Voice Keyboard” and tap “Always”.\n\nIf another app always opens instead\n• Open Settings → Apps → that app → “Open by default” → Clear defaults, then try again.</string>
-
-    <!-- Voice panel, keyboard and file transcription -->
-    <string name="voice_listening">Listening… (tap to stop)</string>
+    <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">No speech recognized</string>
     <string name="voice_processing">Processing…</string>
-    <string name="voice_need_mic">Microphone permission required.\nGrant it in the main app.</string>
     <string name="ime_tap_to_record">Tap to record</string>
     <string name="ime_model_english_short" translatable="false">EN</string>
     <string name="ime_model_international_short" translatable="false">MULTI</string>
@@ -141,18 +119,6 @@
     <string name="ime_need_mic_hint">Open the app to grant it</string>
     <string name="ime_enter">Enter</string>
     <string name="ime_select_all">Select all</string>
-    <string name="action_close">Close</string>
-    <string name="file_preparing">Preparing…</string>
-    <string name="file_decoding">Decoding audio…</string>
-    <string name="file_transcribing">Transcribing…</string>
-    <string name="file_transcribing_progress">Transcribing… %1$s / %2$s</string>
-    <string name="file_transcribing_at">Transcribing… %1$s</string>
-    <string name="file_copy">Copy to clipboard</string>
-    <string name="file_copied">Copied to clipboard</string>
-    <string name="file_copied_auto">Transcription copied to clipboard</string>
-    <string name="file_no_audio">No audio file received</string>
-    <string name="file_decode_error">Could not decode this audio file</string>
-    <string name="file_no_speech">No speech recognized in this file</string>
     <string name="bg_recording_channel">Background recording</string>
     <string name="bg_recording_title">Voice keyboard is listening</string>
 

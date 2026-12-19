@@ -79,7 +79,7 @@ fn list_builtin_assets(env: &mut JNIEnv, context: &JObject) -> anyhow::Result<Ve
 /// Extracts the bundled model from APK assets (if not already done) and
 /// returns the path of its GGUF file.
 ///
-/// The keyboard, popup and speech service may all call this at the same time
+/// The keyboard and the app may both call this at the same time
 /// on first start. Extraction is therefore serialized with a file lock and
 /// written to a temporary directory that is renamed into place only once
 /// complete, so no caller ever sees, deletes or loads another one's

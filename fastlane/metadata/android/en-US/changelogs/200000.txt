@@ -1,0 +1,1 @@
+The app is now the keyboard only: voice input for other apps (the popup for other keyboards and websites, the speech service, transcribing shared audio files) is removed. Emoji are spaced like a full stop, the number pad has a + (hold 0), and tapping a word offers other words for it.
