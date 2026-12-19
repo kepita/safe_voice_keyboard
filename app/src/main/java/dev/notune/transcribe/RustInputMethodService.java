@@ -1538,6 +1538,9 @@ public class RustInputMethodService extends InputMethodService {
         }
         // An e-mail address field: addresses, @ . .com and the endings strip.
         if (bigKeys != null) bigKeys.setEmailMode(isEmailField(info));
+        // A phone number field: + in the number pad's comma place.
+        if (bigKeys != null) bigKeys.setPhoneMode(info != null
+                && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_PHONE);
         // Number and phone fields start on the number pad; fields that ask
         // for letters (the dictionary's), search and filter boxes (an app
         // list, a contact list), web addresses and passwords on letters;

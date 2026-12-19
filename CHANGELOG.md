@@ -2,6 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.18.0 – 2026-12-19
+- A + on the number pad: hold 0 for + (its corner shows it), and in phone fields the comma key is a + key.
+
 ## 0.17.1 – 2026-12-19
 _Builds 0.17.0 to 0.17.1._
 - Tap a word (or select it) and the suggestion keys offer other words for that word, on the Speak screen and over the letters: chosen by how it sounds and is spelled and by the words around it. Its other forms come first (*switch* → *switched*, *switches*). A tap replaces the whole word; a dictated word replaced may be added to My words.
