@@ -14,12 +14,6 @@ Safe Voice Keyboard is a fork of [Offline Voice Input](https://github.com/notune
 - **25 languages:** Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish, Russian, Ukrainian.
 - **Custom speech models:** import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (Whisper, Nemotron streaming, Canary, more Parakeet variants…), and an optional English model next to the international one. All models run through transcribe.cpp (ggml), in a Rust core. [More](docs/models.md)
 
-## Screenshots
-
-<p float="left">
-  <img src=".screenshots/screenshot_home.png" width="30%" />
-</p>
-
 ## Set up
 
 1. Open **Safe Voice Keyboard** once. On the home screen, the **Enable keyboard** card asks for the microphone permission and opens your phone's keyboard settings; turn on **Safe Voice Keyboard** there. The card turns green when both are done.
