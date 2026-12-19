@@ -2,9 +2,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="welcome_subtitle">Completamente offline, privato e veloce.</string>
 
-    <string name="section_ime">Alternativa: tastiera vocale</string>
     <string name="section_ime_enable">Attiva la tastiera</string>
-    <string name="desc_ime">Preferisci una tastiera dedicata? Attiva la tastiera Safe Voice Keyboard, poi passa a essa dal selettore delle tastiere quando vuoi l\'immissione vocale come tastiera a sé.</string>
+    <string name="desc_ime">Attiva Safe Voice Keyboard nelle impostazioni della tastiera del telefono, poi sceglila con il selettore delle tastiere (o impostala come tastiera predefinita).</string>
     <string name="btn_ime_settings">Apri impostazioni tastiera</string>
 
     <string name="section_settings">Impostazioni</string>
@@ -17,8 +16,6 @@
     <string name="setting_record_background">Registra in background</string>
     <string name="setting_record_background_desc">Continua a registrare quando la tastiera vocale è nascosta, anche se cambi app durante la registrazione; il testo viene inserito quando torni all\'app originale</string>
 
-    <string name="setting_auto_stop">Arresto automatico dopo il silenzio</string>
-    <string name="setting_auto_stop_desc">Chiudi la finestra di immissione vocale automaticamente ~2 secondi dopo la fine del parlato</string>
     <string name="setting_final_full_stop">Punto alla fine delle dettature</string>
     <string name="setting_final_full_stop_desc">Disattivato: le dettature e Auto Fix omettono il punto finale; il tasto punto lo aggiunge</string>
     <string name="setting_full_stop_space">Spazio dopo la punteggiatura</string>
@@ -70,9 +67,7 @@
     <string name="btn_download_recommended">Scarica il modello consigliato (486 MB)</string>
     <string name="btn_add_model">Aggiungi un modello vocale</string>
     <string name="models_desc_no_builtin">Importa qualsiasi modello GGUF di transcribe.cpp che hai scaricato. L\'app resta completamente offline; i download avvengono nel browser.</string>
-    <string name="voice_status_need_model">Per l\'immissione vocale è necessario un modello vocale.</string>
     <string name="no_model_short">Nessun modello vocale installato. Apri Safe Voice Keyboard per aggiungerne uno.</string>
-    <string name="voice_no_model">Ancora nessun modello vocale installato. Tocca qui per aggiungerne uno.</string>
     <string name="ime_no_model_hint">Apri l\'app per aggiungerne uno</string>
 
     <string name="section_advanced">Avanzate</string>
@@ -89,27 +84,12 @@
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
 
-    <string name="section_voice">Attiva immissione vocale</string>
-    <string name="voice_status_ready">Pronto. In qualsiasi app, tocca il microfono di una tastiera supportata e il tuo parlato viene digitato nel campo di testo.</string>
     <string name="voice_status_need_mic">Per l\'immissione vocale è necessario l\'accesso al microfono.</string>
-    <string name="voice_status_almost">Ci sei quasi. Quando tocchi il microfono della tastiera, scegli «Safe Voice Keyboard» e poi «Sempre». Tocca «Imposta come immissione vocale predefinita» qui sotto per configurarlo ora.</string>
-    <string name="btn_voice_try">Prova immissione vocale</string>
-    <string name="btn_voice_set_default">Imposta come immissione vocale predefinita</string>
     <string name="btn_voice_grant">Concedi accesso al microfono</string>
-    <string name="btn_voice_help">Guida alla configurazione</string>
 
-    <string name="voice_test_ok">Funziona! Sentito: %1$s</string>
-    <string name="voice_test_empty">Funziona, ma non è stato rilevato alcun parlato.</string>
-    <string name="voice_test_failed">Impossibile avviare l\'immissione vocale su questo dispositivo.</string>
-
-    <string name="voice_help_title">Configurazione dell\'immissione vocale</string>
-    <string name="voice_help_body">Come usarlo\n• Apri qualsiasi app e tocca il microfono di una tastiera/app supportata. Appare un piccolo pannello, parli, tocchi per fermare e il testo viene inserito. (Attiva «Arresto automatico dopo il silenzio» nelle impostazioni per farlo fermare da solo.)\n\nQuali tastiere aprono il pannello vocale\n• Microsoft SwiftKey (non open source) e la ricerca vocale dei siti web aprono il pannello direttamente.\n• AnySoftKeyboard è la via open source al pannello: il suo tasto microfono lo apre finché nessuna tastiera vocale è attivata sul sistema.\n\nAltre tastiere open source\n• HeliBoard, FlorisBoard, OpenBoard, Fossify Keyboard e Unexpected Keyboard non aprono il pannello: il loro tasto microfono passa alla tastiera «Safe Voice Keyboard». Attivala una volta (vedi «Alternativa: tastiera vocale»), parla lì e torna indietro con il suo tasto di cambio tastiera. FUTO Keyboard include una propria immissione vocale.\n• Gboard usa solo l\'immissione vocale di Google e non può usare affatto questa app.\n\nSe si apre l\'immissione vocale di SwiftKey\n• Impostazioni → Immissione avanzata → disattiva «Immissione vocale multimodale».\n• Poi tocca di nuovo il microfono e scegli «Safe Voice Keyboard».\n\nSe Android chiede quale app usare\n• Scegli «Safe Voice Keyboard» e tocca «Sempre».\n\nSe si apre sempre un\'altra app\n• Apri Impostazioni → App → quell\'app → «Apri per impostazione predefinita» → Cancella impostazioni predefinite, e riprova.</string>
-
-    <!-- Voice panel, keyboard and file transcription -->
-    <string name="voice_listening">In ascolto… (tocca per fermare)</string>
+    <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">Nessun parlato riconosciuto</string>
     <string name="voice_processing">Elaborazione…</string>
-    <string name="voice_need_mic">Serve il permesso del microfono.\nConcedilo nell\'app.</string>
     <string name="ime_tap_to_record">Tocca per registrare</string>
     <string name="ime_dot">Punto, tieni premuto per altra punteggiatura</string>
     <string name="ime_punctuation">Punteggiatura</string>
@@ -130,18 +110,6 @@
     <string name="ime_need_mic_hint">Apri l\'app per concederlo</string>
     <string name="ime_enter">Invio</string>
     <string name="ime_select_all">Seleziona tutto</string>
-    <string name="action_close">Chiudi</string>
-    <string name="file_preparing">Preparazione…</string>
-    <string name="file_decoding">Decodifica dell\'audio…</string>
-    <string name="file_transcribing">Trascrizione…</string>
-    <string name="file_transcribing_progress">Trascrizione… %1$s / %2$s</string>
-    <string name="file_transcribing_at">Trascrizione… %1$s</string>
-    <string name="file_copy">Copia negli appunti</string>
-    <string name="file_copied">Copiato negli appunti</string>
-    <string name="file_copied_auto">Trascrizione copiata negli appunti</string>
-    <string name="file_no_audio">Nessun file audio ricevuto</string>
-    <string name="file_decode_error">Impossibile decodificare questo file audio</string>
-    <string name="file_no_speech">Nessun parlato riconosciuto in questo file</string>
     <string name="bg_recording_channel">Registrazione in background</string>
     <string name="bg_recording_title">La tastiera vocale è in ascolto</string>
 

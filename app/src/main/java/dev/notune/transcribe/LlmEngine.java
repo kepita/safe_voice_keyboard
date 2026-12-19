@@ -260,7 +260,7 @@ final class LlmEngine {
     /**
      * Loads the selected language model in the background, so a clean-up
      * doesn't wait for it: called when the keyboard opens, when a recording
-     * starts and when the voice popup opens, and right after the
+     * starts, and right after the
      * instructions or the model change. It also reads the voice edit and Auto
      * Fix instructions ahead (which brings the weights into memory too), so a
      * request only reads its own text. Free when all that is done already;

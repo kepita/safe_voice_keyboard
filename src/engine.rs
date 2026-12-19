@@ -72,11 +72,6 @@ pub fn next_run_len(samples: &[f32]) -> usize {
     }
 }
 
-/// True if `samples` is long enough that [`next_run_len`] would split it.
-pub fn exceeds_one_run(samples: &[f32]) -> bool {
-    samples.len() > MAX_RUN_SAMPLES
-}
-
 /// A loaded transcribe.cpp session plus the options applied to every run.
 pub struct Engine {
     session: transcribe_cpp::Session,
@@ -309,11 +304,6 @@ fn reset_if_stale(slot: Slot) {
     }
 }
 
-/// True if the main engine is loaded and matches the current settings.
-pub fn is_current() -> bool {
-    is_current_slot(Slot::Main)
-}
-
 /// True if the engine of `slot` is loaded and matches the current settings.
 pub fn is_current_slot(slot: Slot) -> bool {
     is_slot_loaded(slot) && !config_is_stale(slot)
@@ -331,17 +321,12 @@ enum LoadState {
     Failed(String),
 }
 
-/// The main engine.
-pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
-    get_engine_slot(Slot::Main)
-}
-
 pub fn get_engine_slot(slot: Slot) -> Option<Arc<Mutex<Engine>>> {
     slot.state().engine.lock().unwrap().clone()
 }
 
-/// Transcribes on the shared engine (voice input, a shared file, the
-/// benchmark); see [`transcribe_guarded`].
+/// Transcribes on the shared engine (the keyboard, the benchmark); see
+/// [`transcribe_guarded`].
 pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
     transcribe_guarded(engine, samples)
 }

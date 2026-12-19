@@ -6,20 +6,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
-    <!-- Package visibility (Android 11+): lets resolveActivity()/queryIntentActivities()
-         for the speech intent see other handlers, so MainActivity can tell whether this
-         app is the resolved handler or a chooser would appear. -->
+    <!-- Package visibility (Android 11+). -->
     <queries>
-        <intent>
-            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
-        </intent>
-        <!-- Keyboards call VoiceRecognitionService through SpeechRecognizer.
-             The framework checks the caller's mic permission inside this app,
-             which fails (ERROR_INSUFFICIENT_PERMISSIONS) for packages this app
-             can't see, so make input methods visible. -->
-        <intent>
-            <action android:name="android.view.InputMethod" />
-        </intent>
         <!-- The Big keys Read key speaks with the phone's own text-to-speech
              engine, which this app must be able to see to bind to it. -->
         <intent>
@@ -79,45 +67,6 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
 
-        <!-- RecognizerIntent entry point (for SwiftKey chooser) -->
-        <activity
-            android:name=".RecognizeActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:configChanges="orientation|keyboardHidden|screenSize"
-            android:theme="@style/AppTheme.VoicePanel">
-
-            <intent-filter>
-                <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-
-        <!-- Transcribe shared audio file -->
-        <activity
-            android:name=".TranscribeFileActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:theme="@style/AppTheme">
-
-            <!-- Handle "Share" from other apps -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-
-            <!-- Handle "Open with" for audio files -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-        </activity>
-
         <!-- Keeps the mic open while the voice keyboard records in the
              background (see BackgroundRecordingService). -->
         <service
@@ -125,26 +74,9 @@
             android:foregroundServiceType="microphone"
             android:exported="false" />
 
-        <!-- Speech-to-text provider for other keyboards (SwiftKey, Gboard, …).
-             Declared in the manifest so it is always discoverable via
-             SpeechRecognizer, even when the app process isn't running. -->
-        <service
-            android:name=".VoiceRecognitionService"
-            android:label="@string/recognition_service_label"
-            android:permission="android.permission.BIND_RECOGNITION_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.speech.RecognitionService" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <meta-data
-                android:name="android.speech"
-                android:resource="@xml/recognition_service" />
-        </service>
-
         <!-- IME Service. Runs in the app process so the keyboard shares the one
-             loaded speech model with the popup, speech service and shared
-             files instead of holding a second copy (~0.5-1 GB). -->
+             loaded speech model with the app's own screens (the model
+             benchmark) instead of holding a second copy (~0.5-1 GB). -->
         <service
             android:name=".RustInputMethodService"
             android:label="@string/app_name"

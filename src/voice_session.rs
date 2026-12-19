@@ -1,19 +1,10 @@
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use jni::objects::{GlobalRef, JObject};
 use jni::JNIEnv;
 
-use crate::endpoint::Endpointer;
 use crate::engine::{self, Slot};
-
-// --- Optional auto-stop endpointing ------------------------------------------
-/// Trailing silence after speech that triggers auto-stop.
-const AUTO_STOP_SILENCE_MS: u64 = 2000;
-/// If no speech is ever detected, auto-stop after this long.
-const AUTO_STOP_NO_SPEECH_MS: u64 = 8000;
 
 pub struct SendStream(#[allow(dead_code)] pub cpal::Stream);
 unsafe impl Send for SendStream {}
@@ -25,9 +16,6 @@ pub struct VoiceSessionState {
     pub jvm: Arc<jni::JavaVM>,
     pub target_ref: GlobalRef,
     pub last_level_sent: Arc<Mutex<std::time::Instant>>,
-    /// True while the current recording runs; flipped off on stop/cancel so
-    /// the auto-stop monitor (if any) exits.
-    pub session_active: Arc<AtomicBool>,
     /// The user's model choice: the English model instead of the main
     /// (international) one. Can change at any time while recording; the
     /// value at stop decides which model transcribes.
@@ -105,7 +93,6 @@ pub fn init_session(mut env: JNIEnv, target: JObject, use_english: bool) -> Voic
         jvm: vm_arc.clone(),
         target_ref: target_ref.clone(),
         last_level_sent: Arc::new(Mutex::new(std::time::Instant::now())),
-        session_active: Arc::new(AtomicBool::new(false)),
         use_english,
     };
 
@@ -124,11 +111,8 @@ pub fn set_model_choice(mut env: JNIEnv, state: &mut VoiceSessionState, use_engl
     preload(state, slot);
 }
 
-/// Begin microphone capture. With `auto_stop` set, a monitor thread watches
-/// for trailing silence after speech (or a no-speech timeout) and invokes the
-/// Java-side `onAutoStop()` callback, which is expected to stop the recording
-/// the same way a manual tap would.
-pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState, auto_stop: bool) {
+/// Begin microphone capture, until the user taps to stop.
+pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
     let host = cpal::default_host();
     let device = match host.default_input_device() {
         Some(d) => d,
@@ -151,21 +135,9 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState, auto_stop
     state.audio_buffer.lock().unwrap().clear();
     let buffer_clone = state.audio_buffer.clone();
 
-    // End any previous session's monitor, then arm a fresh flag.
-    state.session_active.store(false, Ordering::SeqCst);
-    let session_active = Arc::new(AtomicBool::new(true));
-    state.session_active = session_active.clone();
-
-    let endpoint = if auto_stop {
-        Some(Arc::new(Mutex::new(Endpointer::new())))
-    } else {
-        None
-    };
-
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
     let last_sent = state.last_level_sent.clone();
-    let endpoint_cb = endpoint.clone();
 
     let stream = device.build_input_stream(
         &config,
@@ -179,10 +151,6 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState, auto_stop
             }
             let rms = (sum / (data.len().max(1) as f32)).sqrt();
             let level = (rms * 6.0).clamp(0.0, 1.0);
-
-            if let Some(ep) = &endpoint_cb {
-                ep.lock().unwrap().push(data);
-            }
 
             // throttle updates
             let mut last = last_sent.lock().unwrap();
@@ -210,41 +178,6 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState, auto_stop
             // rather than after.
             let slot = chosen_slot(&mut env, state.target_ref.as_obj(), state.use_english);
             preload(state, slot);
-
-            if let Some(ep) = endpoint {
-                let jvm = state.jvm.clone();
-                let target_ref = state.target_ref.clone();
-                let started_at = Instant::now();
-                std::thread::spawn(move || loop {
-                    std::thread::sleep(Duration::from_millis(100));
-                    if !session_active.load(Ordering::SeqCst) {
-                        return;
-                    }
-                    let (speech, silence_ms) = {
-                        let ep = ep.lock().unwrap();
-                        (ep.speech_started(), ep.silence_ms())
-                    };
-                    let done = (speech && silence_ms >= AUTO_STOP_SILENCE_MS)
-                        || (!speech
-                            && started_at.elapsed()
-                                >= Duration::from_millis(AUTO_STOP_NO_SPEECH_MS));
-                    if done {
-                        // Claim the session so a simultaneous manual stop and
-                        // this monitor can't both fire.
-                        if session_active.swap(false, Ordering::SeqCst) {
-                            if let Ok(mut env) = jvm.attach_current_thread() {
-                                let _ = env.call_method(
-                                    target_ref.as_obj(),
-                                    "onAutoStop",
-                                    "()V",
-                                    &[],
-                                );
-                            }
-                        }
-                        return;
-                    }
-                });
-            }
         }
         Err(e) => {
             notify_status(
@@ -257,8 +190,7 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState, auto_stop
 }
 
 pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
-    // Drop the stream to stop recording; end the auto-stop monitor if running.
-    state.session_active.store(false, Ordering::SeqCst);
+    // Drop the stream to stop recording.
     state.stream = None;
 
     let buffer = state.audio_buffer.lock().unwrap().clone();
@@ -314,7 +246,6 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 }
 
 pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
-    state.session_active.store(false, Ordering::SeqCst);
     state.stream = None;
     state.audio_buffer.lock().unwrap().clear();
     notify_status(&mut env, state.target_ref.as_obj(), "Canceled");

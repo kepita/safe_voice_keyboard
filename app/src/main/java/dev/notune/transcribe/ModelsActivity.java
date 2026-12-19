@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.storage.StorageManager;
 import android.provider.OpenableColumns;
-import android.speech.RecognizerIntent;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.View;
@@ -134,7 +133,6 @@ public class ModelsActivity extends AppCompatActivity {
     private Button importButton;
     private Spinner languageSpinner;
     private Button benchButton;
-    private Button testButton;
     private ModelChoiceToggle modelChoice;
     private TextView benchResultText;
     private boolean benchRunning;
@@ -171,10 +169,7 @@ public class ModelsActivity extends AppCompatActivity {
         benchButton = findViewById(R.id.btn_benchmark);
         benchResultText = findViewById(R.id.text_bench_result);
         benchButton.setOnClickListener(v -> runBenchmark());
-        testButton = findViewById(R.id.btn_voice_try);
-        testButton.setOnClickListener(v -> launchVoiceTest());
-        // Which model the test and benchmark use. It's voice input's own
-        // choice, so the test popup opens with it.
+        // Which model the benchmark uses (the keyboard's own choice).
         modelChoice = ModelChoiceToggle.bind(this, findViewById(android.R.id.content),
                 english -> benchResultText.setVisibility(View.GONE));
 
@@ -285,8 +280,6 @@ public class ModelsActivity extends AppCompatActivity {
         }
         boolean hasModel = builtin || !names.isEmpty();
         benchButton.setEnabled(hasModel && !benchRunning);
-        testButton.setEnabled(hasModel && checkSelfPermission(
-                android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
         // The English role may have changed: re-check whether to offer the switch.
         if (modelChoice != null) modelChoice.refresh();
     }
@@ -676,30 +669,7 @@ public class ModelsActivity extends AppCompatActivity {
         return -1;
     }
 
-    // --- Test & benchmark ---------------------------------------------------
-
-    /**
-     * Opens this app's voice input popup directly (not through the system
-     * chooser), with the model picked in the switch, and shows what was heard.
-     */
-    private void launchVoiceTest() {
-        Intent intent = new Intent(this, RecognizeActivity.class)
-                .setAction(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        voiceTest.launch(intent);
-    }
-
-    private final ActivityResultLauncher<Intent> voiceTest = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
-                ArrayList<String> results = result.getData()
-                        .getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-                String heard = (results != null && !results.isEmpty()) ? results.get(0) : null;
-                snackbar(heard != null && !heard.trim().isEmpty()
-                        ? getString(R.string.voice_test_ok, heard)
-                        : getString(R.string.voice_test_empty));
-            });
+    // --- Benchmark ----------------------------------------------------------
 
     /** Prefixes the result with the model ("English: …") while both models are offered. */
     private String withBenchModel(String result) {
@@ -707,7 +677,6 @@ public class ModelsActivity extends AppCompatActivity {
         return getString(R.string.bench_result_model, getString(ModelStore.startWithEnglish(this)
                 ? R.string.model_choice_english : R.string.model_choice_international), result);
     }
-
 
     /**
      * Transcribes the bundled test clip through the active model and shows the

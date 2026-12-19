@@ -7,7 +7,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.speech.RecognizerIntent;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -63,14 +62,10 @@ public class MainActivity extends AppCompatActivity {
     private TextView statusText;
     /** True while the engine's last status is an error (shown under the model card). */
     private boolean statusError;
-    private TextView voiceStatusText;
-    private ImageView voiceStatusIcon;
-    private Button voiceGrantButton;
-    private Button voiceAddModelButton;
-    private Button voiceDefaultButton;
-    private Button voiceHelpButton;
-    private View voiceHeader;
     private ImageView imeStatusIcon;
+    private TextView imeDescText;
+    private Button imeSettingsButton;
+    private Button micGrantButton;
     private Button modelsButton;
     private TextView themeValueText;
 
@@ -80,23 +75,11 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         statusText = findViewById(R.id.text_status);
-        voiceStatusText = findViewById(R.id.text_voice_status);
-        voiceStatusIcon = findViewById(R.id.img_voice_status);
-        voiceGrantButton = findViewById(R.id.btn_voice_grant);
-        voiceAddModelButton = findViewById(R.id.btn_voice_add_model);
-        voiceDefaultButton = findViewById(R.id.btn_voice_default);
-        voiceHelpButton = findViewById(R.id.btn_voice_help);
-        voiceHeader = findViewById(R.id.voice_header);
-        Button imeSettingsButton = findViewById(R.id.btn_ime_settings);
+        imeSettingsButton = findViewById(R.id.btn_ime_settings);
         imeStatusIcon = findViewById(R.id.img_ime_status);
-
-        voiceGrantButton.setOnClickListener(v -> checkAndRequestPermissions());
-        voiceAddModelButton.setOnClickListener(v ->
-                startActivity(new Intent(this, ModelsActivity.class)));
-        // Fires RECOGNIZE_SPEECH: from the chooser the user can pick us and
-        // "Always", which makes this app the default.
-        voiceDefaultButton.setOnClickListener(v -> launchVoiceTest());
-        voiceHelpButton.setOnClickListener(v -> showHelpDialog());
+        imeDescText = findViewById(R.id.text_ime_desc);
+        micGrantButton = findViewById(R.id.btn_mic_grant);
+        micGrantButton.setOnClickListener(v -> checkAndRequestPermissions());
 
         imeSettingsButton.setOnClickListener(v -> {
              Intent intent = new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
@@ -128,7 +111,6 @@ public class MainActivity extends AppCompatActivity {
         // files are the opt-outs.
         bindMarkerSwitch(R.id.switch_pause_audio, SettingsMigration.PAUSE_AUDIO_OFF, true);
         bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
-        bindMarkerSwitch(R.id.switch_auto_stop, "auto_stop", false);
         bindMarkerSwitch(R.id.switch_final_full_stop, RustInputMethodService.FINAL_FULL_STOP, false);
         bindMarkerSwitch(R.id.switch_full_stop_space, RustInputMethodService.FULL_STOP_SPACE_OFF, true);
 
@@ -204,14 +186,13 @@ public class MainActivity extends AppCompatActivity {
         setupDebugPrompts();
 
         // Initial check
-        updateVoiceInputStatus();
+        updateKeyboardStatus();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Re-check on return from the keyboard chooser, settings, or a test run.
-        updateVoiceInputStatus();
+        // Re-check on return from the keyboard settings or the permission prompt.
         updateKeyboardStatus();
         updateModelState();
         updateDictionarySummary();
@@ -315,50 +296,20 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Reflects whether the primary voice-input flow is ready. Apps (SwiftKey,
-     * Firefox, …) fire {@link RecognizerIntent#ACTION_RECOGNIZE_SPEECH} via
-     * {@code startActivityForResult}, which {@link RecognizeActivity} handles.
-     * The flow works when (a) the mic permission is granted, (b) a speech model
-     * is available and (c) our activity
-     * is what Android resolves that intent to — either because it is the sole
-     * handler or because the user picked us as the default. This is deliberately
-     * judged on the activity path, NOT on being the default {@code RecognitionService}.
-     */
-    private void updateVoiceInputStatus() {
-        boolean micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-                == PackageManager.PERMISSION_GRANTED;
-
-        boolean hasModel = ModelStore.hasAnyModel(this);
-        boolean isDefault = micGranted && hasModel && isOurAppDefaultRecognizer();
-
-        voiceGrantButton.setVisibility(micGranted ? View.GONE : View.VISIBLE);
-        voiceAddModelButton.setVisibility(micGranted && !hasModel ? View.VISIBLE : View.GONE);
-        voiceDefaultButton.setVisibility(micGranted && hasModel && !isDefault
-                ? View.VISIBLE : View.GONE);
-
-        if (!micGranted) {
-            setVoiceStatus(false, getString(R.string.voice_status_need_mic));
-        } else if (!hasModel) {
-            setVoiceStatus(false, getString(R.string.voice_status_need_model));
-        } else if (isDefault) {
-            setVoiceStatus(true, getString(R.string.voice_status_ready));
-        } else {
-            setVoiceStatus(false, getString(R.string.voice_status_almost));
-        }
-
-        // Once ready, the card shrinks to its header (title + green tick).
-        setCardCompact(isDefault, voiceHeader, voiceStatusText, voiceHelpButton);
-    }
-
-    /**
-     * Shows whether the voice keyboard is enabled in the system's keyboard
-     * settings; once it is, the card shrinks to its header with a green tick.
+     * Shows whether the keyboard is ready: enabled in the system's keyboard
+     * settings, with microphone access for dictation. Once both are done,
+     * the card shrinks to its header with a green tick.
      */
     private void updateKeyboardStatus() {
         boolean enabled = isOurKeyboardEnabled();
-        setStatusIcon(imeStatusIcon, enabled, getString(R.string.section_ime_enable));
-        setCardCompact(enabled, findViewById(R.id.ime_header),
-                findViewById(R.id.text_ime_desc), findViewById(R.id.btn_ime_settings));
+        boolean micGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean ready = enabled && micGranted;
+        setStatusIcon(imeStatusIcon, ready, getString(R.string.section_ime_enable));
+        imeDescText.setText(enabled && !micGranted ? R.string.voice_status_need_mic : R.string.desc_ime);
+        imeSettingsButton.setVisibility(enabled ? View.GONE : View.VISIBLE);
+        micGrantButton.setVisibility(micGranted ? View.GONE : View.VISIBLE);
+        setCardCompact(ready, findViewById(R.id.ime_header), imeDescText);
     }
 
     /** True if this app's input method is enabled in the system settings. */
@@ -381,20 +332,6 @@ public class MainActivity extends AppCompatActivity {
         header.setLayoutParams(lp);
     }
 
-    /** True if our RecognizeActivity is what RECOGNIZE_SPEECH resolves to. */
-    private boolean isOurAppDefaultRecognizer() {
-        Intent recog = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        ResolveInfo resolved = getPackageManager()
-                .resolveActivity(recog, PackageManager.MATCH_DEFAULT_ONLY);
-        return resolved != null && resolved.activityInfo != null
-                && getPackageName().equals(resolved.activityInfo.packageName);
-    }
-
-    private void setVoiceStatus(boolean ready, String message) {
-        voiceStatusText.setText(message);
-        setStatusIcon(voiceStatusIcon, ready, message);
-    }
-
     /** Green tick when done, red error mark otherwise. */
     private void setStatusIcon(ImageView icon, boolean ready, String description) {
         icon.setImageResource(ready ? R.drawable.ic_check_circle : R.drawable.ic_error);
@@ -409,42 +346,6 @@ public class MainActivity extends AppCompatActivity {
         TypedValue tv = new TypedValue();
         getTheme().resolveAttribute(attrRes, tv, true);
         return tv.resourceId != 0 ? ContextCompat.getColor(this, tv.resourceId) : tv.data;
-    }
-
-    /**
-     * One-tap self-test: fires the exact intent a keyboard's mic does. If ours is
-     * the sole handler it launches straight away; if several apps handle it the
-     * system shows a chooser, where the user can pick us and "Always" — which sets
-     * the default and flips the status to ready on return.
-     */
-    private void launchVoiceTest() {
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        try {
-            voiceTest.launch(intent);
-        } catch (android.content.ActivityNotFoundException e) {
-            Log.w(TAG, "No RECOGNIZE_SPEECH handler", e);
-            snackbar(getString(R.string.voice_test_failed));
-        }
-    }
-
-    /** Result of {@link #launchVoiceTest()}: shows what was heard. */
-    private final ActivityResultLauncher<Intent> voiceTest = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> onVoiceTestResult(result.getResultCode(), result.getData()));
-
-    private void onVoiceTestResult(int resultCode, Intent data) {
-        if (resultCode == RESULT_OK && data != null) {
-            ArrayList<String> results =
-                    data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            String heard = (results != null && !results.isEmpty()) ? results.get(0) : null;
-            snackbar(heard != null && !heard.trim().isEmpty()
-                    ? getString(R.string.voice_test_ok, heard)
-                    : getString(R.string.voice_test_empty));
-        }
-        // onResume() also refreshes, but do it here too for an immediate update.
-        updateVoiceInputStatus();
     }
 
     /** Theme choices, in the order the picker lists them. */
@@ -485,14 +386,6 @@ public class MainActivity extends AppCompatActivity {
                     updateThemeRow();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void showHelpDialog() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.voice_help_title)
-                .setMessage(R.string.voice_help_body)
-                .setPositiveButton(android.R.string.ok, null)
                 .show();
     }
 
@@ -1098,7 +991,7 @@ public class MainActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == PERM_REQ_CODE) {
-            updateVoiceInputStatus();
+            updateKeyboardStatus();
         }
     }
 

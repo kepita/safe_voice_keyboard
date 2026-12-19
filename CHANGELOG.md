@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.20.0 – 2026-12-19
+- The app is the keyboard only: voice input for other apps is gone (the voice input popup for other keyboards and websites, the speech service other keyboards called, transcribing a shared audio file), with its setup card, the *Try voice input* button and the *Auto-stop after silence* setting. Nothing in the app is offered to other apps any more.
+- The home screen's keyboard card also asks for the microphone.
+
 ## 0.19.0 – 2026-12-19
 - Emoji are spaced like a full stop: a space after, none between two emoji in a row, and the next word (typed or dictated) starts with a capital.
 
