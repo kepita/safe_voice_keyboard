@@ -70,8 +70,10 @@ final class SpaceFix {
         WordSuggest.Suggestion best = null;
         for (WordSuggest.Suggestion s : list) {
             if (LearnedWords.lower(s.word).equals(lower)) continue;
-            // A whole word, not one still being typed (the space ends it).
-            if (s.left > 0) continue;
+            // A whole word, not one still being typed (the space ends it),
+            // and no more than one slip away (the words before can lift a
+            // far one to the top: "said thnak" has "that" first).
+            if (s.left > 0 || (s.fix && s.cost > MAX_COST + 1e-9)) continue;
             best = s;
             break;
         }

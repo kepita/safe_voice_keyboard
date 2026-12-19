@@ -153,7 +153,7 @@ final class Keys {
         String before = field.before(200).toString();
         Matcher m = LAST_WORD.matcher(before);
         if (m.find()) {
-            fix.startOver(before.substring(m.start()).replaceAll("\\s+$", ""));
+            fix.startOver(before.substring(m.start()).replaceAll("\\s+$", ""), now);
             field.deleteBefore(before.length() - m.start());
         }
         selectionUpdate(old);

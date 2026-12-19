@@ -2,6 +2,12 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.16.0 – 2026-12-19
+- *Fix on space* works: it is worked out when the space is pressed, fixes swapped, doubled and missing letters (*teh*, *realy*, *bonjoir*), puts back accents (*apres* → *après*), and leaves real words, your words and names alone.
+- "Add to my words?" comes again after fixing dictated words: also after holding Delete, and after a Speak-screen suggestion finishes a half-deleted word.
+- New words typed on the letters (not in the word list or My words) are offered for My words; one that looks like a slip, once typed twice.
+- JVM tests for these, run in CI.
+
 ## 0.15.0 – 2026-12-18
 - Export and import of settings and data (Settings › Advanced): one file to keep or to set up another phone; the clipboard, models and metrics are left out.
 

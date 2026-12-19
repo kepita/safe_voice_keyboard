@@ -122,6 +122,16 @@ final class TypingFix {
         if (isDictated(text)) removed.append(text);
     }
 
+    /**
+     * As above, for a word deleted with a hold of the Delete key: an edit
+     * of its own, so the selection change it causes doesn't end the fix.
+     */
+    void startOver(String text, long now) {
+        lastEdit = now;
+        run.setLength(0);
+        startOver(text);
+    }
+
     /** A character (or a selection) is about to be deleted: dictated letters go to the fix, typed ones come off it. */
     void beforeDelete(TextField field, long now) {
         lastEdit = now;

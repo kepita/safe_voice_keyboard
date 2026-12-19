@@ -1002,7 +1002,8 @@ public class RustInputMethodService extends InputMethodService {
         if (m.find()) {
             historyBefore(ic, EditHistory.Kind.HOLD);
             // A dictated word deleted whole: what's typed next may be its fix.
-            fix.startOver(before.subSequence(m.start(), before.length()).toString().replaceAll("\\s+$", ""));
+            fix.startOver(before.subSequence(m.start(), before.length()).toString().replaceAll("\\s+$", ""),
+                    SystemClock.uptimeMillis());
             outcomes.onDelete(false, false);
             ic.deleteSurroundingText(before.length() - m.start(), 0);
             historyAfter(ic, EditHistory.Kind.HOLD);

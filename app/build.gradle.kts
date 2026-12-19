@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // - every build of that feature gets the next PATCH (0.4.0, 0.4.1, …).
 // Raise PATCH for each build that goes to the phone. A release is a tag
 // v<this version> on a commit with this version.
-val appVersion = "0.15.0"
+val appVersion = "0.16.0"
 
 val appVersionName: String = appVersion
 
@@ -174,6 +174,8 @@ dependencies {
     // JVM tests only (not in the app): JUnit, and org.json, whose Android
     // version is a stub on the JVM.
     testImplementation("junit:junit:4.13.2")
+    // Pinned (tests only): newer releases are picked up on purpose, not by lint.
+    //noinspection NewerVersionAvailable
     testImplementation("org.json:json:20240303")
 
     // kotlin-stdlib-jdk7/jdk8 (pulled in via kotlinx-coroutines-android) are
