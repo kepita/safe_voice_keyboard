@@ -112,6 +112,12 @@ android {
         }
     }
 
+    // JVM tests (app/src/test): Android's own classes are stubs there, so
+    // Log and the like return defaults instead of throwing.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     compileOptions {
         // Java 17 language level; D8 desugars it for minSdk 26.
         sourceCompatibility = JavaVersion.VERSION_17
@@ -164,6 +170,11 @@ if (!isBundle) {
 dependencies {
     // Material Components (Material 3 / Material You). Pulls in AppCompat.
     implementation("com.google.android.material:material:1.14.0")
+
+    // JVM tests only (not in the app): JUnit, and org.json, whose Android
+    // version is a stub on the JVM.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 
     // kotlin-stdlib-jdk7/jdk8 (pulled in via kotlinx-coroutines-android) are
     // aligned by kotlin-stdlib's own constraints to the resolved stdlib, so no

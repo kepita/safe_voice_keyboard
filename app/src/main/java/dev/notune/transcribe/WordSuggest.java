@@ -36,16 +36,25 @@ import java.util.concurrent.Executors;
 final class WordSuggest {
     private static final String TAG = "WordSuggest";
 
-    /** One suggestion: the word as to be written, and whether it fixes a slip. */
+    /** One suggestion: the word as to be written, and whether it fixes a slip (and how big, in units). */
     static final class Suggestion {
         final String word;
         final boolean fix;
         final double score;
+        final double cost;
+        /** Letters of the word still to type (0: the typed letters make the whole word). */
+        final int left;
 
         Suggestion(String word, boolean fix, double score) {
+            this(word, fix, score, 0, 0);
+        }
+
+        Suggestion(String word, boolean fix, double score, double cost, int left) {
             this.word = word;
             this.fix = fix;
             this.score = score;
+            this.cost = cost;
+            this.left = left;
         }
 
         @Override
@@ -228,6 +237,15 @@ final class WordSuggest {
         return b.toString();
     }
 
+    /**
+     * How common {@code word} is, written exactly so (any case; accents and
+     * apostrophes count), on the Zipf scale; -1 if the list doesn't have it.
+     */
+    double frequency(String word) {
+        Integer i = byLower.get(LearnedWords.lower(word));
+        return i == null ? -1 : zipf[i] / 10.0;
+    }
+
     /** True if {@code word} is in the list (any case and accents). */
     boolean knows(String word) {
         return byNorm.containsKey(norm(word));
@@ -268,7 +286,7 @@ final class WordSuggest {
                 // Only before a vowel or h, and not on short words (j'à, j'au).
                 String rest = norm(s.word.substring(clitic.length()));
                 if (rest.length() >= 3 && "aeiouyh".indexOf(rest.charAt(0)) >= 0) {
-                    found.add(new Suggestion(s.word, s.fix, s.score - ELISION_PENALTY));
+                    found.add(new Suggestion(s.word, s.fix, s.score - ELISION_PENALTY, s.cost, s.left));
                 }
             }
         }
@@ -501,7 +519,7 @@ final class WordSuggest {
                 Double c = context.get(lw);
                 double bonus = yours(lw, mine, null) + (c == null ? 0 : c);
                 Suggestion s = score(a, budget, pos, words[i], b, zipf[i] / 10.0, bonus);
-                if (s != null) found.add(prefix.isEmpty() ? s : new Suggestion(prefix + s.word, s.fix, s.score));
+                if (s != null) found.add(prefix.isEmpty() ? s : new Suggestion(prefix + s.word, s.fix, s.score, s.cost, s.left));
             }
         }
         // My words, and words you've written often that aren't in the list.
@@ -544,7 +562,7 @@ final class WordSuggest {
         }
         double s = frequency + bonus - UNIT * cost - PER_MISSING_LETTER * missing;
         if (cost == 0 && missing == 0 && (frequency > 0 || bonus > 0)) s += EXACT;
-        return new Suggestion(word, cost > 0, s);
+        return new Suggestion(word, cost > 0, s, cost, missing);
     }
 
     /**
