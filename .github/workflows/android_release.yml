@@ -12,12 +12,41 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # To read the labels of the pull request a commit on main came from.
+      pull-requests: read
 
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         # Full history (the version itself is set in app/build.gradle.kts).
         fetch-depth: 0
+
+    # Whether this build publishes a release (docs/development.md "Releases"):
+    # a v* tag pushed by hand, or a merge into main of a pull request labeled
+    # "release" whose version has no tag yet. The release then creates the
+    # tag v<version> on this commit. (A tag created by a workflow doesn't
+    # start another workflow, so the release is made here, in this run.)
+    - name: Release check
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        VERSION=$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)
+        RELEASE=false
+        if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          RELEASE=true
+        elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null) | .labels[].name] | join(" ")')
+          if [[ " $labels " == *" release "* ]]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+              echo "::warning::v$VERSION is released already: raise the version to release again."
+            else
+              RELEASE=true
+              echo "Releasing v$VERSION (pull request labeled \"release\")."
+            fi
+          fi
+        fi
+        echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
 
     - name: Set up JDK 17
       uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -75,9 +104,9 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-gradle-
 
-    # Signing key from the repository secrets (README "Signing"). Without
-    # them, branch builds still run and produce unsigned release APKs, but a
-    # release tag must never publish an unsigned build.
+    # Signing key from the repository secrets (docs/development.md "Signing").
+    # Without them, branch builds still run and produce unsigned release APKs,
+    # but a release must never publish an unsigned build.
     - name: Decode Keystore
       env:
         KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -87,8 +116,8 @@ jobs:
         if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_PASS" ]; then
           echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
           echo "Signing with the release keystore."
-        elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
-          echo "::error::Release tags need the signing secrets KEYSTORE_BASE64, KEY_ALIAS, STORE_PASS and KEY_PASS (README \"Signing\")."
+        elif [[ "$RELEASE" == true ]]; then
+          echo "::error::A release needs the signing secrets KEYSTORE_BASE64, KEY_ALIAS, STORE_PASS and KEY_PASS (docs/development.md \"Signing\")."
           exit 1
         else
           echo "::notice::No signing secrets; building unsigned release APKs."
@@ -151,7 +180,7 @@ jobs:
         path: safe_voice_keyboard_v${{ env.VERSION_NAME }}.aab
 
     - name: Release notes from CHANGELOG.md
-      if: startsWith(github.ref, 'refs/tags/')
+      if: env.RELEASE == 'true'
       env:
         COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
       run: |
@@ -162,10 +191,14 @@ jobs:
         if [ ! -s release_notes.md ]; then printf '%s\n' "$COMMIT_MESSAGE" > release_notes.md; fi
         cat release_notes.md
 
+    # Also creates the tag v<version> on this commit when there is none (a
+    # labeled merge into main).
     - name: Create Release
-      if: startsWith(github.ref, 'refs/tags/')
+      if: env.RELEASE == 'true'
       uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
       with:
+        tag_name: v${{ env.VERSION_NAME }}
+        target_commitish: ${{ github.sha }}
         name: Release v${{ env.VERSION_NAME }}
         body_path: release_notes.md
         files: |
