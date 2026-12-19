@@ -563,6 +563,8 @@ public class RustInputMethodService extends InputMethodService {
         // A word tapped or selected: other words for it (letters' bar, Speak screen).
         TouchedWord lettersTouched;
         TouchedWord speakTouched;
+        // The field takes a capital at a sentence's start (for a touched word there).
+        boolean capitals;
         // Found:
         List<WordSuggest.Suggestion> lettersList = Collections.emptyList();
         List<WordSuggest.Suggestion> speakList = Collections.emptyList();
@@ -605,6 +607,7 @@ public class RustInputMethodService extends InputMethodService {
                 String w = wordBeforeCursor(ic);
                 CharSequence sel = ic.getSelectedText(0);
                 String selected = sel == null ? null : sel.toString();
+                job.capitals = capitalsField();
                 CharSequence a = ic.getTextAfterCursor(64, 0);
                 String after = a == null ? "" : a.toString();
                 if (wantLetters && w != null) {
@@ -722,9 +725,7 @@ public class RustInputMethodService extends InputMethodService {
         List<Boolean> fixes = new ArrayList<>();
         for (WordSuggest.Suggestion s : job.lettersList) {
             String word = caseLike(s.word, lettersTouched != null ? lettersTouched.word : job.typed);
-            if (job.capital && !word.isEmpty() && Character.isLowerCase(word.charAt(0))) {
-                word = word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
-            }
+            if (job.capital || startsSentence(lettersTouched, job.capitals)) word = upperFirst(word);
             words.add(word);
             fixes.add(s.fix);
         }
@@ -736,12 +737,25 @@ public class RustInputMethodService extends InputMethodService {
         speakTouched = job.speakList.isEmpty() ? null : job.speakTouched;
         List<String> speakWords = new ArrayList<>();
         List<Boolean> speakFixes = new ArrayList<>();
+        boolean speakCapital = startsSentence(speakTouched, job.capitals);
         for (WordSuggest.Suggestion s : job.speakList) {
             String along = speakTouched != null ? speakTouched.word : speakHeard != null ? speakHeard : speakTyped;
-            speakWords.add(along != null ? caseLike(s.word, along) : s.word);
+            String word = along != null ? caseLike(s.word, along) : s.word;
+            speakWords.add(speakCapital ? upperFirst(word) : word);
             speakFixes.add(speakTouched != null || speakHeard != null || (speakTyped != null && s.fix));
         }
         bigKeys.setSpeakSuggestions(speakWords, speakFixes);
+    }
+
+    /** True for a touched word at a sentence's start, in a field that takes capitals there. */
+    private static boolean startsSentence(TouchedWord t, boolean capitals) {
+        return t != null && capitals && atSentenceStart(t.before);
+    }
+
+    /** The word with its first letter in capitals (bonjour → Bonjour). */
+    static String upperFirst(String word) {
+        if (word.isEmpty() || !Character.isLowerCase(word.codePointAt(0))) return word;
+        return capitalizeFirst(word);
     }
 
     /** What the Speak screen's reply keys offer now, and for which word (null: next words). */
@@ -1798,18 +1812,26 @@ public class RustInputMethodService extends InputMethodService {
      * the cursor at the start of the text, after . ! ? … or on a new line.
      */
     private boolean autoCapital() {
+        if (!capitalsField()) return false;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return false;
+        // With a selection, the text before it: a word selected right after a
+        // full stop is typed over with a capital.
+        CharSequence before = ic.getTextBeforeCursor(200, 0);
+        return atSentenceStart(before == null ? "" : before.toString());
+    }
+
+    /**
+     * A field that takes a capital at a sentence's start: not an address, a
+     * password, a filter, or a search box that doesn't ask for capitals.
+     */
+    private boolean capitalsField() {
         EditorInfo info = getCurrentInputEditorInfo();
         if (info == null || plainPunctuationField()) return false;
         int variation = info.inputType & EditorInfo.TYPE_MASK_VARIATION;
         if (variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER) return false;
         // A search box ("whatsapp", "mar") only if it asks for capitals itself.
-        if (isSearchField(info) && (info.inputType & EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES) == 0) return false;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return false;
-        CharSequence selected = ic.getSelectedText(0);
-        if (selected != null && selected.length() > 0) return false;
-        CharSequence before = ic.getTextBeforeCursor(200, 0);
-        return atSentenceStart(before == null ? "" : before.toString());
+        return !isSearchField(info) || (info.inputType & EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0;
     }
 
     /** Fields better typed than spoken: a few letters to search or filter, an address, a password. */
@@ -2659,9 +2681,9 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             fix.put("out_chars", cleaned.trim().length());
-            String fixed = continueSentence(before,
+            String fixed = fitSentence(before,
                     dropFullStop ? dropFinalFullStop(cleaned).trim() : cleaned.trim(),
-                    this::capitalizedDictionaryWords);
+                    capitalsField(), this::capitalizedDictionaryWords);
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
@@ -2738,9 +2760,9 @@ public class RustInputMethodService extends InputMethodService {
             // The card shows, and compares, the text that would go in: the
             // same finishing as a normal Auto Fix.
             run.answers[i] = answer == null || answer.trim().isEmpty() ? null
-                    : continueSentence(run.before,
+                    : fitSentence(run.before,
                             run.dropFullStop ? dropFinalFullStop(answer).trim() : answer.trim(),
-                            this::capitalizedDictionaryWords);
+                            capitalsField(), this::capitalizedDictionaryWords);
             if (result != null) {
                 run.secs[i] = LlmEngine.modelSecs(result);
                 run.loadSecs += result.loadSecs;
@@ -2981,9 +3003,9 @@ public class RustInputMethodService extends InputMethodService {
             edit.put("out_chars", edited.trim().length());
             // Like Auto Fix: no final full stop unless asked for, and a
             // selection that continues a sentence keeps its lower-case start.
-            String fixed = continueSentence(before,
+            String fixed = fitSentence(before,
                     dropFullStop ? dropFinalFullStop(edited).trim() : edited.trim(),
-                    this::capitalizedDictionaryWords);
+                    capitalsField(), this::capitalizedDictionaryWords);
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
@@ -3123,10 +3145,12 @@ public class RustInputMethodService extends InputMethodService {
             }
         } else {
             // A dictation that continues a sentence starts in lower case
-            // ("Hello world" + "How are you" = "Hello world how are you").
+            // ("Hello world" + "How are you" = "Hello world how are you"), one
+            // that starts a sentence with a capital ("Hello. " + "and then"
+            // = "Hello. And then").
             CharSequence tail = ic.getTextBeforeCursor(100, 0);
-            committed = continueSentence(tail == null ? "" : tail.toString(), committed,
-                    this::capitalizedDictionaryWords);
+            committed = fitSentence(tail == null ? "" : tail.toString(), committed,
+                    capitalsField(), this::capitalizedDictionaryWords);
             if (last != 0 && !Character.isWhitespace(last)) {
                 // Keep the dictation apart from a word right before the cursor
                 // ("hello wor" + "Weather" must not become "hello worWeather").
@@ -3146,6 +3170,29 @@ public class RustInputMethodService extends InputMethodService {
             rememberSpoken(ic);
         }
         return committed.length();
+    }
+
+    /**
+     * Text going in after {@code before}: at a sentence's start (after . ! ?
+     * … an emoji, a new line, or at the start) with a capital if the field
+     * takes them ({@code capitals}), unless its first word has a capital
+     * inside already (iPhone, eBay); otherwise as {@link #continueSentence}.
+     */
+    static String fitSentence(String before, String text, boolean capitals,
+                              java.util.function.Supplier<java.util.Set<String>> keep) {
+        if (!atSentenceStart(before)) return continueSentence(before, text, keep);
+        if (!capitals) return text;
+        int start = 0;
+        while (start < text.length() && !Character.isLetter(text.codePointAt(start))) {
+            start += Character.charCount(text.codePointAt(start));
+        }
+        if (start >= text.length()) return text;
+        int stop = start + Character.charCount(text.codePointAt(start));
+        while (stop < text.length() && Character.isLetter(text.codePointAt(stop))) {
+            if (Character.isUpperCase(text.codePointAt(stop))) return text;
+            stop += Character.charCount(text.codePointAt(stop));
+        }
+        return capitalizeFirst(text);
     }
 
     /** Closing marks that may follow a sentence's end: "Yes." or (see below.) */
