@@ -149,6 +149,14 @@ public class TouchedWordTest {
     }
 
     @Test
+    public void otherFormsOfTheWordAreOffered() {
+        // Tapped in the middle of a dictated word: its other forms, never itself.
+        List<String> words = offered("en", "It's gotta be a swi|tch");
+        assertFalse(words.contains("switch"));
+        assertTrue(words.toString(), words.contains("switched") || words.contains("switches"));
+    }
+
+    @Test
     public void theWordAfterHelps() {
         // "their" before "house" ("the" fits too).
         assertTrue(offered("en", "I went to th|ere house").subList(0, 3).contains("their"));

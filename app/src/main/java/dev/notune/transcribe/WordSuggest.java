@@ -400,6 +400,9 @@ final class WordSuggest {
     /** How alike a touched word's others must sound (unless spelled close to it), and how much that counts. */
     static final double TOUCHED_ALIKE = 0.5;
     static final double TOUCHED_SOUND_WEIGHT = 2.0;
+    /** Another form of the touched word (switch → switched): the same start, of at least this many letters. */
+    static final int FORM_STEM = 4;
+    static final double FORM_BONUS = 1.5;
 
     /**
      * Other words for a word the cursor is on ({@link TouchedWord}: tapped
@@ -424,10 +427,10 @@ final class WordSuggest {
             Integer i = byLower.get(lw);
             candidates.put(lw, i != null ? words[i] : mine != null ? mine.form(lw) : lw);
         }
-        // Spelled close to it (a slip, an accent): always worth showing.
+        // Spelled close to it (a slip, an accent) or another form of it
+        // (switch → switched, switching): always worth showing.
         Set<String> near = new HashSet<>();
         for (Suggestion s : typing(prev2, prev1, word, qwerty, myWords, mine, hidden, TOUCHED_NEAR)) {
-            if (s.left > 0) continue;
             String lw = LearnedWords.lower(s.word);
             candidates.putIfAbsent(lw, s.word);
             near.add(lw);
@@ -449,7 +452,8 @@ final class WordSuggest {
             double f = i != null ? zipf[i] / 10.0 : 0;
             Double c = context.get(lw);
             double score = (c == null ? 0 : c) * 2 + yours(lw, mine, dict) + f * 0.3 + alike * TOUCHED_SOUND_WEIGHT
-                    + (nextLower == null ? 0 : followedBy(lw, nextLower));
+                    + (nextLower == null ? 0 : followedBy(lw, nextLower))
+                    + (sameStem(norm(w), norm(word)) ? FORM_BONUS : 0);
             found.add(new Suggestion(w, true, score));
         }
         found.sort((x, y) -> Double.compare(y.score, x.score));
@@ -462,6 +466,14 @@ final class WordSuggest {
             if (out.size() == limit) break;
         }
         return out;
+    }
+
+    /** True if one word starts with the other, or both share a start of {@link #FORM_STEM} letters or more. */
+    private static boolean sameStem(String a, String b) {
+        int n = Math.min(a.length(), b.length());
+        int i = 0;
+        while (i < n && a.charAt(i) == b.charAt(i)) i++;
+        return i >= FORM_STEM || (i == n && n >= 3);
     }
 
     /** How strongly {@code lw} is followed by {@code nextLower} in the shipped pairs, as the context counts it. */
