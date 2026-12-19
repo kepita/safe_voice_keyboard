@@ -94,6 +94,11 @@ jobs:
           echo "::notice::No signing secrets; building unsigned release APKs."
         fi
 
+    # JVM tests (app/src/test): Fix on space, the dictionary offers, on the
+    # app's own word lists.
+    - name: Unit tests
+      run: ./gradlew testFdroidDebugUnitTest
+
     # The standard flavor (bundled model) is what releases ship; the fdroid
     # flavor is built too so a change that breaks it shows up on any branch.
     # (The published F-Droid APK comes from the fdroid job below.)

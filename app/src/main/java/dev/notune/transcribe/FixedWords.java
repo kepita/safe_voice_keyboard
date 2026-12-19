@@ -76,13 +76,46 @@ final class FixedWords {
      * so it is a name even if the list has it (Marc, Rose).
      */
     static Offer decide(Context ctx, String word, String heard, String language, boolean nameLike) {
+        return decide(lookup(ctx), word, heard, language, nameLike);
+    }
+
+    /** What {@link #decide} looks up: the dictionary, the "No" list, the common words. */
+    interface Lookup {
+        Dictionary.Data dictionary();
+
+        boolean excluded(String word);
+
+        boolean common(String language, String phrase);
+    }
+
+    static Lookup lookup(Context ctx) {
+        return new Lookup() {
+            @Override
+            public Dictionary.Data dictionary() {
+                return Dictionary.load(ctx);
+            }
+
+            @Override
+            public boolean excluded(String word) {
+                return isExcluded(ctx, word);
+            }
+
+            @Override
+            public boolean common(String language, String phrase) {
+                return CommonWords.isCommon(ctx, language, phrase);
+            }
+        };
+    }
+
+    /** As above, with what it looks up given (the JVM tests). */
+    static Offer decide(Lookup lookup, String word, String heard, String language, boolean nameLike) {
         word = word.trim();
         heard = heard.trim().replaceAll("\\s+", " ");
         if (word.length() < 2 || heard.isEmpty() || !word.matches(".*\\p{L}.*")) return null;
         if (Dictionary.key(word).equals(Dictionary.key(heard))) return null;
-        if (isExcluded(ctx, word)) return null;
-        boolean heardCommon = CommonWords.isCommon(ctx, language, heard);
-        Dictionary.Word have = entry(ctx, word, language);
+        if (lookup.excluded(word)) return null;
+        boolean heardCommon = lookup.common(language, heard);
+        Dictionary.Word have = entry(lookup.dictionary(), word, language);
         if (have != null) {
             if (heardCommon) return null;
             String key = Dictionary.key(heard);
@@ -91,14 +124,47 @@ final class FixedWords {
             }
             return new Offer(have.word, heard, language, true);
         }
-        if (heardCommon && !nameLike && CommonWords.isCommon(ctx, language, word)) return null;
+        if (heardCommon && !nameLike && lookup.common(language, word)) return null;
         return new Offer(word, heardCommon ? "" : heard, language);
     }
 
-    /** The dictionary's entry for this word in this language (or every language), or null. */
-    private static Dictionary.Word entry(Context ctx, String word, String language) {
+    /** Fewest letters of a typed word offered. */
+    static final int TYPED_MIN_LETTERS = 3;
+    /** A typed word that may be a slip is offered once written this often. */
+    static final int TYPED_SLIP_AFTER = 2;
+
+    /**
+     * Whether to offer {@code word}, typed letter by letter on the keys and
+     * just finished (after {@code prev2 prev1}), as a new word to keep (no
+     * heard-as): a word of three letters or more that neither the word list
+     * ({@code data}, in any case or accents), the dictionary, the hidden
+     * words nor the "No" list has. One that may be a slip of a known word
+     * (one key, swap or letter away) waits until you've written it twice
+     * ({@code mine} counts the words you write, this one included).
+     */
+    static Offer typedWord(Lookup lookup, WordSuggest data, String prev2, String prev1, String word,
+                           boolean qwerty, java.util.Collection<String> myWords, LearnedWords.Data mine,
+                           java.util.Set<String> hidden, String language) {
+        if (data == null || !LearnedWords.keepable(word)
+                || word.codePointCount(0, word.length()) < TYPED_MIN_LETTERS) {
+            return null;
+        }
+        if (data.knows(word) || hidden.contains(WordSuggest.norm(word)) || lookup.excluded(word)) return null;
         String key = Dictionary.key(word);
-        for (Dictionary.Word w : Dictionary.load(ctx).words) {
+        for (Dictionary.Word w : lookup.dictionary().words) {
+            if (Dictionary.key(w.word).equals(key)) return null;
+        }
+        if (SpaceFix.looksLikeSlip(data, prev2, prev1, word, qwerty, myWords, mine, hidden)
+                && (mine == null || mine.count(LearnedWords.lower(word)) < TYPED_SLIP_AFTER)) {
+            return null;
+        }
+        return new Offer(word, "", language);
+    }
+
+    /** The dictionary's entry for this word in this language (or every language), or null. */
+    static Dictionary.Word entry(Dictionary.Data data, String word, String language) {
+        String key = Dictionary.key(word);
+        for (Dictionary.Word w : data.words) {
             if (Dictionary.key(w.word).equals(key)
                     && Dictionary.appliesTo(w.languages, Dictionary.ENGLISH.equals(language))) {
                 return w;
@@ -113,6 +179,12 @@ final class FixedWords {
      */
     static boolean addToDictionary(Context ctx, String word, String heard, String language) {
         Dictionary.Data data = Dictionary.load(ctx);
+        add(data, word, heard, language);
+        return Dictionary.save(ctx, data);
+    }
+
+    /** As above, in {@code data} (not saved). */
+    static void add(Dictionary.Data data, String word, String heard, String language) {
         String key = Dictionary.key(word);
         Dictionary.Word have = null;
         for (Dictionary.Word w : data.words) {
@@ -134,7 +206,6 @@ final class FixedWords {
             for (String h : have.heardAs) seen |= h.equalsIgnoreCase(heard);
             if (!seen) have.heardAs.add(heard);
         }
-        return Dictionary.save(ctx, data);
     }
 
     // --- The exclusion list ----------------------------------------------------------
