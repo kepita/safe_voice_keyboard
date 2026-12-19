@@ -2,6 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.19.0 – 2026-12-19
+- Emoji are spaced like a full stop: a space after, none between two emoji in a row, and the next word (typed or dictated) starts with a capital.
+
 ## 0.18.0 – 2026-12-19
 - A + on the number pad: hold 0 for + (its corner shows it), and in phone fields the comma key is a + key.
 
