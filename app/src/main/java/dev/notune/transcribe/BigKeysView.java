@@ -157,6 +157,16 @@ final class BigKeysView extends FrameLayout {
             {"7", "8", "9", ","},
             {K_NEXT, "0", ".", K_ENTER},
     };
+    /** In a phone field the comma, useless in a number, is + (+31 6…). */
+    private static final String[][] PHONE_ROWS = {
+            {"1", "2", "3", K_BACK},
+            {"4", "5", "6", K_SPACE},
+            {"7", "8", "9", "+"},
+            {K_NEXT, "0", ".", K_ENTER},
+    };
+    /** Held on the number pad, 0 gives + (as on a phone's dial pad). */
+    private static final String PLUS = "+";
+
     /** The symbols, on two pages: the everyday ones first. */
     private static final String[][] SYMBOL_ROWS = {
             {"@", "#", "€", "$", "%", "&", "*"},
@@ -188,6 +198,8 @@ final class BigKeysView extends FrameLayout {
     private final String[][] letterRows;
     /** In an e-mail address field: addresses, @ . .com keys, and the domain strip over the letters. */
     private boolean email;
+    /** A phone number field: the number pad's comma is + . */
+    private boolean phone;
     /** The quick reply keys and their replies; in e-mail mode, the addresses they show. */
     private final java.util.List<TextView> replyKeys = new java.util.ArrayList<>();
     private final java.util.List<String> replyTexts = new java.util.ArrayList<>();
@@ -876,6 +888,17 @@ final class BigKeysView extends FrameLayout {
      * _, Speak says "Say the address", and the letters get @ . .com and the
      * endings strip. Everything stays in its place.
      */
+    /** A phone number field (or not): the number pad's comma becomes + there. */
+    void setPhoneMode(boolean on) {
+        if (phone == on) return;
+        phone = on;
+        if (layout == NUMBERS) board.setRows(numberRows());
+    }
+
+    private String[][] numberRows() {
+        return phone ? PHONE_ROWS : NUMBER_ROWS;
+    }
+
     void setEmailMode(boolean on) {
         email = on;
         speakSuggest = false;
@@ -1203,7 +1226,7 @@ final class BigKeysView extends FrameLayout {
         board.setVisibility(onBoard ? VISIBLE : GONE);
         emojiPanel.setVisibility(mode == EMOJI ? VISIBLE : GONE);
         symbolPage = 0;
-        if (onBoard) board.setRows(mode == LETTERS ? lettersRows() : mode == NUMBERS ? NUMBER_ROWS : SYMBOL_ROWS);
+        if (onBoard) board.setRows(mode == LETTERS ? lettersRows() : mode == NUMBERS ? numberRows() : SYMBOL_ROWS);
         else board.cancel();
         if (mode != VOICE) closeSpeakHide();
         placeDomainStrip();
@@ -2315,7 +2338,7 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(layoutMenu);
             if (RustInputMethodService.ACCENTS.containsKey(values[r][k])
                     || (layout == LETTERS && (".".equals(values[r][k]) || DOT_COM.equals(values[r][k])))
-                    || digitFor(r, k) != null) {
+                    || digitFor(r, k) != null || plusHold(r, k)) {
                 // The phone's long-press time
                 // (Settings → Accessibility → Touch & hold delay).
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
@@ -2337,6 +2360,11 @@ final class BigKeysView extends FrameLayout {
             if (pressedRow < 0) return;
             String base = values[pressedRow][pressedKey];
             String digit = digitFor(pressedRow, pressedKey);
+            if (plusHold(pressedRow, pressedKey)) {
+                // The number pad's 0: + first and lit, so hold and lift types it; 0 beside it.
+                openOptions(liftToType ? new String[]{PLUS, base} : new String[]{PLUS}, 0);
+                return;
+            }
             String[] marks = ".".equals(base) ? RustInputMethodService.PUNCTUATION
                     : DOT_COM.equals(base) ? java.util.Arrays.copyOfRange(EmailAddresses.ENDINGS, 1,
                             EmailAddresses.ENDINGS.length)
@@ -2351,7 +2379,13 @@ final class BigKeysView extends FrameLayout {
                 if (digit == null || liftToType) list.add(base);
             }
             list.addAll(java.util.Arrays.asList(marks));
-            String[] opts = list.toArray(new String[0]);
+            // The number (or, lifting, the plain key) is lit: lifting without sliding types it.
+            openOptions(list.toArray(new String[0]),
+                    liftToType || digit != null || DOT_COM.equals(base) || ".".equals(base) ? 0 : -1);
+        }
+
+        /** The held key's options {@code opts} in a row over it, {@code lit} lit (-1: none). */
+        private void openOptions(String[] opts, int lit) {
             RectF key = rects[pressedRow][pressedKey];
             // A key's width each, narrower when that wouldn't fit (the wide .com key's endings).
             float cw = Math.min(key.width(), getWidth() / (float) opts.length);
@@ -2367,8 +2401,7 @@ final class BigKeysView extends FrameLayout {
                 accentRects[i] = new RectF(left, top, left + cw, top + ch);
             }
             accents = opts;
-            // The number (or, lifting, the plain key) is lit: lifting without sliding types it.
-            accent = liftToType || digit != null || DOT_COM.equals(base) || ".".equals(base) ? 0 : -1;
+            accent = lit;
             // A buzz says the accents are there.
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             invalidate();
@@ -2504,6 +2537,7 @@ final class BigKeysView extends FrameLayout {
                             : colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant);
                     String digit = digitFor(r, k);
                     if (digit != null) drawCornerHint(canvas, tmp, digit, hintColor);
+                    else if (plusHold(r, k)) drawCornerHint(canvas, tmp, PLUS, hintColor);
                     else if (layout == LETTERS && v.equals(".")) {
                         drawCornerHint(canvas, tmp, getResources().getString(R.string.ime_dot_more), hintColor);
                     } else if (layout == LETTERS && v.equals(DOT_COM)) {
@@ -2539,6 +2573,11 @@ final class BigKeysView extends FrameLayout {
             String v = values[r][k];
             if (v.length() != 1 || !Character.isLetter(v.charAt(0))) return null;
             return String.valueOf(DIGITS.charAt(k));
+        }
+
+        /** The number pad's 0: held, it gives + . */
+        private boolean plusHold(int r, int k) {
+            return layout == NUMBERS && values != null && "0".equals(values[r][k]);
         }
 
         private boolean isDigit(String s) {
