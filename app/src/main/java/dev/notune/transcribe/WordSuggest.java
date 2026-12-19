@@ -395,6 +395,89 @@ final class WordSuggest {
         return out;
     }
 
+    /** How many spellings close to a touched word are looked at. */
+    static final int TOUCHED_NEAR = 12;
+    /** How alike a touched word's others must sound (unless spelled close to it), and how much that counts. */
+    static final double TOUCHED_ALIKE = 0.5;
+    static final double TOUCHED_SOUND_WEIGHT = 2.0;
+
+    /**
+     * Other words for a word the cursor is on ({@link TouchedWord}: tapped
+     * or selected), after {@code prev2 prev1} and before {@code next}, best
+     * first, never the word itself: words that often come there, sound like
+     * it or are spelled close to it, scored as {@link #spoken} (the words
+     * before × 2, how common × 0.3) but with how it sounds counting double,
+     * plus how often a word is followed by {@code next}. Unlike {@link #spoken} there is no
+     * bar to clear: the word was touched to be changed.
+     */
+    List<Suggestion> touched(String prev2, String prev1, String word, String next, boolean qwerty, int limit,
+                             Collection<String> myWords, LearnedWords.Data mine, Set<String> hidden) {
+        if (word == null || word.isEmpty()) return Collections.emptyList();
+        if (prev1 == null || prev1.isEmpty()) prev1 = "^";
+        Map<String, Double> context = context(prev2, prev1, mine);
+        Set<String> dict = new HashSet<>();
+        if (myWords != null) for (String w : myWords) dict.add(LearnedWords.lower(w));
+        String lower = LearnedWords.lower(word);
+        String wordSound = sound(word, language);
+        Map<String, String> candidates = new HashMap<>();
+        for (String lw : context.keySet()) {
+            Integer i = byLower.get(lw);
+            candidates.put(lw, i != null ? words[i] : mine != null ? mine.form(lw) : lw);
+        }
+        // Spelled close to it (a slip, an accent): always worth showing.
+        Set<String> near = new HashSet<>();
+        for (Suggestion s : typing(prev2, prev1, word, qwerty, myWords, mine, hidden, TOUCHED_NEAR)) {
+            if (s.left > 0) continue;
+            String lw = LearnedWords.lower(s.word);
+            candidates.putIfAbsent(lw, s.word);
+            near.add(lw);
+        }
+        if (myWords != null) for (String w : myWords) candidates.putIfAbsent(LearnedWords.lower(w), w);
+        String nextLower = next == null || next.isEmpty() ? null : LearnedWords.lower(next);
+        List<Suggestion> found = new ArrayList<>();
+        for (Map.Entry<String, String> e : candidates.entrySet()) {
+            String lw = e.getKey();
+            if (lw.equals(lower)) continue;
+            String w = e.getValue();
+            String sd = sound(w, language);
+            int longer = Math.max(1, Math.max(sd.length(), wordSound.length()));
+            double alike = Math.max(0, 1.0 - levenshtein(sd, wordSound) / (double) longer);
+            // Only words that sound or are spelled like it: the words before
+            // alone would offer any common word.
+            if (alike < TOUCHED_ALIKE && !near.contains(lw)) continue;
+            Integer i = byLower.get(lw);
+            double f = i != null ? zipf[i] / 10.0 : 0;
+            Double c = context.get(lw);
+            double score = (c == null ? 0 : c) * 2 + yours(lw, mine, dict) + f * 0.3 + alike * TOUCHED_SOUND_WEIGHT
+                    + (nextLower == null ? 0 : followedBy(lw, nextLower));
+            found.add(new Suggestion(w, true, score));
+        }
+        found.sort((x, y) -> Double.compare(y.score, x.score));
+        List<Suggestion> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Suggestion s : found) {
+            String n = norm(s.word);
+            if (hidden.contains(n) || !seen.add(n)) continue;
+            out.add(s);
+            if (out.size() == limit) break;
+        }
+        return out;
+    }
+
+    /** How strongly {@code lw} is followed by {@code nextLower} in the shipped pairs, as the context counts it. */
+    private double followedBy(String lw, String nextLower) {
+        long[] followers = pairs.get(lw);
+        Long total = pairTotals.get(lw);
+        Integer j = byLower.get(nextLower);
+        if (followers == null || total == null || total == 0 || j == null) return 0;
+        for (long f : followers) {
+            if ((int) (f >>> 32) == j) {
+                return Math.min(CONTEXT_MAX, SHIPPED_CONTEXT * Math.sqrt(0.7 * (f & 0xffffffffL) / (double) total));
+            }
+        }
+        return 0;
+    }
+
     /**
      * How a word sounds, roughly: silent letters dropped and spellings of
      * one sound folded, so "méson" and "maison" both give "mezon".

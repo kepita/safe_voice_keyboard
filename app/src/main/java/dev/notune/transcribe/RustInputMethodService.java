@@ -560,6 +560,9 @@ public class RustInputMethodService extends InputMethodService {
         String[] heardContext;
         String speakWord;
         String[] speakContext;
+        // A word tapped or selected: other words for it (letters' bar, Speak screen).
+        TouchedWord lettersTouched;
+        TouchedWord speakTouched;
         // Found:
         List<WordSuggest.Suggestion> lettersList = Collections.emptyList();
         List<WordSuggest.Suggestion> speakList = Collections.emptyList();
@@ -600,15 +603,33 @@ public class RustInputMethodService extends InputMethodService {
                 CharSequence b = ic.getTextBeforeCursor(120, 0);
                 String before = b == null ? "" : b.toString();
                 String w = wordBeforeCursor(ic);
+                CharSequence sel = ic.getSelectedText(0);
+                String selected = sel == null ? null : sel.toString();
+                CharSequence a = ic.getTextAfterCursor(64, 0);
+                String after = a == null ? "" : a.toString();
                 if (wantLetters && w != null) {
                     job.letters = true;
                     job.typed = w;
                     job.context = contextWords(before.substring(0, Math.max(0, before.length() - w.length())));
                     // After a space, or at the start: next words, with a capital at a sentence's start.
                     job.capital = w.isEmpty() && autoCapital();
+                } else if (wantLetters) {
+                    // Inside a word, or a word selected: other words for it.
+                    job.lettersTouched = TouchedWord.find(before, selected, after, false);
+                    job.letters = job.lettersTouched != null;
                 }
-                CharSequence sel = ic.getSelectedText(0);
-                if (wantSpeak && (sel == null || sel.length() == 0) && !atSentenceStart(before)) {
+                // The Speak screen: a word tapped (also at its end, unless it is being
+                // written or corrected there, or was just dictated) or selected.
+                boolean justDictated = lastSpoken != null && lastSpoken[1].equals(before)
+                        && (selected == null || selected.isEmpty());
+                if (wantSpeak && !justDictated) {
+                    job.speakTouched = TouchedWord.find(before, selected, after,
+                            fix.quiet(SystemClock.uptimeMillis()));
+                }
+                if (job.speakTouched != null) {
+                    job.speak = true;
+                    job.n = bigKeysModelOffered() ? 5 : 6;
+                } else if (wantSpeak && (sel == null || sel.length() == 0) && !atSentenceStart(before)) {
                     job.speak = true;
                     job.n = bigKeysModelOffered() ? 5 : 6;
                     if (lastSpoken != null && lastSpoken[1].equals(before)) {
@@ -645,13 +666,23 @@ public class RustInputMethodService extends InputMethodService {
         try {
             synchronized (job.learned) {
                 LearnedWords.Data mine = job.learn ? job.learned.data(job.language) : null;
-                if (job.letters) {
+                if (job.lettersTouched != null) {
+                    TouchedWord t = job.lettersTouched;
+                    String[] c = contextWords(t.before);
+                    job.lettersList = job.data.touched(c[0], c[1], t.word, t.next(), job.qwerty, WordSuggest.SHOWN,
+                            job.myWords, mine, job.hidden);
+                } else if (job.letters) {
                     job.lettersList = job.typed.isEmpty()
                             ? job.data.next(job.context[0], job.context[1], WordSuggest.SHOWN, job.myWords, mine, job.hidden)
                             : job.data.typing(job.context[0], job.context[1], job.typed, job.qwerty, job.myWords,
                                     mine, job.hidden);
                 }
-                if (job.speak) {
+                if (job.speakTouched != null) {
+                    TouchedWord t = job.speakTouched;
+                    String[] c = contextWords(t.before);
+                    job.speakList = job.data.touched(c[0], c[1], t.word, t.next(), job.qwerty, job.n,
+                            job.myWords, mine, job.hidden);
+                } else if (job.speak) {
                     List<WordSuggest.Suggestion> list = Collections.emptyList();
                     if (job.heard != null) {
                         // Right after a dictation: other words for its last word, if it looks misheard.
@@ -686,10 +717,11 @@ public class RustInputMethodService extends InputMethodService {
         if (bigKeys == null) return;
         suggestions = job.lettersList;
         suggestedFor = job.typed;
+        lettersTouched = job.lettersList.isEmpty() ? null : job.lettersTouched;
         List<String> words = new ArrayList<>();
         List<Boolean> fixes = new ArrayList<>();
         for (WordSuggest.Suggestion s : job.lettersList) {
-            String word = caseLike(s.word, job.typed);
+            String word = caseLike(s.word, lettersTouched != null ? lettersTouched.word : job.typed);
             if (job.capital && !word.isEmpty() && Character.isLowerCase(word.charAt(0))) {
                 word = word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
             }
@@ -701,12 +733,13 @@ public class RustInputMethodService extends InputMethodService {
         speakSuggestions = job.speakList;
         speakHeard = job.speakHeardOut;
         speakTyped = job.speakTypedOut;
+        speakTouched = job.speakList.isEmpty() ? null : job.speakTouched;
         List<String> speakWords = new ArrayList<>();
         List<Boolean> speakFixes = new ArrayList<>();
         for (WordSuggest.Suggestion s : job.speakList) {
-            String along = speakHeard != null ? speakHeard : speakTyped;
+            String along = speakTouched != null ? speakTouched.word : speakHeard != null ? speakHeard : speakTyped;
             speakWords.add(along != null ? caseLike(s.word, along) : s.word);
-            speakFixes.add(speakHeard != null || (speakTyped != null && s.fix));
+            speakFixes.add(speakTouched != null || speakHeard != null || (speakTyped != null && s.fix));
         }
         bigKeys.setSpeakSuggestions(speakWords, speakFixes);
     }
@@ -716,6 +749,42 @@ public class RustInputMethodService extends InputMethodService {
     private String speakHeard;
     /** The word being written or corrected before the cursor, when the keys finish it. */
     private String speakTyped;
+    /** The word tapped or selected that the keys (Speak screen, letters' bar) offer other words for. */
+    private TouchedWord speakTouched;
+    private TouchedWord lettersTouched;
+
+    /**
+     * A suggestion for a tapped or selected word: it takes the whole word's
+     * place, in one Undo step; a dictated word replaced is taken back from
+     * the learned counts, and "Add to my words?" may follow.
+     */
+    private void replaceTouched(String word, TouchedWord t, Metrics.Layout layout) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        TextField field = TextField.of(ic);
+        // The keys may be a moment behind the cursor.
+        if (!t.stillAt(field, true)) return;
+        stopReading();
+        spaceFix = null;
+        boolean dictatedWord = fix.isDictated(t.word);
+        if (dictatedWord) unlearnHeard(t.before, t.word);
+        historyBefore(ic, EditHistory.Kind.STEP);
+        ic.beginBatchEdit();
+        t.replace(field, word);
+        ic.endBatchEdit();
+        learnFinishedWord(ic);
+        fixReset();
+        lastSpoken = null;
+        outcomes.onEdit(Metrics.Edit.SUGGESTION);
+        Metrics.recordSuggestion(this, layout, Metrics.SuggestKind.SPOKEN);
+        historyAfter(ic, EditHistory.Kind.STEP);
+        if (dictatedWord && fixStrip != null) {
+            String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
+            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !atSentenceStart(t.before);
+            FixedWords.Offer offer = FixedWords.decide(this, word, t.word, language, nameLike);
+            if (offer != null) fixStrip.show(offer);
+        }
+    }
 
     /** True while the EN / MULTI key is on the Speak screen (the English model is installed). */
     private boolean bigKeysModelOffered() {
@@ -730,6 +799,10 @@ public class RustInputMethodService extends InputMethodService {
     private void pickSpeakSuggestion(String word) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        if (speakTouched != null) {
+            replaceTouched(word, speakTouched, Metrics.Layout.VOICE);
+            return;
+        }
         stopReading();
         spaceFix = null;
         if (speakTyped != null && speakHeard == null) {
@@ -945,6 +1018,10 @@ public class RustInputMethodService extends InputMethodService {
 
     /** A suggestion tapped: it replaces the word being typed, then a space (one Undo step). */
     private void pickSuggestion(String word) {
+        if (lettersTouched != null && layoutMode == LAYOUT_LETTERS) {
+            replaceTouched(word, lettersTouched, Metrics.Layout.LETTERS);
+            return;
+        }
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         stopReading();
