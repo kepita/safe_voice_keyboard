@@ -6,13 +6,12 @@ Safe Voice Keyboard is a fork of [Offline Voice Input](https://github.com/notune
 
 ## Features
 
-- **A keyboard for big fingers and shaky hands:** a big Speak key, quick replies, Read aloud, tall letters that type when the finger lifts, and word suggestions that learn on the phone only. [More](docs/keyboard.md)
-- **Personal dictionary:** your own spellings and words never to write, applied to every transcription. [More](docs/dictionary.md)
-- **Optional language model:** Auto Fix and editing by voice, fully offline. [More](docs/language-model.md)
-- **Export and import** of settings and data, to keep a copy or set up another phone. [More](docs/export-import.md)
+- **A state-of-the-art speech model, running on the phone:** [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), a further-trained NVIDIA Parakeet TDT 0.6B v3, is built in. You can import any other [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (Whisper, Nemotron streaming, Canary, more Parakeet variants…) and add an English-only model next to the international one. Every model runs on the phone, through transcribe.cpp (ggml) in a Rust core. [More](docs/models.md)
+- **100 languages:** the built-in model covers 25 European languages (Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish, Russian, Ukrainian); Whisper large-v3 turbo covers 100, Nemotron 32 including Chinese, Japanese, Korean, Arabic and Hindi.
 - **100% offline and private:** no internet permission, personal files encrypted on the phone, usage metrics that stay on the phone. [More](docs/privacy.md) · [Metrics](docs/metrics.md)
-- **25 languages:** Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish, Russian, Ukrainian.
-- **Custom speech models:** import any [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (Whisper, Nemotron streaming, Canary, more Parakeet variants…), and an optional English model next to the international one. All models run through transcribe.cpp (ggml), in a Rust core. [More](docs/models.md)
+- **Auto Fix and Voice Edit:** an optional language model, also fully offline, fixes punctuation and slips in a dictation, and changes the text when you say how ("replace Monday with Tuesday", "make it more formal"). [More](docs/language-model.md)
+- **Personal dictionary:** your own spellings and words never to write, applied to every transcription; the keyboard offers to add a word when you fix it. [More](docs/dictionary.md)
+- **A keyboard for big fingers and shaky hands:** a big Speak key, quick replies, Read aloud, tall letters that type when the finger lifts, and word suggestions that learn on the phone only. [More](docs/keyboard.md)
 
 ## Set up
 
