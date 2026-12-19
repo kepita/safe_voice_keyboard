@@ -60,7 +60,16 @@ export STORE_PASS=yourpassword
 | `STORE_PASS` | the keystore password |
 | `KEY_PASS` | the key password |
 
-Without these secrets, branch builds still succeed with unsigned APKs, but a release tag (`v*`) fails on purpose, so an unsigned release is never published. The F-Droid job only runs in the upstream repository.
+Without these secrets, branch builds still succeed with unsigned APKs, but a release fails on purpose, so an unsigned release is never published. The F-Droid job only runs in the upstream repository.
+
+## Releases
+
+A release is published by the **Build Android App** workflow, in one of two ways:
+
+- **The `release` label (the usual way):** label a pull request `release` before merging it. When the merge lands on `main`, the build signs the APK and app bundle, creates the tag `v<version>` (the version in `app/build.gradle.kts`) on the merge commit and publishes the GitHub release, with that version's section of `CHANGELOG.md` as its notes. Pull requests without the label are merged without a release. A version that has a tag already isn't released twice (the build warns: raise the version first).
+- **A tag pushed by hand:** `git tag -a v0.21.0 -m "…" && git push origin v0.21.0` publishes the same way; the tag must match the version in the code.
+
+Either way, a release needs the signing secrets above.
 
 ## Model assets
 
