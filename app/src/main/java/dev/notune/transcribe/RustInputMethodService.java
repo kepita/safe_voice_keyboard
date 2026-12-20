@@ -729,6 +729,11 @@ public class RustInputMethodService extends InputMethodService {
             words.add(word);
             fixes.add(s.fix);
         }
+        // A freshly copied code: the main suggestion, in any field but an e-mail field.
+        if (clipOffer != null && !isEmailField(getCurrentInputEditorInfo())) {
+            words.add(0, clipOffer.label);
+            fixes.add(0, false);
+        }
         bigKeys.setSuggestions(words, fixes);
 
         speakSuggestions = job.speakList;
@@ -1034,6 +1039,10 @@ public class RustInputMethodService extends InputMethodService {
 
     /** A suggestion tapped: it replaces the word being typed, then a space (one Undo step). */
     private void pickSuggestion(String word) {
+        if (clipOffer != null && word.equals(clipOffer.label) && layoutMode == LAYOUT_LETTERS) {
+            useClipOffer();
+            return;
+        }
         if (lettersTouched != null && layoutMode == LAYOUT_LETTERS) {
             replaceTouched(word, lettersTouched, Metrics.Layout.LETTERS);
             return;
@@ -2220,6 +2229,11 @@ public class RustInputMethodService extends InputMethodService {
 
         @Override
         public void hideSuggestion(String word) {
+            if (clipOffer != null && word.equals(clipOffer.label)) {
+                // Said no to the copied code: it goes away.
+                dismissClip(clipOffer);
+                return;
+            }
             LearnedWords learned = LearnedWords.get(RustInputMethodService.this);
             learned.hide(word);
             learned.saveSoon(RustInputMethodService.this);
@@ -2239,6 +2253,16 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void paste() {
             pasteClipboard();
+        }
+
+        @Override
+        public void pasteOffer() {
+            useClipOffer();
+        }
+
+        @Override
+        public void pasteClipEmail() {
+            useClipEmail();
         }
 
         @Override
@@ -2369,13 +2393,117 @@ public class RustInputMethodService extends InputMethodService {
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm == null) return;
         try {
-            if (ClipboardHistory.add(this, cm.getPrimaryClip())) {
+            android.content.ClipData clip = cm.getPrimaryClip();
+            if (ClipboardHistory.add(this, clip)) {
                 if (bigKeys != null) bigKeys.clipboardChanged();
             }
+            readClipOffers(clip);
         } catch (RuntimeException e) {
             // Clipboard access denied (not the active keyboard) or a bad clip.
             Log.w(TAG, "Could not read the clipboard", e);
         }
+    }
+
+    // --- A freshly copied code or address, one tap away (ClipOffer) -------------
+
+    /** A code (or sensitive clip) for the letters' main suggestion and the number pad's paste key. */
+    private ClipOffer clipOffer;
+    /** An e-mail address for e-mail fields. */
+    private ClipOffer clipEmail;
+    /** The clip last used (or dismissed): not offered again. Kept in memory only. */
+    private String clipUsedId;
+    private final Runnable clipExpired = () -> {
+        clipOffer = expired(clipOffer);
+        clipEmail = expired(clipEmail);
+        showClipOffers();
+    };
+
+    private static ClipOffer expired(ClipOffer o) {
+        return o != null && System.currentTimeMillis() >= o.until ? null : o;
+    }
+
+    /** What the clip offers, if it was copied in the last five minutes (its time is the system's). */
+    private void readClipOffers(android.content.ClipData clip) {
+        clipOffer = null;
+        clipEmail = null;
+        if (clip != null && clip.getItemCount() > 0) {
+            android.content.ClipDescription d = clip.getDescription();
+            CharSequence raw = clip.getItemAt(0).coerceToText(this);
+            String text = raw == null ? null : raw.toString();
+            boolean sensitive = ClipboardHistory.isSensitive(d);
+            long copiedAt = d == null ? 0 : d.getTimestamp();
+            long now = System.currentTimeMillis();
+            clipOffer = ClipOffer.of(text, sensitive, copiedAt, now, clipUsedId);
+            clipEmail = ClipOffer.email(text, sensitive, copiedAt, now, clipUsedId);
+        }
+        showClipOffers();
+    }
+
+    /** The offers on the keys: e-mail fields the address, other fields the code. */
+    private void showClipOffers() {
+        if (mainHandler != null) {
+            mainHandler.removeCallbacks(clipExpired);
+            long until = Math.min(clipOffer == null ? Long.MAX_VALUE : clipOffer.until,
+                    clipEmail == null ? Long.MAX_VALUE : clipEmail.until);
+            if (until != Long.MAX_VALUE) {
+                mainHandler.postDelayed(clipExpired, Math.max(0, until - System.currentTimeMillis()) + 50);
+            }
+        }
+        if (bigKeys == null) return;
+        boolean emailField = isEmailField(getCurrentInputEditorInfo());
+        bigKeys.setPasteOffer(!emailField && clipOffer != null ? clipOffer.label : null);
+        ClipOffer e = emailField ? clipEmail : null;
+        bigKeys.setClipEmail(e == null ? null : e.text, e == null ? null : e.label);
+        scheduleSuggestions();
+    }
+
+    /** The offered code goes in at the cursor (no space after it); then it isn't offered again. */
+    private void useClipOffer() {
+        ClipOffer o = clipOffer;
+        InputConnection ic = getCurrentInputConnection();
+        if (o == null || ic == null) return;
+        stopReading();
+        spaceFix = null;
+        historyBefore(ic, EditHistory.Kind.STEP);
+        ic.commitText(o.text, 1);
+        historyAfter(ic, EditHistory.Kind.STEP);
+        outcomes.onEdit(Metrics.Edit.PASTE);
+        dismissClip(o);
+    }
+
+    /** The offered address goes in, in place of an address being typed before the cursor. */
+    private void useClipEmail() {
+        ClipOffer o = clipEmail;
+        InputConnection ic = getCurrentInputConnection();
+        if (o == null || ic == null) return;
+        stopReading();
+        CharSequence b = ic.getTextBeforeCursor(120, 0);
+        String before = b == null ? "" : b.toString();
+        int start = Math.max(before.lastIndexOf(','), before.lastIndexOf(';'));
+        for (int i = before.length() - 1; i > start; i--) {
+            if (Character.isWhitespace(before.charAt(i))) {
+                start = i;
+                break;
+            }
+        }
+        int typed = before.length() - start - 1;
+        historyBefore(ic, EditHistory.Kind.STEP);
+        ic.beginBatchEdit();
+        if (typed > 0) ic.deleteSurroundingText(typed, 0);
+        ic.commitText(o.text, 1);
+        ic.endBatchEdit();
+        historyAfter(ic, EditHistory.Kind.STEP);
+        outcomes.onEdit(Metrics.Edit.PASTE);
+        dismissClip(o);
+        if (bigKeys != null) bigKeys.refreshEmail();
+    }
+
+    /** Used or said no to: this clip isn't offered again. */
+    private void dismissClip(ClipOffer o) {
+        clipUsedId = o.id;
+        if (clipOffer != null && clipOffer.id.equals(o.id)) clipOffer = null;
+        if (clipEmail != null && clipEmail.id.equals(o.id)) clipEmail = null;
+        showClipOffers();
     }
 
     /** Pastes the clipboard through the editor's own paste action. */

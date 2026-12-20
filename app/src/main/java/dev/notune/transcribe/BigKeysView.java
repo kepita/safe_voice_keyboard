@@ -88,6 +88,10 @@ final class BigKeysView extends FrameLayout {
         void typeMark(String mark);
         /** An emoji, spaced like a full stop (a space after, none between two). */
         void typeEmoji(String emoji);
+        /** The copied code offered on the number pad's paste key goes in. */
+        void pasteOffer();
+        /** The copied e-mail address offered in an e-mail field goes in (in place of one being typed). */
+        void pasteClipEmail();
         /** EN / MULTI held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
         /** Replaces the {@code count} characters before the cursor with {@code text}: one Undo step. */
@@ -123,6 +127,8 @@ final class BigKeysView extends FrameLayout {
     private static final String K_SHIFT = "{shift}";
     private static final String K_BACK = "{back}";
     private static final String K_SPACE = "{space}";
+    /** The number pad's space key while a copied code is offered: it pastes the code. */
+    private static final String K_PASTE = "{paste}";
     private static final String K_ENTER = "{enter}";
     private static final String K_NEXT = "{next}";
     /** The symbols' other page. */
@@ -202,6 +208,11 @@ final class BigKeysView extends FrameLayout {
     private boolean email;
     /** A phone number field: the number pad's comma is + . */
     private boolean phone;
+    /** A freshly copied code's label ("📋 482 913"): the number pad's space key pastes it; null for none. */
+    private String pasteOffer;
+    /** A freshly copied e-mail address, offered first in e-mail fields, and its label; null for none. */
+    private String clipEmail;
+    private String clipEmailLabel;
     /** The quick reply keys and their replies; in e-mail mode, the addresses they show. */
     private final java.util.List<TextView> replyKeys = new java.util.ArrayList<>();
     private final java.util.List<String> replyTexts = new java.util.ArrayList<>();
@@ -334,6 +345,8 @@ final class BigKeysView extends FrameLayout {
                     String a = addressTexts.get(index);
                     if (SET_EMAIL.equals(a)) {
                         host.openEmailSettings();
+                    } else if (a.equals(clipEmail)) {
+                        host.pasteClipEmail();
                     } else {
                         host.type(a);
                         refreshEmail();
@@ -900,7 +913,40 @@ final class BigKeysView extends FrameLayout {
     }
 
     private String[][] numberRows() {
-        return phone ? PHONE_ROWS : NUMBER_ROWS;
+        String[][] rows = phone ? PHONE_ROWS : NUMBER_ROWS;
+        if (pasteOffer == null) return rows;
+        String[][] out = new String[rows.length][];
+        for (int r = 0; r < rows.length; r++) {
+            out[r] = rows[r].clone();
+            for (int k = 0; k < out[r].length; k++) if (K_SPACE.equals(out[r][k])) out[r][k] = K_PASTE;
+        }
+        return out;
+    }
+
+    /**
+     * A freshly copied code to offer ({@code label}, such as "📋 482 913" or
+     * "📋 ***"), or none (null): the number pad's space key becomes a key
+     * that pastes it (held, it still types a space).
+     */
+    void setPasteOffer(String label) {
+        if (java.util.Objects.equals(pasteOffer, label)) return;
+        pasteOffer = label;
+        if (layout == NUMBERS) board.setRows(numberRows());
+    }
+
+    /**
+     * A freshly copied e-mail address to offer first in e-mail fields (the
+     * Speak screen's first address key, the first chip over the letters),
+     * shown as {@code label}; null for none.
+     */
+    void setClipEmail(String address, String label) {
+        if (java.util.Objects.equals(clipEmail, address) && java.util.Objects.equals(clipEmailLabel, label)) return;
+        clipEmail = address;
+        clipEmailLabel = label;
+        if (email) {
+            setEmailMode(true);
+            refreshEmail();
+        }
     }
 
     void setEmailMode(boolean on) {
@@ -915,6 +961,12 @@ final class BigKeysView extends FrameLayout {
             if (EmailAddresses.load(getContext()).mine.isEmpty()) addressTexts.add(SET_EMAIL);
             for (String a : EmailAddresses.forKeys(getContext())) {
                 if (addressTexts.size() < replyKeys.size()) addressTexts.add(a);
+            }
+            // A freshly copied address comes first.
+            if (clipEmail != null) {
+                addressTexts.removeIf(a -> a.equalsIgnoreCase(clipEmail));
+                addressTexts.add(0, clipEmail);
+                while (addressTexts.size() > replyKeys.size()) addressTexts.remove(addressTexts.size() - 1);
             }
         }
         for (int i = 0; i < replyKeys.size(); i++) {
@@ -936,7 +988,10 @@ final class BigKeysView extends FrameLayout {
             key.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer));
             key.setEnabled(a != null);
             key.setAlpha(a != null ? 1f : 0.35f);
-            key.setText(a == null ? "" : addressLabel(a));
+            boolean copied = a != null && a.equals(clipEmail);
+            key.setText(a == null ? "" : !copied ? addressLabel(a)
+                    : ClipOffer.MASK.equals(clipEmailLabel) ? ClipOffer.MASK
+                    : android.text.TextUtils.concat("📋 ", addressLabel(a)));
             key.setContentDescription(a == null ? "" : a);
             boolean mine = a != null && EmailAddresses.isMine(getContext(), a);
             key.setBackground(keyBackground(colorAttr(mine
@@ -1178,6 +1233,21 @@ final class BigKeysView extends FrameLayout {
         List<String> domains = EmailAddresses.domainsFor(part);
         int pad = Math.round(14 * dp);
         int gap = Math.round(6 * dp);
+        if (domains.isEmpty() && clipEmail != null) {
+            // A freshly copied address, first: one tap writes it.
+            TextView chip = textKey(clipEmailLabel != null ? clipEmailLabel : "📋 " + clipEmail,
+                    colorAttr(com.google.android.material.R.attr.colorPrimaryContainer),
+                    colorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer), 18 * dp, false);
+            chip.setPadding(pad, 0, pad, 0);
+            chip.setOnClickListener(v -> {
+                host.pasteClipEmail();
+                refreshEmail();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, domainStripHeight - gap);
+            lp.setMarginEnd(gap);
+            domainStrip.addView(chip, lp);
+        }
         if (domains.isEmpty()) {
             TextView msg = new TextView(getContext());
             msg.setText(checkText != null ? checkText : getResources().getString(R.string.email_chips_hint));
@@ -2146,6 +2216,12 @@ final class BigKeysView extends FrameLayout {
             typedOnPress = false;
             host.openSettings();
         };
+        /** The paste key held: the space it replaces, and the finger's lift does nothing. */
+        private final Runnable pasteHeld = () -> {
+            cancel();
+            typedOnPress = false;
+            host.type(" ");
+        };
         /** The corner key held: the layout menu, and the finger's lift does nothing. */
         private final Runnable layoutMenu = () -> {
             cancel();
@@ -2184,6 +2260,7 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
             handler.removeCallbacks(layoutMenu);
+            handler.removeCallbacks(pasteHeld);
             pressedRow = -1;
             pressedKey = -1;
             accents = null;
@@ -2255,7 +2332,7 @@ final class BigKeysView extends FrameLayout {
                         // As on the Speak screen: a tap is a letter (on lift), held is word by word.
                         wordsDeleted = false;
                         handler.postDelayed(repeat, DeleteHold.WORD_MS);
-                    } else if (!liftToType && !v.equals(K_NEXT)
+                    } else if (!liftToType && !v.equals(K_NEXT) && !v.equals(K_PASTE)
                             && !(layout == LETTERS && (v.equals(".") || v.equals(DOT_COM)))) {
                         // (The corner key, the letters' full stop and .com go on lift
                         // even here: held, they open the menu, the punctuation and
@@ -2337,6 +2414,8 @@ final class BigKeysView extends FrameLayout {
                 handler.postDelayed(showAccents, android.view.ViewConfiguration.getLongPressTimeout());
             } else if (K_SPACE.equals(values[r][k])) {
                 handler.postDelayed(openSettings, SETTINGS_HOLD_MS);
+            } else if (K_PASTE.equals(values[r][k])) {
+                handler.postDelayed(pasteHeld, android.view.ViewConfiguration.getLongPressTimeout());
             } else if (K_NEXT.equals(values[r][k])) {
                 handler.postDelayed(layoutMenu, android.view.ViewConfiguration.getLongPressTimeout());
             }
@@ -2438,6 +2517,9 @@ final class BigKeysView extends FrameLayout {
                 case K_SPACE:
                     host.type(" ");
                     break;
+                case K_PASTE:
+                    host.pasteOffer();
+                    break;
                 case K_ENTER:
                     host.pressEnter();
                     break;
@@ -2465,6 +2547,7 @@ final class BigKeysView extends FrameLayout {
         private String label(String v) {
             switch (v) {
                 case K_SPACE: return getResources().getString(R.string.big_space);
+                case K_PASTE: return pasteOffer;
                 case K_NEXT: return nextLabel();
                 case K_PAGE: return symbolPage == 0 ? "1/2" : "2/2";
                 case K_ENTER: return null;
@@ -2505,7 +2588,8 @@ final class BigKeysView extends FrameLayout {
                     } else if (v.equals(K_ENTER)) {
                         bg = colorAttr(com.google.android.material.R.attr.colorPrimaryContainer);
                         fg = colorAttr(com.google.android.material.R.attr.colorOnPrimaryContainer);
-                    } else if (v.equals(K_NEXT) || v.equals(K_PAGE) || (v.equals(K_SHIFT) && shift)) {
+                    } else if (v.equals(K_NEXT) || v.equals(K_PAGE) || v.equals(K_PASTE)
+                            || (v.equals(K_SHIFT) && shift)) {
                         bg = colorAttr(com.google.android.material.R.attr.colorSecondaryContainer);
                         fg = colorAttr(com.google.android.material.R.attr.colorOnSecondaryContainer);
                     } else if (v.length() > 1 && v.startsWith("{")) {
