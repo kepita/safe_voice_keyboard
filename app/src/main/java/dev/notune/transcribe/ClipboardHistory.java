@@ -98,7 +98,7 @@ final class ClipboardHistory {
         file(ctx).delete();
     }
 
-    private static boolean isSensitive(ClipDescription description) {
+    static boolean isSensitive(ClipDescription description) {
         if (description == null) return false;
         PersistableBundle extras = description.getExtras();
         return extras != null && extras.getBoolean(EXTRA_IS_SENSITIVE, false);

@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.22.0 – 2026-12-20
+- A code copied in the last five minutes is one tap away until used: the main suggestion on the letters, a Paste key in the space key's place on the number pad. A password manager's copy shows as 📋 ***.
+- In e-mail fields, a freshly copied e-mail address comes first.
+
 ## 0.21.0 – 2026-12-19
 - A capital at every sentence's start: a dictation after a full stop (or ! ? … an emoji, a new line) starts with one even if the speech model wrote none; shift turns on with a word selected right after a full stop; the suggestions for a tapped or selected word there start with a capital.
 
