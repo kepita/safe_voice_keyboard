@@ -553,6 +553,9 @@ public class RustInputMethodService extends InputMethodService {
         String typed = "";
         String[] context;
         boolean capital;
+        // Fix on space: the middle key shows what the space bar puts in.
+        boolean fixOnSpace;
+        boolean nameLike;
         // The Speak screen's keys: how many, the last dictated word if unchanged, the word before the cursor.
         boolean speak;
         int n;
@@ -613,9 +616,12 @@ public class RustInputMethodService extends InputMethodService {
                 if (wantLetters && w != null) {
                     job.letters = true;
                     job.typed = w;
-                    job.context = contextWords(before.substring(0, Math.max(0, before.length() - w.length())));
+                    String upTo = before.substring(0, Math.max(0, before.length() - w.length()));
+                    job.context = contextWords(upTo);
                     // After a space, or at the start: next words, with a capital at a sentence's start.
                     job.capital = w.isEmpty() && autoCapital();
+                    job.fixOnSpace = BigKeysPrefs.fixOnSpace(this);
+                    job.nameLike = !w.isEmpty() && Character.isUpperCase(w.codePointAt(0)) && !atSentenceStart(upTo);
                 } else if (wantLetters) {
                     // Inside a word, or a word selected: other words for it.
                     job.lettersTouched = TouchedWord.find(before, selected, after, false);
@@ -679,6 +685,11 @@ public class RustInputMethodService extends InputMethodService {
                             ? job.data.next(job.context[0], job.context[1], WordSuggest.SHOWN, job.myWords, mine, job.hidden)
                             : job.data.typing(job.context[0], job.context[1], job.typed, job.qwerty, job.myWords,
                                     mine, job.hidden);
+                    if (job.fixOnSpace && !job.typed.isEmpty()) {
+                        job.lettersList = spaceFirst(job.lettersList, job.typed, SpaceFix.decide(job.data,
+                                job.context[0], job.context[1], job.typed, job.qwerty, job.myWords, mine,
+                                job.hidden, job.nameLike));
+                    }
                 }
                 if (job.speakTouched != null) {
                     TouchedWord t = job.speakTouched;
@@ -713,6 +724,24 @@ public class RustInputMethodService extends InputMethodService {
             job.lettersList = Collections.emptyList();
             job.speakList = Collections.emptyList();
         }
+    }
+
+    /**
+     * With Fix on space: the list with what the space bar will put in first
+     * (the middle key): the fix ({@code fix}), or else the word as typed, so
+     * the middle key never shows a word the space bar won't write.
+     */
+    static List<WordSuggest.Suggestion> spaceFirst(List<WordSuggest.Suggestion> list, String typed,
+                                                   WordSuggest.Suggestion fix) {
+        WordSuggest.Suggestion first = fix != null ? fix : new WordSuggest.Suggestion(typed, false, 0);
+        String key = LearnedWords.lower(first.word);
+        List<WordSuggest.Suggestion> out = new ArrayList<>();
+        out.add(first);
+        for (WordSuggest.Suggestion s : list) {
+            if (out.size() == WordSuggest.SHOWN) break;
+            if (!LearnedWords.lower(s.word).equals(key)) out.add(s);
+        }
+        return out;
     }
 
     /** On the main thread: the keys show what the job found. */
@@ -905,6 +934,7 @@ public class RustInputMethodService extends InputMethodService {
     /**
      * What the space bar puts in place of {@code typed}, the word before
      * the cursor, if it is a clear slip (see {@link SpaceFix}); else null.
+     * The bar's middle key shows the same ({@link #spaceFirst}).
      * Worked out now, so a space typed right after the last letter doesn't
      * miss the fix while the bar's list is still on its way.
      */

@@ -171,6 +171,39 @@ public class SpaceFixTest {
         assertEquals("bonjour", space("fr", AZERTY, "bonjoir", Collections.emptyList(), once.data("fr")));
     }
 
+    /** With Fix on space, the bar's middle key is what the space bar writes: the fix, or the word as typed. */
+    @Test
+    public void theMiddleKeyShowsWhatTheSpaceBarWrites() {
+        String[][] cases = {{"en", "teh"}, {"en", "helo"}, {"en", "Revolut"}, {"en", "bonj"}, {"en", "I said thnak"},
+                {"fr", "bonjoir"}, {"fr", "apres"}, {"fr", "maosn"}, {"fr", "quelqeu"}, {"fr", "maison"}};
+        for (String[] c : cases) {
+            String language = c[0];
+            boolean qwerty = "en".equals(language);
+            String text = c[1];
+            String typed = text.substring(text.lastIndexOf(' ') + 1);
+            String upTo = text.substring(0, text.length() - typed.length());
+            String[] context = RustInputMethodService.contextWords(upTo);
+            WordSuggest data = TestData.words(language);
+            WordSuggest.Suggestion fix = SpaceFix.decide(data, context[0], context[1], typed, qwerty,
+                    Collections.emptyList(), null, Collections.emptySet(), false);
+            List<WordSuggest.Suggestion> bar = RustInputMethodService.spaceFirst(
+                    data.typing(context[0], context[1], typed, qwerty, Collections.emptyList(), null,
+                            Collections.emptySet()), typed, fix);
+            String middle = RustInputMethodService.caseLike(bar.get(0).word, typed);
+            assertEquals(text, space(language, qwerty, text), middle);
+            assertTrue(bar.size() <= WordSuggest.SHOWN);
+            for (int i = 1; i < bar.size(); i++) {
+                assertTrue(!LearnedWords.lower(bar.get(i).word).equals(LearnedWords.lower(bar.get(0).word)));
+            }
+        }
+        // The word as typed stays in the middle when nothing clearly fixes it (helo: help or hello?).
+        WordSuggest en = TestData.words("en");
+        List<WordSuggest.Suggestion> helo = RustInputMethodService.spaceFirst(
+                en.typing("", "^", "helo", true, null, null, Collections.emptySet()), "helo", null);
+        assertEquals("helo", helo.get(0).word);
+        assertEquals(3, helo.size());
+    }
+
     @Test
     public void quickEnough() {
         WordSuggest en = TestData.words("en");

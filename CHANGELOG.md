@@ -2,6 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.23.0 – 2026-12-20
+- Fix on space: the middle suggestion key shows what the space bar will write, the fix or else the word as typed, so what you see is what you get; finished words and other guesses stay on its sides.
+
 ## 0.22.0 – 2026-12-20
 - A code copied in the last five minutes is one tap away until used: the main suggestion on the letters, a Paste key in the space key's place on the number pad. A password manager's copy shows as 📋 ***.
 - In e-mail fields, a freshly copied e-mail address comes first.
