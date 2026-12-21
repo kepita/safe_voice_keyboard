@@ -519,8 +519,23 @@ public class RustInputMethodService extends InputMethodService {
         if (suggestLanguage() == null) return "no word list for " + Languages.name(bigKeysLanguage);
         if ((info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return "not a text field";
         if (plainPunctuationField() || isEmailField(info)) return "an address or password field";
-        if ((info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0) return "the app asks for none";
         return null;
+    }
+
+    /**
+     * The field says "no suggestions". Many apps set it on ordinary text
+     * (Gemini's prompt box, with auto-correct asked for too), so the keys
+     * still suggest words there: they only change the text when tapped.
+     * Fix on space, which changes it by itself, stays off in such a field.
+     */
+    private boolean appAsksNoSuggestions() {
+        EditorInfo info = getCurrentInputEditorInfo();
+        return info != null && (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
+    }
+
+    /** Fix on space is on, and the field doesn't ask for no suggestions. */
+    private boolean fixOnSpaceHere() {
+        return BigKeysPrefs.fixOnSpace(this) && !appAsksNoSuggestions();
     }
 
     /**
@@ -535,7 +550,10 @@ public class RustInputMethodService extends InputMethodService {
             if (fixStrip == null || !DeveloperMode.isOn(this)) return;
             String off = suggestionsOff(info);
             String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
-                    + (off == null ? "Suggestions: on" : "Suggestions: off (" + off + ")");
+                    + (off != null ? "Suggestions: off (" + off + ")"
+                    : (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+                    ? "Suggestions: on (the app asks for none, so Fix on space stays off)"
+                    : "Suggestions: on");
             fixStrip.ask(text, getString(R.string.field_info_copy), getString(R.string.field_info_ok), () -> {
                 android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
                 if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("field", text));
@@ -547,8 +565,9 @@ public class RustInputMethodService extends InputMethodService {
     private boolean suggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_LETTERS) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || plainPunctuationField() || isEmailField(info)) return false;
-        return (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+        // Not where the app asks for no suggestions either? It often asks on plain
+        // text; see appAsksNoSuggestions.
+        return info != null && !plainPunctuationField() && !isEmailField(info);
     }
 
     /** The word right before the cursor ("" if none); null with a selection or inside a word. */
@@ -629,8 +648,8 @@ public class RustInputMethodService extends InputMethodService {
     private boolean speakSuggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_VOICE) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || isEmailField(info) || plainPunctuationField()) return false;
-        return (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+        // Also where the app asks for none (see appAsksNoSuggestions).
+        return info != null && !isEmailField(info) && !plainPunctuationField();
     }
 
     private void refreshSuggestions() {
@@ -670,7 +689,7 @@ public class RustInputMethodService extends InputMethodService {
                     job.context = contextWords(upTo);
                     // After a space, or at the start: next words, with a capital at a sentence's start.
                     job.capital = w.isEmpty() && autoCapital();
-                    job.fixOnSpace = BigKeysPrefs.fixOnSpace(this);
+                    job.fixOnSpace = fixOnSpaceHere();
                     job.nameLike = !w.isEmpty() && Character.isUpperCase(w.codePointAt(0)) && !atSentenceStart(upTo);
                 } else if (wantLetters) {
                     // Inside a word, or a word selected: other words for it.
@@ -1141,7 +1160,7 @@ public class RustInputMethodService extends InputMethodService {
         boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
         // The word as typed, picked on the left key over the space bar's word: a new word, offered for My words.
         String[] asTyped = null;
-        if (!typed.isEmpty() && word.equals(typed) && BigKeysPrefs.fixOnSpace(this) && suggestionsWanted()) {
+        if (!typed.isEmpty() && word.equals(typed) && fixOnSpaceHere() && suggestionsWanted()) {
             CharSequence b = ic.getTextBeforeCursor(120, 0);
             String before = b == null ? "" : b.toString();
             asTyped = contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
@@ -2118,7 +2137,7 @@ public class RustInputMethodService extends InputMethodService {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         spaceFix = null;
-        if (" ".equals(text) && BigKeysPrefs.fixOnSpace(this) && suggestionsWanted()) {
+        if (" ".equals(text) && fixOnSpaceHere() && suggestionsWanted()) {
             String typed = wordBeforeCursor(ic);
             WordSuggest.Suggestion slip = confidentFix(ic, typed);
             if (slip != null) {
