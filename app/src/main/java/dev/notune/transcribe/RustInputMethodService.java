@@ -510,6 +510,28 @@ public class RustInputMethodService extends InputMethodService {
         return "en".equals(bigKeysLanguage) || "fr".equals(bigKeysLanguage) ? bigKeysLanguage : null;
     }
 
+    /**
+     * Why the letters show no suggestions in the field now, in words (for
+     * developer mode), or null when they show them.
+     */
+    private String suggestionsOff(EditorInfo info) {
+        if (info == null) return "no field";
+        if (suggestLanguage() == null) return "no word list for " + Languages.name(bigKeysLanguage);
+        if ((info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return "not a text field";
+        if (plainPunctuationField() || isEmailField(info)) return "an address or password field";
+        if ((info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0) return "the app asks for none";
+        return null;
+    }
+
+    /** Developer mode: what the field asks for, and whether the letters suggest words there. */
+    private void showFieldInfo(EditorInfo info) {
+        if (info == null || !DeveloperMode.isOn(this)) return;
+        String off = suggestionsOff(info);
+        String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
+                + (off == null ? "Suggestions: on" : "Suggestions: off (" + off + ")");
+        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show();
+    }
+
     /** On the letters, in a text field that isn't for an address, a password or numbers. */
     private boolean suggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_LETTERS) return false;
@@ -1591,6 +1613,8 @@ public class RustInputMethodService extends InputMethodService {
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        // Developer mode: what this field asks of keyboards.
+        if (!restarting) showFieldInfo(info);
         inputActive = true;
         spaceFix = null;
         lastSpoken = null;

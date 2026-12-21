@@ -2,7 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.25.0 – 2026-12-21
+## 0.25.1 – 2026-12-21
+_Builds 0.25.0 to 0.25.1._
+- Developer mode shows, when a field gets the keyboard, what the field asks of keyboards (text, short message, multi-line, no suggestions, its action…) and whether the letters suggest words there, or why not. Shown only, never stored.
 - Developer mode: seven taps on the version at the bottom of the home screen turn it on, as in Android's settings (from the third tap it counts down), in any build, the signed release included. It has what debug builds' Debug mode had (the language model's instructions and guessing setting, Auto Fix A/B); its switch in Settings › Advanced turns it off again.
 
 ## 0.24.5 – 2026-12-21
