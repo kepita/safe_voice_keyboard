@@ -908,31 +908,27 @@ public class MainActivity extends AppCompatActivity {
             });
 
     /**
-     * Debug builds only: the Debug mode switch, and while it's on, the
-     * instructions sent to the language model for the clean-up and for the
-     * keyboard's voice edit key. Saving a built-in text unchanged keeps
-     * following future updates of it. Switched off, the debug build behaves
-     * like the release version.
+     * Developer mode ({@link DeveloperMode}): its switch, shown while it's on,
+     * and the instructions sent to the language model for the clean-up and
+     * for the keyboard's voice edit key. Saving a built-in text unchanged
+     * keeps following future updates of it. Switched off, the switch goes
+     * too, and the app behaves like for everyone else.
      */
     private void setupDebugPrompts() {
-        if (!LlmEngine.isDebugBuild(this)) return;
-        findViewById(R.id.row_debug_mode).setVisibility(View.VISIBLE);
+        boolean developer = DeveloperMode.isOn(this);
+        findViewById(R.id.row_debug_mode).setVisibility(developer ? View.VISIBLE : View.GONE);
         View prompts = findViewById(R.id.advanced_debug_prompts);
-        prompts.setVisibility(LlmEngine.isDebugMode(this) ? View.VISIBLE : View.GONE);
+        prompts.setVisibility(developer ? View.VISIBLE : View.GONE);
         CompoundButton debugSwitch = findViewById(R.id.switch_debug_mode);
-        debugSwitch.setChecked(LlmEngine.isDebugMode(this));
-        debugSwitch.setOnCheckedChangeListener((button, on) -> {
-            File marker = new File(getFilesDir(), LlmEngine.DEBUG_MODE_OFF);
-            if (on) {
-                marker.delete();
-            } else {
-                try {
-                    marker.createNewFile();
-                } catch (IOException e) {
-                    Log.e(TAG, "Failed to create " + LlmEngine.DEBUG_MODE_OFF, e);
-                }
+        debugSwitch.setOnCheckedChangeListener(null);
+        debugSwitch.setChecked(developer);
+        debugSwitch.setOnCheckedChangeListener((button, checked) -> {
+            DeveloperMode.set(this, checked);
+            if (!checked) {
+                findViewById(R.id.row_debug_mode).setVisibility(View.GONE);
+                snackbar(getString(R.string.developer_mode_off));
             }
-            prompts.setVisibility(on ? View.VISIBLE : View.GONE);
+            prompts.setVisibility(checked ? View.VISIBLE : View.GONE);
             // The instructions in use change with the mode.
             ((TextView) findViewById(R.id.edit_llm_prompt)).setText(LlmEngine.prompt(this));
             ((TextView) findViewById(R.id.edit_llm_edit_prompt)).setText(LlmEngine.editPrompt(this));
@@ -1016,7 +1012,16 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Shows which build this is (versionName, see app/build.gradle.kts). */
+    /** Taps on the version so far, toward developer mode, and when the last one was. */
+    private int versionTaps;
+    private long lastVersionTap;
+    private android.widget.Toast versionToast;
+
+    /**
+     * Shows which build this is (versionName, see app/build.gradle.kts).
+     * Seven taps on it turn developer mode on, as in Android's settings:
+     * from the third, it says how many are left.
+     */
     private void showVersion() {
         TextView view = findViewById(R.id.text_version);
         try {
@@ -1025,6 +1030,35 @@ public class MainActivity extends AppCompatActivity {
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
             view.setVisibility(View.GONE);
         }
+        view.setOnClickListener(v -> tapVersion());
+    }
+
+    private void tapVersion() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        // A pause of more than 3 s starts the count again.
+        if (now - lastVersionTap > 3000) versionTaps = 0;
+        lastVersionTap = now;
+        if (DeveloperMode.isOn(this)) {
+            versionToast(getString(R.string.developer_mode_already));
+            return;
+        }
+        versionTaps++;
+        int left = DeveloperMode.TAPS - versionTaps;
+        if (left <= 0) {
+            versionTaps = 0;
+            DeveloperMode.set(this, true);
+            setupDebugPrompts();
+            versionToast(getString(R.string.developer_mode_on));
+        } else if (versionTaps >= 3) {
+            versionToast(getResources().getQuantityString(R.plurals.developer_mode_steps, left, left));
+        }
+    }
+
+    /** One toast at a time: each tap replaces the last. */
+    private void versionToast(String text) {
+        if (versionToast != null) versionToast.cancel();
+        versionToast = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT);
+        versionToast.show();
     }
 
     // --- Advanced -----------------------------------------------------------

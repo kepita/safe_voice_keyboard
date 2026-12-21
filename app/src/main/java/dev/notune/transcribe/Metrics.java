@@ -271,7 +271,7 @@ final class Metrics {
         event.set("date", day(new Date()));
         event.set("version", versionName(app));
         event.set("build", LlmEngine.isDebugBuild(app) ? "debug" : "release");
-        event.set("debug_mode", LlmEngine.isDebugMode(app));
+        event.set("debug_mode", LlmEngine.isDeveloperMode(app));
         String line = event.json.toString() + "\n";
         WORKER.execute(() -> append(app, line));
     }

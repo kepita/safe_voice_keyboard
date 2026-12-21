@@ -2,6 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.25.0 – 2026-12-21
+- Developer mode: seven taps on the version at the bottom of the home screen turn it on, as in Android's settings (from the third tap it counts down), in any build, the signed release included. It has what debug builds' Debug mode had (the language model's instructions and guessing setting, Auto Fix A/B); its switch in Settings › Advanced turns it off again.
+
 ## 0.24.5 – 2026-12-21
 _Builds 0.24.0 to 0.24.5._
 - The phrase before short dictations no longer leaves “English.” at the start: it is taken out by its letters (also when the model wrote only its end), and by when its words start only as a last resort. It is used only up to 4 seconds of speech (8 before), so longer dictations are as fast as without it.

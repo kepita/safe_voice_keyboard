@@ -447,4 +447,14 @@
     <string name="languages_letters_title">Letras para %1$s</string>
     <string name="languages_lead_phrase">Empezar los dictados cortos con una frase en su idioma</string>
     <string name="languages_lead_phrase_desc">Los modelos que adivinan el idioma por sí mismos (Parakeet) a veces escriben un dictado corto en el idioma equivocado («Bisous» como «Бизу»). Activado, una frase corta grabada en el idioma de la tecla va antes de los dictados de hasta 4 segundos, y sus palabras se quitan después. En 39 idiomas. Añade unos 2 segundos de audio que procesar.</string>
+    <string name="developer_mode_title">Modo desarrollador</string>
+    <string name="developer_mode_desc">Funciones para hacer pruebas: las instrucciones y el ajuste de adivinación del modelo de lenguaje, Auto Fix A/B. Desactivado, la aplicación se comporta como para todos; siete toques en la versión al pie de esta pantalla lo vuelven a activar.</string>
+    <string name="developer_mode_on">El modo desarrollador está activado: ver Ajustes › Avanzado.</string>
+    <string name="developer_mode_already">El modo desarrollador ya está activado.</string>
+    <string name="developer_mode_off">Modo desarrollador desactivado. Toque siete veces la versión para volver a activarlo.</string>
+    <plurals name="developer_mode_steps">
+        <item quantity="one">Te falta %d paso para el modo desarrollador.</item>
+        <item quantity="many">Te faltan %d pasos para el modo desarrollador.</item>
+        <item quantity="other">Te faltan %d pasos para el modo desarrollador.</item>
+    </plurals>
 </resources>

@@ -443,4 +443,13 @@
     <string name="languages_letters_title">Buchstaben für %1$s</string>
     <string name="languages_lead_phrase">Kurze Diktate mit einem Satz in ihrer Sprache beginnen</string>
     <string name="languages_lead_phrase_desc">Modelle, die die Sprache selbst erraten (Parakeet), schreiben ein kurzes Diktat manchmal in der falschen Sprache („Bisous“ als „Бизу“). Ist dies an, kommt vor Diktate von bis zu 4 Sekunden ein kurzer aufgenommener Satz in der Sprache auf der Taste, dessen Wörter danach wieder entfernt werden. In 39 Sprachen. Es kommen etwa 2 Sekunden Audio zur Verarbeitung hinzu.</string>
+    <string name="developer_mode_title">Entwicklermodus</string>
+    <string name="developer_mode_desc">Funktionen zum Ausprobieren: die Anweisungen und die Rateeinstellung des Sprachmodells, Auto Fix A/B. Aus verhält sich die App wie für alle anderen; sieben Tipps auf die Version unten auf diesem Bildschirm schalten ihn wieder ein.</string>
+    <string name="developer_mode_on">Der Entwicklermodus ist an: siehe Einstellungen › Erweitert.</string>
+    <string name="developer_mode_already">Der Entwicklermodus ist bereits an.</string>
+    <string name="developer_mode_off">Entwicklermodus aus. Tippen Sie siebenmal auf die Version, um ihn wieder einzuschalten.</string>
+    <plurals name="developer_mode_steps">
+        <item quantity="one">Noch %d Schritt bis zum Entwicklermodus.</item>
+        <item quantity="other">Noch %d Schritte bis zum Entwicklermodus.</item>
+    </plurals>
 </resources>

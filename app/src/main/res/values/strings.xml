@@ -149,8 +149,6 @@
     <string name="llm_bench_btn">Run benchmark</string>
     <string name="llm_bench_running">Running… loading the model first</string>
     <!-- Debug builds only (LlmActivity), not translated -->
-    <string name="debug_mode_title" translatable="false">Debug mode</string>
-    <string name="debug_mode_desc" translatable="false">Debug builds only. On: the language model\'s instructions and guessing setting can be changed. Off: the app behaves like the release version.</string>
     <string name="llm_lookup_title" translatable="false">Guessing (debug)</string>
     <string name="llm_lookup_desc" translatable="false">Prompt lookup: the engine guesses the next tokens from the dictation and checks them in one step. Same text, faster writing. Compare settings with the benchmark.</string>
     <string name="llm_edit_prompt_title" translatable="false">Voice edit instructions (debug)</string>
@@ -512,4 +510,13 @@
     <string name="big_keys_letters_of" translatable="false">%1$s %2$s</string>
     <string name="languages_lead_phrase">Start short dictations with a phrase in their language</string>
     <string name="languages_lead_phrase_desc">Models that guess the language by themselves (Parakeet) sometimes write a short dictation in the wrong one (“Bisous” as “Бизу”). With this on, a short recorded sentence in the language on the key goes before dictations of up to 4 seconds, and its words are taken out again. In 39 languages. It adds about 2 seconds of audio to work through.</string>
+    <string name="developer_mode_title">Developer mode</string>
+    <string name="developer_mode_desc">Features for trying things out: the language model\'s instructions and guessing setting, Auto Fix A/B. Off, the app behaves like for everyone else; seven taps on the version at the bottom of this screen turn it back on.</string>
+    <string name="developer_mode_on">Developer mode is on: see Settings › Advanced.</string>
+    <string name="developer_mode_already">Developer mode is already on.</string>
+    <string name="developer_mode_off">Developer mode is off. Tap the version seven times to turn it back on.</string>
+    <plurals name="developer_mode_steps">
+        <item quantity="one">You are now %d step away from developer mode.</item>
+        <item quantity="other">You are now %d steps away from developer mode.</item>
+    </plurals>
 </resources>

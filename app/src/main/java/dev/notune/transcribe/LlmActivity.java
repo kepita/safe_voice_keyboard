@@ -341,7 +341,7 @@ public class LlmActivity extends AppCompatActivity {
     // (The clean-up and voice edit instructions are in the main screen's Advanced section.)
 
     private void setupDebugCard() {
-        if (!LlmEngine.isDebugMode(this)) return;
+        if (!LlmEngine.isDeveloperMode(this)) return;
         findViewById(R.id.card_llm_debug).setVisibility(View.VISIBLE);
         setupDebugLookup();
     }

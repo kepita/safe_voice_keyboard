@@ -447,4 +447,14 @@
     <string name="languages_letters_title">Lettres pour %1$s</string>
     <string name="languages_lead_phrase">Commencer les courtes dictées par une phrase dans leur langue</string>
     <string name="languages_lead_phrase_desc">Les modèles qui devinent la langue eux-mêmes (Parakeet) écrivent parfois une courte dictée dans la mauvaise langue (« Bisous » en « Бизу »). Activé, une courte phrase enregistrée dans la langue de la touche passe avant les dictées de 4 secondes au plus, puis ses mots sont retirés. Dans 39 langues. Cela ajoute environ 2 secondes d\'audio à traiter.</string>
+    <string name="developer_mode_title">Mode développeur</string>
+    <string name="developer_mode_desc">Des fonctions pour faire des essais : les instructions et le réglage de devinette du modèle de langage, Auto Fix A/B. Désactivé, l\'appli se comporte comme pour tout le monde ; sept touchers sur la version en bas de cet écran le réactivent.</string>
+    <string name="developer_mode_on">Le mode développeur est activé : voir Réglages › Avancé.</string>
+    <string name="developer_mode_already">Le mode développeur est déjà activé.</string>
+    <string name="developer_mode_off">Mode développeur désactivé. Touchez sept fois la version pour le réactiver.</string>
+    <plurals name="developer_mode_steps">
+        <item quantity="one">Encore %d étape avant le mode développeur.</item>
+        <item quantity="many">Encore %d étapes avant le mode développeur.</item>
+        <item quantity="other">Encore %d étapes avant le mode développeur.</item>
+    </plurals>
 </resources>
