@@ -579,41 +579,32 @@ final class LlmEngine {
         return missing;
     }
 
-    /** True in debug builds (the app is debuggable): they show the Debug mode switch. */
+    /** True in debug builds (the app is debuggable): they start in developer mode. */
     static boolean isDebugBuild(Context context) {
         return (context.getApplicationInfo().flags
                 & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
     }
 
     /**
-     * Marker file in filesDir: present when Debug mode is switched off
-     * (Settings → Advanced, debug builds only), so the debug build behaves
-     * like the release version.
+     * Developer mode is on ({@link DeveloperMode}): the instructions and
+     * guessing setting can be changed, and Auto Fix A/B is offered.
      */
-    static final String DEBUG_MODE_OFF = "debug_mode_off";
-
-    /**
-     * The debug-only behavior is on: a debug build with Debug mode on (the
-     * default). Then dictations aren't cleaned up automatically, and the
-     * instructions and guessing setting can be changed.
-     */
-    static boolean isDebugMode(Context context) {
-        return isDebugBuild(context)
-                && !new java.io.File(context.getFilesDir(), DEBUG_MODE_OFF).exists();
+    static boolean isDeveloperMode(Context context) {
+        return DeveloperMode.isOn(context);
     }
 
-    /** The voice edit instructions: custom ones in debug mode, else the built-in ones. */
+    /** The voice edit instructions: custom ones in developer mode, else the built-in ones. */
     static String editPrompt(Context context) {
-        if (isDebugMode(context)) {
+        if (isDeveloperMode(context)) {
             String custom = LlmStore.customEditPrompt(context);
             if (!custom.isEmpty()) return custom;
         }
         return EDIT_PROMPT;
     }
 
-    /** Auto Fix A/B: debug mode with its A/B switch on. */
+    /** Auto Fix A/B: developer mode with its A/B switch on. */
     static boolean isAbMode(Context context) {
-        return isDebugMode(context) && LlmStore.isAbOn(context);
+        return isDeveloperMode(context) && LlmStore.isAbOn(context);
     }
 
     /** The second Auto Fix instructions (B): custom ones, else the built-in ones. */
@@ -622,9 +613,9 @@ final class LlmEngine {
         return custom.isEmpty() ? DEFAULT_PROMPT_B : custom;
     }
 
-    /** The clean-up instructions: custom ones in debug mode, else the built-in ones. */
+    /** The clean-up instructions: custom ones in developer mode, else the built-in ones. */
     static String prompt(Context context) {
-        if (isDebugMode(context)) {
+        if (isDeveloperMode(context)) {
             String custom = LlmStore.customPrompt(context);
             if (!custom.isEmpty()) return custom;
         }
@@ -706,10 +697,10 @@ final class LlmEngine {
 
     /**
      * Prompt lookup: up to 3 guessed tokens per step after a 2-token match
-     * (fastest in tests); debug builds can pick another setting.
+     * (fastest in tests); developer mode can pick another setting.
      */
     static int[] lookup(Context context) {
-        if (isDebugMode(context)) {
+        if (isDeveloperMode(context)) {
             String[] parts = LlmStore.lookup(context).split(",");
             if (parts.length == 2) {
                 try {

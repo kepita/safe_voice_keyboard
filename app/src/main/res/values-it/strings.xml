@@ -447,4 +447,14 @@
     <string name="languages_letters_title">Lettere per %1$s</string>
     <string name="languages_lead_phrase">Iniziare le dettature brevi con una frase nella loro lingua</string>
     <string name="languages_lead_phrase_desc">I modelli che indovinano la lingua da soli (Parakeet) a volte scrivono una dettatura breve nella lingua sbagliata («Bisous» come «Бизу»). Attivo, una breve frase registrata nella lingua del tasto va prima delle dettature fino a 4 secondi, e le sue parole vengono poi tolte. In 39 lingue. Aggiunge circa 2 secondi di audio da elaborare.</string>
+    <string name="developer_mode_title">Modalità sviluppatore</string>
+    <string name="developer_mode_desc">Funzioni per fare prove: le istruzioni e l\'impostazione di previsione del modello linguistico, Auto Fix A/B. Disattivata, l\'app si comporta come per tutti; sette tocchi sulla versione in fondo a questa schermata la riattivano.</string>
+    <string name="developer_mode_on">La modalità sviluppatore è attiva: vedi Impostazioni › Avanzate.</string>
+    <string name="developer_mode_already">La modalità sviluppatore è già attiva.</string>
+    <string name="developer_mode_off">Modalità sviluppatore disattivata. Tocca sette volte la versione per riattivarla.</string>
+    <plurals name="developer_mode_steps">
+        <item quantity="one">Ti manca %d passaggio per la modalità sviluppatore.</item>
+        <item quantity="many">Ti mancano %d passaggi per la modalità sviluppatore.</item>
+        <item quantity="other">Ti mancano %d passaggi per la modalità sviluppatore.</item>
+    </plurals>
 </resources>

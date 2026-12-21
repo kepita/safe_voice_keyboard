@@ -1133,8 +1133,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/metrics_reset"/>
 
-                    <!-- Debug builds only: Debug mode. Off, the debug build
-                         behaves like the release version. -->
+                    <!-- Developer mode, shown while it's on (seven taps on the version turn it on). -->
                     <LinearLayout
                         android:id="@+id/row_debug_mode"
                         android:layout_width="match_parent"
@@ -1154,13 +1153,13 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/debug_mode_title"
+                                android:text="@string/developer_mode_title"
                                 android:textAppearance="?attr/textAppearanceBodyLarge"/>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/debug_mode_desc"
+                                android:text="@string/developer_mode_desc"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textColor="?attr/colorOnSurfaceVariant"
                                 android:layout_marginTop="2dp"/>
@@ -1372,15 +1371,16 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Which build this is (filled in by MainActivity). -->
+            <!-- Which build this is (filled in by MainActivity); seven taps turn developer mode on. -->
             <TextView
                 android:id="@+id/text_version"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
+                android:minHeight="48dp"
                 android:gravity="center"
-                android:textIsSelectable="true"
+                android:background="?attr/selectableItemBackground"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant"/>
 
