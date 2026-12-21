@@ -49,6 +49,13 @@ public class LanguagesActivity extends AppCompatActivity {
             finish();
         });
 
+        MaterialSwitch lead = findViewById(R.id.switch_lead_phrase);
+        lead.setChecked(state.leadPhrase);
+        lead.setOnCheckedChangeListener((b, on) -> {
+            state.leadPhrase = on;
+            save();
+        });
+
         MaterialSwitch onlyMine = findViewById(R.id.switch_only_mine);
         onlyMine.setChecked(state.onlyMine);
         onlyMine.setOnCheckedChangeListener((b, on) -> {

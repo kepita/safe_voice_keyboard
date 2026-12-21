@@ -16,6 +16,8 @@ pub struct VoiceSessionState {
     pub jvm: Arc<jni::JavaVM>,
     pub target_ref: GlobalRef,
     pub last_level_sent: Arc<Mutex<std::time::Instant>>,
+    /// The lead phrase of the language on the key, if any (see [`crate::lead`]).
+    pub lead: Option<crate::lead::LeadPhrase>,
 }
 
 /// Loads the model of the language on the key in the background unless it
@@ -78,6 +80,7 @@ pub fn init_session(env: JNIEnv, target: JObject) -> VoiceSessionState {
         jvm: vm_arc.clone(),
         target_ref: target_ref.clone(),
         last_level_sent: Arc::new(Mutex::new(std::time::Instant::now())),
+        lead: None,
     };
 
     preload(&state);
@@ -186,7 +189,9 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
-    // The choice is final now: the language on the key at stop transcribes.
+    // The choice is final now: the language on the key at stop transcribes,
+    // after its lead phrase if it has one.
+    let lead = state.lead.clone();
 
     notify_status(&mut env, target_ref.as_obj(), "Transcribing...");
 
@@ -207,7 +212,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
         if let Some(eng_arc) = engine::get_engine() {
             engine::apply_language();
-            let res = engine::transcribe_speech(&eng_arc, buffer);
+            let res = engine::transcribe_speech(&eng_arc, buffer, lead.as_ref());
 
             match res {
                 Ok(text) => {

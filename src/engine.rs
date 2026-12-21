@@ -150,22 +150,32 @@ impl Engine {
     /// locales/short codes, English-only models take none). The degraded
     /// value is kept so later runs skip the rejected attempts.
     fn run(&mut self, samples: &[f32]) -> Result<String, String> {
+        self.run_timed(samples, transcribe_cpp::TimestampKind::None).map(|t| t.text)
+    }
+
+    /// [`run`] with the timestamps asked for: the whole transcript.
+    fn run_timed(
+        &mut self,
+        samples: &[f32],
+        timestamps: transcribe_cpp::TimestampKind,
+    ) -> Result<transcribe_cpp::Transcript, String> {
         loop {
             let opts = transcribe_cpp::RunOptions {
                 language: self.language.clone(),
                 task: transcribe_cpp::Task::Transcribe,
                 family: self.run_ext.clone(),
+                timestamps,
                 ..Default::default()
             };
             match self.session.run(samples, &opts) {
-                Ok(t) => return Ok(t.text),
+                Ok(t) => return Ok(t),
                 // Some model families stop a decode that hit its length
                 // budget or started repeating itself; the text up to that
                 // point is still the best answer, so keep it.
                 Err(transcribe_cpp::Error::OutputTruncated { message, partial })
                 | Err(transcribe_cpp::Error::OutputRepetition { message, partial }) => {
                     log::warn!("decode stopped early ({}); using the partial text", message);
-                    return Ok(partial.map(|t| t.text).unwrap_or_default());
+                    return Ok(partial.map(|t| *t).unwrap_or_default());
                 }
                 Err(transcribe_cpp::Error::Unsupported(msg)) if self.language.is_some() => {
                     let lang = self.language.take().unwrap();
@@ -308,10 +318,19 @@ pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Resu
     transcribe_guarded(engine, samples)
 }
 
-/// [`transcribe_shared`] for a recording or file: long quiet stretches
-/// before and after the speech are left out (see
-/// [`crate::endpoint::speech_range`]).
-pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
+/// Longest speech the lead phrase goes before (8 s): models mistake the
+/// language of short dictations; longer ones are left as they are.
+const LEAD_MAX_SAMPLES: usize = 8 * 16_000;
+
+/// [`transcribe_shared`] for a recording: long quiet stretches before and
+/// after the speech are left out (see [`crate::endpoint::speech_range`]).
+/// With a `lead` phrase, a short dictation is transcribed after it and the
+/// phrase taken out again (see [`crate::lead`]).
+pub fn transcribe_speech(
+    engine: &Arc<Mutex<Engine>>,
+    samples: Vec<f32>,
+    lead: Option<&crate::lead::LeadPhrase>,
+) -> Result<String, String> {
     let speech = crate::endpoint::speech_range(&samples);
     if speech.is_empty() {
         log::info!("only digital silence recorded; nothing to transcribe");
@@ -328,7 +347,47 @@ pub fn transcribe_speech(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Resu
     } else {
         samples
     };
+    if let Some(lead) = lead.filter(|_| samples.len() <= LEAD_MAX_SAMPLES) {
+        if let Some(text) = transcribe_led(engine, &samples, lead) {
+            return Ok(text);
+        }
+    }
     transcribe_shared(engine, samples)
+}
+
+/// The dictation transcribed after the lead phrase, with the phrase's words
+/// taken out (by their timings, else by their letters). None when that
+/// didn't work (an error, or the phrase not found in the text): the
+/// dictation is then transcribed on its own.
+fn transcribe_led(
+    engine: &Arc<Mutex<Engine>>,
+    speech: &[f32],
+    lead: &crate::lead::LeadPhrase,
+) -> Option<String> {
+    let audio = lead.before(speech);
+    let started = std::time::Instant::now();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut guard = engine.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard.run_timed(&audio, transcribe_cpp::TimestampKind::Word)
+    }))
+    .ok()?;
+    let transcript = match result {
+        Ok(t) => t,
+        Err(e) => {
+            log::warn!("lead phrase: transcription failed ({}); without it", e);
+            return None;
+        }
+    };
+    let times: Vec<(i64, i64)> = transcript.words.iter().map(|w| (w.t0_ms, w.t1_ms)).collect();
+    let (text, found) = crate::lead::strip(&transcript.text, &times, lead.boundary_ms(), &lead.text);
+    log::info!(
+        "lead phrase: {:.1}s speech in {:.2}s, phrase {} ({} timed words)",
+        speech.len() as f64 / 16_000.0,
+        started.elapsed().as_secs_f64(),
+        if found { "taken out" } else { "not found" },
+        times.len()
+    );
+    found.then_some(text)
 }
 
 /// Runs a transcription on the shared engine. Two layers of hardening keep a

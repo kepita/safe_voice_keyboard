@@ -441,4 +441,6 @@
     <string name="languages_choose_model">Sprachmodell</string>
     <string name="languages_choose_letters">Buchstaben: AZERTY, QWERTY oder QWERTZ</string>
     <string name="languages_letters_title">Buchstaben für %1$s</string>
+    <string name="languages_lead_phrase">Kurze Diktate mit einem Satz in ihrer Sprache beginnen</string>
+    <string name="languages_lead_phrase_desc">Modelle, die die Sprache selbst erraten (Parakeet), schreiben ein kurzes Diktat manchmal in der falschen Sprache („Bisous“ als „Бизу“). Ist dies an, kommt vor Diktate von bis zu 8 Sekunden ein kurzer aufgenommener Satz in der Sprache auf der Taste, dessen Wörter danach wieder entfernt werden. Vorerst nur Englisch und Französisch. Ein Test: Es kommen etwa 2 Sekunden Audio zur Verarbeitung hinzu.</string>
 </resources>

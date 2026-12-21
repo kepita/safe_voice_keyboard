@@ -2,8 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.24.2 – 2026-12-21
-_Builds 0.24.0 to 0.24.2._
+## 0.24.3 – 2026-12-21
+_Builds 0.24.0 to 0.24.3._
+- Test: short dictations (up to 8 s) in English or French start with a short recorded phrase in that language ("Ceci est un message en français."), taken out of the text again, so Parakeet doesn't write a short "Bisous" as "Бизу". On by default; *Start short dictations with a phrase in their language* in *Your languages* turns it off.
 - Only my languages also checks short dictations: a word in an alphabet none of your languages uses (Cyrillic, Greek, Chinese…) asks first even alone or inside a sentence of yours, and a two- or three-word phrase asks when every word is common in one other language and none in yours (*Danke schön*). Before, under four words went straight in.
 - Each language has its own letters: AZERTY, QWERTY or QWERTZ, set by tapping it in *Your languages*. A language starts on its usual one (AZERTY for French, QWERTZ for German and Central Europe, QWERTY otherwise); the languages you had keep the AZERTY or QWERTY chosen before. Slips of the finger are judged on the language's own letters. Settings › Keyboard shows each language's letters. Hold N for ñ and S for ß.
 - Your languages: the home screen's new card lists the languages you speak (at first your phone's own), in your order. With more than one, a language key (FR, EN, NL…) takes EN / MULTI's place on the Speak screen: a tap for your next language, hold for another keyboard. No language is special, English included.

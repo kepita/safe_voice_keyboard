@@ -1,0 +1,14 @@
+Lead phrases: one short sentence per language, 16 kHz mono 16-bit WAV, put
+before a short dictation so the speech model hears that language first
+(see src/lead.rs). Made with Piper (https://github.com/rhasspy/piper, MIT)
+from these voices (https://huggingface.co/rhasspy/piper-voices):
+
+en.wav  "This is a message in English."
+        voice en_US-ljspeech-medium, trained on the LJ Speech dataset
+        (https://keithito.com/LJ-Speech-Dataset/), public domain.
+
+fr.wav  "Ceci est un message en français."
+        voice fr_FR-siwis-medium, trained on the SIWIS French Speech
+        Synthesis Database (https://datashare.is.ed.ac.uk/handle/10283/2353),
+        Creative Commons Attribution 4.0
+        (https://creativecommons.org/licenses/by/4.0/).
