@@ -116,7 +116,9 @@ final class Metrics {
         /** Auto Fix before 0.3.1 only: the answer left out a large part of the text, so it was not used. */
         DROPPED,
         /** The text changed while the model worked, so it was left as it was. */
-        CHANGED
+        CHANGED,
+        /** A dictation came out in another language than yours and was spoken again instead. */
+        OTHER_LANGUAGE
     }
 
     /** What happened in the field after the text went in. */
@@ -338,14 +340,13 @@ final class Metrics {
     // --- Labels --------------------------------------------------------------------
 
     /**
-     * The speech model in use: "builtin", "english-builtin", the public file
-     * name of a known downloadable model, or "imported" for any other file
-     * (whose name the user may have chosen).
+     * The speech model in use (the one of the language on the key; the
+     * language itself is never recorded): "builtin", the public file name of
+     * a known downloadable model, or "imported" for any other file (whose
+     * name the user may have chosen).
      */
     static String speechModel(Context ctx) {
-        boolean english = ModelStore.hasEnglishModel(ctx) && ModelStore.useEnglish(ctx);
-        String name = english ? ModelStore.englishModel(ctx) : ModelStore.activeModel(ctx);
-        if (english && ModelStore.ENGLISH_BUILTIN.equals(name)) return "english-builtin";
+        String name = ModelStore.activeModel(ctx);
         if (name == null || name.isEmpty()) return "builtin";
         return KnownModels.find(name) != null ? name : "imported";
     }

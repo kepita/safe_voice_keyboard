@@ -59,6 +59,13 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
 
+        <!-- Your languages: the language key's languages and their models -->
+        <activity
+            android:name=".LanguagesActivity"
+            android:label="@string/languages_title"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:exported="false" />
+
         <!-- Big keys: the keyboard for big fingers -->
         <activity
             android:name=".BigKeysActivity"

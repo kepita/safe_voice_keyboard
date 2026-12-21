@@ -52,6 +52,7 @@
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
+                <!-- All, then one chip per language of yours (added in code, with more than one). -->
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chips_dict_filter"
                     android:layout_width="match_parent"
@@ -68,19 +69,6 @@
                         android:checked="true"
                         android:text="@string/dictionary_filter_all" />
 
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_dict_english"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/dictionary_filter_english" />
-
-                    <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_dict_international"
-                        style="@style/Widget.Material3.Chip.Filter"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/dictionary_filter_international" />
                 </com.google.android.material.chip.ChipGroup>
 
                 <com.google.android.material.textfield.TextInputLayout

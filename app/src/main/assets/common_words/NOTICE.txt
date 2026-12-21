@@ -1,5 +1,7 @@
-The ~10,000 most common words of each language, one per line, lowercase:
-used to never take a common word as a dictionary "heard as" spelling.
+The ~10,000 most common words of each language, one per line, lowercase,
+most common first: used to never take a common word as a dictionary
+"heard as" spelling, and (the first thousand) to tell which language a
+dictation came out in.
 
 Made with wordfreq 3.1.1 (top_n_list), by Robyn Speer and contributors:
 https://github.com/rspeer/wordfreq

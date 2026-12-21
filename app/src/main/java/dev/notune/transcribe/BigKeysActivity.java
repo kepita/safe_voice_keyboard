@@ -13,7 +13,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
@@ -37,33 +36,33 @@ public class BigKeysActivity extends AppCompatActivity {
     private static final int REPLY_MAX = 24;
 
     private LinearLayout repliesBox;
-    /** Whose replies the fields show: the EN voice model's, or MULTI's. */
-    private boolean repliesEnglish;
-    private TextView multiLanguageText;
+    /** Whose replies the fields show: a language of yours (the one on the key at first). */
+    private String repliesLanguage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_big_keys);
 
-        // The keys' language with MULTI, French unless chosen otherwise.
-        multiLanguageText = findViewById(R.id.text_big_multi_language);
-        showMultiLanguage();
-        findViewById(R.id.row_big_multi_language).setOnClickListener(v -> chooseMultiLanguage());
-
-        // Each voice model has its own replies, in its language; the EN set
-        // only matters with the English model.
+        // Each of your languages has its own replies, in that language.
         repliesBox = findViewById(R.id.big_replies);
-        MaterialButtonToggleGroup model = findViewById(R.id.toggle_big_replies_model);
-        boolean englishOffered = ModelStore.hasEnglishModel(this);
-        model.setVisibility(englishOffered ? View.VISIBLE : View.GONE);
-        repliesEnglish = englishOffered && ModelStore.startWithEnglish(this);
-        model.check(repliesEnglish ? R.id.btn_big_replies_en : R.id.btn_big_replies_multi);
-        model.addOnButtonCheckedListener((g, id, checked) -> {
-            if (!checked) return;
-            repliesEnglish = id == R.id.btn_big_replies_en;
-            buildReplies();
-        });
+        repliesLanguage = Languages.current(this);
+        com.google.android.material.chip.ChipGroup chips = findViewById(R.id.chips_big_replies_language);
+        java.util.List<String> mine = Languages.chosen(this);
+        chips.setVisibility(mine.size() > 1 ? View.VISIBLE : View.GONE);
+        for (String code : mine) {
+            com.google.android.material.chip.Chip chip = (com.google.android.material.chip.Chip)
+                    getLayoutInflater().inflate(R.layout.item_filter_chip, chips, false);
+            chip.setText(languageName(code));
+            chip.setCheckable(true);
+            chip.setChecked(code.equals(repliesLanguage));
+            chip.setOnCheckedChangeListener((b, checked) -> {
+                if (!checked || code.equals(repliesLanguage)) return;
+                repliesLanguage = code;
+                buildReplies();
+            });
+            chips.addView(chip);
+        }
         buildReplies();
         buildEmoji(findViewById(R.id.big_emoji));
         setUpEmailAddresses();
@@ -184,42 +183,16 @@ public class BigKeysActivity extends AppCompatActivity {
         return name.isEmpty() ? tag : name.substring(0, 1).toUpperCase(l) + name.substring(1);
     }
 
-    private void showMultiLanguage() {
-        multiLanguageText.setText(languageName(BigKeysPrefs.multiLanguage(this)));
-    }
-
-    private void chooseMultiLanguage() {
-        String[] tags = BigKeysPrefs.LANGUAGES;
-        String[] names = new String[tags.length];
-        int current = 0;
-        String chosen = BigKeysPrefs.multiLanguage(this);
-        for (int i = 0; i < tags.length; i++) {
-            names[i] = languageName(tags[i]);
-            if (tags[i].equals(chosen)) current = i;
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.big_keys_multi_language)
-                .setSingleChoiceItems(names, current, (dialog, which) -> {
-                    BigKeysPrefs.setMultiLanguage(this, tags[which]);
-                    showMultiLanguage();
-                    // MULTI's suggested replies are now in that language.
-                    if (!repliesEnglish) buildReplies();
-                    dialog.dismiss();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
     /**
-     * Five fields for the chosen voice model's replies; emptied, a field
-     * gives the suggested reply back, in that model's language.
+     * Five fields for the chosen language's replies; emptied, a field gives
+     * the suggested reply back, in that language.
      */
     private void buildReplies() {
         LinearLayout box = repliesBox;
         box.removeAllViews();
-        final boolean english = repliesEnglish;
-        android.content.Context language = BigKeysPrefs.localized(this, BigKeysPrefs.locale(this, english));
-        String[] replies = BigKeysPrefs.replies(language, english);
+        final String code = repliesLanguage;
+        android.content.Context language = BigKeysPrefs.localized(this, BigKeysPrefs.locale(code));
+        String[] replies = BigKeysPrefs.replies(language, code);
         String[] defaults = language.getResources().getStringArray(R.array.big_keys_default_replies);
         for (int i = 0; i < BigKeysPrefs.REPLY_COUNT; i++) {
             final int index = i;
@@ -241,7 +214,7 @@ public class BigKeysActivity extends AppCompatActivity {
 
                 @Override
                 public void afterTextChanged(Editable s) {
-                    BigKeysPrefs.setReply(BigKeysActivity.this, english, index, s.toString());
+                    BigKeysPrefs.setReply(BigKeysActivity.this, code, index, s.toString());
                 }
             });
             field.addView(edit);

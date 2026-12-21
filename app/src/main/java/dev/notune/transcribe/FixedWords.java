@@ -177,7 +177,7 @@ final class FixedWords {
         String key = Dictionary.key(word);
         for (Dictionary.Word w : data.words) {
             if (Dictionary.key(w.word).equals(key)
-                    && Dictionary.appliesTo(w.languages, Dictionary.ENGLISH.equals(language))) {
+                    && Dictionary.appliesTo(w.languages, language)) {
                 return w;
             }
         }

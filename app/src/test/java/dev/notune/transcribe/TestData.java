@@ -16,6 +16,7 @@ import java.util.Set;
 final class TestData {
     private static final Map<String, WordSuggest> suggest = new HashMap<>();
     private static final Map<String, Set<String>> common = new HashMap<>();
+    private static final Map<String, Set<String>> clues = new HashMap<>();
 
     private TestData() {}
 
@@ -53,5 +54,11 @@ final class TestData {
         });
         String p = phrase.trim().toLowerCase(Locale.ROOT);
         return !p.isEmpty() && !p.matches(".*\\s.*") && set.contains(p);
+    }
+
+    /** A language's clue words for LanguageCheck (empty without a list), as the keyboard loads them. */
+    static synchronized Set<String> clues(String language) {
+        return clues.computeIfAbsent(language, l -> Files.exists(assets().resolve("common_words/" + l + ".txt"))
+                ? LanguageCheck.top(lines("common_words/" + l + ".txt")) : new HashSet<>());
     }
 }

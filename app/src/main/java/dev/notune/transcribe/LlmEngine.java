@@ -674,7 +674,7 @@ final class LlmEngine {
      * when reading ahead.
      */
     static String withDictionary(Context context, String system, String text) {
-        return system + Dictionary.promptBlock(context, Dictionary.englishNow(context), text);
+        return system + Dictionary.promptBlock(context, Dictionary.languageNow(context), text);
     }
 
     /**
@@ -694,7 +694,7 @@ final class LlmEngine {
         String answer = stripQuotes(nativeGenerate(system, user, maxTokens, threads()));
         int fixes = 0;
         if (dictionary) {
-            Dictionary.Fixed fixed = Dictionary.apply(context, answer, Dictionary.englishNow(context));
+            Dictionary.Fixed fixed = Dictionary.apply(context, answer, Dictionary.languageNow(context));
             answer = fixed.text;
             fixes = fixed.fixes;
         }

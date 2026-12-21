@@ -1,13 +1,13 @@
 //! Loads and serves the speech-to-text engine (transcribe.cpp, GGUF models).
 //!
-//! There is one engine per [`Slot`], each a process-wide singleton behind
-//! `Arc<Mutex<..>>`: a transcribe.cpp session may only be used by one thread
-//! at a time, which the mutex guarantees. The main slot is the international
-//! model every feature uses; the optional English slot is a second model the
-//! voice input can switch to while recording. Model selection is read from
-//! marker files in filesDir (written by `ModelsActivity`): an imported GGUF
-//! if one is selected, the bundled model otherwise — with the bundled model
-//! as fallback if the imported one fails to load.
+//! There is one engine, a process-wide singleton behind `Arc<Mutex<..>>`: a
+//! transcribe.cpp session may only be used by one thread at a time, which the
+//! mutex guarantees. Model selection is read from marker files in filesDir,
+//! written by the app for the language on the keyboard's language key
+//! (`Languages.java`): an imported GGUF if that language uses one, the bundled
+//! model otherwise — with the bundled model as fallback if the imported one
+//! fails to load. Switching to a language with another model reloads; the
+//! language hint alone is applied per transcription, without a reload.
 
 use once_cell::sync::Lazy;
 use std::path::{Path, PathBuf};
@@ -20,34 +20,15 @@ use jni::JNIEnv;
 use crate::assets;
 
 /// File in filesDir naming the imported GGUF (a file under `models/`) to use
-/// instead of the bundled model. Absent or empty = bundled model.
+/// instead of the bundled model: the model of the language on the key.
+/// Absent or empty = bundled model.
 const ACTIVE_MODEL_FILE: &str = "active_model";
-/// File in filesDir with an optional language hint — a locale like `en-US`
-/// or `auto`. Absent or empty = let the model autodetect.
+/// File in filesDir with an optional language hint — the language on the
+/// key, like `fr`, or `auto`. Absent or empty = let the model autodetect.
 const MODEL_LANGUAGE_FILE: &str = "model_language";
 /// Optional file in filesDir with the CPU thread count for inference.
 /// Absent/invalid/0 = default (all cores).
 const MODEL_THREADS_FILE: &str = "model_threads";
-/// File in filesDir naming the model of the English slot: an imported GGUF
-/// under `models/`, or [`ENGLISH_MODEL_BUILTIN`] for the bundled model.
-/// Absent or empty = no English model (voice input uses the main one).
-const ENGLISH_MODEL_FILE: &str = "english_model";
-/// `english_model` value selecting the bundled model. Never an imported
-/// model's name: those always end in `.gguf`.
-const ENGLISH_MODEL_BUILTIN: &str = "builtin";
-/// Language hint for the English slot.
-const ENGLISH_LANGUAGE: &str = "en";
-
-/// Which of the engines to use. Both load independently. After voice input
-/// transcribes, the slot it didn't use is unloaded to free its memory (see
-/// [`release_other`]); switching to it starts loading it again right away.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Slot {
-    /// The international model (`active_model`), used by every feature.
-    Main,
-    /// The optional English model (`english_model`), picked in voice input.
-    English,
-}
 
 /// Longest audio passed to the model in one run (60 s). Offline conformer
 /// models use full self-attention, whose cost grows quadratically with input
@@ -75,6 +56,10 @@ pub fn next_run_len(samples: &[f32]) -> usize {
 /// A loaded transcribe.cpp session plus the options applied to every run.
 pub struct Engine {
     session: transcribe_cpp::Session,
+    /// The hint asked for (the `model_language` file at the last run).
+    requested: Option<String>,
+    /// The hint passed to the model: `requested`, or what is left of it
+    /// after the model rejected it (see [`Engine::run`]).
     language: Option<String>,
     /// Family-specific decode options attached to every run; `None` for
     /// models that don't take the whisper run extension.
@@ -119,9 +104,20 @@ impl Engine {
         let session = model.session_with(&options).map_err(|e| e.to_string())?;
         Ok(Engine {
             session,
+            requested: language.clone(),
             language,
             run_ext,
         })
+    }
+
+    /// Uses `language` as the hint from the next run on (a new language on
+    /// the key). The same hint as before keeps what the model accepted of it.
+    fn set_language(&mut self, language: Option<String>) {
+        if language != self.requested {
+            log::info!("language hint: {:?}", language);
+            self.requested = language.clone();
+            self.language = language;
+        }
     }
 
     /// Transcribes 16 kHz mono f32 samples to text. Input longer than
@@ -187,101 +183,82 @@ impl Engine {
     }
 }
 
-/// Everything one slot needs: its engine, the settings it was loaded with,
-/// and the load coordination.
-struct SlotState {
+/// The engine, the settings it was loaded with, and the load coordination.
+struct EngineState {
     /// The loaded engine, if any.
     engine: Mutex<Option<Arc<Mutex<Engine>>>>,
     /// The settings the loaded engine was built from, and where they live.
     /// Comparing against the files on disk before transcribing makes any
-    /// user of the engine pick up a changed model or language, whichever
-    /// screen changed it, instead of keeping the old one until the process
-    /// dies.
+    /// user of the engine pick up a changed model, whichever screen changed
+    /// it, instead of keeping the old one until the process dies.
     loaded_config: Mutex<Option<(PathBuf, EngineConfig)>>,
     /// Loading coordination state + condvar for waiters.
     load: (Mutex<LoadState>, Condvar),
 }
 
-impl SlotState {
-    fn new() -> SlotState {
-        SlotState {
-            engine: Mutex::new(None),
-            loaded_config: Mutex::new(None),
-            load: (Mutex::new(LoadState::Idle), Condvar::new()),
-        }
-    }
+static STATE: Lazy<EngineState> = Lazy::new(|| EngineState {
+    engine: Mutex::new(None),
+    loaded_config: Mutex::new(None),
+    load: (Mutex::new(LoadState::Idle), Condvar::new()),
+});
+
+fn state() -> &'static EngineState {
+    &STATE
 }
 
-static MAIN_SLOT: Lazy<SlotState> = Lazy::new(SlotState::new);
-static ENGLISH_SLOT: Lazy<SlotState> = Lazy::new(SlotState::new);
-
-impl Slot {
-    fn state(self) -> &'static SlotState {
-        match self {
-            Slot::Main => &MAIN_SLOT,
-            Slot::English => &ENGLISH_SLOT,
-        }
-    }
-}
-
+/// The settings an engine is built from. The language hint isn't one: it
+/// changes with the language key and is applied per run ([`apply_language`]).
 #[derive(Debug, Clone, PartialEq)]
 struct EngineConfig {
     active_model: Option<String>,
     /// Size and mtime of the imported model file, so re-importing a file
     /// under the same name also reloads.
     model_stamp: Option<(u64, Option<SystemTime>)>,
-    language: Option<String>,
     threads: Option<i32>,
 }
 
 impl EngineConfig {
-    /// The settings of `slot`; `None` if the slot has no model configured
-    /// (only possible for the English slot).
-    fn read(files_dir: &Path, slot: Slot) -> Option<EngineConfig> {
+    fn read(files_dir: &Path) -> EngineConfig {
         let threads = read_config(&files_dir.join(MODEL_THREADS_FILE))
             .and_then(|s| s.parse::<i32>().ok())
             .filter(|&n| n > 0);
-        let (active_model, language) = match slot {
-            Slot::Main => (
-                read_config(&files_dir.join(ACTIVE_MODEL_FILE)),
-                // Absent/empty or "auto" = no hint (the model's automatic
-                // mode). A tag the model doesn't know is degraded per run
-                // (Engine::run).
-                read_config(&files_dir.join(MODEL_LANGUAGE_FILE))
-                    .filter(|l| !l.eq_ignore_ascii_case("auto")),
-            ),
-            Slot::English => {
-                let name = read_config(&files_dir.join(ENGLISH_MODEL_FILE))?;
-                let model = (name != ENGLISH_MODEL_BUILTIN).then_some(name);
-                (model, Some(ENGLISH_LANGUAGE.to_string()))
-            }
-        };
+        let active_model = read_config(&files_dir.join(ACTIVE_MODEL_FILE));
         let model_stamp = active_model.as_ref().and_then(|name| {
             let meta = std::fs::metadata(files_dir.join("models").join(name)).ok()?;
             Some((meta.len(), meta.modified().ok()))
         });
-        Some(EngineConfig {
+        EngineConfig {
             active_model,
             model_stamp,
-            language,
             threads,
-        })
+        }
     }
 }
 
-/// True if an English model is selected. Without one, voice input set to
-/// English uses the main model.
-pub fn english_configured(env: &mut JNIEnv, context: &JObject) -> bool {
-    match assets::files_dir(env, context) {
-        Ok(dir) => EngineConfig::read(&dir, Slot::English).is_some(),
-        Err(_) => false,
+/// The language hint in `files_dir`: absent/empty or "auto" = none (the
+/// model's automatic mode). A tag the model doesn't know is degraded per run
+/// (Engine::run).
+fn read_language(files_dir: &Path) -> Option<String> {
+    read_config(&files_dir.join(MODEL_LANGUAGE_FILE)).filter(|l| !l.eq_ignore_ascii_case("auto"))
+}
+
+/// Gives the loaded engine the current language hint (the language on the
+/// key), right before a transcription. No reload: the hint is a run option.
+pub fn apply_language() {
+    let dir = match &*state().loaded_config.lock().unwrap() {
+        Some((dir, _)) => dir.clone(),
+        None => return,
+    };
+    if let Some(engine) = get_engine() {
+        let language = read_language(&dir);
+        engine.lock().unwrap_or_else(|p| p.into_inner()).set_language(language);
     }
 }
 
-/// True if the model settings of `slot` changed since its engine was loaded.
-fn config_is_stale(slot: Slot) -> bool {
-    match &*slot.state().loaded_config.lock().unwrap() {
-        Some((dir, loaded)) => EngineConfig::read(dir, slot).as_ref() != Some(loaded),
+/// True if the model settings changed since the engine was loaded.
+fn config_is_stale() -> bool {
+    match &*state().loaded_config.lock().unwrap() {
+        Some((dir, loaded)) => &EngineConfig::read(dir) != loaded,
         None => false,
     }
 }
@@ -289,24 +266,24 @@ fn config_is_stale(slot: Slot) -> bool {
 /// Drops the engine if its settings are outdated, so the next load picks up
 /// the current ones. Re-checked under the load lock, so concurrent callers
 /// don't throw away a load that already uses the new settings.
-fn reset_if_stale(slot: Slot) {
-    let st = slot.state();
+fn reset_if_stale() {
+    let st = state();
     let (lock, cvar) = &st.load;
-    let mut state = lock.lock().unwrap();
-    while *state == LoadState::Loading {
-        state = cvar.wait(state).unwrap();
+    let mut load = lock.lock().unwrap();
+    while *load == LoadState::Loading {
+        load = cvar.wait(load).unwrap();
     }
-    if config_is_stale(slot) {
-        log::info!("{:?} model settings changed; reloading the engine", slot);
+    if config_is_stale() {
+        log::info!("model settings changed; reloading the engine");
         *st.engine.lock().unwrap() = None;
         *st.loaded_config.lock().unwrap() = None;
-        *state = LoadState::Idle;
+        *load = LoadState::Idle;
     }
 }
 
-/// True if the engine of `slot` is loaded and matches the current settings.
-pub fn is_current_slot(slot: Slot) -> bool {
-    is_slot_loaded(slot) && !config_is_stale(slot)
+/// True if the engine is loaded and matches the current settings.
+pub fn is_current() -> bool {
+    is_loaded() && !config_is_stale()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -321,8 +298,8 @@ enum LoadState {
     Failed(String),
 }
 
-pub fn get_engine_slot(slot: Slot) -> Option<Arc<Mutex<Engine>>> {
-    slot.state().engine.lock().unwrap().clone()
+pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
+    state().engine.lock().unwrap().clone()
 }
 
 /// Transcribes on the shared engine (the keyboard, the benchmark); see
@@ -379,50 +356,29 @@ fn transcribe_guarded(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<
     result
 }
 
-fn is_slot_loaded(slot: Slot) -> bool {
-    slot.state().engine.lock().unwrap().is_some()
+fn is_loaded() -> bool {
+    state().engine.lock().unwrap().is_some()
 }
 
-/// True while a thread is loading the engine of `slot`.
-pub fn is_loading(slot: Slot) -> bool {
-    *slot.state().load.0.lock().unwrap() == LoadState::Loading
+/// True while a thread is loading the engine.
+pub fn is_loading() -> bool {
+    *state().load.0.lock().unwrap() == LoadState::Loading
 }
 
-/// Drops the loaded engine of `slot` and clears its load state so the next
+/// Drops the loaded engine and clears its load state so the next
 /// `ensure_loaded*` call reloads with the current model selection. Waits for
 /// an in-flight load to finish first, so a reload can't race a load of the
 /// previous selection. Call from a background thread.
-pub fn reset(slot: Slot) {
-    let st = slot.state();
+pub fn reset() {
+    let st = state();
     let (lock, cvar) = &st.load;
-    let mut state = lock.lock().unwrap();
-    while *state == LoadState::Loading {
-        state = cvar.wait(state).unwrap();
+    let mut load = lock.lock().unwrap();
+    while *load == LoadState::Loading {
+        load = cvar.wait(load).unwrap();
     }
     *st.engine.lock().unwrap() = None;
     *st.loaded_config.lock().unwrap() = None;
-    *state = LoadState::Idle;
-}
-
-/// After voice input transcribed with `used`, unloads the other slot's model
-/// so only one model sits in memory. Kept while it is loading: someone (e.g.
-/// the next recording, switched to that model) just asked for it.
-/// Users still holding the engine (a transcription in flight) keep it alive
-/// through their `Arc` until they finish; the memory is freed after that.
-pub fn release_other(used: Slot) {
-    let other = match used {
-        Slot::Main => Slot::English,
-        Slot::English => Slot::Main,
-    };
-    let st = other.state();
-    let mut state = st.load.0.lock().unwrap();
-    if *state == LoadState::Loading || st.engine.lock().unwrap().is_none() {
-        return;
-    }
-    log::info!("unloading the {:?} model (voice input used {:?})", other, used);
-    *st.engine.lock().unwrap() = None;
-    *st.loaded_config.lock().unwrap() = None;
-    *state = LoadState::Idle;
+    *load = LoadState::Idle;
 }
 
 fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
@@ -436,31 +392,15 @@ fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
     }
 }
 
-/// Ensures the main engine is loaded. Safe to call from multiple threads
-/// concurrently; reports status via the target's `onStatusUpdate` callback.
-///
-/// Convenience wrapper around [`ensure_loaded_from_thread`] for JNI entry
-/// points that already hold an attached `JNIEnv`.
+/// Ensures the engine is loaded; see [`ensure_loaded_from_thread`]. For JNI
+/// entry points that already hold an attached `JNIEnv`.
 pub fn ensure_loaded(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
-    ensure_loaded_slot(env, context, Slot::Main)
-}
-
-/// [`ensure_loaded`] for the engine of `slot`.
-pub fn ensure_loaded_slot(env: &mut JNIEnv, context: &JObject, slot: Slot) -> Result<(), String> {
     let jvm = Arc::new(env.get_java_vm().map_err(|e| e.to_string())?);
     let context_ref = env.new_global_ref(context).map_err(|e| e.to_string())?;
-    ensure_loaded_slot_from_thread(&jvm, &context_ref, slot)
+    ensure_loaded_from_thread(&jvm, &context_ref)
 }
 
-/// Ensures the main engine is loaded; see [`ensure_loaded_slot_from_thread`].
-pub fn ensure_loaded_from_thread(
-    jvm: &Arc<jni::JavaVM>,
-    target_ref: &GlobalRef,
-) -> Result<(), String> {
-    ensure_loaded_slot_from_thread(jvm, target_ref, Slot::Main)
-}
-
-/// Ensures the engine of `slot` is loaded. Safe to call from multiple threads concurrently.
+/// Ensures the engine is loaded. Safe to call from multiple threads concurrently.
 ///
 /// - If already loaded, returns immediately.
 /// - If another thread is loading, waits for it to finish.
@@ -468,10 +408,9 @@ pub fn ensure_loaded_from_thread(
 /// - If a previous load failed, retries.
 ///
 /// Reports status via the target's `onStatusUpdate` JNI callback.
-pub fn ensure_loaded_slot_from_thread(
+pub fn ensure_loaded_from_thread(
     jvm: &Arc<jni::JavaVM>,
     target_ref: &GlobalRef,
-    slot: Slot,
 ) -> Result<(), String> {
     let notify = |msg: &str| {
         if let Ok(mut env) = jvm.attach_current_thread() {
@@ -479,21 +418,21 @@ pub fn ensure_loaded_slot_from_thread(
         }
     };
 
-    if config_is_stale(slot) {
-        reset_if_stale(slot);
+    if config_is_stale() {
+        reset_if_stale();
     }
 
     // Fast path: already loaded
-    if is_slot_loaded(slot) {
+    if is_loaded() {
         notify("Ready");
         return Ok(());
     }
 
-    let (lock, cvar) = &slot.state().load;
+    let (lock, cvar) = &state().load;
     let mut state = lock.lock().unwrap();
 
     // Re-check under lock
-    if is_slot_loaded(slot) {
+    if is_loaded() {
         notify("Ready");
         return Ok(());
     }
@@ -507,7 +446,7 @@ pub fn ensure_loaded_slot_from_thread(
             }
             drop(state);
 
-            if is_slot_loaded(slot) {
+            if is_loaded() {
                 notify("Ready");
                 Ok(())
             } else {
@@ -525,19 +464,19 @@ pub fn ensure_loaded_slot_from_thread(
             *state = LoadState::Loading;
             drop(state);
 
-            // A panic must not leave the slot "Loading" forever: every later
+            // A panic must not leave the engine "Loading" forever: every later
             // request would wait on it and voice input would hang on
             // "Processing". Turn it into a failed load instead, which the
             // next request retries.
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 if let Ok(mut env) = jvm.attach_current_thread() {
-                    do_load(&mut env, target_ref.as_obj(), slot)
+                    do_load(&mut env, target_ref.as_obj())
                 } else {
                     Err("Failed to attach JNI thread".to_string())
                 }
             }))
             .unwrap_or_else(|_| {
-                log::error!("{:?} model loading panicked; reporting as error", slot);
+                log::error!("model loading panicked; reporting as error");
                 let msg = "model loading failed unexpectedly, please try again".to_string();
                 notify(&format!("Error: {}", msg));
                 Err(msg)
@@ -639,10 +578,10 @@ fn read_config(path: &Path) -> Option<String> {
 /// text (`ModelStore.NO_MODEL_STATUS`) to show its translated hint instead.
 const NO_MODEL_STATUS: &str = "Error: no speech model installed";
 
-/// Performs the model load of `slot`: the selected imported GGUF if any
+/// Performs the model load: the selected imported GGUF if any
 /// (falling back to the bundled model on failure), otherwise the bundled
 /// model.
-fn do_load(env: &mut JNIEnv, context: &JObject, slot: Slot) -> Result<(), String> {
+fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
     if let Err(msg) = check_cpu_features() {
         notify_status(env, context, &format!("Error: {}", msg));
         return Err(msg);
@@ -653,13 +592,9 @@ fn do_load(env: &mut JNIEnv, context: &JObject, slot: Slot) -> Result<(), String
         notify_status(env, context, &format!("Error: {}", msg));
         msg
     })?;
-    let Some(config) = EngineConfig::read(&files_dir, slot) else {
-        let msg = "no English model selected".to_string();
-        notify_status(env, context, &format!("Error: {}", msg));
-        return Err(msg);
-    };
-    let st = slot.state();
-    let language = config.language.clone();
+    let config = EngineConfig::read(&files_dir);
+    let st = state();
+    let language = read_language(&files_dir);
     let threads = config.threads.unwrap_or_else(performance_core_count);
     let has_builtin = assets::has_builtin_model(env, context);
 

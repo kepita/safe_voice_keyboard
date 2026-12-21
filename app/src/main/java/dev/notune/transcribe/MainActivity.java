@@ -90,6 +90,10 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_llm).setOnClickListener(v ->
                 startActivity(new Intent(this, LlmActivity.class)));
 
+        // Your languages and their models.
+        findViewById(R.id.btn_languages).setOnClickListener(v ->
+                startActivity(new Intent(this, LanguagesActivity.class)));
+
         // The user's dictionary has its own page too.
         findViewById(R.id.btn_dictionary).setOnClickListener(v ->
                 startActivity(new Intent(this, DictionaryActivity.class)));
@@ -194,6 +198,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         // Re-check on return from the keyboard settings or the permission prompt.
         updateKeyboardStatus();
+        updateLanguages();
         updateModelState();
         updateDictionarySummary();
         updateSpeakChips();
@@ -205,15 +210,15 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * The Speak screen card's chips: the quick replies and favourite emoji
-     * the keyboard shows now, for the voice model in use.
+     * the keyboard shows now, for the language on the key.
      */
     private void updateSpeakChips() {
         com.google.android.material.chip.ChipGroup group = findViewById(R.id.speak_chips);
         group.removeAllViews();
-        boolean english = ModelStore.startWithEnglish(this);
-        android.content.Context language = BigKeysPrefs.localized(this, BigKeysPrefs.locale(this, english));
+        String code = Languages.current(this);
+        android.content.Context language = BigKeysPrefs.localized(this, BigKeysPrefs.locale(code));
         java.util.List<String> items = new java.util.ArrayList<>(
-                java.util.Arrays.asList(BigKeysPrefs.replies(language, english)));
+                java.util.Arrays.asList(BigKeysPrefs.replies(language, code)));
         items.addAll(java.util.Arrays.asList(BigKeysPrefs.emoji(this)));
         for (String item : items) {
             if (item == null || item.trim().isEmpty()) continue;
@@ -232,6 +237,22 @@ public class MainActivity extends AppCompatActivity {
         f.setMinimumFractionDigits(2);
         f.setMaximumFractionDigits(2);
         return getString(R.string.setting_delete_speed_value, f.format(ms / 1000.0));
+    }
+
+    /**
+     * The languages card: your languages ("French · English"), and until you
+     * saved them once, a request to check them (they start as the phone's).
+     */
+    private void updateLanguages() {
+        Languages.apply(this);
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String code : Languages.chosen(this)) names.add(Languages.name(code));
+        ((TextView) findViewById(R.id.text_languages)).setText(android.text.TextUtils.join(" \u00b7 ", names));
+        boolean confirmed = Languages.confirmed(this);
+        TextView desc = findViewById(R.id.text_languages_desc);
+        desc.setText(confirmed ? R.string.languages_card_desc : R.string.languages_card_check);
+        desc.setTextColor(MaterialColors.getColor(this, confirmed
+                ? com.google.android.material.R.attr.colorOnSurfaceVariant : androidx.appcompat.R.attr.colorPrimary, 0));
     }
 
     /** The dictionary card's counts, once it has any entry. */
@@ -265,22 +286,19 @@ public class MainActivity extends AppCompatActivity {
                 LlmStore.hasModel(this) ? View.VISIBLE : View.GONE);
     }
 
-    /** "International: <model>", and "English: <model>" when one is set, names in bold. */
+    /** One line per language of yours: "French: <model>", names in bold. */
     private CharSequence activeModelsText() {
         SpannableStringBuilder text = new SpannableStringBuilder();
-        appendModelLine(text, R.string.model_choice_international,
-                modelDisplayName(ModelStore.ensureValidSelection(this)));
-        String english = ModelStore.ensureValidEnglishSelection(this);
-        if (!english.isEmpty()) {
-            appendModelLine(text, R.string.model_choice_english,
-                    modelDisplayName(ModelStore.ENGLISH_BUILTIN.equals(english) ? "" : english));
+        for (String code : Languages.chosen(this)) {
+            String model = Languages.model(this, code);
+            appendModelLine(text, Languages.name(code), modelDisplayName(Languages.BUILTIN.equals(model) ? "" : model));
         }
         return text;
     }
 
-    private void appendModelLine(SpannableStringBuilder text, int roleRes, String name) {
+    private void appendModelLine(SpannableStringBuilder text, String language, String name) {
         if (text.length() > 0) text.append('\n');
-        text.append(getString(R.string.main_model_role, getString(roleRes)));
+        text.append(getString(R.string.main_model_role, language));
         int start = text.length();
         text.append(name);
         text.setSpan(new StyleSpan(Typeface.BOLD), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

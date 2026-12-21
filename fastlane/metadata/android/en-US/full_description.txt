@@ -12,7 +12,7 @@ SMART, BUT ON THE PHONE ONLY
 • Optional language model (Auto Fix and editing by voice), also fully offline
 
 SPEECH MODELS
-F-Droid builds everything from source, so this version comes without a speech model. On first start, the app walks you through adding one in two steps: your browser downloads the recommended model (Parakeet Ultra, an improved NVIDIA Parakeet TDT 0.6B v3, 486 MB, 25 European languages), then you import the file. You can also import any other transcribe.cpp GGUF model, for example Whisper for 99 languages, and add an English-only model next to the international one. The app itself never goes online.
+F-Droid builds everything from source, so this version comes without a speech model. On first start, the app walks you through adding one in two steps: your browser downloads the recommended model (Parakeet Ultra, an improved NVIDIA Parakeet TDT 0.6B v3, 486 MB, 25 European languages), then you import the file. You can also import any other transcribe.cpp GGUF model, for example Whisper for 99 languages. Choose the languages you speak: a language key on the Speak screen goes round them, each with its own model, and a dictation that comes out in another language is checked with you before it is typed. The app itself never goes online.
 
 PRIVATE BY DESIGN
 • 100% offline: works in airplane mode, nothing is ever uploaded

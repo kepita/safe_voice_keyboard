@@ -118,6 +118,55 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Your languages: opens LanguagesActivity. Asks to check them until saved once. -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:contentPadding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:gravity="center_vertical"
+                        app:drawableStartCompat="@drawable/ic_language"
+                        android:drawablePadding="12dp"
+                        app:drawableTint="?attr/colorPrimary"
+                        android:text="@string/languages_title"
+                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+
+                    <!-- "French · English", set in MainActivity. -->
+                    <TextView
+                        android:id="@+id/text_languages"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:id="@+id/text_languages_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/languages_card_desc"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_languages"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/btn_languages"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- 2. Speech model card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -163,9 +212,8 @@
                             app:tint="?attr/colorError"/>
                     </LinearLayout>
 
-                    <!-- The models in use: one line per role (International, and
-                         English when one is set). Shown while a model is
-                         available (set in MainActivity). -->
+                    <!-- The models in use: one line per language of yours.
+                         Shown while a model is available (set in MainActivity). -->
                     <TextView
                         android:id="@+id/text_active_models"
                         android:layout_width="match_parent"

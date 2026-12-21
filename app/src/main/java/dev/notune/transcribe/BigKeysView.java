@@ -72,7 +72,8 @@ final class BigKeysView extends FrameLayout {
         void punctuation(String mark);
         void speakKey();
         void voiceEditKey();
-        void switchModel();
+        /** The language key: your next language. */
+        void switchLanguage();
         void switchLayout(int mode);
         /** The clipboard list opened or closed (for the metrics). */
         void clipboardShown(boolean shown);
@@ -92,7 +93,7 @@ final class BigKeysView extends FrameLayout {
         void pasteOffer();
         /** The copied e-mail address offered in an e-mail field goes in (in place of one being typed). */
         void pasteClipEmail();
-        /** EN / MULTI held (or the corner key, without it): the other keyboard. */
+        /** The language key held (or the corner key, without it): the other keyboard. */
         void switchKeyboard();
         /** Replaces the {@code count} characters before the cursor with {@code text}: one Undo step. */
         void replaceBefore(int count, String text);
@@ -234,7 +235,7 @@ final class BigKeysView extends FrameLayout {
     private final TextView[] suggestKeys = new TextView[3];
     private final List<String> suggestWords = new ArrayList<>();
     private final int suggestHeight;
-    /** Mid-sentence, the Speak screen's reply keys (and a 6th without EN / MULTI) show suggestions. */
+    /** Mid-sentence, the Speak screen's reply keys (and a 6th without the language key) show suggestions. */
     private boolean speakSuggest;
     private final List<String> speakWords = new ArrayList<>();
     private final TextView sixthKey;
@@ -248,7 +249,7 @@ final class BigKeysView extends FrameLayout {
     private final LinearLayout hideConfirm;
     private final TextView hideQuestion;
     private String hideWord;
-    /** The language of these keys: English with the EN voice model, the MULTI language otherwise. */
+    /** The language of these keys: the one on the language key. */
     private final Locale locale;
 
     private final Grid grid;
@@ -279,11 +280,10 @@ final class BigKeysView extends FrameLayout {
     /** Auto Fix, under Clipboard: shown while a language model is imported. */
     private final KeyView fixKey;
     private boolean fixOffered;
-    /** What {@link #placeTopRight} last laid out: 0 the 6th reply, 1 EN / MULTI, 2 Read, 3 both. */
+    /** What {@link #placeTopRight} last laid out: 0 Read across, 1 the language key and Read, 2 a 6th suggestion and Read. */
     private int topRightPlaced = -1;
-    private final LinearLayout modelKey;
-    private final TextView modelEnglish;
-    private final TextView modelMulti;
+    /** The language key: the language on it ("FR"); a tap for the next one, held for another keyboard. */
+    private final TextView languageKey;
     private int layout = VOICE;
     /** The symbols page shown: 0 (everyday) or 1 (more). */
     private int symbolPage;
@@ -304,15 +304,15 @@ final class BigKeysView extends FrameLayout {
     private CharSequence speakNote;
     private CharSequence editInstruction;
     private long editedUntil;
-    private boolean modelOffered;
+    private boolean languageOffered;
 
     /**
-     * @param ctx     a context in the keys' language (see {@link BigKeysPrefs#locale})
-     * @param english the EN voice model is in use: its own quick replies
+     * @param ctx      a context in the keys' language (see {@link BigKeysPrefs#locale})
+     * @param language the language on the language key: its own quick replies
      * @param height  the whole keyboard's height in pixels (Normal or
      *                Large): every layout has the same.
      */
-    BigKeysView(Context ctx, Host host, boolean english, int height) {
+    BigKeysView(Context ctx, Host host, String language, int height) {
         super(ctx);
         this.host = host;
         locale = getResources().getConfiguration().getLocales().get(0);
@@ -327,8 +327,8 @@ final class BigKeysView extends FrameLayout {
         addView(grid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         float cell = (height - 5 * 6 * dp) / 6f;
 
-        // Five quick replies: the 6th's place holds EN / MULTI and Read.
-        String[] replies = BigKeysPrefs.replies(ctx, english);
+        // Five quick replies: the 6th's place holds the language key and Read.
+        String[] replies = BigKeysPrefs.replies(ctx, language);
         for (int i = 0; i < replies.length; i++) {
             final int index = i;
             String reply = replies[i];
@@ -363,31 +363,25 @@ final class BigKeysView extends FrameLayout {
             replyTexts.add(reply);
         }
 
-        // EN / MULTI, in the 6th reply's place while both voice models are installed.
-        modelKey = new LinearLayout(ctx);
-        modelKey.setOrientation(LinearLayout.HORIZONTAL);
-        modelKey.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest), 16));
-        int inset = Math.round(5 * dp);
-        modelKey.setPadding(inset, inset, inset, inset);
-        modelEnglish = modelHalf(R.string.ime_model_english_short, cell);
-        modelMulti = modelHalf(R.string.ime_model_international_short, cell);
-        modelKey.addView(modelEnglish, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-        LinearLayout.LayoutParams multiParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.4f);
-        multiParams.setMarginStart(inset);
-        modelKey.addView(modelMulti, multiParams);
-        modelKey.setClickable(true);
-        modelKey.setFocusable(true);
-        modelKey.setOnClickListener(v -> {
+        // The language key, in the 6th reply's place while you have more than one language.
+        languageKey = new FitTextView(ctx, cell * 0.36f, 1);
+        languageKey.setGravity(Gravity.CENTER);
+        languageKey.setTypeface(Typeface.DEFAULT_BOLD);
+        languageKey.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorTertiaryContainer), 16));
+        languageKey.setTextColor(colorAttr(com.google.android.material.R.attr.colorOnTertiaryContainer));
+        languageKey.setClickable(true);
+        languageKey.setFocusable(true);
+        languageKey.setOnClickListener(v -> {
             closeExtras();
-            host.switchModel();
+            host.switchLanguage();
         });
-        modelKey.setOnLongClickListener(v -> {
+        languageKey.setOnLongClickListener(v -> {
             closeExtras();
             host.switchKeyboard();
             return true;
         });
-        modelKey.setVisibility(GONE);
-        grid.add(modelKey, 4, 1, 1, 1);
+        languageKey.setVisibility(GONE);
+        grid.add(languageKey, 4, 1, 1, 1);
 
         fixKey = toolKey(R.drawable.ic_llm, R.string.big_fix, cell);
         fixKey.setContentDescription(getResources().getString(R.string.ime_cleanup));
@@ -447,7 +441,7 @@ final class BigKeysView extends FrameLayout {
         readKey.setOnClickListener(v -> read());
         grid.add(readKey, 5, 1, 1, 1);
 
-        // Without EN / MULTI, mid-sentence: a 6th suggestion beside Read.
+        // Without the language key, mid-sentence: a 6th suggestion beside Read.
         sixthKey = textKey("", colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHighest),
                 colorAttr(com.google.android.material.R.attr.colorOnSurface), cell * 0.30f, true);
         sixthKey.setVisibility(GONE);
@@ -1100,7 +1094,7 @@ final class BigKeysView extends FrameLayout {
 
     /**
      * The Speak screen's reply keys: suggestions mid-sentence (best first:
-     * the five reply keys, then a 6th beside Read without EN / MULTI), the
+     * the five reply keys, then a 6th beside Read without the language key), the
      * quick replies again for an empty list. In e-mail mode they keep the
      * addresses. {@code fixes}: other words for a misheard one.
      */
@@ -1424,17 +1418,19 @@ final class BigKeysView extends FrameLayout {
         editKey.setAlpha(enabled ? 1f : 0.4f);
     }
 
-    /** EN / MULTI in the 6th reply's place while both voice models are installed. */
-    void setModel(boolean offered, boolean english, boolean enabled) {
-        modelOffered = offered;
+    /**
+     * The language key in the 6th reply's place while you have more than one
+     * language: {@code label} ("FR") on it, {@code name} ("French") for
+     * TalkBack. Greyed out once a recording is being transcribed.
+     */
+    void setLanguageKey(boolean offered, String label, String name, boolean enabled) {
+        languageOffered = offered;
         placeTopRight();
-        styleModelHalf(modelEnglish, english);
-        styleModelHalf(modelMulti, !english);
-        modelKey.setContentDescription(getResources().getString(english
-                ? R.string.big_model_english : R.string.big_model_multi)
+        languageKey.setText(label);
+        languageKey.setContentDescription(getResources().getString(R.string.big_language_key, name)
                 + " " + getResources().getString(R.string.ime_model_hold_desc));
-        modelKey.setEnabled(enabled);
-        modelKey.setAlpha(enabled ? 1f : 0.5f);
+        languageKey.setEnabled(enabled);
+        languageKey.setAlpha(enabled ? 1f : 0.5f);
     }
 
     /**
@@ -1453,31 +1449,17 @@ final class BigKeysView extends FrameLayout {
     }
 
     /**
-     * The 6th reply's place: EN / MULTI and Read side by side, or Read across
-     * both cells with one voice model installed.
+     * The 6th reply's place: the language key and Read side by side (more
+     * than one language), a 6th suggestion and Read (mid-sentence), or Read
+     * across both cells.
      */
     private void placeTopRight() {
-        // 0: Read in two cells; 1: EN / MULTI and Read; 2: a 6th suggestion and Read.
-        int placement = modelOffered ? 1 : speakSuggest ? 2 : 0;
+        // 0: Read in two cells; 1: the language key and Read; 2: a 6th suggestion and Read.
+        int placement = languageOffered ? 1 : speakSuggest ? 2 : 0;
         if (placement == topRightPlaced) return;
         topRightPlaced = placement;
         sixthKey.setVisibility(placement == 2 ? VISIBLE : GONE);
-        boolean both = modelOffered;
-        modelKey.setVisibility(modelOffered ? VISIBLE : GONE);
-        // One cell: EN over MULTI; two: side by side.
-        modelKey.setOrientation(both ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams en = both
-                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        LinearLayout.LayoutParams multi = both
-                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.4f);
-        int inset = Math.round(5 * dp);
-        if (both) multi.topMargin = inset;
-        else multi.setMarginStart(inset);
-        modelEnglish.setLayoutParams(en);
-        modelMulti.setLayoutParams(multi);
-        grid.move(modelKey, 4, 1, both ? 1 : 2, 1);
+        languageKey.setVisibility(languageOffered ? VISIBLE : GONE);
         boolean narrow = placement != 0;
         grid.move(readKey, narrow ? 5 : 4, 1, narrow ? 1 : 2, 1);
     }
@@ -1505,8 +1487,8 @@ final class BigKeysView extends FrameLayout {
         if (isClipboardShown()) fillClipboard();
     }
 
-    boolean modelOffered() {
-        return modelOffered;
+    boolean languageOffered() {
+        return languageOffered;
     }
 
     // --- The speak screen's keys ---------------------------------------------
@@ -1867,24 +1849,6 @@ final class BigKeysView extends FrameLayout {
         key.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSurfaceContainerHigh), 14));
         key.setColors(colorAttr(com.google.android.material.R.attr.colorOnSurface));
         return key;
-    }
-
-    private TextView modelHalf(int text, float cell) {
-        TextView half = new FitTextView(getContext(), cell * 0.3f, 1);
-        half.setText(text);
-        half.setGravity(Gravity.CENTER);
-        half.setTypeface(Typeface.DEFAULT_BOLD);
-        half.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        return half;
-    }
-
-    private void styleModelHalf(TextView half, boolean on) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(11 * dp);
-        bg.setColor(on ? colorAttr(androidx.appcompat.R.attr.colorPrimary) : 0);
-        half.setBackground(bg);
-        half.setTextColor(on ? colorAttr(com.google.android.material.R.attr.colorOnPrimary)
-                : colorAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
     }
 
     /** Text that shrinks until it fits its key: whole words, on at most this many lines. */

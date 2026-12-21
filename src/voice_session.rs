@@ -4,7 +4,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use jni::objects::{GlobalRef, JObject};
 use jni::JNIEnv;
 
-use crate::engine::{self, Slot};
+use crate::engine;
 
 pub struct SendStream(#[allow(dead_code)] pub cpal::Stream);
 unsafe impl Send for SendStream {}
@@ -16,37 +16,23 @@ pub struct VoiceSessionState {
     pub jvm: Arc<jni::JavaVM>,
     pub target_ref: GlobalRef,
     pub last_level_sent: Arc<Mutex<std::time::Instant>>,
-    /// The user's model choice: the English model instead of the main
-    /// (international) one. Can change at any time while recording; the
-    /// value at stop decides which model transcribes.
-    pub use_english: bool,
 }
 
-/// The slot to transcribe with for a requested English/international
-/// choice: English only if an English model is selected at all.
-fn chosen_slot(env: &mut JNIEnv, target: &JObject, use_english: bool) -> Slot {
-    if use_english && engine::english_configured(env, target) {
-        Slot::English
-    } else {
-        Slot::Main
-    }
-}
-
-/// Loads the engine of `slot` in the background unless it is loaded and up
-/// to date, so it is ready by the time the recording stops.
+/// Loads the model of the language on the key in the background unless it
+/// is loaded and up to date, so it is ready by the time the recording stops.
 ///
-/// Skipped while a load of `slot` is already running: several triggers fire
+/// Skipped while a load is already running: several triggers fire
 /// together (the model choice and the recording start), and a second
 /// loader would only wait for the first and report "Waiting for model...",
 /// which the keyboard shows as busy in the middle of the recording.
-fn preload(state: &VoiceSessionState, slot: Slot) {
-    if engine::is_current_slot(slot) || engine::is_loading(slot) {
+fn preload(state: &VoiceSessionState) {
+    if engine::is_current() || engine::is_loading() {
         return;
     }
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
     std::thread::spawn(move || {
-        let _ = engine::ensure_loaded_slot_from_thread(&jvm, &target_ref, slot);
+        let _ = engine::ensure_loaded_from_thread(&jvm, &target_ref);
     });
 }
 
@@ -76,9 +62,8 @@ fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
     }
 }
 
-/// Sets up a session and loads the model of the initial choice
-/// (`use_english`) in the background.
-pub fn init_session(mut env: JNIEnv, target: JObject, use_english: bool) -> VoiceSessionState {
+/// Sets up a session and loads the model in the background.
+pub fn init_session(env: JNIEnv, target: JObject) -> VoiceSessionState {
     android_logger::init_once(
         android_logger::Config::default().with_max_level(log::LevelFilter::Info),
     );
@@ -93,22 +78,17 @@ pub fn init_session(mut env: JNIEnv, target: JObject, use_english: bool) -> Voic
         jvm: vm_arc.clone(),
         target_ref: target_ref.clone(),
         last_level_sent: Arc::new(Mutex::new(std::time::Instant::now())),
-        use_english,
     };
 
-    let slot = chosen_slot(&mut env, &target, use_english);
-    preload(&state, slot);
+    preload(&state);
     state
 }
 
-/// Switches between the English and the international model. Allowed until
-/// the recording stops; the newly chosen model starts loading right away
-/// (if it isn't already), so it is ready when the user stops speaking.
-pub fn set_model_choice(mut env: JNIEnv, state: &mut VoiceSessionState, use_english: bool) {
-    state.use_english = use_english;
-    let slot = chosen_slot(&mut env, state.target_ref.as_obj(), use_english);
-    log::info!("voice input model: {:?}", slot);
-    preload(state, slot);
+/// The language on the key changed (and with it maybe the model). Allowed
+/// until the recording stops; a new model starts loading right away (if it
+/// isn't already), so it is ready when the user stops speaking.
+pub fn model_changed(state: &mut VoiceSessionState) {
+    preload(state);
 }
 
 /// Begin microphone capture, until the user taps to stop.
@@ -176,8 +156,7 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
             // The chosen model isn't loaded yet, or settings changed in the
             // app since this process loaded it: load while the user speaks
             // rather than after.
-            let slot = chosen_slot(&mut env, state.target_ref.as_obj(), state.use_english);
-            preload(state, slot);
+            preload(state);
         }
         Err(e) => {
             notify_status(
@@ -207,8 +186,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
-    // The choice is final now: the model selected at stop transcribes.
-    let slot = chosen_slot(&mut env, target_ref.as_obj(), state.use_english);
+    // The choice is final now: the language on the key at stop transcribes.
 
     notify_status(&mut env, target_ref.as_obj(), "Transcribing...");
 
@@ -221,13 +199,14 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
         // Wait for the engine if it is still loading, or reload it if the
         // model settings changed since it was loaded.
-        if !engine::is_current_slot(slot) {
-            if let Err(_) = engine::ensure_loaded_slot(&mut env, obj, slot) {
+        if !engine::is_current() {
+            if let Err(_) = engine::ensure_loaded(&mut env, obj) {
                 return;
             }
         }
 
-        if let Some(eng_arc) = engine::get_engine_slot(slot) {
+        if let Some(eng_arc) = engine::get_engine() {
+            engine::apply_language();
             let res = engine::transcribe_speech(&eng_arc, buffer);
 
             match res {
@@ -237,8 +216,6 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
                 }
                 Err(e) => notify_status(&mut env, obj, &format!("Error: {}", e)),
             }
-            // Only the model just used stays in memory.
-            engine::release_other(slot);
         } else {
             notify_status(&mut env, obj, "Error: model not loaded");
         }
