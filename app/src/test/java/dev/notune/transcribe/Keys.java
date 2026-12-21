@@ -185,12 +185,22 @@ final class Keys {
         tick(300);
         int old = field.cursor();
         String typed = wordBeforeCursor();
+        String[] asTyped = null;
+        if (fixOnSpace && !typed.isEmpty() && word.equals(typed)) {
+            String b = field.before(120).toString();
+            asTyped = RustInputMethodService.contextWords(b.substring(0, b.length() - typed.length()));
+        }
         fix.prepareForPick(typed, word, now);
         if (!typed.isEmpty()) field.deleteBefore(typed.length());
         field.commit(word);
         beforeType(" ");
         field.commit(" ");
         selectionUpdate(old);
+        if (asTyped != null) {
+            FixedWords.Offer o = FixedWords.typedWord(lookup, TestData.words(language), asTyped[0], asTyped[1],
+                    typed, qwerty, myWords(), learned.data(language), learned.hiddenNorms(), language, true);
+            if (o != null) offers.add(o);
+        }
         return this;
     }
 
@@ -240,7 +250,7 @@ final class Keys {
         String upTo = before.substring(0, before.length() - typed.length());
         String[] context = RustInputMethodService.contextWords(upTo);
         boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !RustInputMethodService.atSentenceStart(upTo);
-        return SpaceFix.decide(TestData.words(language), context[0], context[1], typed, qwerty, myWords(),
+        return SpaceFix.spaceWord(TestData.words(language), context[0], context[1], typed, qwerty, myWords(),
                 learned.data(language), learned.hiddenNorms(), nameLike);
     }
 

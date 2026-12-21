@@ -145,6 +145,17 @@ final class FixedWords {
     static Offer typedWord(Lookup lookup, WordSuggest data, String prev2, String prev1, String word,
                            boolean qwerty, java.util.Collection<String> myWords, LearnedWords.Data mine,
                            java.util.Set<String> hidden, String language) {
+        return typedWord(lookup, data, prev2, prev1, word, qwerty, myWords, mine, hidden, language, false);
+    }
+
+    /**
+     * As above; {@code chosen}: the word as typed was picked on the
+     * suggestion bar's left key over a suggestion, so it is meant, and
+     * offered even if it looks like a slip.
+     */
+    static Offer typedWord(Lookup lookup, WordSuggest data, String prev2, String prev1, String word,
+                           boolean qwerty, java.util.Collection<String> myWords, LearnedWords.Data mine,
+                           java.util.Set<String> hidden, String language, boolean chosen) {
         if (data == null || !LearnedWords.keepable(word)
                 || word.codePointCount(0, word.length()) < TYPED_MIN_LETTERS) {
             return null;
@@ -154,7 +165,7 @@ final class FixedWords {
         for (Dictionary.Word w : lookup.dictionary().words) {
             if (Dictionary.key(w.word).equals(key)) return null;
         }
-        if (SpaceFix.looksLikeSlip(data, prev2, prev1, word, qwerty, myWords, mine, hidden)
+        if (!chosen && SpaceFix.looksLikeSlip(data, prev2, prev1, word, qwerty, myWords, mine, hidden)
                 && (mine == null || mine.count(LearnedWords.lower(word)) < TYPED_SLIP_AFTER)) {
             return null;
         }

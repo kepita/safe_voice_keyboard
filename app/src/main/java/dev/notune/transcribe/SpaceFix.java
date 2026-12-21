@@ -62,6 +62,43 @@ final class SpaceFix {
         return pick(data, typed, list);
     }
 
+    /**
+     * What the space bar writes for {@code typed} (and the bar's middle key
+     * shows): the clear fix of {@link #decide} if there is one; else the word
+     * as typed if it exists (a word of the list, in any case or accents, one
+     * of My words, or written twice); else the best word for it, so the space
+     * bar never writes a word that doesn't exist unless you pick it (the bar
+     * keeps it on its left key): a word the letters start (bonj → bonjour), or
+     * else the closest one. Null to leave the word as typed. A name typed
+     * with a capital inside a sentence stays.
+     */
+    static WordSuggest.Suggestion spaceWord(WordSuggest data, String prev2, String prev1, String typed,
+                                            boolean qwerty, Collection<String> myWords, LearnedWords.Data mine,
+                                            Set<String> hidden, boolean nameLike) {
+        if (data == null || typed == null || typed.isEmpty() || nameLike) return null;
+        String norm = WordSuggest.norm(typed);
+        if (myWords != null) {
+            for (String w : myWords) {
+                if (WordSuggest.norm(w.trim()).equals(norm)) return null;
+            }
+        }
+        String lower = LearnedWords.lower(typed);
+        if (mine != null && mine.count(lower) >= LearnedWords.KNOWN_AFTER) return null;
+        WordSuggest.Suggestion fix = decide(data, prev2, prev1, typed, qwerty, myWords, mine, hidden, false);
+        // A real word: only the careful fixes (teh, realy, apres).
+        if (data.knows(typed)) return fix;
+        // Not a word: finished if the letters start real words (bonj → bonjour,
+        // aujourdhui → aujourd'hui), else the clear fix, else the nearest word.
+        WordSuggest.Suggestion near = null;
+        for (WordSuggest.Suggestion s : data.typing(prev2, prev1, typed, qwerty, myWords, mine, hidden,
+                CANDIDATES)) {
+            if (LearnedWords.lower(s.word).equals(lower)) continue;
+            if (!s.fix) return s;
+            if (near == null) near = s;
+        }
+        return fix != null ? fix : near;
+    }
+
     /** The rules above, on the candidate list. */
     static WordSuggest.Suggestion pick(WordSuggest data, String typed, List<WordSuggest.Suggestion> list) {
         String lower = LearnedWords.lower(typed);

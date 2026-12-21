@@ -93,4 +93,15 @@ public class TypedWordOfferTest {
         assertNotNull(k.offer());
         assertEquals("Hilversum", k.offer().word);
     }
+
+    @Test
+    public void aWordPickedAsTypedIsOfferedAtOnce() {
+        // Fix on space would write another word; the left key keeps "thnak", and it's offered.
+        Keys k = new Keys("en");
+        k.fixOnSpace = true;
+        k.type("I said thnak").pick("thnak");
+        assertEquals("I said thnak ", k.text());
+        assertNotNull(k.offer());
+        assertEquals("thnak", k.offer().word);
+    }
 }

@@ -171,6 +171,67 @@ public class SpaceFixTest {
         assertEquals("bonjour", space("fr", AZERTY, "bonjoir", Collections.emptyList(), once.data("fr")));
     }
 
+    /** What the space bar writes now ({@link SpaceFix#spaceWord}): the word, or the typed letters when left. */
+    private static String spaceBar(String language, String text) {
+        boolean qwerty = "en".equals(language);
+        String typed = text.substring(text.lastIndexOf(' ') + 1);
+        String upTo = text.substring(0, text.length() - typed.length());
+        String[] context = RustInputMethodService.contextWords(upTo);
+        boolean nameLike = Character.isUpperCase(typed.charAt(0)) && !RustInputMethodService.atSentenceStart(upTo);
+        WordSuggest.Suggestion w = SpaceFix.spaceWord(TestData.words(language), context[0], context[1], typed,
+                qwerty, Collections.emptyList(), null, Collections.emptySet(), nameLike);
+        return w == null ? typed : RustInputMethodService.caseLike(w.word, typed);
+    }
+
+    @Test
+    public void theSpaceBarNeverWritesAWordThatDoesntExist() {
+        // Clear slips: the fix.
+        assertEquals("the", spaceBar("en", "teh"));
+        assertEquals("thank", spaceBar("en", "I said thnak"));
+        assertEquals("bonjour", spaceBar("fr", "bonjoir"));
+        assertEquals("après", spaceBar("fr", "apres"));
+        // Not a word, no clear slip: the best word for it (a finished word, a close one).
+        assertEquals("bonjour", spaceBar("fr", "bonj"));
+        assertTrue(TestData.words("en").knows(spaceBar("en", "helo")));
+        assertTrue(TestData.words("fr").knows(spaceBar("fr", "maosn")));
+        // Real words stay.
+        for (String w : new String[]{"hello", "boon", "help", "weird"}) assertEquals(w, spaceBar("en", w));
+        for (String w : new String[]{"maison", "soit", "dès", "sûr"}) assertEquals(w, spaceBar("fr", w));
+        // Your words and names stay.
+        assertEquals("Hilversum", spaceBar("en", "I live in Hilversum"));
+        assertEquals("Revolut", SpaceFix.spaceWord(TestData.words("en"), "", "^", "Revolut", true,
+                Collections.singletonList("Revolut"), null, Collections.emptySet(), false) == null ? "Revolut" : "changed");
+    }
+
+    /** With Fix on space, the bar: the space bar's word in the middle, the word as typed on the left. */
+    @Test
+    public void theMiddleKeyShowsWhatTheSpaceBarWrites() {
+        String[][] cases = {{"en", "teh"}, {"en", "helo"}, {"en", "bonj"}, {"en", "I said thnak"},
+                {"fr", "bonjoir"}, {"fr", "apres"}, {"fr", "maosn"}, {"fr", "maison"}, {"en", "the"}};
+        for (String[] c : cases) {
+            String language = c[0];
+            boolean qwerty = "en".equals(language);
+            String text = c[1];
+            String typed = text.substring(text.lastIndexOf(' ') + 1);
+            String[] context = RustInputMethodService.contextWords(text.substring(0, text.length() - typed.length()));
+            WordSuggest data = TestData.words(language);
+            WordSuggest.Suggestion w = SpaceFix.spaceWord(data, context[0], context[1], typed, qwerty,
+                    Collections.emptyList(), null, Collections.emptySet(), false);
+            List<WordSuggest.Suggestion> bar = RustInputMethodService.spaceFirst(
+                    data.typing(context[0], context[1], typed, qwerty, Collections.emptyList(), null,
+                            Collections.emptySet()), typed, w);
+            // Index 0 is the middle key, 1 the left one.
+            assertEquals(text, spaceBar(language, text), RustInputMethodService.caseLike(bar.get(0).word, typed));
+            if (w != null) assertEquals(text, typed, bar.get(1).word);
+            assertTrue(bar.size() <= WordSuggest.SHOWN);
+            for (int i = 0; i < bar.size(); i++) {
+                for (int k = i + 1; k < bar.size(); k++) {
+                    assertTrue(text, !LearnedWords.lower(bar.get(i).word).equals(LearnedWords.lower(bar.get(k).word)));
+                }
+            }
+        }
+    }
+
     @Test
     public void quickEnough() {
         WordSuggest en = TestData.words("en");
