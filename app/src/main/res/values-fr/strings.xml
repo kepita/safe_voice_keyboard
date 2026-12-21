@@ -441,4 +441,8 @@
     <string name="models_used_for">Pour : %1$s</string>
     <string name="models_used_none">Aucune de vos langues ne l\'utilise</string>
     <string name="models_use_for_title">Utiliser %1$s pour</string>
+    <string name="languages_letters">Lettres : %1$s</string>
+    <string name="languages_choose_model">Modèle vocal</string>
+    <string name="languages_choose_letters">Lettres : AZERTY, QWERTY ou QWERTZ</string>
+    <string name="languages_letters_title">Lettres pour %1$s</string>
 </resources>

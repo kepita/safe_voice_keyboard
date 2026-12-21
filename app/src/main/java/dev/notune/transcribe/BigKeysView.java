@@ -135,18 +135,22 @@ final class BigKeysView extends FrameLayout {
     /** The symbols' other page. */
     private static final String K_PAGE = "{page}";
 
-    private static final String[][] AZERTY = {
-            {"a", "z", "e", "r", "t", "y", "u", "i", "o", "p"},
-            {"q", "s", "d", "f", "g", "h", "j", "k", "l", "m"},
-            {K_SHIFT + "@1.5", "w", "x", "c", "v", "b", "n", "'", K_BACK + "@1.5"},
-            {K_NEXT + "@1.7", ",", K_SPACE + "@5", ".", K_ENTER + "@1.7"},
-    };
-    private static final String[][] QWERTY = {
-            {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
-            {"a", "s", "d", "f", "g", "h", "j", "k", "l", "'"},
-            {K_SHIFT + "@1.5", "z", "x", "c", "v", "b", "n", "m", K_BACK + "@1.5"},
-            {K_NEXT + "@1.7", ",", K_SPACE + "@5", ".", K_ENTER + "@1.7"},
-    };
+    /** The letters' board for a layout: its three rows (shift and delete around the third), then the bottom row. */
+    static String[][] letterBoard(KeyLayout layout) {
+        String[][] board = new String[4][];
+        for (int r = 0; r < 3; r++) {
+            String row = layout.rows[r];
+            boolean third = r == 2;
+            String[] keys = new String[row.length() + (third ? 2 : 0)];
+            int at = 0;
+            if (third) keys[at++] = K_SHIFT + "@1.5";
+            for (int k = 0; k < row.length(); k++) keys[at++] = String.valueOf(row.charAt(k));
+            if (third) keys[at] = K_BACK + "@1.5";
+            board[r] = keys;
+        }
+        board[3] = new String[] {K_NEXT + "@1.7", ",", K_SPACE + "@5", ".", K_ENTER + "@1.7"};
+        return board;
+    }
     /** The first address key's place while no address of your own is set: it opens Settings. */
     private static final String SET_EMAIL = "{set_email}";
     /** What the favourite emoji keys type in e-mail mode. */
@@ -319,7 +323,7 @@ final class BigKeysView extends FrameLayout {
         dp = getResources().getDisplayMetrics().density;
         liftToType = BigKeysPrefs.liftToType(ctx);
         deleteRepeat = BigKeysPrefs.deleteRepeatMs(ctx);
-        letterRows = BigKeysPrefs.isQwerty(ctx) ? QWERTY : AZERTY;
+        letterRows = letterBoard(Languages.layout(ctx, language));
         setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
 
         // --- The speak screen -----------------------------------------------
@@ -2146,7 +2150,7 @@ final class BigKeysView extends FrameLayout {
      * accents: slide onto one and lift.
      */
     private final class Board extends View {
-        private String[][] rows = AZERTY;
+        private String[][] rows = letterBoard(KeyLayout.AZERTY);
         private RectF[][] rects;
         private String[][] values;
         private int pressedRow = -1;

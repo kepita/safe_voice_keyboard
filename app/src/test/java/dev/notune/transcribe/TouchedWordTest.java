@@ -126,7 +126,7 @@ public class TouchedWordTest {
         String[] c = RustInputMethodService.contextWords(t.before);
         List<String> out = new ArrayList<>();
         for (WordSuggest.Suggestion s : TestData.words(language).touched(c[0], c[1], t.word, t.next(),
-                "en".equals(language), 6, Collections.emptyList(), null, Collections.emptySet())) {
+                "en".equals(language) ? KeyLayout.QWERTY : KeyLayout.AZERTY, 6, Collections.emptyList(), null, Collections.emptySet())) {
             out.add(s.word);
         }
         return out;
@@ -167,7 +167,7 @@ public class TouchedWordTest {
         TouchedWord t = find("I live in Hill|versum", true);
         String[] c = RustInputMethodService.contextWords(t.before);
         List<String> out = new ArrayList<>();
-        for (WordSuggest.Suggestion s : TestData.words("en").touched(c[0], c[1], t.word, t.next(), true, 6,
+        for (WordSuggest.Suggestion s : TestData.words("en").touched(c[0], c[1], t.word, t.next(), KeyLayout.QWERTY, 6,
                 Collections.singletonList("Hilversum"), null, Collections.emptySet())) {
             out.add(s.word);
         }

@@ -445,4 +445,8 @@
     <string name="models_used_for">Для: %1$s</string>
     <string name="models_used_none">Не используется вашими языками</string>
     <string name="models_use_for_title">Использовать %1$s для</string>
+    <string name="languages_letters">Буквы: %1$s</string>
+    <string name="languages_choose_model">Голосовая модель</string>
+    <string name="languages_choose_letters">Буквы: AZERTY, QWERTY или QWERTZ</string>
+    <string name="languages_letters_title">Буквы: %1$s</string>
 </resources>

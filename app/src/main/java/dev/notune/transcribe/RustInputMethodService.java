@@ -63,6 +63,8 @@ public class RustInputMethodService extends InputMethodService {
     private BigKeysView bigKeys;
     /** The Big keys settings the view was built with (rebuilt when they change). */
     private long bigKeysStamp;
+    /** Your languages as the view was built (their letters may change in the app). */
+    private long languagesStamp;
     /** The language on the language key when the Big keys were built (their words are in it). */
     private String bigKeysLanguage = "en";
     /** The Big keys' language. */
@@ -394,7 +396,7 @@ public class RustInputMethodService extends InputMethodService {
         FixedWords.Offer offer;
         synchronized (learned) {
             offer = FixedWords.typedWord(FixedWords.lookup(this), data, context[0], context[1], typedWord,
-                    BigKeysPrefs.isQwerty(this), myWords(),
+                    keyLayout(), myWords(),
                     BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
                     learned.hiddenNorms(), dictionaryLanguage, chosen);
         }
@@ -498,6 +500,11 @@ public class RustInputMethodService extends InputMethodService {
     private long myWordsStamp = -1;
     private final Runnable refreshSuggestions = this::refreshSuggestions;
 
+    /** The letters of the language on the key (the suggestions tell slips by them). */
+    private KeyLayout keyLayout() {
+        return Languages.layout(this, bigKeysLanguage);
+    }
+
     /** The word data of the language on the key: English and French have some; others none. */
     private String suggestLanguage() {
         return "en".equals(bigKeysLanguage) || "fr".equals(bigKeysLanguage) ? bigKeysLanguage : null;
@@ -557,7 +564,7 @@ public class RustInputMethodService extends InputMethodService {
         boolean learn;
         List<String> myWords;
         java.util.Set<String> hidden;
-        boolean qwerty;
+        KeyLayout layout;
         // The letters' bar: the word being typed ("" after a space) and the two words before.
         boolean letters;
         String typed = "";
@@ -614,7 +621,7 @@ public class RustInputMethodService extends InputMethodService {
                 job.learn = BigKeysPrefs.learnTyping(this);
                 job.myWords = new ArrayList<>(myWords());
                 job.hidden = learned.hiddenNorms();
-                job.qwerty = BigKeysPrefs.isQwerty(this);
+                job.layout = keyLayout();
                 CharSequence b = ic.getTextBeforeCursor(120, 0);
                 String before = b == null ? "" : b.toString();
                 String w = wordBeforeCursor(ic);
@@ -688,23 +695,23 @@ public class RustInputMethodService extends InputMethodService {
                 if (job.lettersTouched != null) {
                     TouchedWord t = job.lettersTouched;
                     String[] c = contextWords(t.before);
-                    job.lettersList = job.data.touched(c[0], c[1], t.word, t.next(), job.qwerty, WordSuggest.SHOWN,
+                    job.lettersList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, WordSuggest.SHOWN,
                             job.myWords, mine, job.hidden);
                 } else if (job.letters) {
                     job.lettersList = job.typed.isEmpty()
                             ? job.data.next(job.context[0], job.context[1], WordSuggest.SHOWN, job.myWords, mine, job.hidden)
-                            : job.data.typing(job.context[0], job.context[1], job.typed, job.qwerty, job.myWords,
+                            : job.data.typing(job.context[0], job.context[1], job.typed, job.layout, job.myWords,
                                     mine, job.hidden);
                     if (job.fixOnSpace && !job.typed.isEmpty()) {
                         job.lettersList = spaceFirst(job.lettersList, job.typed, SpaceFix.spaceWord(job.data,
-                                job.context[0], job.context[1], job.typed, job.qwerty, job.myWords, mine,
+                                job.context[0], job.context[1], job.typed, job.layout, job.myWords, mine,
                                 job.hidden, job.nameLike));
                     }
                 }
                 if (job.speakTouched != null) {
                     TouchedWord t = job.speakTouched;
                     String[] c = contextWords(t.before);
-                    job.speakList = job.data.touched(c[0], c[1], t.word, t.next(), job.qwerty, job.n,
+                    job.speakList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, job.n,
                             job.myWords, mine, job.hidden);
                 } else if (job.speak) {
                     List<WordSuggest.Suggestion> list = Collections.emptyList();
@@ -718,7 +725,7 @@ public class RustInputMethodService extends InputMethodService {
                         if (job.speakWord != null && !job.speakWord.isEmpty()) {
                             // A word being written or corrected (letters deleted): finish or fix it,
                             // as on the letters.
-                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.qwerty,
+                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.layout,
                                     job.myWords, mine, job.hidden, job.n);
                             job.speakTypedOut = job.speakWord;
                         } else {
@@ -966,7 +973,7 @@ public class RustInputMethodService extends InputMethodService {
         String[] context = contextWords(upTo);
         boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !atSentenceStart(upTo);
         synchronized (learned) {
-            return SpaceFix.spaceWord(data, context[0], context[1], typed, BigKeysPrefs.isQwerty(this),
+            return SpaceFix.spaceWord(data, context[0], context[1], typed, keyLayout(),
                     myWords(), BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
                     learned.hiddenNorms(), nameLike);
         }
@@ -1606,6 +1613,7 @@ public class RustInputMethodService extends InputMethodService {
         if (inputView != null
                 && (ThemePrefs.isNight(ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this))) != viewIsNight
                         || BigKeysPrefs.stamp(this) != bigKeysStamp
+                        || Languages.stamp(this) != languagesStamp
                         || (bigKeys != null && !Languages.current(this).equals(bigKeysLanguage)))) {
             rebuildInputView();
         }
@@ -1786,6 +1794,8 @@ public class RustInputMethodService extends InputMethodService {
         ACCENTS.put("o", new String[] {"ô", "ö", "ó", "ò", "œ"});
         ACCENTS.put("u", new String[] {"ù", "û", "ü", "ú"});
         ACCENTS.put("c", new String[] {"ç"});
+        ACCENTS.put("n", new String[] {"ñ"});
+        ACCENTS.put("s", new String[] {"ß"});
     }
 
     /** A layout key was tapped. */
@@ -2103,6 +2113,7 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys = null;
         bigKeysLocale = null;
         bigKeysStamp = BigKeysPrefs.stamp(this);
+        languagesStamp = Languages.stamp(this);
         // Their words are in the language on the language key.
         bigKeysLanguage = Languages.current(this);
         bigKeysLocale = BigKeysPrefs.locale(bigKeysLanguage);

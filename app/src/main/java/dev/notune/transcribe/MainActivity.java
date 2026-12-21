@@ -125,12 +125,9 @@ public class MainActivity extends AppCompatActivity {
 
         // Keyboard: letters, how keys type, where it opens, and its height in
         // percent of the screen's. All apply the next time the keyboard opens.
-        com.google.android.material.button.MaterialButtonToggleGroup letters =
-                findViewById(R.id.toggle_big_letters);
-        letters.check(BigKeysPrefs.isQwerty(this) ? R.id.btn_big_qwerty : R.id.btn_big_azerty);
-        letters.addOnButtonCheckedListener((g, id, checked) -> {
-            if (checked) BigKeysPrefs.setQwerty(this, id == R.id.btn_big_qwerty);
-        });
+        // Each language has its own letters, set in Your languages.
+        findViewById(R.id.row_big_letters).setOnClickListener(v ->
+                startActivity(new Intent(this, LanguagesActivity.class)));
         CompoundButton lift = findViewById(R.id.switch_big_lift);
         lift.setChecked(BigKeysPrefs.liftToType(this));
         lift.setOnCheckedChangeListener((b, checked) -> BigKeysPrefs.setLiftToType(this, checked));
@@ -248,6 +245,12 @@ public class MainActivity extends AppCompatActivity {
         java.util.List<String> names = new java.util.ArrayList<>();
         for (String code : Languages.chosen(this)) names.add(Languages.name(code));
         ((TextView) findViewById(R.id.text_languages)).setText(android.text.TextUtils.join(" \u00b7 ", names));
+        // Settings › Keyboard: "French AZERTY · English QWERTY".
+        java.util.List<String> letters = new java.util.ArrayList<>();
+        for (String code : Languages.chosen(this)) {
+            letters.add(getString(R.string.big_keys_letters_of, Languages.name(code), Languages.layout(this, code).label()));
+        }
+        ((TextView) findViewById(R.id.text_big_letters)).setText(android.text.TextUtils.join(" \u00b7 ", letters));
         boolean confirmed = Languages.confirmed(this);
         TextView desc = findViewById(R.id.text_languages_desc);
         desc.setText(confirmed ? R.string.languages_card_desc : R.string.languages_card_check);

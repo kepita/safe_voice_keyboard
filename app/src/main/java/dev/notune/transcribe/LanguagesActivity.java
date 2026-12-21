@@ -25,7 +25,8 @@ import java.util.List;
 /**
  * Your languages: the ones you speak, in the order the Speak screen's
  * language key goes round them, each with its speech model (the best
- * installed one for it unless you choose another), and "Only my languages".
+ * installed one for it unless you choose another) and its letters (AZERTY,
+ * QWERTY or QWERTZ), and "Only my languages".
  * Every change is saved right away (see {@link Languages}).
  */
 public class LanguagesActivity extends AppCompatActivity {
@@ -73,7 +74,7 @@ public class LanguagesActivity extends AppCompatActivity {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
     }
 
-    /** One row per language: its name and model; up and remove. A tap chooses its model. */
+    /** One row per language: its name, model and letters; up and remove. A tap changes the model or the letters. */
     private void refresh() {
         list.removeAllViews();
         List<String> imported = ModelStore.importedModels(this);
@@ -91,7 +92,7 @@ public class LanguagesActivity extends AppCompatActivity {
             row.setBackgroundResource(ripple.resourceId);
             row.setClickable(true);
             row.setFocusable(true);
-            row.setOnClickListener(v -> chooseModel(code));
+            row.setOnClickListener(v -> chooseSetting(code));
 
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
@@ -107,6 +108,11 @@ public class LanguagesActivity extends AppCompatActivity {
             model.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             model.setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, 0));
             texts.addView(model);
+            TextView letters = new TextView(this);
+            letters.setText(getString(R.string.languages_letters, layoutOf(code).label()));
+            letters.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            letters.setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, 0));
+            texts.addView(letters);
             row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             if (index > 0) {
@@ -123,6 +129,7 @@ public class LanguagesActivity extends AppCompatActivity {
                         getString(R.string.languages_remove, Languages.name(code)), v -> {
                             state.languages.remove(code);
                             state.models.remove(code);
+                            state.layouts.remove(code);
                             save();
                             refresh();
                         }));
@@ -158,6 +165,47 @@ public class LanguagesActivity extends AppCompatActivity {
     private String display(String model) {
         if (Languages.BUILTIN.equals(model)) return getString(R.string.models_builtin);
         return ModelStore.isGguf(model) ? model.substring(0, model.length() - 5) : model;
+    }
+
+    private KeyLayout layoutOf(String code) {
+        return Languages.layoutOf(state, code, BigKeysPrefs.layoutBefore(this));
+    }
+
+    /** A language tapped: its speech model, or its letters. */
+    private void chooseSetting(String code) {
+        String[] items = {
+                getString(R.string.languages_choose_model),
+                getString(R.string.languages_choose_letters),
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(Languages.name(code))
+                .setItems(items, (d, which) -> {
+                    if (which == 0) chooseModel(code);
+                    else chooseLetters(code);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** AZERTY, QWERTY or QWERTZ for a language. */
+    private void chooseLetters(String code) {
+        KeyLayout[] layouts = KeyLayout.values();
+        String[] names = new String[layouts.length];
+        int checked = 0;
+        for (int i = 0; i < layouts.length; i++) {
+            names[i] = layouts[i].label();
+            if (layouts[i] == layoutOf(code)) checked = i;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.languages_letters_title, Languages.name(code)))
+                .setSingleChoiceItems(names, checked, (d, which) -> {
+                    state.layouts.put(code, layouts[which]);
+                    save();
+                    refresh();
+                    d.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     /** The models installed for a language: automatic (the best), or one of them. */
@@ -225,7 +273,7 @@ public class LanguagesActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.languages_add)
                 .setItems(names, (d, which) -> {
-                    state.languages.add(codes.get(which));
+                    Languages.add(state, codes.get(which));
                     save();
                     refresh();
                 })

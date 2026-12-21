@@ -38,6 +38,7 @@ final class BigKeysPrefs {
     static final int HEIGHT_MIN = 30;
     static final int HEIGHT_MAX = 60;
     static final int HEIGHT_DEFAULT = 36;
+    /** Before 0.24.1: QWERTY (true) or AZERTY (false) for every language. */
     private static final String QWERTY = "qwerty";
     private static final String LIFT_TO_TYPE = "lift_to_type";
     private static final String FIX_ON_SPACE = "fix_on_space";
@@ -101,11 +102,15 @@ final class BigKeysPrefs {
         save(c, p);
     }
 
-    /** AZERTY unless chosen otherwise; QWERTY by default where French isn't the phone's language. */
-    static boolean isQwerty(Context c) {
+    /**
+     * The letters chosen for every language before 0.24.1 (Settings ›
+     * Keyboard's AZERTY / QWERTY), or null if never chosen. The languages you
+     * had keep it; each language now has its own ({@link Languages#layout}).
+     */
+    static KeyLayout layoutBefore(Context c) {
         String v = load(c).getProperty(QWERTY);
-        if (v != null) return v.equals("true");
-        return !"fr".equals(Locale.getDefault().getLanguage());
+        if (v == null) return null;
+        return v.equals("true") ? KeyLayout.QWERTY : KeyLayout.AZERTY;
     }
 
     static boolean liftToType(Context c) {
@@ -188,7 +193,6 @@ final class BigKeysPrefs {
         return out;
     }
 
-    static void setQwerty(Context c, boolean on) { set(c, QWERTY, on); }
     static void setLiftToType(Context c, boolean on) { set(c, LIFT_TO_TYPE, on); }
     static void setStartOnSpeak(Context c, boolean on) { set(c, START_ON_SPEAK, on); }
     /** An empty text goes back to the default reply. */

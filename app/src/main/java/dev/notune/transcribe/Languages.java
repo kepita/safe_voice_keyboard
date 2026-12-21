@@ -39,6 +39,7 @@ final class Languages {
     private static final String KEY_LANGUAGES = "languages";
     private static final String KEY_CURRENT = "current";
     private static final String KEY_MODEL = "model.";
+    private static final String KEY_LAYOUT = "layout.";
     private static final String KEY_ONLY_MINE = "only_mine";
     /** A language's model value for the bundled model (imported models end in .gguf). */
     static final String BUILTIN = "builtin";
@@ -69,6 +70,8 @@ final class Languages {
         String current;
         /** Language → the model you chose for it; absent = automatic. */
         final Map<String, String> models = new LinkedHashMap<>();
+        /** Language → its letters' layout; absent = the language's usual one (see {@link #layoutOf}). */
+        final Map<String, KeyLayout> layouts = new LinkedHashMap<>();
         boolean onlyMine = true;
 
         /** The language on the key (the first one if the key's isn't chosen any more). */
@@ -89,6 +92,7 @@ final class Languages {
             s.languages.addAll(languages);
             s.current = current;
             s.models.putAll(models);
+            s.layouts.putAll(layouts);
             s.onlyMine = onlyMine;
             return s;
         }
@@ -103,6 +107,8 @@ final class Languages {
         s.current = p.getProperty(KEY_CURRENT);
         for (String name : p.stringPropertyNames()) {
             if (name.startsWith(KEY_MODEL)) s.models.put(name.substring(KEY_MODEL.length()), p.getProperty(name));
+            KeyLayout layout = name.startsWith(KEY_LAYOUT) ? KeyLayout.of(p.getProperty(name)) : null;
+            if (layout != null) s.layouts.put(name.substring(KEY_LAYOUT.length()), layout);
         }
         s.onlyMine = !"false".equals(p.getProperty(KEY_ONLY_MINE));
         return s;
@@ -114,6 +120,9 @@ final class Languages {
         p.setProperty(KEY_CURRENT, s.current());
         for (Map.Entry<String, String> e : s.models.entrySet()) {
             if (s.languages.contains(e.getKey())) p.setProperty(KEY_MODEL + e.getKey(), e.getValue());
+        }
+        for (Map.Entry<String, KeyLayout> e : s.layouts.entrySet()) {
+            if (s.languages.contains(e.getKey())) p.setProperty(KEY_LAYOUT + e.getKey(), e.getValue().label());
         }
         p.setProperty(KEY_ONLY_MINE, Boolean.toString(s.onlyMine));
         return p;
@@ -167,6 +176,26 @@ final class Languages {
         }
         s.current = english && useEnglish ? "en" : multi;
         return s;
+    }
+
+    // --- Letters ----------------------------------------------------------------
+
+    /**
+     * A language's letters: the layout set for it, else the one chosen for
+     * every language before 0.24.1 ({@code before}: the old AZERTY / QWERTY
+     * setting, null if never set), else its usual one ({@link KeyLayout#forLanguage}).
+     */
+    static KeyLayout layoutOf(State s, String language, KeyLayout before) {
+        KeyLayout set = s.layouts.get(language);
+        if (set != null) return set;
+        return before != null ? before : KeyLayout.forLanguage(language);
+    }
+
+    /** Adds a language at the end, on its usual letters (whatever the old setting was). */
+    static void add(State s, String language) {
+        if (s.languages.contains(language)) return;
+        s.languages.add(language);
+        s.layouts.put(language, KeyLayout.forLanguage(language));
     }
 
     // --- Models -----------------------------------------------------------------
@@ -297,6 +326,11 @@ final class Languages {
         return s.copy();
     }
 
+    /** Changes when your languages are saved (their letters, models…): the keyboard rebuilds its keys then. */
+    static long stamp(Context c) {
+        return stampOf(file(c));
+    }
+
     /** True once the languages were saved (the home screen card asks to check them until then). */
     static boolean confirmed(Context c) {
         return "true".equals(read(c).getProperty("confirmed"));
@@ -369,6 +403,11 @@ final class Languages {
 
     static boolean onlyMine(Context c) {
         return get(c).onlyMine;
+    }
+
+    /** A language's letters (AZERTY, QWERTY or QWERTZ). */
+    static KeyLayout layout(Context c, String language) {
+        return layoutOf(get(c), language, BigKeysPrefs.layoutBefore(c));
     }
 
     /** The model a language uses now ({@link #BUILTIN} or an imported file). */

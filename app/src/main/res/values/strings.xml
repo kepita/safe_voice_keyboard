@@ -435,8 +435,6 @@
     <string name="big_next_layout">Next keyboard: %1$s</string>
     <string name="big_board_desc">Keys: press, slide to the right key, lift to type</string>
     <string name="big_layout_symbols_short" translatable="false">@#€</string>
-    <string name="big_keys_azerty" translatable="false">AZERTY</string>
-    <string name="big_keys_qwerty" translatable="false">QWERTY</string>
     <!-- The speak screen's quick replies until the user writes their own: short and everyday. -->
     <string name="ime_model_hold_desc">Hold to switch keyboard</string>
     <string name="big_keys_replies_for">Replies for</string>
@@ -507,4 +505,9 @@
     <string name="models_used_for">Used for: %1$s</string>
     <string name="models_used_none">Not used by your languages</string>
     <string name="models_use_for_title">Use %1$s for</string>
+    <string name="languages_letters">Letters: %1$s</string>
+    <string name="languages_choose_model">Speech model</string>
+    <string name="languages_choose_letters">Letters: AZERTY, QWERTY or QWERTZ</string>
+    <string name="languages_letters_title">Letters for %1$s</string>
+    <string name="big_keys_letters_of" translatable="false">%1$s %2$s</string>
 </resources>

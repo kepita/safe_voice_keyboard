@@ -2,7 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.24.0 – 2026-12-21
+## 0.24.1 – 2026-12-21
+_Builds 0.24.0 to 0.24.1._
+- Each language has its own letters: AZERTY, QWERTY or QWERTZ, set by tapping it in *Your languages*. A language starts on its usual one (AZERTY for French, QWERTZ for German and Central Europe, QWERTY otherwise); the languages you had keep the AZERTY or QWERTY chosen before. Slips of the finger are judged on the language's own letters. Settings › Keyboard shows each language's letters. Hold N for ñ and S for ß.
 - Your languages: the home screen's new card lists the languages you speak (at first your phone's own), in your order. With more than one, a language key (FR, EN, NL…) takes EN / MULTI's place on the Speak screen: a tap for your next language, hold for another keyboard. No language is special, English included.
 - Each language has its own speech model: the best installed one for it, or the one you choose in *Your languages*. The Speech models list says which languages use each model; an import asks which languages it is for. The language hint setting is gone: the language on the key is the hint.
 - The keys, quick replies (each language has its own), word suggestions (English and French) and dictionary words follow the language on the key; the dictionary's filter shows your languages.

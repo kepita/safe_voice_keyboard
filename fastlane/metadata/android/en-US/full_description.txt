@@ -1,7 +1,7 @@
 Safe Voice Keyboard is a keyboard you speak to. It turns your speech into text entirely on your phone and types it into any app. Your voice never leaves the phone: the app has no internet permission, no account and no tracking.
 
 MADE FOR BIG FINGERS AND SHAKY HANDS
-The keyboard opens on the Speak screen: a big Speak key, quick replies (Yes, No, Thanks…), favourite emoji, Read aloud, Paste, Undo and Redo, all in large keys. Tall AZERTY or QWERTY letters can type when the finger lifts, so a near miss becomes a slide instead of a mistake. Holding Delete removes whole words, and every change can be undone.
+The keyboard opens on the Speak screen: a big Speak key, quick replies (Yes, No, Thanks…), favourite emoji, Read aloud, Paste, Undo and Redo, all in large keys. Tall AZERTY, QWERTY or QWERTZ letters (each of your languages has its own) can type when the finger lifts, so a near miss becomes a slide instead of a mistake. Holding Delete removes whole words, and every change can be undone.
 
 SMART, BUT ON THE PHONE ONLY
 • Word suggestions finish the word, fix slips of the finger and offer the next word, in English and French

@@ -96,10 +96,6 @@ final class WordSuggest {
     private static final Set<String> FR_CLITICS = new HashSet<>(java.util.Arrays.asList(
             "l", "d", "j", "c", "qu", "n", "s", "m", "t", "jusqu", "lorsqu", "puisqu"));
 
-    private static final String[] AZERTY = {"azertyuiop", "qsdfghjklm", "wxcvbn'"};
-    private static final String[] QWERTY = {"qwertyuiop", "asdfghjkl'", "zxcvbnm"};
-    private static final Map<Character, float[]> AZERTY_POS = positions(AZERTY);
-    private static final Map<Character, float[]> QWERTY_POS = positions(QWERTY);
 
     private static final Map<String, WordSuggest> loaded = new HashMap<>();
     private static final Set<String> loading = new HashSet<>();
@@ -255,33 +251,33 @@ final class WordSuggest {
      * Up to three words for {@code typed} (the letters before the cursor),
      * best first. {@code myWords} are the dictionary's own words.
      */
-    List<Suggestion> typing(String typed, boolean qwerty, Collection<String> myWords) {
-        return typing(null, null, typed, qwerty, myWords, null, Collections.emptySet());
+    List<Suggestion> typing(String typed, KeyLayout layout, Collection<String> myWords) {
+        return typing(null, null, typed, layout, myWords, null, Collections.emptySet());
     }
 
     /**
      * As above, after {@code prev2 prev1} (lower case; "^" for a sentence
      * start), with what you wrote ({@code mine}) and the hidden words.
      */
-    List<Suggestion> typing(String prev2, String prev1, String typed, boolean qwerty, Collection<String> myWords,
+    List<Suggestion> typing(String prev2, String prev1, String typed, KeyLayout layout, Collection<String> myWords,
                             LearnedWords.Data mine, Set<String> hidden) {
-        return typing(prev2, prev1, typed, qwerty, myWords, mine, hidden, SHOWN);
+        return typing(prev2, prev1, typed, layout, myWords, mine, hidden, SHOWN);
     }
 
     /** As above, up to {@code limit} words (the Speak screen's reply keys show five or six). */
-    List<Suggestion> typing(String prev2, String prev1, String typed, boolean qwerty, Collection<String> myWords,
+    List<Suggestion> typing(String prev2, String prev1, String typed, KeyLayout layout, Collection<String> myWords,
                             LearnedWords.Data mine, Set<String> hidden, int limit) {
         if (typed == null || typed.isEmpty()) return Collections.emptyList();
         Map<String, Double> context = context(prev2, prev1, mine);
         List<Suggestion> found = new ArrayList<>();
-        collect(norm(typed), "", qwerty, myWords, mine, context, found);
+        collect(norm(typed), "", layout, myWords, mine, context, found);
         // l'hom → l' + homme, for elided forms not in the list themselves
         int apos = typed.indexOf('\'') >= 0 ? typed.indexOf('\'') : typed.indexOf('\u2019');
         if ("fr".equals(language) && apos > 0 && apos < typed.length() - 1
                 && FR_CLITICS.contains(norm(typed.substring(0, apos)))) {
             String clitic = typed.substring(0, apos + 1).replace('\u2019', '\'');
             List<Suggestion> after = new ArrayList<>();
-            collect(norm(typed.substring(apos + 1)), clitic, qwerty, null, null, Collections.emptyMap(), after);
+            collect(norm(typed.substring(apos + 1)), clitic, layout, null, null, Collections.emptyMap(), after);
             for (Suggestion s : after) {
                 // Only before a vowel or h, and not on short words (j'à, j'au).
                 String rest = norm(s.word.substring(clitic.length()));
@@ -413,7 +409,7 @@ final class WordSuggest {
      * plus how often a word is followed by {@code next}. Unlike {@link #spoken} there is no
      * bar to clear: the word was touched to be changed.
      */
-    List<Suggestion> touched(String prev2, String prev1, String word, String next, boolean qwerty, int limit,
+    List<Suggestion> touched(String prev2, String prev1, String word, String next, KeyLayout layout, int limit,
                              Collection<String> myWords, LearnedWords.Data mine, Set<String> hidden) {
         if (word == null || word.isEmpty()) return Collections.emptyList();
         if (prev1 == null || prev1.isEmpty()) prev1 = "^";
@@ -430,7 +426,7 @@ final class WordSuggest {
         // Spelled close to it (a slip, an accent) or another form of it
         // (switch → switched, switching): always worth showing.
         Set<String> near = new HashSet<>();
-        for (Suggestion s : typing(prev2, prev1, word, qwerty, myWords, mine, hidden, TOUCHED_NEAR)) {
+        for (Suggestion s : typing(prev2, prev1, word, layout, myWords, mine, hidden, TOUCHED_NEAR)) {
             String lw = LearnedWords.lower(s.word);
             candidates.putIfAbsent(lw, s.word);
             near.add(lw);
@@ -586,12 +582,12 @@ final class WordSuggest {
     }
 
     /** Every candidate for {@code a} (normalized), its word written after {@code prefix}. */
-    private void collect(String a, String prefix, boolean qwerty, Collection<String> myWords,
+    private void collect(String a, String prefix, KeyLayout layout, Collection<String> myWords,
                          LearnedWords.Data mine, Map<String, Double> context, List<Suggestion> found) {
         int len = a.length();
         if (len == 0) return;
         double budget = len <= 2 ? 0 : len <= 4 ? 1.0 : 2.0;
-        Map<Character, float[]> pos = qwerty ? QWERTY_POS : AZERTY_POS;
+        Map<Character, float[]> pos = layout.positions;
 
         boolean noApostrophe = a.indexOf('\'') < 0;
         char c0 = a.charAt(0);
@@ -707,17 +703,5 @@ final class WordSuggest {
         double dx = p[0] - q[0];
         double dy = p[1] - q[1];
         return Math.sqrt(dx * dx + dy * dy) < 1.6;
-    }
-
-    /** Key centres in key widths: rows of ten, the third after a 1.5-wide shift key. */
-    private static Map<Character, float[]> positions(String[] rows) {
-        Map<Character, float[]> out = new HashMap<>();
-        for (int r = 0; r < rows.length; r++) {
-            float start = r == 2 ? 1.5f : 0f;
-            for (int k = 0; k < rows[r].length(); k++) {
-                out.put(rows[r].charAt(k), new float[]{start + k + 0.5f, r});
-            }
-        }
-        return out;
     }
 }
