@@ -527,7 +527,7 @@ public class RustInputMethodService extends InputMethodService {
     /**
      * A web address field, such as Chrome's address bar: people type search
      * words there, so the keys suggest words; but nothing typed there is
-     * learned or offered for My words, and Fix on space stays off.
+     * learned or offered for My words.
      */
     static boolean isWebAddressField(EditorInfo info) {
         return info != null
@@ -536,39 +536,32 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * The field says "no suggestions". Many apps set it on ordinary text
-     * (Gemini's prompt box, with auto-correct asked for too), so the keys
-     * still suggest words there: they only change the text when tapped.
-     * Fix on space, which changes it by itself, stays off in such a field.
+     * Fix on space applies wherever the suggestions show: in a field that
+     * says "no suggestions" (many apps say it on ordinary text, such as
+     * Gemini's prompt box) and in a web address field too, never with
+     * exceptions of its own.
      */
-    private boolean appAsksNoSuggestions() {
-        EditorInfo info = getCurrentInputEditorInfo();
-        return info != null && (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
-    }
-
-    /** Fix on space is on, and the field neither asks for no suggestions nor is for a web address. */
     private boolean fixOnSpaceHere() {
-        return BigKeysPrefs.fixOnSpace(this) && !appAsksNoSuggestions()
-                && !isWebAddressField(getCurrentInputEditorInfo());
+        return BigKeysPrefs.fixOnSpace(this);
     }
 
     /**
-     * Developer mode: what the field asks for, and whether the letters
-     * suggest words there, in the offer strip (on every layout; a toast from
+     * Developer mode with "Show field info" on: what the field asks for, and
+     * whether the letters suggest words there, in the offer strip (on every layout; a toast from
      * a keyboard may never show), with Copy and OK. Posted: the keys may be
      * rebuilt for the new field first.
      */
     private void showFieldInfo(EditorInfo info) {
-        if (info == null || !DeveloperMode.isOn(this)) return;
+        if (info == null || !DeveloperMode.fieldInfo(this)) return;
         mainHandler.post(() -> {
-            if (fixStrip == null || !DeveloperMode.isOn(this)) return;
+            if (fixStrip == null || !DeveloperMode.fieldInfo(this)) return;
             String off = suggestionsOff(info);
             String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
                     + (off != null ? "Suggestions: off (" + off + ")"
                     : isWebAddressField(info)
-                    ? "Suggestions: on (a web address: nothing learned or offered, Fix on space off)"
+                    ? "Suggestions: on (a web address: nothing learned or offered for My words)"
                     : (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
-                    ? "Suggestions: on (the app asks for none, so Fix on space stays off)"
+                    ? "Suggestions: on (although the app asks for none)"
                     : "Suggestions: on");
             fixStrip.ask(text, getString(R.string.field_info_copy), getString(R.string.field_info_ok), () -> {
                 android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
@@ -581,8 +574,9 @@ public class RustInputMethodService extends InputMethodService {
     private boolean suggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_LETTERS) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        // Also where the app asks for none (see appAsksNoSuggestions), and in a
-        // web address field (search words; see isWebAddressField).
+        // Also where the app asks for none (many apps say it on ordinary text,
+        // such as Gemini's prompt box), and in a web address field (search
+        // words; see isWebAddressField).
         return info != null && (!plainPunctuationField() || isWebAddressField(info)) && !isEmailField(info);
     }
 
@@ -664,8 +658,7 @@ public class RustInputMethodService extends InputMethodService {
     private boolean speakSuggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_VOICE) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        // Also where the app asks for none (see appAsksNoSuggestions), and in a
-        // web address field (see isWebAddressField).
+        // Also where the app asks for none, and in a web address field (see suggestionsWanted).
         return info != null && !isEmailField(info) && (!plainPunctuationField() || isWebAddressField(info));
     }
 

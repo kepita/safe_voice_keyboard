@@ -521,4 +521,6 @@
     </plurals>
     <string name="field_info_copy" translatable="false">Copy</string>
     <string name="field_info_ok" translatable="false">OK</string>
+    <string name="field_info_title">Show field info</string>
+    <string name="field_info_desc">When a text field gets the keyboard, a strip over the keys shows what the field asks of keyboards and whether words are suggested there (with Copy).</string>
 </resources>

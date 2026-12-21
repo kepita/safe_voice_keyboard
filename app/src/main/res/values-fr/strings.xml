@@ -457,4 +457,6 @@
         <item quantity="many">Encore %d étapes avant le mode développeur.</item>
         <item quantity="other">Encore %d étapes avant le mode développeur.</item>
     </plurals>
+    <string name="field_info_title">Afficher les infos du champ</string>
+    <string name="field_info_desc">Quand un champ de texte reçoit le clavier, une bande au-dessus des touches montre ce que le champ demande aux claviers et si des mots y sont suggérés (avec Copier).</string>
 </resources>

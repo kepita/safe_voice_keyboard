@@ -452,4 +452,6 @@
         <item quantity="one">Noch %d Schritt bis zum Entwicklermodus.</item>
         <item quantity="other">Noch %d Schritte bis zum Entwicklermodus.</item>
     </plurals>
+    <string name="field_info_title">Feldinfo anzeigen</string>
+    <string name="field_info_desc">Bekommt ein Textfeld die Tastatur, zeigt ein Streifen über den Tasten, was das Feld von Tastaturen verlangt und ob dort Wörter vorgeschlagen werden (mit Kopieren).</string>
 </resources>

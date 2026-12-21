@@ -1179,6 +1179,23 @@
                         android:orientation="vertical"
                         android:visibility="gone">
 
+                        <!-- Developer mode: the field readout over the keys (off by default). -->
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switch_field_info"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:text="@string/field_info_title"
+                            android:textAppearance="?attr/textAppearanceBodyLarge"/>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/field_info_desc"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:layout_marginTop="2dp"/>
+
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

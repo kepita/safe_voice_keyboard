@@ -457,4 +457,6 @@
         <item quantity="many">Ti mancano %d passaggi per la modalità sviluppatore.</item>
         <item quantity="other">Ti mancano %d passaggi per la modalità sviluppatore.</item>
     </plurals>
+    <string name="field_info_title">Mostra info del campo</string>
+    <string name="field_info_desc">Quando un campo di testo riceve la tastiera, una striscia sopra i tasti mostra cosa chiede il campo alle tastiere e se vi si suggeriscono parole (con Copia).</string>
 </resources>

@@ -457,4 +457,6 @@
         <item quantity="many">Faltam %d passos para o modo de programador.</item>
         <item quantity="other">Faltam %d passos para o modo de programador.</item>
     </plurals>
+    <string name="field_info_title">Mostrar info do campo</string>
+    <string name="field_info_desc">Quando um campo de texto recebe o teclado, uma faixa sobre as teclas mostra o que o campo pede aos teclados e se aí são sugeridas palavras (com Copiar).</string>
 </resources>
