@@ -372,20 +372,30 @@ public class RustInputMethodService extends InputMethodService {
             return;
         }
         if (!typedWord.equals(wordBeforeCursor(ic))) return;
+        CharSequence b = ic.getTextBeforeCursor(120, 0);
+        String before = b == null ? "" : b.toString();
+        offerWord(typedWord, contextWords(before.substring(0, Math.max(0, before.length() - typedWord.length()))),
+                false);
+    }
+
+    /**
+     * Offers {@code word} for My words if the word list and your words don't
+     * have it ({@link FixedWords#typedWord}); {@code chosen}: picked as typed
+     * on the bar's left key, so even if it looks like a slip.
+     */
+    private void offerWord(String word, String[] context, boolean chosen) {
         String language = suggestLanguage();
         WordSuggest data = language == null ? null : WordSuggest.get(this, language);
         LearnedWords learned = LearnedWords.peek(this);
-        if (data == null || learned == null) return;
-        CharSequence b = ic.getTextBeforeCursor(120, 0);
-        String before = b == null ? "" : b.toString();
-        String[] context = contextWords(before.substring(0, Math.max(0, before.length() - typedWord.length())));
+        if (data == null || learned == null || fixStrip == null) return;
+        String typedWord = word;
         String dictionaryLanguage = bigKeysEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
         FixedWords.Offer offer;
         synchronized (learned) {
             offer = FixedWords.typedWord(FixedWords.lookup(this), data, context[0], context[1], typedWord,
                     BigKeysPrefs.isQwerty(this), myWords(),
                     BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
-                    learned.hiddenNorms(), dictionaryLanguage);
+                    learned.hiddenNorms(), dictionaryLanguage, chosen);
         }
         if (offer != null) fixStrip.show(offer);
     }
@@ -686,7 +696,7 @@ public class RustInputMethodService extends InputMethodService {
                             : job.data.typing(job.context[0], job.context[1], job.typed, job.qwerty, job.myWords,
                                     mine, job.hidden);
                     if (job.fixOnSpace && !job.typed.isEmpty()) {
-                        job.lettersList = spaceFirst(job.lettersList, job.typed, SpaceFix.decide(job.data,
+                        job.lettersList = spaceFirst(job.lettersList, job.typed, SpaceFix.spaceWord(job.data,
                                 job.context[0], job.context[1], job.typed, job.qwerty, job.myWords, mine,
                                 job.hidden, job.nameLike));
                     }
@@ -727,19 +737,24 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * With Fix on space: the list with what the space bar will put in first
-     * (the middle key): the fix ({@code fix}), or else the word as typed, so
-     * the middle key never shows a word the space bar won't write.
+     * With Fix on space: the bar's words in their keys' order (middle, left,
+     * right): what the space bar writes in the middle ({@code spaceWord}, or
+     * the word as typed when it stays), the word as typed on the left when
+     * the space bar would change it (so a new word is one tap away), then
+     * the next best.
      */
     static List<WordSuggest.Suggestion> spaceFirst(List<WordSuggest.Suggestion> list, String typed,
-                                                   WordSuggest.Suggestion fix) {
-        WordSuggest.Suggestion first = fix != null ? fix : new WordSuggest.Suggestion(typed, false, 0);
-        String key = LearnedWords.lower(first.word);
+                                                   WordSuggest.Suggestion spaceWord) {
+        WordSuggest.Suggestion asTyped = new WordSuggest.Suggestion(typed, false, 0);
         List<WordSuggest.Suggestion> out = new ArrayList<>();
-        out.add(first);
+        out.add(spaceWord != null ? spaceWord : asTyped);
+        if (spaceWord != null) out.add(asTyped);
         for (WordSuggest.Suggestion s : list) {
             if (out.size() == WordSuggest.SHOWN) break;
-            if (!LearnedWords.lower(s.word).equals(key)) out.add(s);
+            String key = LearnedWords.lower(s.word);
+            boolean shown = false;
+            for (WordSuggest.Suggestion o : out) shown |= LearnedWords.lower(o.word).equals(key);
+            if (!shown) out.add(s);
         }
         return out;
     }
@@ -933,8 +948,8 @@ public class RustInputMethodService extends InputMethodService {
 
     /**
      * What the space bar puts in place of {@code typed}, the word before
-     * the cursor, if it is a clear slip (see {@link SpaceFix}); else null.
-     * The bar's middle key shows the same ({@link #spaceFirst}).
+     * the cursor ({@link SpaceFix#spaceWord}); null to leave it. The bar's
+     * middle key shows the same ({@link #spaceFirst}).
      * Worked out now, so a space typed right after the last letter doesn't
      * miss the fix while the bar's list is still on its way.
      */
@@ -951,7 +966,7 @@ public class RustInputMethodService extends InputMethodService {
         String[] context = contextWords(upTo);
         boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !atSentenceStart(upTo);
         synchronized (learned) {
-            return SpaceFix.decide(data, context[0], context[1], typed, BigKeysPrefs.isQwerty(this),
+            return SpaceFix.spaceWord(data, context[0], context[1], typed, BigKeysPrefs.isQwerty(this),
                     myWords(), BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
                     learned.hiddenNorms(), nameLike);
         }
@@ -1084,6 +1099,13 @@ public class RustInputMethodService extends InputMethodService {
         if (typed == null) return;
         CharSequence after = ic.getTextAfterCursor(1, 0);
         boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
+        // The word as typed, picked on the left key over the space bar's word: a new word, offered for My words.
+        String[] asTyped = null;
+        if (!typed.isEmpty() && word.equals(typed) && BigKeysPrefs.fixOnSpace(this) && suggestionsWanted()) {
+            CharSequence b = ic.getTextBeforeCursor(120, 0);
+            String before = b == null ? "" : b.toString();
+            asTyped = contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
+        }
         spaceFix = null;
         historyBefore(ic, EditHistory.Kind.STEP);
         prepareFixForPick(typed, word);
@@ -1106,6 +1128,7 @@ public class RustInputMethodService extends InputMethodService {
                 typed.isEmpty() ? Metrics.SuggestKind.NEXT : fixPicked(word) ? Metrics.SuggestKind.FIX
                         : Metrics.SuggestKind.COMPLETE);
         historyAfter(ic, EditHistory.Kind.STEP);
+        if (asTyped != null) offerWord(typed, asTyped, true);
     }
 
     /**
