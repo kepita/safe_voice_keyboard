@@ -446,5 +446,5 @@
     <string name="languages_choose_letters">Letras: AZERTY, QWERTY o QWERTZ</string>
     <string name="languages_letters_title">Letras para %1$s</string>
     <string name="languages_lead_phrase">Empezar los dictados cortos con una frase en su idioma</string>
-    <string name="languages_lead_phrase_desc">Los modelos que adivinan el idioma por sí mismos (Parakeet) a veces escriben un dictado corto en el idioma equivocado («Bisous» como «Бизу»). Activado, una frase corta grabada en el idioma de la tecla va antes de los dictados de hasta 8 segundos, y sus palabras se quitan después. Por ahora solo inglés y francés. Una prueba: añade unos 2 segundos de audio que procesar.</string>
+    <string name="languages_lead_phrase_desc">Los modelos que adivinan el idioma por sí mismos (Parakeet) a veces escriben un dictado corto en el idioma equivocado («Bisous» como «Бизу»). Activado, una frase corta grabada en el idioma de la tecla va antes de los dictados de hasta 8 segundos, y sus palabras se quitan después. En 39 idiomas. Añade unos 2 segundos de audio que procesar.</string>
 </resources>

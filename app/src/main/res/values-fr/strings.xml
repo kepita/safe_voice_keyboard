@@ -446,5 +446,5 @@
     <string name="languages_choose_letters">Lettres : AZERTY, QWERTY ou QWERTZ</string>
     <string name="languages_letters_title">Lettres pour %1$s</string>
     <string name="languages_lead_phrase">Commencer les courtes dictées par une phrase dans leur langue</string>
-    <string name="languages_lead_phrase_desc">Les modèles qui devinent la langue eux-mêmes (Parakeet) écrivent parfois une courte dictée dans la mauvaise langue (« Bisous » en « Бизу »). Activé, une courte phrase enregistrée dans la langue de la touche passe avant les dictées de 8 secondes au plus, puis ses mots sont retirés. Anglais et français seulement pour l\'instant. Un essai : cela ajoute environ 2 secondes d\'audio à traiter.</string>
+    <string name="languages_lead_phrase_desc">Les modèles qui devinent la langue eux-mêmes (Parakeet) écrivent parfois une courte dictée dans la mauvaise langue (« Bisous » en « Бизу »). Activé, une courte phrase enregistrée dans la langue de la touche passe avant les dictées de 8 secondes au plus, puis ses mots sont retirés. Dans 39 langues. Cela ajoute environ 2 secondes d\'audio à traiter.</string>
 </resources>

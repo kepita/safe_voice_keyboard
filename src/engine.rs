@@ -357,8 +357,8 @@ pub fn transcribe_speech(
 
 /// The dictation transcribed after the lead phrase, with the phrase's words
 /// taken out (by their timings, else by their letters). None when that
-/// didn't work (an error, or the phrase not found in the text): the
-/// dictation is then transcribed on its own.
+/// didn't work (an error, the phrase not found in the text, or nothing left
+/// after it): the dictation is then transcribed on its own.
 fn transcribe_led(
     engine: &Arc<Mutex<Engine>>,
     speech: &[f32],
@@ -387,7 +387,8 @@ fn transcribe_led(
         if found { "taken out" } else { "not found" },
         times.len()
     );
-    found.then_some(text)
+    // Nothing left: the model may have let a short word go with the phrase.
+    (found && !text.trim().is_empty()).then_some(text)
 }
 
 /// Runs a transcription on the shared engine. Two layers of hardening keep a
