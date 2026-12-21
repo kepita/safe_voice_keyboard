@@ -632,6 +632,8 @@ public class RustInputMethodService extends InputMethodService {
         String typed = "";
         String[] context;
         boolean capital;
+        // The word after the cursor, when typing in the middle of a sentence (else null).
+        String next;
         // Fix on space: the middle key shows what the space bar puts in.
         boolean fixOnSpace;
         boolean nameLike;
@@ -692,6 +694,7 @@ public class RustInputMethodService extends InputMethodService {
                 job.capitals = capitalsField();
                 CharSequence a = ic.getTextAfterCursor(64, 0);
                 String after = a == null ? "" : a.toString();
+                job.next = WordSuggest.wordAfter(after);
                 if (wantLetters && w != null) {
                     job.letters = true;
                     job.typed = w;
@@ -761,12 +764,13 @@ public class RustInputMethodService extends InputMethodService {
                             job.myWords, mine, job.hidden);
                 } else if (job.letters) {
                     job.lettersList = job.typed.isEmpty()
-                            ? job.data.next(job.context[0], job.context[1], WordSuggest.SHOWN, job.myWords, mine, job.hidden)
-                            : job.data.typing(job.context[0], job.context[1], job.typed, job.layout, job.myWords,
-                                    mine, job.hidden);
+                            ? job.data.next(job.context[0], job.context[1], job.next, WordSuggest.SHOWN, job.myWords,
+                                    mine, job.hidden)
+                            : job.data.typing(job.context[0], job.context[1], job.typed, job.next, job.layout,
+                                    job.myWords, mine, job.hidden, WordSuggest.SHOWN);
                     if (job.fixOnSpace && !job.typed.isEmpty()) {
                         job.lettersList = spaceFirst(job.lettersList, job.typed, SpaceFix.spaceWord(job.data,
-                                job.context[0], job.context[1], job.typed, job.layout, job.myWords, mine,
+                                job.context[0], job.context[1], job.typed, job.next, job.layout, job.myWords, mine,
                                 job.hidden, job.nameLike));
                     }
                 }
@@ -787,12 +791,12 @@ public class RustInputMethodService extends InputMethodService {
                         if (job.speakWord != null && !job.speakWord.isEmpty()) {
                             // A word being written or corrected (letters deleted): finish or fix it,
                             // as on the letters.
-                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.layout,
-                                    job.myWords, mine, job.hidden, job.n);
+                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.next,
+                                    job.layout, job.myWords, mine, job.hidden, job.n);
                             job.speakTypedOut = job.speakWord;
                         } else {
-                            list = job.data.next(job.speakContext[0], job.speakContext[1], job.n, job.myWords,
-                                    mine, job.hidden);
+                            list = job.data.next(job.speakContext[0], job.speakContext[1], job.next, job.n,
+                                    job.myWords, mine, job.hidden);
                         }
                     }
                     job.speakList = list;
@@ -1034,8 +1038,10 @@ public class RustInputMethodService extends InputMethodService {
         String upTo = before.endsWith(typed) ? before.substring(0, before.length() - typed.length()) : before;
         String[] context = contextWords(upTo);
         boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !atSentenceStart(upTo);
+        CharSequence a = ic.getTextAfterCursor(64, 0);
+        String next = WordSuggest.wordAfter(a == null ? "" : a.toString());
         synchronized (learned) {
-            return SpaceFix.spaceWord(data, context[0], context[1], typed, keyLayout(),
+            return SpaceFix.spaceWord(data, context[0], context[1], typed, next, keyLayout(),
                     myWords(), BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
                     learned.hiddenNorms(), nameLike);
         }

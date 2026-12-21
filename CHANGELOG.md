@@ -2,6 +2,9 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.26.0 – 2026-12-21
+- Typing in the middle of a sentence (editing a dictation): the suggestions also weigh the word after the cursor. A word being typed is ordered by it among the words your letters fit ("I wa| to go" → *want* first), and a word put in between fits both sides ("I | to go" → *want*, *wanted*, *need*). Fix on space weighs it the same, so the space bar writes what the middle key shows.
+
 ## 0.25.5 – 2026-12-21
 _Builds 0.25.0 to 0.25.5._
 - Developer mode's field info has its own switch, *Show field info* in Settings › Advanced, off by default.
