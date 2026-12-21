@@ -143,9 +143,9 @@ final class FixedWords {
      * ({@code mine} counts the words you write, this one included).
      */
     static Offer typedWord(Lookup lookup, WordSuggest data, String prev2, String prev1, String word,
-                           boolean qwerty, java.util.Collection<String> myWords, LearnedWords.Data mine,
+                           KeyLayout layout, java.util.Collection<String> myWords, LearnedWords.Data mine,
                            java.util.Set<String> hidden, String language) {
-        return typedWord(lookup, data, prev2, prev1, word, qwerty, myWords, mine, hidden, language, false);
+        return typedWord(lookup, data, prev2, prev1, word, layout, myWords, mine, hidden, language, false);
     }
 
     /**
@@ -154,7 +154,7 @@ final class FixedWords {
      * offered even if it looks like a slip.
      */
     static Offer typedWord(Lookup lookup, WordSuggest data, String prev2, String prev1, String word,
-                           boolean qwerty, java.util.Collection<String> myWords, LearnedWords.Data mine,
+                           KeyLayout layout, java.util.Collection<String> myWords, LearnedWords.Data mine,
                            java.util.Set<String> hidden, String language, boolean chosen) {
         if (data == null || !LearnedWords.keepable(word)
                 || word.codePointCount(0, word.length()) < TYPED_MIN_LETTERS) {
@@ -165,7 +165,7 @@ final class FixedWords {
         for (Dictionary.Word w : lookup.dictionary().words) {
             if (Dictionary.key(w.word).equals(key)) return null;
         }
-        if (!chosen && SpaceFix.looksLikeSlip(data, prev2, prev1, word, qwerty, myWords, mine, hidden)
+        if (!chosen && SpaceFix.looksLikeSlip(data, prev2, prev1, word, layout, myWords, mine, hidden)
                 && (mine == null || mine.count(LearnedWords.lower(word)) < TYPED_SLIP_AFTER)) {
             return null;
         }
@@ -177,7 +177,7 @@ final class FixedWords {
         String key = Dictionary.key(word);
         for (Dictionary.Word w : data.words) {
             if (Dictionary.key(w.word).equals(key)
-                    && Dictionary.appliesTo(w.languages, Dictionary.ENGLISH.equals(language))) {
+                    && Dictionary.appliesTo(w.languages, language)) {
                 return w;
             }
         }

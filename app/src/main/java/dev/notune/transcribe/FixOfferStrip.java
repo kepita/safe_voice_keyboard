@@ -27,6 +27,9 @@ import java.util.Locale;
  * with Add and ✕ (Big keys: two big buttons, Add and No thanks). Typing goes
  * on underneath; it stays until answered, a new offer, or the keyboard
  * closing. Its context is the keyboard's (Big keys: their language).
+ *
+ * <p>It also asks other questions with two answers ({@link #ask}): a
+ * dictation that came out in another language than yours.
  */
 @android.annotation.SuppressLint("ViewConstructor")
 final class FixOfferStrip extends LinearLayout {
@@ -50,6 +53,9 @@ final class FixOfferStrip extends LinearLayout {
     private Runnable onShown;
     private TextView addButton;
     private View noButton;
+    /** The answers of the question showing ({@link #ask}); null for an offer. */
+    private Runnable onYes;
+    private Runnable onNo;
 
     FixOfferStrip(Context ctx, boolean big, Listener listener) {
         super(ctx);
@@ -82,7 +88,13 @@ final class FixOfferStrip extends LinearLayout {
         TextView add = button(getResources().getString(R.string.fix_offer_add),
                 color(androidx.appcompat.R.attr.colorPrimary), color(com.google.android.material.R.attr.colorOnPrimary));
         add.setOnClickListener(v -> {
-            if (offer != null) listener.onAdd(offer);
+            if (onYes != null) {
+                Runnable r = onYes;
+                hide();
+                r.run();
+            } else if (offer != null) {
+                listener.onAdd(offer);
+            }
         });
         View no;
         if (big) {
@@ -100,9 +112,11 @@ final class FixOfferStrip extends LinearLayout {
             no = x;
         }
         no.setOnClickListener(v -> {
+            Runnable r = onNo;
             FixedWords.Offer o = offer;
             hide();
-            if (o != null) listener.onNo(o);
+            if (r != null) r.run();
+            else if (o != null) listener.onNo(o);
         });
         addButton = add;
         noButton = no;
@@ -179,6 +193,7 @@ final class FixOfferStrip extends LinearLayout {
     /** Offers a word: « Ajouter « word » · français ? » and how it was heard (or "as a word to keep"). */
     void show(FixedWords.Offer o) {
         handler.removeCallbacksAndMessages(null);
+        endQuestion();
         offer = o;
         Locale locale = getResources().getConfiguration().getLocales().get(0);
         SpannableStringBuilder s = new SpannableStringBuilder();
@@ -206,6 +221,7 @@ final class FixOfferStrip extends LinearLayout {
      */
     void showAdded(FixedWords.Offer o) {
         offer = null;
+        endQuestion();
         text.setText(o.known ? getResources().getString(R.string.fix_offer_added_known, o.word, o.heard)
                 : getResources().getString(R.string.fix_offer_added, o.word));
         text.setTextColor(color(com.google.android.material.R.attr.colorOnTertiaryContainer));
@@ -219,7 +235,44 @@ final class FixOfferStrip extends LinearLayout {
     void hide() {
         handler.removeCallbacksAndMessages(null);
         offer = null;
+        endQuestion();
         setVisibility(GONE);
+    }
+
+    /**
+     * Asks a question with two answers in the offer's place: {@code yes} on
+     * the first button, {@code no} on the second (or the ✕). It stays until
+     * answered, or until something else takes the strip (then neither runs).
+     */
+    void ask(CharSequence message, String yes, String no, Runnable onYes, Runnable onNo) {
+        handler.removeCallbacksAndMessages(null);
+        offer = null;
+        this.onYes = onYes;
+        this.onNo = onNo;
+        text.setText(message);
+        text.setTextColor(color(com.google.android.material.R.attr.colorOnPrimaryContainer));
+        addButton.setText(yes);
+        if (noButton instanceof TextView) ((TextView) noButton).setText(no);
+        noButton.setContentDescription(no);
+        buttons.setVisibility(VISIBLE);
+        setBackgroundColor(color(com.google.android.material.R.attr.colorPrimaryContainer));
+        setVisibility(VISIBLE);
+    }
+
+    /** True while a question ({@link #ask}) is showing. */
+    boolean asking() {
+        return onYes != null && getVisibility() == VISIBLE;
+    }
+
+    /** Back to the offer's buttons. */
+    private void endQuestion() {
+        if (onYes == null && onNo == null) return;
+        onYes = null;
+        onNo = null;
+        addButton.setText(getResources().getString(R.string.fix_offer_add));
+        String no = getResources().getString(R.string.fix_offer_no);
+        if (noButton instanceof TextView) ((TextView) noButton).setText(no);
+        noButton.setContentDescription(no);
     }
 
     @Override

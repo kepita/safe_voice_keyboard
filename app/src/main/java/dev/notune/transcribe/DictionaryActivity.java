@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -59,13 +60,11 @@ public class DictionaryActivity extends AppCompatActivity {
 
     private static final String TAG = "DictionaryActivity";
 
-    private static final int FILTER_ALL = 0;
-    private static final int FILTER_ENGLISH = 1;
-    private static final int FILTER_INTERNATIONAL = 2;
 
     private Dictionary.Data data;
     private boolean neverTab;
-    private int filter = FILTER_ALL;
+    /** The language whose entries the list shows; null for all. */
+    private String filter;
     private String search = "";
 
     private TabLayout tabs;
@@ -121,10 +120,19 @@ public class DictionaryActivity extends AppCompatActivity {
         });
 
         ChipGroup chips = findViewById(R.id.chips_dict_filter);
+        List<String> mine = Languages.chosen(this);
+        chips.setVisibility(mine.size() > 1 ? View.VISIBLE : View.GONE);
+        for (String code : mine) {
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_filter_chip, chips, false);
+            chip.setId(View.generateViewId());
+            chip.setTag(code);
+            chip.setText(Dictionary.languageName(code));
+            chip.setCheckable(true);
+            chips.addView(chip);
+        }
         chips.setOnCheckedStateChangeListener((group, ids) -> {
-            int id = ids.isEmpty() ? R.id.chip_dict_all : ids.get(0);
-            filter = id == R.id.chip_dict_english ? FILTER_ENGLISH
-                    : id == R.id.chip_dict_international ? FILTER_INTERNATIONAL : FILTER_ALL;
+            View chip = ids.isEmpty() ? null : group.findViewById(ids.get(0));
+            filter = chip != null && chip.getTag() instanceof String ? (String) chip.getTag() : null;
             refresh();
         });
 
@@ -247,8 +255,7 @@ public class DictionaryActivity extends AppCompatActivity {
     }
 
     private boolean passes(List<String> languages, String main, String other) {
-        if (filter == FILTER_ENGLISH && !Dictionary.appliesTo(languages, true)) return false;
-        if (filter == FILTER_INTERNATIONAL && !Dictionary.appliesTo(languages, false)) return false;
+        if (filter != null && !Dictionary.appliesTo(languages, filter)) return false;
         if (search.isEmpty()) return true;
         Locale l = Locale.getDefault();
         return main.toLowerCase(l).contains(search) || other.toLowerCase(l).contains(search);
@@ -698,15 +705,16 @@ public class DictionaryActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    /** English first, then the others by name in the phone's language. */
-    private static List<String> orderedLanguages() {
+    /** Your languages first, then the others by name in the phone's language. */
+    private List<String> orderedLanguages() {
+        List<String> mine = Languages.chosen(this);
         List<String> codes = new ArrayList<>();
         for (String c : Dictionary.LANGUAGES) {
-            if (!Dictionary.ENGLISH.equals(c)) codes.add(c);
+            if (!mine.contains(c)) codes.add(c);
         }
         Collator collator = Collator.getInstance();
         codes.sort((a, b) -> collator.compare(Dictionary.languageName(a), Dictionary.languageName(b)));
-        codes.add(0, Dictionary.ENGLISH);
+        codes.addAll(0, mine);
         return codes;
     }
 

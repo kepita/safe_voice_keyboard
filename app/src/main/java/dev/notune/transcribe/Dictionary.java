@@ -48,11 +48,8 @@ final class Dictionary {
     static final String FILE = "dictionary.json";
     static final String ENGLISH = "en";
 
-    /** Languages Parakeet transcribes, the choices for an entry's languages. */
-    static final String[] LANGUAGES = {
-            "en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hr", "hu", "it",
-            "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
-    };
+    /** The choices for an entry's languages: the languages you can choose. */
+    static final String[] LANGUAGES = Languages.OFFERED;
 
     /** A word spelled exactly as given, and the spellings it replaces. */
     static final class Word {
@@ -104,7 +101,7 @@ final class Dictionary {
         try {
             if (!SecureStore.write(ctx, FILE, toJson(data))) throw new IOException("write failed");
             synchronized (Dictionary.class) {
-                cache = new Compiled[2];
+                cache.clear();
             }
             return true;
         } catch (IOException | JSONException e) {
@@ -289,22 +286,14 @@ final class Dictionary {
 
     // --- Languages -------------------------------------------------------------------
 
-    /**
-     * True if an entry with these languages applies with the EN (english) or
-     * the MULTI switch position.
-     */
-    static boolean appliesTo(List<String> languages, boolean english) {
-        if (languages.isEmpty()) return true;
-        if (english) return languages.contains(ENGLISH);
-        for (String l : languages) {
-            if (!ENGLISH.equals(l)) return true;
-        }
-        return false;
+    /** True if an entry with these languages (none = all) applies to {@code language}. */
+    static boolean appliesTo(List<String> languages, String language) {
+        return languages.isEmpty() || languages.contains(Languages.code(language));
     }
 
-    /** The voice input's current switch position: true for EN. */
-    static boolean englishNow(Context ctx) {
-        return ModelStore.startWithEnglish(ctx);
+    /** The language on the keyboard's language key. */
+    static String languageNow(Context ctx) {
+        return Languages.current(ctx);
     }
 
     /** A language's name in the phone's language, e.g. "Nederlands" → "Dutch". */
@@ -321,23 +310,23 @@ final class Dictionary {
 
     /**
      * The dictionary's part of the Auto Fix and voice edit instructions, for
-     * the EN or MULTI switch position: "" without entries. With up to
+     * the language on the key: "" without entries. With up to
      * {@link #PROMPT_ALL_MAX} entries it is the same for every text, so the
      * model keeps it read with the instructions; above that only the entries
      * found in {@code text} go in ({@code text} null, when reading ahead: none).
      */
-    static String promptBlock(Context ctx, boolean english, String text) {
-        return promptBlock(load(ctx), english, text);
+    static String promptBlock(Context ctx, String language, String text) {
+        return promptBlock(load(ctx), language, text);
     }
 
-    static String promptBlock(Data data, boolean english, String text) {
+    static String promptBlock(Data data, String language, String text) {
         List<Word> words = new ArrayList<>();
         for (Word w : data.words) {
-            if (appliesTo(w.languages, english)) words.add(w);
+            if (appliesTo(w.languages, language)) words.add(w);
         }
         List<Never> never = new ArrayList<>();
         for (Never n : data.never) {
-            if (appliesTo(n.languages, english)) never.add(n);
+            if (appliesTo(n.languages, language)) never.add(n);
         }
         if (words.size() + never.size() > PROMPT_ALL_MAX) {
             if (text == null) return "";
@@ -413,44 +402,47 @@ final class Dictionary {
         }
     }
 
-    /** Cached per switch position (0 = MULTI, 1 = EN); cleared on save. */
-    private static Compiled[] cache = new Compiled[2];
+    /** Cached per language; cleared on save. */
+    private static final Map<String, Compiled> cache = new HashMap<>();
     private static long cachedStamp;
 
-    /** Applies the dictionary to a transcription, for the EN or MULTI switch position. */
-    static Fixed apply(Context ctx, String text, boolean english) {
+    /** Applies the dictionary to a transcription in {@code language} (the language on the key). */
+    static Fixed apply(Context ctx, String text, String language) {
         if (text == null || text.isEmpty()) return new Fixed(text, 0);
-        Compiled c = compiled(ctx, english);
+        Compiled c = compiled(ctx, language);
         if (c == null) return new Fixed(text, 0);
         return apply(c, text);
     }
 
-    private static synchronized Compiled compiled(Context ctx, boolean english) {
+    private static synchronized Compiled compiled(Context ctx, String language) {
         File f = new File(ctx.getFilesDir(), FILE);
         long stamp = f.exists() ? f.lastModified() ^ (f.length() << 20) : 0;
         if (stamp != cachedStamp) {
-            cache = new Compiled[2];
+            cache.clear();
             cachedStamp = stamp;
         }
         if (stamp == 0) return null;
-        int slot = english ? 1 : 0;
-        if (cache[slot] == null) cache[slot] = compile(load(ctx), english);
-        return cache[slot].pattern == null ? null : cache[slot];
+        Compiled c = cache.get(language);
+        if (c == null) {
+            c = compile(load(ctx), language);
+            cache.put(language, c);
+        }
+        return c.pattern == null ? null : c;
     }
 
-    private static Compiled compile(Data data, boolean english) {
+    private static Compiled compile(Data data, String language) {
         Map<String, String> replacements = new HashMap<>();
         Map<String, String> patterns = new HashMap<>();
         // Never-write first: a word of My words wins over it on the same spelling.
         for (Never n : data.never) {
-            if (!appliesTo(n.languages, english)) continue;
+            if (!appliesTo(n.languages, language)) continue;
             String key = key(n.phrase);
             if (key.isEmpty()) continue;
             patterns.put(key, pattern(n.phrase, key));
             replacements.put(key, n.replacement);
         }
         for (Word w : data.words) {
-            if (!appliesTo(w.languages, english)) continue;
+            if (!appliesTo(w.languages, language)) continue;
             // The word itself fixes its capitals and spacing ("i phone" → "iPhone").
             String key = key(w.word);
             if (key.isEmpty()) continue;

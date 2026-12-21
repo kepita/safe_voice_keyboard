@@ -20,7 +20,7 @@ final class BigKeysPrefs {
     private static final String TAG = "BigKeysPrefs";
     private static final String FILE_NAME = "big_keys.properties";
 
-    /** Five quick replies: the 6th place on the Speak screen holds EN / MULTI and Read. */
+    /** Five quick replies: the 6th place on the Speak screen holds the language key and Read. */
     static final int REPLY_COUNT = 5;
     static final int EMOJI_COUNT = 4;
 
@@ -38,6 +38,7 @@ final class BigKeysPrefs {
     static final int HEIGHT_MIN = 30;
     static final int HEIGHT_MAX = 60;
     static final int HEIGHT_DEFAULT = 36;
+    /** Before 0.24.1: QWERTY (true) or AZERTY (false) for every language. */
     private static final String QWERTY = "qwerty";
     private static final String LIFT_TO_TYPE = "lift_to_type";
     private static final String FIX_ON_SPACE = "fix_on_space";
@@ -45,13 +46,12 @@ final class BigKeysPrefs {
     private static final String START_ON_SPEAK = "start_on_speak";
     /** Replies of the first Big keys build, before each voice model had its own: read as MULTI's. */
     private static final String OLD_REPLY = "reply_";
-    private static final String REPLY_EN = "reply_en_";
+    /** A language's replies: "reply_fr_0". English's were EN's ("reply_en_0") already. */
+    private static final String REPLY = "reply_";
+    /** Before 0.24: MULTI's replies, and MULTI's language (read as that language's replies). */
     private static final String REPLY_MULTI = "reply_multi_";
     private static final String MULTI_LANGUAGE = "multi_language";
-
-    /** The languages Big keys can speak: the app's translations. */
-    static final String[] LANGUAGES = {"en", "fr", "de", "es", "it", "pt", "ru"};
-    static final String DEFAULT_MULTI_LANGUAGE = "fr";
+    private static final String DEFAULT_MULTI_LANGUAGE = "fr";
     private static final String EMOJI = "emoji_";
 
     private BigKeysPrefs() {}
@@ -102,11 +102,15 @@ final class BigKeysPrefs {
         save(c, p);
     }
 
-    /** AZERTY unless chosen otherwise; QWERTY by default where French isn't the phone's language. */
-    static boolean isQwerty(Context c) {
+    /**
+     * The letters chosen for every language before 0.24.1 (Settings ›
+     * Keyboard's AZERTY / QWERTY), or null if never chosen. The languages you
+     * had keep it; each language now has its own ({@link Languages#layout}).
+     */
+    static KeyLayout layoutBefore(Context c) {
         String v = load(c).getProperty(QWERTY);
-        if (v != null) return v.equals("true");
-        return !"fr".equals(Locale.getDefault().getLanguage());
+        if (v == null) return null;
+        return v.equals("true") ? KeyLayout.QWERTY : KeyLayout.AZERTY;
     }
 
     static boolean liftToType(Context c) {
@@ -131,27 +135,21 @@ final class BigKeysPrefs {
         return load(c).getProperty(START_ON_SPEAK, "true").equals("true");
     }
 
-    /** The language of Big keys with the MULTI voice model (French unless chosen otherwise). */
-    static String multiLanguage(Context c) {
-        String v = load(c).getProperty(MULTI_LANGUAGE, DEFAULT_MULTI_LANGUAGE);
-        for (String l : LANGUAGES) {
-            if (l.equals(v)) return v;
-        }
-        return DEFAULT_MULTI_LANGUAGE;
+    /**
+     * Your languages from the EN / MULTI settings of before 0.24 (see
+     * {@link Languages#migrate}), or null if none was set.
+     */
+    static Languages.State migrateLanguages(Context c) {
+        return Languages.migrate(load(c).getProperty(MULTI_LANGUAGE), ModelStore.ensureValidEnglishSelection(c),
+                ModelStore.useEnglish(c), ModelStore.activeModel(c));
     }
 
-    static void setMultiLanguage(Context c, String language) {
-        Properties p = load(c);
-        p.setProperty(MULTI_LANGUAGE, language);
-        save(c, p);
+    /** Big keys' words are in the language on the language key. */
+    static Locale locale(String language) {
+        return Locale.forLanguageTag(language);
     }
 
-    /** Big keys' words follow the voice model: English for EN, the MULTI language otherwise. */
-    static Locale locale(Context c, boolean english) {
-        return Locale.forLanguageTag(english ? "en" : multiLanguage(c));
-    }
-
-    /** A context whose texts are in Big keys' language for this voice model. */
+    /** A context whose texts are in Big keys' language (English where the app has no translation). */
     static Context localized(Context base, Locale locale) {
         android.content.res.Configuration config =
                 new android.content.res.Configuration(base.getResources().getConfiguration());
@@ -161,24 +159,28 @@ final class BigKeysPrefs {
     }
 
     /**
-     * The six quick replies of a voice model (each has its own): the user's
-     * own, or the defaults of the language {@code c}'s resources are in.
+     * The quick replies of a language (each has its own): the user's own, or
+     * the defaults of the language {@code c}'s resources are in.
      */
-    static String[] replies(Context c, boolean english) {
+    static String[] replies(Context c, String language) {
         Properties p = load(c);
         String[] defaults = c.getResources().getStringArray(R.array.big_keys_default_replies);
         String[] out = new String[REPLY_COUNT];
         for (int i = 0; i < REPLY_COUNT; i++) {
-            String v = own(p, english, i);
+            String v = own(p, language, i);
             out[i] = v != null ? v : i < defaults.length ? defaults[i] : "";
         }
         return out;
     }
 
     /** The user's own text for a reply, or null for the default. */
-    private static String own(Properties p, boolean english, int i) {
-        String v = p.getProperty((english ? REPLY_EN : REPLY_MULTI) + i);
-        if (v == null && !english) v = p.getProperty(OLD_REPLY + i);
+    private static String own(Properties p, String language, int i) {
+        String v = p.getProperty(REPLY + language + "_" + i);
+        if (v == null && language.equals(p.getProperty(MULTI_LANGUAGE, DEFAULT_MULTI_LANGUAGE))) {
+            // Written with MULTI before 0.24 (or in the first build).
+            v = p.getProperty(REPLY_MULTI + i);
+            if (v == null) v = p.getProperty(OLD_REPLY + i);
+        }
         return v != null && !v.trim().isEmpty() ? v.trim() : null;
     }
 
@@ -191,16 +193,18 @@ final class BigKeysPrefs {
         return out;
     }
 
-    static void setQwerty(Context c, boolean on) { set(c, QWERTY, on); }
     static void setLiftToType(Context c, boolean on) { set(c, LIFT_TO_TYPE, on); }
     static void setStartOnSpeak(Context c, boolean on) { set(c, START_ON_SPEAK, on); }
     /** An empty text goes back to the default reply. */
-    static void setReply(Context c, boolean english, int i, String text) {
+    static void setReply(Context c, String language, int i, String text) {
         Properties p = load(c);
-        String key = (english ? REPLY_EN : REPLY_MULTI) + i;
+        String key = REPLY + language + "_" + i;
         if (text == null || text.trim().isEmpty()) p.remove(key);
         else p.setProperty(key, text.trim());
-        if (!english) p.remove(OLD_REPLY + i);
+        if (language.equals(p.getProperty(MULTI_LANGUAGE, DEFAULT_MULTI_LANGUAGE))) {
+            p.remove(REPLY_MULTI + i);
+            p.remove(OLD_REPLY + i);
+        }
         save(c, p);
     }
 

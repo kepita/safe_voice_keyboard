@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One model in the Models screen: name, size, delete, and its roles.
-     International = the main model used everywhere (exactly one);
-     English = the optional model voice input can switch to (at most one). -->
+<!-- One model in the Models screen: name, size, delete, and which of your
+     languages use it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -46,23 +45,11 @@
             android:contentDescription="@string/models_delete"/>
     </LinearLayout>
 
-    <com.google.android.material.chip.ChipGroup
+    <!-- Which of your languages use it (Settings › Languages decides). -->
+    <TextView
+        android:id="@+id/txt_model_used"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:chipSpacingHorizontal="8dp">
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_international"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/model_choice_international"/>
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_english"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/model_choice_english"/>
-    </com.google.android.material.chip.ChipGroup>
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorPrimary"/>
 </LinearLayout>

@@ -21,7 +21,7 @@ final class Keys {
     final LearnedWords learned = new LearnedWords();
     /** The voice model and the word list: "en" or "fr". */
     final String language;
-    final boolean qwerty;
+    final KeyLayout qwerty;
     boolean fixOnSpace;
     private long now = 10_000;
 
@@ -30,7 +30,7 @@ final class Keys {
 
     Keys(String language) {
         this.language = language;
-        this.qwerty = "en".equals(language);
+        this.qwerty = "en".equals(language) ? KeyLayout.QWERTY : KeyLayout.AZERTY;
     }
 
     final FixedWords.Lookup lookup = new FixedWords.Lookup() {

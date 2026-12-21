@@ -118,6 +118,55 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Your languages: opens LanguagesActivity. Asks to check them until saved once. -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:contentPadding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:gravity="center_vertical"
+                        app:drawableStartCompat="@drawable/ic_language"
+                        android:drawablePadding="12dp"
+                        app:drawableTint="?attr/colorPrimary"
+                        android:text="@string/languages_title"
+                        android:textAppearance="?attr/textAppearanceTitleLarge"/>
+
+                    <!-- "French · English", set in MainActivity. -->
+                    <TextView
+                        android:id="@+id/text_languages"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:id="@+id/text_languages_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/languages_card_desc"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"/>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_languages"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/btn_languages"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- 2. Speech model card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -163,9 +212,8 @@
                             app:tint="?attr/colorError"/>
                     </LinearLayout>
 
-                    <!-- The models in use: one line per role (International, and
-                         English when one is set). Shown while a model is
-                         available (set in MainActivity). -->
+                    <!-- The models in use: one line per language of yours.
+                         Shown while a model is available (set in MainActivity). -->
                     <TextView
                         android:id="@+id/text_active_models"
                         android:layout_width="match_parent"
@@ -394,42 +442,32 @@
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textColor="?attr/colorPrimary"/>
 
-                    <!-- Letters: AZERTY or QWERTY -->
+                    <!-- Letters: each language's layout, set in Your languages (summary set in MainActivity). -->
                     <LinearLayout
+                        android:id="@+id/row_big_letters"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:orientation="vertical"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:text="@string/big_keys_letters"
                             android:textAppearance="?attr/textAppearanceBodyLarge"/>
 
-                        <com.google.android.material.button.MaterialButtonToggleGroup
-                            android:id="@+id/toggle_big_letters"
+                        <TextView
+                            android:id="@+id/text_big_letters"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            app:singleSelection="true"
-                            app:selectionRequired="true">
-
-                            <Button
-                                android:id="@+id/btn_big_azerty"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/big_keys_azerty"/>
-
-                            <Button
-                                android:id="@+id/btn_big_qwerty"
-                                style="?attr/materialButtonOutlinedStyle"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/big_keys_qwerty"/>
-                        </com.google.android.material.button.MaterialButtonToggleGroup>
+                            android:layout_marginTop="2dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorPrimary"/>
                     </LinearLayout>
 
                     <!-- Type when the finger lifts -->

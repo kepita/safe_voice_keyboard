@@ -45,20 +45,8 @@
     <string name="models_no_browser">No browser found to open the link.</string>
     <string name="models_delete">Delete model</string>
     <string name="models_delete_confirm">Delete %1$s from the app\'s storage?</string>
-    <string name="models_roles_hint">Tap International on the model to use everywhere. Optionally tap English on a second, English-only model (e.g. Parakeet Unified EN 0.6B from “Where to get models”): the voice keyboard and the voice-input panel then show an International / English switch while you dictate. Shared files and the system speech service always use the International model. After each dictation, the model you didn\'t use is unloaded to save memory, so the first dictation after switching takes a moment longer.</string>
-    <string name="models_use_as_title">Use %1$s as</string>
-    <string name="models_use_as_international">International: the main model, used everywhere</string>
-    <string name="models_use_as_english">English: switch to it while dictating</string>
-    <string name="models_use_as_none">Just import for now</string>
-    <string name="models_english_saved">English model saved. Switch to it while recording.</string>
-    <string name="models_english_removed">English model turned off</string>
-    <string name="model_choice_english">English</string>
-    <string name="model_choice_international">International</string>
+    <string name="models_roles_hint">Each of your languages uses the best model installed for it, or the one you choose in Your languages. The language key on the Speak screen picks the language, and with it the model: switching to a language with another model loads it, which takes a moment.</string>
     <string name="main_model_role">"%1$s: "</string>
-    <string name="models_language_section">Language</string>
-    <string name="models_language_desc">The language passed to the model. “Automatic” lets the model decide. Whisper and other models that can be told the language follow it; Parakeet models always detect the language themselves and ignore this setting. Languages the active model doesn\'t support are ignored.</string>
-    <string name="models_language_auto">Automatic</string>
-    <string name="models_language_saved">Language saved</string>
     <string name="btn_models">Manage speech models</string>
     <string name="models_threads_section">CPU threads</string>
     <string name="models_threads_desc">Threads used for transcription. “Automatic” picks a value based on this device\'s CPU. If transcription is slow, try different values; more threads is not always faster.</string>
@@ -96,8 +84,6 @@
     <string name="voice_no_speech">No speech recognized</string>
     <string name="voice_processing">Processing…</string>
     <string name="ime_tap_to_record">Tap to record</string>
-    <string name="ime_model_english_short" translatable="false">EN</string>
-    <string name="ime_model_international_short" translatable="false">MULTI</string>
     <string name="ime_layout_numbers_short" translatable="false">123</string>
     <string name="ime_dot">Full stop, hold for more punctuation</string>
     <string name="ime_punctuation">Punctuation</string>
@@ -271,7 +257,7 @@
     <string name="model_tag_extra_light">Extra light</string>
     <string name="models_other_name">Other models</string>
     <string name="models_other_desc">Browse the full list on Hugging Face</string>
-    <string name="model_desc_unified_best">English only · the most accurate for English; recommended English model</string>
+    <string name="model_desc_unified_best">English only · the most accurate for English</string>
     <string name="model_desc_unified_light">English only · uses less memory, nearly the same accuracy</string>
     <string name="model_desc_parakeet110m">English only · very small and fast, less accurate</string>
     <string name="model_desc_ultra_best">25 European languages · the most accurate for them; recommended</string>
@@ -291,8 +277,6 @@
     <string name="dictionary_words_intro">Spelled exactly as you type them, in every dictation. Under Also heard as, add how the speech model writes them instead.</string>
     <string name="dictionary_never_intro">Words or phrases that are never written: removed, or replaced by your text.</string>
     <string name="dictionary_filter_all">All</string>
-    <string name="dictionary_filter_english">English</string>
-    <string name="dictionary_filter_international">International</string>
     <string name="dictionary_search">Search</string>
     <string name="dictionary_empty_words">No words yet. Add names, places or terms the speech model gets wrong.</string>
     <string name="dictionary_empty_never">Nothing yet. Add fillers or phrases you never want written.</string>
@@ -409,10 +393,10 @@
     <string name="settings_keyboard">Keyboard</string>
     <string name="settings_dictation">Dictation</string>
     <string name="settings_theme">Theme</string>
-    <string name="speak_card_desc">What your keys say: the quick replies and favourite emoji on the Speak screen, for EN and MULTI.</string>
+    <string name="speak_card_desc">What your keys say: the quick replies and favourite emoji on the Speak screen, for each of your languages.</string>
     <string name="speak_card_edit">Edit the Speak screen</string>
     <string name="big_keys_replies">Quick replies</string>
-    <string name="big_keys_replies_hint">Five phrases, one key each, in this order. Each voice model, EN and MULTI, has its own five, in its language. Leave one empty to get the suggestion back. Five, not six: the 6th place holds the Read key, and EN / MULTI when both voice models are installed.</string>
+    <string name="big_keys_replies_hint">Five phrases, one key each, in this order. Each of your languages has its own five. Leave one empty to get the suggestion back. Five, not six: the 6th place holds the Read key, and the language key when you have more than one language.</string>
     <string name="big_keys_reply_n">Quick reply %1$d</string>
     <string name="big_keys_emoji">Favourite emoji</string>
     <string name="big_keys_emoji_hint">Tap one to change it.</string>
@@ -448,17 +432,11 @@
     <string name="big_clip_title">Copied recently · tap to add</string>
     <string name="big_clip_empty">Nothing copied yet</string>
     <string name="big_clip_back">Back</string>
-    <string name="big_model_english">Voice model: English. Tap for multilingual.</string>
-    <string name="big_model_multi">Voice model: multilingual. Tap for English.</string>
     <string name="big_next_layout">Next keyboard: %1$s</string>
     <string name="big_board_desc">Keys: press, slide to the right key, lift to type</string>
     <string name="big_layout_symbols_short" translatable="false">@#€</string>
-    <string name="big_keys_azerty" translatable="false">AZERTY</string>
-    <string name="big_keys_qwerty" translatable="false">QWERTY</string>
     <!-- The speak screen's quick replies until the user writes their own: short and everyday. -->
     <string name="ime_model_hold_desc">Hold to switch keyboard</string>
-    <string name="big_keys_multi_language">Language with MULTI</string>
-    <string name="big_keys_multi_language_desc">The keyboard\'s words and reading voice when voice input is on MULTI. EN always uses English.</string>
     <string name="big_keys_replies_for">Replies for</string>
     <string name="big_space_desc">Space. Hold for settings</string>
     <string name="big_menu_title">Keyboards · tap to choose</string>
@@ -498,4 +476,38 @@
     <string name="dictionary_exclusions_desc">Words you said no to when the keyboard offered them. Turn one on to add it to your words after all, with how it was heard.</string>
     <string name="dictionary_exclusion_add">Add %1$s to your words</string>
     <string name="dictionary_exclusion_added">%1$s added to your words</string>
+    <string name="languages_title">Your languages</string>
+    <string name="languages_desc">The languages you speak. The language key on the Speak screen goes round them in this order, and the keys, word suggestions and dictionary words follow the language on the key. Tap a language to choose its speech model.</string>
+    <string name="languages_add">Add a language</string>
+    <string name="languages_confirm">These are my languages</string>
+    <string name="languages_only_mine">Only my languages</string>
+    <string name="languages_only_mine_desc">When a dictation comes out in a language that isn\'t one of yours, the keyboard asks before typing it. It looks at the letters and the most common words of the text, on the phone.</string>
+    <string name="languages_on_key">%1$s · on the key</string>
+    <string name="languages_move_up">Move %1$s up</string>
+    <string name="languages_remove">Remove %1$s</string>
+    <string name="languages_no_model">No installed speech model writes it</string>
+    <string name="languages_no_model_desc">None of your speech models writes %1$s. Add one that does in Speech models: Whisper writes almost every language.</string>
+    <string name="languages_model_chosen">Model: %1$s</string>
+    <string name="languages_model_auto">Model: %1$s (automatic)</string>
+    <string name="languages_model_automatic">Automatic: the best installed (%1$s)</string>
+    <string name="languages_model_title">Speech model for %1$s</string>
+    <string name="languages_phone">%1$s (phone language)</string>
+    <string name="languages_needs_model">%1$s · needs another speech model</string>
+    <string name="languages_card_desc">The language key on the Speak screen goes round them. Each one has its own speech model.</string>
+    <string name="languages_card_check">These are your phone\'s languages. Check that they are the ones you speak.</string>
+    <string name="btn_languages">Choose languages</string>
+    <string name="big_language_key">Language: %1$s. Tap for your next language.</string>
+    <string name="language_check_heard">Heard in %1$s, not one of your languages.</string>
+    <string name="language_check_heard_unknown">This came out in another language, not one of yours.</string>
+    <string name="language_check_quote">“%1$s”</string>
+    <string name="language_check_keep">Type it anyway</string>
+    <string name="language_check_again">Speak again</string>
+    <string name="models_used_for">Used for: %1$s</string>
+    <string name="models_used_none">Not used by your languages</string>
+    <string name="models_use_for_title">Use %1$s for</string>
+    <string name="languages_letters">Letters: %1$s</string>
+    <string name="languages_choose_model">Speech model</string>
+    <string name="languages_choose_letters">Letters: AZERTY, QWERTY or QWERTZ</string>
+    <string name="languages_letters_title">Letters for %1$s</string>
+    <string name="big_keys_letters_of" translatable="false">%1$s %2$s</string>
 </resources>

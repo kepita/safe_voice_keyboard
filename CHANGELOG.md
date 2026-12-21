@@ -2,6 +2,15 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.24.1 – 2026-12-21
+_Builds 0.24.0 to 0.24.1._
+- Each language has its own letters: AZERTY, QWERTY or QWERTZ, set by tapping it in *Your languages*. A language starts on its usual one (AZERTY for French, QWERTZ for German and Central Europe, QWERTY otherwise); the languages you had keep the AZERTY or QWERTY chosen before. Slips of the finger are judged on the language's own letters. Settings › Keyboard shows each language's letters. Hold N for ñ and S for ß.
+- Your languages: the home screen's new card lists the languages you speak (at first your phone's own), in your order. With more than one, a language key (FR, EN, NL…) takes EN / MULTI's place on the Speak screen: a tap for your next language, hold for another keyboard. No language is special, English included.
+- Each language has its own speech model: the best installed one for it, or the one you choose in *Your languages*. The Speech models list says which languages use each model; an import asks which languages it is for. The language hint setting is gone: the language on the key is the hint.
+- The keys, quick replies (each language has its own), word suggestions (English and French) and dictionary words follow the language on the key; the dictionary's filter shows your languages.
+- Only my languages (on by default): a dictation that comes out in a language that isn't one of yours asks first, *Type it anyway* or *Speak again*. Checked on the phone from the letters and the most common words (a Dutch list added).
+- EN / MULTI becomes your languages on update: MULTI's language with the main model, and English with the English model.
+
 ## 0.23.1 – 2026-12-21
 _Builds 0.23.0 to 0.23.1._
 - Fix on space: the space bar writes the middle suggestion, and never a word that doesn't exist unless you choose it: a word you're typing is finished (bonj → bonjour) or fixed (thnak → thank). Your letters as typed stay on the far-left key; picking them offers the word for My words.

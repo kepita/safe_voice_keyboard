@@ -43,19 +43,19 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private TextView statusView;
-    // "Add a fixed word": the dictated text of this field, the language of
-    // the voice model that made it, and the dictated letters being replaced
+    // "Add a fixed word": the dictated text of this field, the language it
+    // was dictated in, and the dictated letters being replaced
     // by typed ones (both cleared when the word ends or the edit stops being
     // a fix). Kept in memory only, never stored or counted.
     private final TypingFix fix = new TypingFix();
-    private boolean dictatedEnglish;
+    private String dictatedLanguage = "en";
     /** The strip above the keys that offers to add a fixed word. */
     private FixOfferStrip fixStrip;
 
     private int layoutMode = LAYOUT_VOICE;
     /** The Speak key can start a recording (not while a dictation is being transcribed). */
     private boolean speakEnabled = true;
-    /** EN / MULTI can be switched (until the recording's transcription starts). */
+    /** The language key can be switched (until the recording's transcription starts). */
     private boolean modelSwitchEnabled = true;
     private android.widget.PopupWindow punctuationPopup;
     private View inputView;
@@ -63,8 +63,10 @@ public class RustInputMethodService extends InputMethodService {
     private BigKeysView bigKeys;
     /** The Big keys settings the view was built with (rebuilt when they change). */
     private long bigKeysStamp;
-    /** The voice model the Big keys were built for (their language follows it). */
-    private boolean bigKeysEnglish;
+    /** Your languages as the view was built (their letters may change in the app). */
+    private long languagesStamp;
+    /** The language on the language key when the Big keys were built (their words are in it). */
+    private String bigKeysLanguage = "en";
     /** The Big keys' language. */
     private Locale bigKeysLocale;
     /** Auto Fix A/B (debug mode): both answers over the keys. */
@@ -168,7 +170,8 @@ public class RustInputMethodService extends InputMethodService {
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm != null) cm.addPrimaryClipChangedListener(clipListener);
         try {
-            initNative(this, ModelStore.startWithEnglish(this));
+            Languages.apply(this);
+            initNative(this);
         } catch (Throwable t) {
             // Native may be unavailable (e.g. wrong-ABI emulator); don't crash the IME.
             Log.e(TAG, "Error in initNative", t);
@@ -320,7 +323,7 @@ public class RustInputMethodService extends InputMethodService {
 
     private void noteDictation(String text) {
         fix.noteDictation(text);
-        dictatedEnglish = ModelStore.startWithEnglish(this);
+        dictatedLanguage = Languages.current(this);
     }
 
     private void fixReset() {
@@ -389,11 +392,11 @@ public class RustInputMethodService extends InputMethodService {
         LearnedWords learned = LearnedWords.peek(this);
         if (data == null || learned == null || fixStrip == null) return;
         String typedWord = word;
-        String dictionaryLanguage = bigKeysEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
+        String dictionaryLanguage = bigKeysLanguage;
         FixedWords.Offer offer;
         synchronized (learned) {
             offer = FixedWords.typedWord(FixedWords.lookup(this), data, context[0], context[1], typedWord,
-                    BigKeysPrefs.isQwerty(this), myWords(),
+                    keyLayout(), myWords(),
                     BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
                     learned.hiddenNorms(), dictionaryLanguage, chosen);
         }
@@ -403,7 +406,7 @@ public class RustInputMethodService extends InputMethodService {
     /**
      * The word typed over dictated text is finished (a space, a mark, Send,
      * the cursor moving away): offer it, if {@link FixedWords#decide} says so,
-     * in the language of the voice model that misheard it. {@code at} is
+     * in the language it was dictated in. {@code at} is
      * where the fix was made when the cursor has moved away since, else -1.
      */
     private void finishFixWord(int at) {
@@ -432,7 +435,7 @@ public class RustInputMethodService extends InputMethodService {
         if (done.before.endsWith(done.start)) {
             unlearnHeard(done.before.substring(0, done.before.length() - done.start.length()), done.heard);
         }
-        String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
+        String language = dictatedLanguage;
         FixedWords.Offer offer = FixedWords.decide(this, done.word, done.heard, language, done.nameLike());
         if (offer == null) return false;
         fixStrip.show(offer);
@@ -497,10 +500,14 @@ public class RustInputMethodService extends InputMethodService {
     private long myWordsStamp = -1;
     private final Runnable refreshSuggestions = this::refreshSuggestions;
 
-    /** The word data: English with EN, French with MULTI in French; none otherwise. */
+    /** The letters of the language on the key (the suggestions tell slips by them). */
+    private KeyLayout keyLayout() {
+        return Languages.layout(this, bigKeysLanguage);
+    }
+
+    /** The word data of the language on the key: English and French have some; others none. */
     private String suggestLanguage() {
-        if (bigKeysEnglish) return "en";
-        return "fr".equals(BigKeysPrefs.multiLanguage(this)) ? "fr" : null;
+        return "en".equals(bigKeysLanguage) || "fr".equals(bigKeysLanguage) ? bigKeysLanguage : null;
     }
 
     /** On the letters, in a text field that isn't for an address, a password or numbers. */
@@ -557,7 +564,7 @@ public class RustInputMethodService extends InputMethodService {
         boolean learn;
         List<String> myWords;
         java.util.Set<String> hidden;
-        boolean qwerty;
+        KeyLayout layout;
         // The letters' bar: the word being typed ("" after a space) and the two words before.
         boolean letters;
         String typed = "";
@@ -614,7 +621,7 @@ public class RustInputMethodService extends InputMethodService {
                 job.learn = BigKeysPrefs.learnTyping(this);
                 job.myWords = new ArrayList<>(myWords());
                 job.hidden = learned.hiddenNorms();
-                job.qwerty = BigKeysPrefs.isQwerty(this);
+                job.layout = keyLayout();
                 CharSequence b = ic.getTextBeforeCursor(120, 0);
                 String before = b == null ? "" : b.toString();
                 String w = wordBeforeCursor(ic);
@@ -647,10 +654,10 @@ public class RustInputMethodService extends InputMethodService {
                 }
                 if (job.speakTouched != null) {
                     job.speak = true;
-                    job.n = bigKeysModelOffered() ? 5 : 6;
+                    job.n = languageKeyOffered() ? 5 : 6;
                 } else if (wantSpeak && (sel == null || sel.length() == 0) && !atSentenceStart(before)) {
                     job.speak = true;
-                    job.n = bigKeysModelOffered() ? 5 : 6;
+                    job.n = languageKeyOffered() ? 5 : 6;
                     if (lastSpoken != null && lastSpoken[1].equals(before)) {
                         String trimmed = before.replaceAll("\\s+$", "");
                         job.heard = lastSpoken[0];
@@ -688,23 +695,23 @@ public class RustInputMethodService extends InputMethodService {
                 if (job.lettersTouched != null) {
                     TouchedWord t = job.lettersTouched;
                     String[] c = contextWords(t.before);
-                    job.lettersList = job.data.touched(c[0], c[1], t.word, t.next(), job.qwerty, WordSuggest.SHOWN,
+                    job.lettersList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, WordSuggest.SHOWN,
                             job.myWords, mine, job.hidden);
                 } else if (job.letters) {
                     job.lettersList = job.typed.isEmpty()
                             ? job.data.next(job.context[0], job.context[1], WordSuggest.SHOWN, job.myWords, mine, job.hidden)
-                            : job.data.typing(job.context[0], job.context[1], job.typed, job.qwerty, job.myWords,
+                            : job.data.typing(job.context[0], job.context[1], job.typed, job.layout, job.myWords,
                                     mine, job.hidden);
                     if (job.fixOnSpace && !job.typed.isEmpty()) {
                         job.lettersList = spaceFirst(job.lettersList, job.typed, SpaceFix.spaceWord(job.data,
-                                job.context[0], job.context[1], job.typed, job.qwerty, job.myWords, mine,
+                                job.context[0], job.context[1], job.typed, job.layout, job.myWords, mine,
                                 job.hidden, job.nameLike));
                     }
                 }
                 if (job.speakTouched != null) {
                     TouchedWord t = job.speakTouched;
                     String[] c = contextWords(t.before);
-                    job.speakList = job.data.touched(c[0], c[1], t.word, t.next(), job.qwerty, job.n,
+                    job.speakList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, job.n,
                             job.myWords, mine, job.hidden);
                 } else if (job.speak) {
                     List<WordSuggest.Suggestion> list = Collections.emptyList();
@@ -718,7 +725,7 @@ public class RustInputMethodService extends InputMethodService {
                         if (job.speakWord != null && !job.speakWord.isEmpty()) {
                             // A word being written or corrected (letters deleted): finish or fix it,
                             // as on the letters.
-                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.qwerty,
+                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.layout,
                                     job.myWords, mine, job.hidden, job.n);
                             job.speakTypedOut = job.speakWord;
                         } else {
@@ -842,16 +849,16 @@ public class RustInputMethodService extends InputMethodService {
         Metrics.recordSuggestion(this, layout, Metrics.SuggestKind.SPOKEN);
         historyAfter(ic, EditHistory.Kind.STEP);
         if (dictatedWord && fixStrip != null) {
-            String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
+            String language = dictatedLanguage;
             boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !atSentenceStart(t.before);
             FixedWords.Offer offer = FixedWords.decide(this, word, t.word, language, nameLike);
             if (offer != null) fixStrip.show(offer);
         }
     }
 
-    /** True while the EN / MULTI key is on the Speak screen (the English model is installed). */
-    private boolean bigKeysModelOffered() {
-        return ModelStore.hasEnglishModel(this);
+    /** True while the language key is on the Speak screen (you have more than one language). */
+    private boolean languageKeyOffered() {
+        return Languages.chosen(this).size() > 1;
     }
 
     /**
@@ -890,7 +897,7 @@ public class RustInputMethodService extends InputMethodService {
             outcomes.onEdit(Metrics.Edit.SUGGESTION);
             Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.SPOKEN);
             historyAfter(ic, EditHistory.Kind.STEP);
-            String language = dictatedEnglish ? Dictionary.ENGLISH : BigKeysPrefs.multiLanguage(this);
+            String language = dictatedLanguage;
             String trimmed = before.replaceAll("\\s+$", "");
             String start = trimmed.substring(0, trimmed.length() - heard.length());
             boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !atSentenceStart(start);
@@ -966,7 +973,7 @@ public class RustInputMethodService extends InputMethodService {
         String[] context = contextWords(upTo);
         boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !atSentenceStart(upTo);
         synchronized (learned) {
-            return SpaceFix.spaceWord(data, context[0], context[1], typed, BigKeysPrefs.isQwerty(this),
+            return SpaceFix.spaceWord(data, context[0], context[1], typed, keyLayout(),
                     myWords(), BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
                     learned.hiddenNorms(), nameLike);
         }
@@ -1291,7 +1298,7 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** The switch-keyboard key, or EN / MULTI held: a recording is written first. */
+    /** The switch-keyboard key, or the language key held: a recording is written first. */
     private void onSwitchKeyboardKey() {
         if (isRecording) {
             pendingSwitchBack = true;
@@ -1441,15 +1448,16 @@ public class RustInputMethodService extends InputMethodService {
             return;
         }
         try {
-            setModelChoice(ModelStore.startWithEnglish(this));
+            Languages.apply(this);
+            modelChanged();
         } catch (Throwable t) {
             Log.w(TAG, "warm-up failed", t);
         }
     }
 
     /**
-     * Starts capture with the model choice currently saved (it may have been
-     * changed in the app since the switch was last shown).
+     * Starts capture with the language on the key and its model (they may
+     * have been changed in the app since the keys were last shown).
      */
     private void beginRecording() {
         stopReading();
@@ -1457,7 +1465,8 @@ public class RustInputMethodService extends InputMethodService {
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
         refreshBigKeys();
-        setModelChoice(ModelStore.startWithEnglish(this));
+        Languages.apply(this);
+        modelChanged();
         startRecording();
     }
 
@@ -1599,15 +1608,16 @@ public class RustInputMethodService extends InputMethodService {
         // (long-lived) keyboard service stayed alive, so it matches the app
         // setting.
         // Also when the keyboard's settings changed.
-        // Big keys also follow the voice model's language, which may have been
-        // switched in the app.
+        // Big keys also follow the language on the key, which may have been
+        // changed in the app.
         if (inputView != null
                 && (ThemePrefs.isNight(ThemePrefs.wrapForNight(this, ThemePrefs.getMode(this))) != viewIsNight
                         || BigKeysPrefs.stamp(this) != bigKeysStamp
-                        || (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish))) {
+                        || Languages.stamp(this) != languagesStamp
+                        || (bigKeys != null && !Languages.current(this).equals(bigKeysLanguage)))) {
             rebuildInputView();
         }
-        // The English model may have been added or removed in the app.
+        // Languages may have been added or removed in the app.
         if (!isRecording) refreshBigKeys();
         // Another field, or the same one again: is its text already clean?
         if (mainHandler != null) {
@@ -1688,23 +1698,23 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * Switches between the English and the international model. Allowed
-     * until the recording stops: the model selected then transcribes it.
+     * Puts your next language on the language key, and with it its model.
+     * Allowed until the recording stops: the language on the key then
+     * transcribes it.
      */
-    private void switchModel() {
-        boolean english = !ModelStore.useEnglish(this);
-        ModelStore.setUseEnglish(this, english);
+    private void switchLanguage() {
+        Languages.rotate(this);
         try {
-            setModelChoice(english);
+            modelChanged();
         } catch (Throwable t) {
-            Log.e(TAG, "setModelChoice failed", t);
+            Log.e(TAG, "modelChanged failed", t);
         }
         refreshBigKeys();
-        // Big keys speak the model's language: redraw them in it.
+        // Big keys speak the key's language: redraw them in it.
         // (Posted: the key that was tapped belongs to the view being replaced.)
-        if (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish) {
+        if (bigKeys != null && !Languages.current(this).equals(bigKeysLanguage)) {
             mainHandler.post(() -> {
-                if (bigKeys != null && ModelStore.startWithEnglish(this) != bigKeysEnglish) rebuildInputView();
+                if (bigKeys != null && !Languages.current(this).equals(bigKeysLanguage)) rebuildInputView();
             });
         }
     }
@@ -1784,6 +1794,8 @@ public class RustInputMethodService extends InputMethodService {
         ACCENTS.put("o", new String[] {"ô", "ö", "ó", "ò", "œ"});
         ACCENTS.put("u", new String[] {"ù", "û", "ü", "ú"});
         ACCENTS.put("c", new String[] {"ç"});
+        ACCENTS.put("n", new String[] {"ñ"});
+        ACCENTS.put("s", new String[] {"ß"});
     }
 
     /** A layout key was tapped. */
@@ -2101,10 +2113,10 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys = null;
         bigKeysLocale = null;
         bigKeysStamp = BigKeysPrefs.stamp(this);
-        // Their words follow the voice model: English for EN, French (or the
-        // chosen language) for MULTI.
-        bigKeysEnglish = ModelStore.startWithEnglish(this);
-        bigKeysLocale = BigKeysPrefs.locale(this, bigKeysEnglish);
+        languagesStamp = Languages.stamp(this);
+        // Their words are in the language on the language key.
+        bigKeysLanguage = Languages.current(this);
+        bigKeysLocale = BigKeysPrefs.locale(bigKeysLanguage);
         Context keys = themed(BigKeysPrefs.localized(night, bigKeysLocale));
         float dp = getResources().getDisplayMetrics().density;
         int pad = Math.round(6 * dp);
@@ -2112,14 +2124,14 @@ public class RustInputMethodService extends InputMethodService {
         int screen = getResources().getDisplayMetrics().heightPixels;
         float share = BigKeysPrefs.heightPercent(this) / 100f;
         int height = Math.round(Math.max(screen * share - 2 * pad, 220 * dp));
-        bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysEnglish, height);
+        bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysLanguage, height);
         bigKeys.setEnterLabel(bigEnterLabel(getCurrentInputEditorInfo()));
         root.addView(bigKeys);
         // Auto Fix A/B (debug mode) shows over the Speak screen.
         abPanel = new AbPanel(bigKeys.abPanelView(), bigKeys.abPanelContent(), true, abListener);
     }
 
-    /** What the Big keys show: the Speak and Edit keys' states, EN / MULTI. */
+    /** What the Big keys show: the Speak and Edit keys' states, the language key. */
     private void refreshBigKeys() {
         if (bigKeys == null) return;
         int state;
@@ -2150,9 +2162,8 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys.setEditKey(LlmStore.hasModel(this), isRecording && voiceEditPending, !editBusy);
         bigKeys.setFixKey(LlmStore.hasModel(this), cleanupRunning,
                 !(isRecording || cleanupRunning || dictationBusy() || alreadyClean));
-        boolean offered = ModelStore.hasEnglishModel(this);
-        bigKeys.setModel(offered, offered && ModelStore.useEnglish(this),
-                modelSwitchEnabled);
+        bigKeys.setLanguageKey(languageKeyOffered(), Languages.label(Languages.current(this)),
+                Languages.name(Languages.current(this)), modelSwitchEnabled);
     }
 
     /** Messages that can show under the Big keys' Speak key. */
@@ -2346,8 +2357,8 @@ public class RustInputMethodService extends InputMethodService {
         }
 
         @Override
-        public void switchModel() {
-            RustInputMethodService.this.switchModel();
+        public void switchLanguage() {
+            RustInputMethodService.this.switchLanguage();
         }
 
         @Override
@@ -2668,12 +2679,13 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // Native methods
-    private native void initNative(RustInputMethodService service, boolean useEnglish);
+    private native void initNative(RustInputMethodService service);
     private native void cleanupNative(RustInputMethodService self);
     private native void startRecording();
     private native void stopRecording();
     private native void cancelRecording();
-    private native void setModelChoice(boolean useEnglish);
+    /** The language on the key (and maybe its model) changed: load its model now. */
+    private native void modelChanged();
 
     // Called from Rust
     public void onStatusUpdate(String status) {
@@ -2750,46 +2762,104 @@ public class RustInputMethodService extends InputMethodService {
     public void onTextTranscribed(String transcribed) {
         mainHandler.post(() -> {
             dictationInFlight = false;
-            // The user's dictionary first, for the switch position that transcribed it.
             EditorInfo editor = getCurrentInputEditorInfo();
             // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
             boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions)
                     || isEmailField(editor);
-            Dictionary.Fixed fixed = raw ? new Dictionary.Fixed(transcribed, 0)
-                    : Dictionary.apply(this, transcribed, Dictionary.englishNow(this));
-            String text = fixed.text;
-            if (voiceEditPending) {
-                // The recording was an instruction for the voice edit key.
-                voiceEditPending = false;
-                applyVoiceEdit(text);
+            // The language on the key transcribed it (it can't change while transcribing).
+            String language = Languages.current(this);
+            String heard = voiceEditPending || raw || pendingSwitchBack ? null : otherLanguage(transcribed);
+            if (heard != null) {
+                askOtherLanguage(transcribed, heard, language);
                 return;
             }
-            if (text == null || text.trim().isEmpty()) {
-                // Nothing recognized — don't insert a stray space.
-                recordDictationEnd(Metrics.Result.EMPTY, true);
-                updateRecordButtonUI(false);
-                if (statusView != null) statusView.setText(R.string.voice_no_speech);
-                releaseAudioFocus();
-                if (pendingSwitchBack) {
-                    pendingSwitchBack = false;
-                    switchAwayFromVoiceKeyboard();
-                }
-                return;
-            }
-            dictationEvent = dictationEvent(Metrics.Result.INSERTED, true)
-                    .put("auto_fix", LlmStore.isCleanupEnabled(this) && !raw)
-                    .put("dict_fixes", fixed.fixes);
-            if (LlmStore.isCleanupEnabled(this) && !raw) {
-                // Let the language model clean the text up first; on failure
-                // or timeout it comes back unchanged.
-                if (statusView != null) statusView.setText(R.string.voice_cleaning);
-                dictationCleaning = true;
-                updateCleanupKey();
-                LlmEngine.cleanUpDictation(this, text, this::deliverDictation);
-            } else {
-                deliverDictation(text);
-            }
+            takeDictation(transcribed, raw, language, null);
         });
+    }
+
+    /**
+     * The language a dictation came out in when it is surely none of yours
+     * ("Only my languages", see {@link LanguageCheck}), else null. Only
+     * while the keyboard shows (the question needs it).
+     */
+    private String otherLanguage(String text) {
+        if (text == null || fixStrip == null || bigKeys == null || !inputActive || !windowVisible) return null;
+        if (!Languages.onlyMine(this)) return null;
+        return LanguageCheck.foreign(text, Languages.chosen(this), language -> CommonWords.clues(this, language));
+    }
+
+    /**
+     * Asks before typing a dictation in another language than yours: type it
+     * anyway, or drop it and speak again. Something else taking the strip
+     * (typing, another dictation, the keyboard closing) drops it too.
+     */
+    private void askOtherLanguage(String text, String heard, String language) {
+        Metrics.Event event = dictationEvent(Metrics.Result.INSERTED, true).put("other_language", true);
+        // The recording is over: the keys go back to waiting, as after a dictation.
+        releaseAudioFocus();
+        updateRecordButtonUI(false);
+        if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+        updateUiState();
+        Context keys = bigKeys.getContext();
+        Locale in = keys.getResources().getConfiguration().getLocales().get(0);
+        String quote = text.trim().length() > 90 ? text.trim().substring(0, 88) + "\u2026" : text.trim();
+        String title = LanguageCheck.UNKNOWN.equals(heard)
+                ? keys.getString(R.string.language_check_heard_unknown)
+                : keys.getString(R.string.language_check_heard, Languages.nameInSentence(heard, in));
+        android.text.SpannableStringBuilder message = new android.text.SpannableStringBuilder(title);
+        message.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        message.append('\n').append(keys.getString(R.string.language_check_quote, quote));
+        fixStrip.ask(message, keys.getString(R.string.language_check_keep),
+                keys.getString(R.string.language_check_again),
+                () -> takeDictation(text, false, language, event),
+                () -> {
+                    Metrics.record(this, dictationEvent(Metrics.Result.OTHER_LANGUAGE, true)
+                            .put("chars", 0).put("words", 0));
+                    onSpeakKey();
+                });
+    }
+
+    /**
+     * A dictation goes in: the dictionary for its language, then Auto Fix if
+     * on. {@code event}: its metrics event when it was made earlier (it was
+     * held back by a question), else null.
+     */
+    private void takeDictation(String transcribed, boolean raw, String language, Metrics.Event event) {
+        Dictionary.Fixed fixed = raw ? new Dictionary.Fixed(transcribed, 0)
+                : Dictionary.apply(this, transcribed, language);
+        String text = fixed.text;
+        if (voiceEditPending) {
+            // The recording was an instruction for the voice edit key.
+            voiceEditPending = false;
+            applyVoiceEdit(text);
+            return;
+        }
+        if (text == null || text.trim().isEmpty()) {
+            // Nothing recognized — don't insert a stray space.
+            recordDictationEnd(Metrics.Result.EMPTY, true);
+            updateRecordButtonUI(false);
+            if (statusView != null) statusView.setText(R.string.voice_no_speech);
+            releaseAudioFocus();
+            if (pendingSwitchBack) {
+                pendingSwitchBack = false;
+                switchAwayFromVoiceKeyboard();
+            }
+            return;
+        }
+        dictationEvent = (event != null ? event : dictationEvent(Metrics.Result.INSERTED, true))
+                .put("auto_fix", LlmStore.isCleanupEnabled(this) && !raw)
+                .put("dict_fixes", fixed.fixes);
+        if (LlmStore.isCleanupEnabled(this) && !raw) {
+            // Let the language model clean the text up first; on failure
+            // or timeout it comes back unchanged.
+            if (statusView != null) statusView.setText(R.string.voice_cleaning);
+            dictationCleaning = true;
+            updateCleanupKey();
+            LlmEngine.cleanUpDictation(this, text, this::deliverDictation);
+        } else {
+            deliverDictation(text);
+        }
     }
 
     // --- Clean-up key ---------------------------------------------------------

@@ -13,15 +13,15 @@ import java.util.List;
 
 /** Fix on space ({@link SpaceFix}), with the app's own word lists. */
 public class SpaceFixTest {
-    private static final boolean QWERTY = true;
-    private static final boolean AZERTY = false;
+    private static final KeyLayout QWERTY = KeyLayout.QWERTY;
+    private static final KeyLayout AZERTY = KeyLayout.AZERTY;
 
     /** What the space bar makes of the last word of {@code text} (the word as typed when it's left). */
-    private static String space(String language, boolean qwerty, String text) {
+    private static String space(String language, KeyLayout qwerty, String text) {
         return space(language, qwerty, text, Collections.emptyList(), null);
     }
 
-    private static String space(String language, boolean qwerty, String text, Collection<String> myWords,
+    private static String space(String language, KeyLayout qwerty, String text, Collection<String> myWords,
                                 LearnedWords.Data mine) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\p{L}[\\p{L}'\u2019-]*$").matcher(text);
         if (!m.find()) throw new IllegalArgumentException(text);
@@ -61,7 +61,7 @@ public class SpaceFixTest {
         assertAllFixed("fr", AZERTY, FRENCH_SLIPS);
     }
 
-    private static void assertAllFixed(String language, boolean qwerty, String[][] slips) {
+    private static void assertAllFixed(String language, KeyLayout qwerty, String[][] slips) {
         List<String> missed = new ArrayList<>();
         for (String[] s : slips) {
             String got = space(language, qwerty, s[0]);
@@ -114,7 +114,7 @@ public class SpaceFixTest {
                 int tab = line.indexOf('\t');
                 String w = tab > 0 ? line.substring(0, tab) : "";
                 if (w.length() < 3 || !w.matches("\\p{Ll}[\\p{Ll}'-]*")) continue;
-                String got = space(language, "en".equals(language), w);
+                String got = space(language, "en".equals(language) ? KeyLayout.QWERTY : KeyLayout.AZERTY, w);
                 // Accents put back on a word typed without them (etre → être) is meant.
                 boolean accents = SpaceFix.plain(w) && SpaceFix.loose(got).equals(w);
                 if (!got.equals(w) && !accents) changed.add(w + " -> " + got);
@@ -173,7 +173,7 @@ public class SpaceFixTest {
 
     /** What the space bar writes now ({@link SpaceFix#spaceWord}): the word, or the typed letters when left. */
     private static String spaceBar(String language, String text) {
-        boolean qwerty = "en".equals(language);
+        KeyLayout qwerty = "en".equals(language) ? KeyLayout.QWERTY : KeyLayout.AZERTY;
         String typed = text.substring(text.lastIndexOf(' ') + 1);
         String upTo = text.substring(0, text.length() - typed.length());
         String[] context = RustInputMethodService.contextWords(upTo);
@@ -199,7 +199,7 @@ public class SpaceFixTest {
         for (String w : new String[]{"maison", "soit", "dès", "sûr"}) assertEquals(w, spaceBar("fr", w));
         // Your words and names stay.
         assertEquals("Hilversum", spaceBar("en", "I live in Hilversum"));
-        assertEquals("Revolut", SpaceFix.spaceWord(TestData.words("en"), "", "^", "Revolut", true,
+        assertEquals("Revolut", SpaceFix.spaceWord(TestData.words("en"), "", "^", "Revolut", KeyLayout.QWERTY,
                 Collections.singletonList("Revolut"), null, Collections.emptySet(), false) == null ? "Revolut" : "changed");
     }
 
@@ -210,7 +210,7 @@ public class SpaceFixTest {
                 {"fr", "bonjoir"}, {"fr", "apres"}, {"fr", "maosn"}, {"fr", "maison"}, {"en", "the"}};
         for (String[] c : cases) {
             String language = c[0];
-            boolean qwerty = "en".equals(language);
+            KeyLayout qwerty = "en".equals(language) ? KeyLayout.QWERTY : KeyLayout.AZERTY;
             String text = c[1];
             String typed = text.substring(text.lastIndexOf(' ') + 1);
             String[] context = RustInputMethodService.contextWords(text.substring(0, text.length() - typed.length()));

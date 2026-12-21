@@ -10,13 +10,10 @@ import android.provider.OpenableColumns;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -25,7 +22,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.chip.Chip;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
@@ -37,10 +33,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -52,14 +45,10 @@ import java.util.Locale;
  * only *shown* here and open in the browser. Without any model, the screen
  * leads through downloading the recommended one and importing it.
  *
- * The selection is stored as marker files in filesDir (same pattern as the
- * other settings), read by the Rust engine loader:
- *   - {@code active_model}: see {@link ModelStore}.
- *   - {@code model_language}: optional language hint for GGUF models.
- *   - {@code english_model}: optional second, English model that voice input
- *     can switch to while recording (see {@link ModelStore}).
- * Both roles are set right in the model list (International / English chips
- * on each row), and an import asks which role the new model takes.
+ * Which model each of your languages uses is decided in
+ * {@link LanguagesActivity} (the best installed one unless you choose); each
+ * row here says which languages use it, and an import asks which of your
+ * languages the new model is for.
  */
 public class ModelsActivity extends AppCompatActivity {
     private static final String TAG = "ModelsActivity";
@@ -131,9 +120,7 @@ public class ModelsActivity extends AppCompatActivity {
     private ProgressBar importBar;
     private TextView importText;
     private Button importButton;
-    private Spinner languageSpinner;
     private Button benchButton;
-    private ModelChoiceToggle modelChoice;
     private TextView benchResultText;
     private boolean benchRunning;
 
@@ -148,7 +135,6 @@ public class ModelsActivity extends AppCompatActivity {
         importBar = findViewById(R.id.import_progress);
         importText = findViewById(R.id.txt_import);
         importButton = findViewById(R.id.btn_import);
-        languageSpinner = findViewById(R.id.spinner_language);
 
         importButton.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -164,153 +150,58 @@ public class ModelsActivity extends AppCompatActivity {
             ((TextView) findViewById(R.id.txt_models_desc)).setText(R.string.models_desc_no_builtin);
         }
 
-        setupLanguageSpinner();
-
         benchButton = findViewById(R.id.btn_benchmark);
         benchResultText = findViewById(R.id.text_bench_result);
         benchButton.setOnClickListener(v -> runBenchmark());
-        // Which model the benchmark uses (the keyboard's own choice).
-        modelChoice = ModelChoiceToggle.bind(this, findViewById(android.R.id.content),
-                english -> benchResultText.setVisibility(View.GONE));
 
         refreshList();
     }
 
-    // --- Language selection -------------------------------------------------
-
-    /**
-     * Locales offered in the language dropdown. The empty tag is the model's
-     * automatic mode; display names come from {@link Locale#getDisplayName()},
-     * so they follow the device language without needing translations. Tags a
-     * model doesn't support are degraded by the engine at run time.
-     */
-    private static final String[] LANGUAGE_TAGS = {
-            "", "bg-BG", "hr-HR", "cs-CZ", "da-DK", "nl-NL", "en-US", "en-GB",
-            "et-EE", "fi-FI", "fr-FR", "de-DE", "el-GR", "hu-HU", "it-IT",
-            "lv-LV", "lt-LT", "mt-MT", "pl-PL", "pt-PT", "pt-BR", "ro-RO",
-            "ru-RU", "sk-SK", "sl-SI", "es-ES", "sv-SE", "uk-UA",
-            "ar-SA", "zh-CN", "hi-IN", "ja-JP", "ko-KR", "tr-TR",
-    };
-
-    private void setupLanguageSpinner() {
-        String stored = readConfig("model_language");
-
-        List<String> tags = new ArrayList<>(Arrays.asList(LANGUAGE_TAGS));
-        // A value from an older version (free-text field) stays selectable.
-        if (!stored.isEmpty() && !tags.contains(stored)) {
-            tags.add(stored);
-        }
-
-        List<String> labels = new ArrayList<>(tags.size());
-        for (String tag : tags) {
-            labels.add(tag.isEmpty()
-                    ? getString(R.string.models_language_auto)
-                    : Locale.forLanguageTag(tag).getDisplayName() + " (" + tag + ")");
-        }
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        languageSpinner.setAdapter(adapter);
-        languageSpinner.setSelection(Math.max(0, tags.indexOf(stored)), false);
-        languageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String tag = tags.get(position);
-                if (tag.equals(readConfig("model_language"))) return;
-                writeConfig("model_language", tag);
-                snackbar(getString(R.string.models_language_saved));
-                setStatus(getString(R.string.models_loading));
-                reloadModelNative(ModelsActivity.this);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-    }
-
     // --- Model list -------------------------------------------------------
 
-    private String readConfig(String name) {
-        File f = new File(getFilesDir(), name);
-        if (!f.exists()) return "";
-        try {
-            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            return "";
-        }
-    }
-
-    private void writeConfig(String name, String value) {
-        File f = new File(getFilesDir(), name);
-        if (value == null || value.isEmpty()) {
-            f.delete();
-            return;
-        }
-        try (OutputStream os = new FileOutputStream(f)) {
-            os.write(value.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.e(TAG, "Failed to write " + name, e);
-        }
-    }
-
     private void refreshList() {
+        Languages.apply(this);
         modelList.removeAllViews();
-        String active = ModelStore.ensureValidSelection(this);
-        String english = ModelStore.ensureValidEnglishSelection(this);
         List<String> names = ModelStore.importedModels(this);
         boolean builtin = ModelStore.hasBuiltinModel(this);
 
         findViewById(R.id.no_model_area).setVisibility(
                 builtin || !names.isEmpty() ? View.GONE : View.VISIBLE);
-        // The roles explanation; without any model the no-model hint explains instead.
+        // How languages get their model; without any model the no-model hint explains instead.
         findViewById(R.id.txt_models_roles).setVisibility(
                 (builtin ? 1 : 0) + names.size() > 0 ? View.VISIBLE : View.GONE);
 
         if (builtin) {
             addModelRow(getString(R.string.models_builtin),
-                    getString(R.string.models_builtin_sub), null,
-                    active.isEmpty(), ModelStore.ENGLISH_BUILTIN.equals(english));
+                    getString(R.string.models_builtin_sub), null, Languages.BUILTIN);
         }
         for (String name : names) {
             String size = Formatter.formatShortFileSize(
                     this, new File(ModelStore.modelsDir(this), name).length());
-            addModelRow(name, size, name, name.equals(active), name.equals(english));
+            addModelRow(name, size, name, name);
         }
         boolean hasModel = builtin || !names.isEmpty();
         benchButton.setEnabled(hasModel && !benchRunning);
-        // The English role may have changed: re-check whether to offer the switch.
-        if (modelChoice != null) modelChoice.refresh();
     }
 
     /**
-     * Adds one model row with its role chips; {@code fileName} is null for the
-     * built-in model. International is the main model (always exactly one, so
-     * its chip can't be turned off, only moved to another model); English is
-     * optional and toggles. No reload is needed for English: voice input
-     * loads it when it is first used and drops an outdated one by itself.
+     * Adds one model row: name, size, which of your languages use it, and
+     * delete ({@code fileName} is null for the built-in model, which stays).
      */
-    private void addModelRow(String title, String subtitle, String fileName,
-                             boolean isInternational, boolean isEnglish) {
+    private void addModelRow(String title, String subtitle, String fileName, String model) {
         View row = getLayoutInflater().inflate(R.layout.item_model, modelList, false);
         ((TextView) row.findViewById(R.id.txt_model_name)).setText(title);
         ((TextView) row.findViewById(R.id.txt_model_sub)).setText(subtitle);
 
-        Chip international = row.findViewById(R.id.chip_international);
-        international.setChecked(isInternational);
-        international.setOnClickListener(v -> {
-            if (isInternational) {
-                international.setChecked(true); // stays: pick another model instead
-            } else {
-                selectModel(fileName);
-            }
-        });
-
-        Chip englishChip = row.findViewById(R.id.chip_english);
-        englishChip.setChecked(isEnglish);
-        englishChip.setOnClickListener(v -> setEnglish(isEnglish ? null
-                : fileName != null ? fileName : ModelStore.ENGLISH_BUILTIN));
+        List<String> users = new ArrayList<>();
+        for (String code : Languages.chosen(this)) {
+            if (model.equals(Languages.model(this, code))) users.add(Languages.name(code));
+        }
+        TextView used = row.findViewById(R.id.txt_model_used);
+        used.setText(users.isEmpty() ? getString(R.string.models_used_none)
+                : getString(R.string.models_used_for, android.text.TextUtils.join(", ", users)));
+        used.setTextColor(com.google.android.material.color.MaterialColors.getColor(used, users.isEmpty()
+                ? com.google.android.material.R.attr.colorOnSurfaceVariant : androidx.appcompat.R.attr.colorPrimary));
 
         ImageButton delete = row.findViewById(R.id.btn_model_delete);
         if (fileName != null) {
@@ -322,41 +213,50 @@ public class ModelsActivity extends AppCompatActivity {
         modelList.addView(row);
     }
 
-    private void selectModel(String fileNameOrNull) {
-        ModelStore.setActiveModel(this, fileNameOrNull);
-        refreshList();
-        setStatus(getString(R.string.models_loading));
-        reloadModelNative(this);
-    }
-
-    /** Makes {@code value} the English model, or turns English off for null. */
-    private void setEnglish(String value) {
-        ModelStore.setEnglishModel(this, value);
-        refreshList();
-        snackbar(getString(value == null
-                ? R.string.models_english_removed : R.string.models_english_saved));
+    /** A model of the key's language changed: load it now. */
+    private void reloadIfChanged(String before) {
+        Languages.apply(this);
+        if (!before.equals(ModelStore.activeModel(this))) {
+            setStatus(getString(R.string.models_loading));
+            reloadModelNative(this);
+        }
     }
 
     /**
-     * Right after an import: ask what the new model is for, so it's set up
-     * where it was added. Skipped when it is the only model (it is then the
-     * international one already).
+     * Right after an import: which of your languages it is for (those it may
+     * write; ticked where it is now the automatic choice). Skipped when no
+     * language of yours could use it.
      */
-    private void askRoleForImport(String name) {
-        int models = (ModelStore.hasBuiltinModel(this) ? 1 : 0)
-                + ModelStore.importedModels(this).size();
-        if (models < 2) return;
-        CharSequence[] choices = {
-                getString(R.string.models_use_as_international),
-                getString(R.string.models_use_as_english),
-                getString(R.string.models_use_as_none),
-        };
+    private void askLanguagesForImport(String name) {
+        Languages.State state = Languages.get(this);
+        List<String> codes = new ArrayList<>();
+        for (String code : state.languages) {
+            if (Languages.mayCover(name, code)) codes.add(code);
+        }
+        if (codes.isEmpty()) return;
+        List<String> imported = ModelStore.importedModels(this);
+        boolean builtin = ModelStore.hasBuiltinModel(this);
+        String[] labels = new String[codes.size()];
+        boolean[] checked = new boolean[codes.size()];
+        for (int i = 0; i < codes.size(); i++) {
+            labels[i] = Languages.name(codes.get(i));
+            checked[i] = name.equals(Languages.modelOf(state, codes.get(i), imported, builtin));
+        }
         new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.models_use_as_title, name))
-                .setItems(choices, (d, which) -> {
-                    if (which == 0) selectModel(name);
-                    else if (which == 1) setEnglish(name);
+                .setTitle(getString(R.string.models_use_for_title, name))
+                .setMultiChoiceItems(labels, checked, (d, which, on) -> checked[which] = on)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String before = ModelStore.activeModel(this);
+                    for (int i = 0; i < codes.size(); i++) {
+                        String code = codes.get(i);
+                        if (checked[i]) state.models.put(code, name);
+                        else if (name.equals(state.models.get(code))) state.models.remove(code);
+                    }
+                    Languages.save(this, state);
+                    reloadIfChanged(before);
+                    refreshList();
                 })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -365,12 +265,11 @@ public class ModelsActivity extends AppCompatActivity {
                 .setTitle(R.string.models_delete)
                 .setMessage(getString(R.string.models_delete_confirm, fileName))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String before = ModelStore.activeModel(this);
                     new File(ModelStore.modelsDir(this), fileName).delete();
-                    if (fileName.equals(ModelStore.activeModel(this))) {
-                        selectModel(null);
-                    } else {
-                        refreshList();
-                    }
+                    // Languages that used it take the next best model.
+                    reloadIfChanged(before);
+                    refreshList();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -587,7 +486,7 @@ public class ModelsActivity extends AppCompatActivity {
         }, "model-import").start();
     }
 
-    /** Moves a finished import into place, then asks for its role. */
+    /** Moves a finished import into place, then asks which of your languages it is for. */
     private void installImport(File tmp, File dest, String name, boolean verified) {
         if (!tmp.renameTo(dest)) {
             tmp.delete();
@@ -597,13 +496,10 @@ public class ModelsActivity extends AppCompatActivity {
         snackbar(getString(verified ? R.string.models_import_verified
                 : R.string.models_import_done, name));
         String before = ModelStore.activeModel(this);
+        // Languages on automatic take it if it is the best for them.
+        reloadIfChanged(before);
         refreshList();
-        // Without a bundled model, the first import becomes active.
-        if (!before.equals(ModelStore.activeModel(this))) {
-            setStatus(getString(R.string.models_loading));
-            reloadModelNative(this);
-        }
-        askRoleForImport(name);
+        askLanguagesForImport(name);
     }
 
     /**
@@ -671,18 +567,17 @@ public class ModelsActivity extends AppCompatActivity {
 
     // --- Benchmark ----------------------------------------------------------
 
-    /** Prefixes the result with the model ("English: …") while both models are offered. */
+    /** Prefixes the result with the language whose model ran ("French: …") when you have several. */
     private String withBenchModel(String result) {
-        if (!ModelStore.hasEnglishModel(this)) return result;
-        return getString(R.string.bench_result_model, getString(ModelStore.startWithEnglish(this)
-                ? R.string.model_choice_english : R.string.model_choice_international), result);
+        if (Languages.chosen(this).size() < 2) return result;
+        return getString(R.string.bench_result_model, Languages.name(Languages.current(this)), result);
     }
 
     /**
      * Transcribes the bundled test clip through the active model and shows the
      * speed as a real-time factor. The clip is a fixed English recording so
      * results are comparable across models and devices; the run uses the
-     * current model settings (language hint).
+     * model of the language on the key (and its language hint).
      */
     private void runBenchmark() {
         benchRunning = true;
@@ -703,7 +598,8 @@ public class ModelsActivity extends AppCompatActivity {
                 });
                 return;
             }
-            benchmarkNative(this, samples, samples.length, ModelStore.startWithEnglish(this));
+            Languages.apply(this);
+            benchmarkNative(this, samples, samples.length);
         }, "benchmark-load").start();
     }
 
@@ -781,6 +677,5 @@ public class ModelsActivity extends AppCompatActivity {
 
     private native void reloadModelNative(ModelsActivity activity);
 
-    private native void benchmarkNative(ModelsActivity activity, float[] samples, int length,
-                                        boolean useEnglish);
+    private native void benchmarkNative(ModelsActivity activity, float[] samples, int length);
 }
