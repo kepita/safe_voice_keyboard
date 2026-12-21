@@ -21,12 +21,29 @@ final class DeveloperMode {
     static final String OFF = "debug_mode_off";
     /** Taps on the version that turn it on. */
     static final int TAPS = 7;
+    /** Marker file in filesDir: show what each field asks of keyboards (off by default). */
+    static final String FIELD_INFO = "developer_field_info";
 
     private DeveloperMode() {}
 
     static boolean isOn(Context c) {
         if (new File(c.getFilesDir(), ON).exists()) return true;
         return LlmEngine.isDebugBuild(c) && !new File(c.getFilesDir(), OFF).exists();
+    }
+
+    /** Developer mode is on with "Show field info" switched on. */
+    static boolean fieldInfo(Context c) {
+        return isOn(c) && new File(c.getFilesDir(), FIELD_INFO).exists();
+    }
+
+    static void setFieldInfo(Context c, boolean on) {
+        File f = new File(c.getFilesDir(), FIELD_INFO);
+        try {
+            if (!on) f.delete();
+            else if (!f.exists() && !f.createNewFile()) Log.w(TAG, "Could not create " + FIELD_INFO);
+        } catch (IOException e) {
+            Log.e(TAG, "Could not switch the field info", e);
+        }
     }
 
     static void set(Context c, boolean on) {

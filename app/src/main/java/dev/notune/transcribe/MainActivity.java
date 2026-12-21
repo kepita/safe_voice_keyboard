@@ -919,6 +919,10 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.row_debug_mode).setVisibility(developer ? View.VISIBLE : View.GONE);
         View prompts = findViewById(R.id.advanced_debug_prompts);
         prompts.setVisibility(developer ? View.VISIBLE : View.GONE);
+        CompoundButton fieldInfo = findViewById(R.id.switch_field_info);
+        fieldInfo.setOnCheckedChangeListener(null);
+        fieldInfo.setChecked(DeveloperMode.fieldInfo(this));
+        fieldInfo.setOnCheckedChangeListener((b, show) -> DeveloperMode.setFieldInfo(this, show));
         CompoundButton debugSwitch = findViewById(R.id.switch_debug_mode);
         debugSwitch.setOnCheckedChangeListener(null);
         debugSwitch.setChecked(developer);

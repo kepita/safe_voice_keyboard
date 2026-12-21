@@ -370,7 +370,7 @@ public class RustInputMethodService extends InputMethodService {
     private void offerTypedWord(InputConnection ic, String typedWord) {
         if (typedWord == null || typedWord.isEmpty() || fixStrip == null || !suggestionsWanted()) return;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || RAW_DICTATION.equals(info.privateImeOptions)
+        if (info == null || RAW_DICTATION.equals(info.privateImeOptions) || isWebAddressField(info)
                 || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
             return;
         }
@@ -510,12 +510,74 @@ public class RustInputMethodService extends InputMethodService {
         return "en".equals(bigKeysLanguage) || "fr".equals(bigKeysLanguage) ? bigKeysLanguage : null;
     }
 
-    /** On the letters, in a text field that isn't for an address, a password or numbers. */
+    /**
+     * Why the letters show no suggestions in the field now, in words (for
+     * developer mode), or null when they show them.
+     */
+    private String suggestionsOff(EditorInfo info) {
+        if (info == null) return "no field";
+        if (suggestLanguage() == null) return "no word list for " + Languages.name(bigKeysLanguage);
+        if ((info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return "not a text field";
+        if ((plainPunctuationField() && !isWebAddressField(info)) || isEmailField(info)) {
+            return "an e-mail address or password field";
+        }
+        return null;
+    }
+
+    /**
+     * A web address field, such as Chrome's address bar: people type search
+     * words there, so the keys suggest words; but nothing typed there is
+     * learned or offered for My words.
+     */
+    static boolean isWebAddressField(EditorInfo info) {
+        return info != null
+                && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_TEXT
+                && (info.inputType & EditorInfo.TYPE_MASK_VARIATION) == EditorInfo.TYPE_TEXT_VARIATION_URI;
+    }
+
+    /**
+     * Fix on space applies wherever the suggestions show: in a field that
+     * says "no suggestions" (many apps say it on ordinary text, such as
+     * Gemini's prompt box) and in a web address field too, never with
+     * exceptions of its own.
+     */
+    private boolean fixOnSpaceHere() {
+        return BigKeysPrefs.fixOnSpace(this);
+    }
+
+    /**
+     * Developer mode with "Show field info" on: what the field asks for, and
+     * whether the letters suggest words there, in the offer strip (on every layout; a toast from
+     * a keyboard may never show), with Copy and OK. Posted: the keys may be
+     * rebuilt for the new field first.
+     */
+    private void showFieldInfo(EditorInfo info) {
+        if (info == null || !DeveloperMode.fieldInfo(this)) return;
+        mainHandler.post(() -> {
+            if (fixStrip == null || !DeveloperMode.fieldInfo(this)) return;
+            String off = suggestionsOff(info);
+            String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
+                    + (off != null ? "Suggestions: off (" + off + ")"
+                    : isWebAddressField(info)
+                    ? "Suggestions: on (a web address: nothing learned or offered for My words)"
+                    : (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+                    ? "Suggestions: on (although the app asks for none)"
+                    : "Suggestions: on");
+            fixStrip.ask(text, getString(R.string.field_info_copy), getString(R.string.field_info_ok), () -> {
+                android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("field", text));
+            }, () -> { });
+        });
+    }
+
+    /** On the letters, in a text field that isn't for an e-mail address, a password or numbers. */
     private boolean suggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_LETTERS) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || plainPunctuationField() || isEmailField(info)) return false;
-        return (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+        // Also where the app asks for none (many apps say it on ordinary text,
+        // such as Gemini's prompt box), and in a web address field (search
+        // words; see isWebAddressField).
+        return info != null && (!plainPunctuationField() || isWebAddressField(info)) && !isEmailField(info);
     }
 
     /** The word right before the cursor ("" if none); null with a selection or inside a word. */
@@ -596,8 +658,8 @@ public class RustInputMethodService extends InputMethodService {
     private boolean speakSuggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_VOICE) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || isEmailField(info) || plainPunctuationField()) return false;
-        return (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0;
+        // Also where the app asks for none, and in a web address field (see suggestionsWanted).
+        return info != null && !isEmailField(info) && (!plainPunctuationField() || isWebAddressField(info));
     }
 
     private void refreshSuggestions() {
@@ -637,7 +699,7 @@ public class RustInputMethodService extends InputMethodService {
                     job.context = contextWords(upTo);
                     // After a space, or at the start: next words, with a capital at a sentence's start.
                     job.capital = w.isEmpty() && autoCapital();
-                    job.fixOnSpace = BigKeysPrefs.fixOnSpace(this);
+                    job.fixOnSpace = fixOnSpaceHere();
                     job.nameLike = !w.isEmpty() && Character.isUpperCase(w.codePointAt(0)) && !atSentenceStart(upTo);
                 } else if (wantLetters) {
                     // Inside a word, or a word selected: other words for it.
@@ -1108,7 +1170,7 @@ public class RustInputMethodService extends InputMethodService {
         boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
         // The word as typed, picked on the left key over the space bar's word: a new word, offered for My words.
         String[] asTyped = null;
-        if (!typed.isEmpty() && word.equals(typed) && BigKeysPrefs.fixOnSpace(this) && suggestionsWanted()) {
+        if (!typed.isEmpty() && word.equals(typed) && fixOnSpaceHere() && suggestionsWanted()) {
             CharSequence b = ic.getTextBeforeCursor(120, 0);
             String before = b == null ? "" : b.toString();
             asTyped = contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
@@ -1591,6 +1653,8 @@ public class RustInputMethodService extends InputMethodService {
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        // Developer mode: what this field asks of keyboards.
+        if (!restarting) showFieldInfo(info);
         inputActive = true;
         spaceFix = null;
         lastSpoken = null;
@@ -2083,7 +2147,7 @@ public class RustInputMethodService extends InputMethodService {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         spaceFix = null;
-        if (" ".equals(text) && BigKeysPrefs.fixOnSpace(this) && suggestionsWanted()) {
+        if (" ".equals(text) && fixOnSpaceHere() && suggestionsWanted()) {
             String typed = wordBeforeCursor(ic);
             WordSuggest.Suggestion slip = confidentFix(ic, typed);
             if (slip != null) {
