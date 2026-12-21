@@ -523,13 +523,24 @@ public class RustInputMethodService extends InputMethodService {
         return null;
     }
 
-    /** Developer mode: what the field asks for, and whether the letters suggest words there. */
+    /**
+     * Developer mode: what the field asks for, and whether the letters
+     * suggest words there, in the offer strip (on every layout; a toast from
+     * a keyboard may never show), with Copy and OK. Posted: the keys may be
+     * rebuilt for the new field first.
+     */
     private void showFieldInfo(EditorInfo info) {
         if (info == null || !DeveloperMode.isOn(this)) return;
-        String off = suggestionsOff(info);
-        String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
-                + (off == null ? "Suggestions: on" : "Suggestions: off (" + off + ")");
-        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show();
+        mainHandler.post(() -> {
+            if (fixStrip == null || !DeveloperMode.isOn(this)) return;
+            String off = suggestionsOff(info);
+            String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
+                    + (off == null ? "Suggestions: on" : "Suggestions: off (" + off + ")");
+            fixStrip.ask(text, getString(R.string.field_info_copy), getString(R.string.field_info_ok), () -> {
+                android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("field", text));
+            }, () -> { });
+        });
     }
 
     /** On the letters, in a text field that isn't for an address, a password or numbers. */

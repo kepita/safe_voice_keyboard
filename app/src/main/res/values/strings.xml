@@ -519,4 +519,6 @@
         <item quantity="one">You are now %d step away from developer mode.</item>
         <item quantity="other">You are now %d steps away from developer mode.</item>
     </plurals>
+    <string name="field_info_copy" translatable="false">Copy</string>
+    <string name="field_info_ok" translatable="false">OK</string>
 </resources>
