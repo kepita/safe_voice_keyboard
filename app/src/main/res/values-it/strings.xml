@@ -446,5 +446,5 @@
     <string name="languages_choose_letters">Lettere: AZERTY, QWERTY o QWERTZ</string>
     <string name="languages_letters_title">Lettere per %1$s</string>
     <string name="languages_lead_phrase">Iniziare le dettature brevi con una frase nella loro lingua</string>
-    <string name="languages_lead_phrase_desc">I modelli che indovinano la lingua da soli (Parakeet) a volte scrivono una dettatura breve nella lingua sbagliata («Bisous» come «Бизу»). Attivo, una breve frase registrata nella lingua del tasto va prima delle dettature fino a 8 secondi, e le sue parole vengono poi tolte. In 39 lingue. Aggiunge circa 2 secondi di audio da elaborare.</string>
+    <string name="languages_lead_phrase_desc">I modelli che indovinano la lingua da soli (Parakeet) a volte scrivono una dettatura breve nella lingua sbagliata («Bisous» come «Бизу»). Attivo, una breve frase registrata nella lingua del tasto va prima delle dettature fino a 4 secondi, e le sue parole vengono poi tolte. In 39 lingue. Aggiunge circa 2 secondi di audio da elaborare.</string>
 </resources>

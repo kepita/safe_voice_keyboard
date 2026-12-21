@@ -77,21 +77,45 @@ fn words_of_phrase(tokens: &[&str], phrase: &str) -> usize {
     }
 }
 
-/// The transcript without the phrase. `word_times`: each word's start and
-/// end in milliseconds, when the model gives them (one per word of `text`);
-/// the words timed before `boundary_ms` are the phrase's. Without timings,
-/// or when they don't match the text's words, the phrase is found by its
-/// letters. `found` tells whether the phrase was taken out.
+/// How many leading words of `tokens` are the phrase's last words, when the
+/// model wrote only its end ("English. Yes" for "This is a message in
+/// English."): the longest end that matches word for word, of 4 letters
+/// or more (never a lone "in").
+fn end_of_phrase(tokens: &[&str], phrase: &str) -> usize {
+    let words: Vec<String> = phrase.split_whitespace().map(norm).filter(|w| !w.is_empty()).collect();
+    for m in (1..words.len()).rev() {
+        if m > tokens.len() {
+            continue;
+        }
+        let end = &words[words.len() - m..];
+        let letters: usize = end.iter().map(|w| w.chars().count()).sum();
+        if letters >= 4 && tokens[..m].iter().map(|t| norm(t)).eq(end.iter().cloned()) {
+            return m;
+        }
+    }
+    0
+}
+
+/// The transcript without the phrase, found by its letters: the phrase's
+/// text is known, so the leading words that spell it go. When the model
+/// wrote it too differently (a language it hardly knows), by `word_times`
+/// (each word's start and end in milliseconds, one per word of `text`, when
+/// the model gives them): the words that start before `boundary_ms`. Not
+/// their middle: some models stretch the phrase's last word over the
+/// silence up to the next one ("English." from 1.28 s to 2.40 s). `found`
+/// tells whether the phrase was taken out.
 pub fn strip(text: &str, word_times: &[(i64, i64)], boundary_ms: i64, phrase: &str) -> (String, bool) {
     let tokens: Vec<&str> = text.split_whitespace().collect();
     let timed = !word_times.is_empty()
         && word_times.len() == tokens.len()
         && word_times.iter().any(|&(_, t1)| t1 > 0);
-    let k = if timed {
-        word_times.iter().take_while(|&&(t0, t1)| (t0 + t1) / 2 < boundary_ms).count()
-    } else {
-        words_of_phrase(&tokens, phrase)
-    };
+    let mut k = words_of_phrase(&tokens, phrase);
+    if k == 0 {
+        k = end_of_phrase(&tokens, phrase);
+    }
+    if k == 0 && timed {
+        k = word_times.iter().take_while(|&&(t0, _)| t0 < boundary_ms).count();
+    }
     if k == 0 {
         return (text.trim().to_string(), false);
     }
@@ -108,10 +132,21 @@ mod tests {
     const EN: &str = "This is a message in English.";
 
     #[test]
-    fn by_timings() {
-        let text = "This is a message in English. Hello there.";
-        let times = [(0, 200), (200, 350), (350, 400), (400, 900), (900, 1100), (1100, 1700), (2300, 2700), (2700, 3000)];
-        assert_eq!(strip(text, &times, 2000, EN), ("Hello there.".to_string(), true));
+    fn by_timings_when_the_letters_dont_fit() {
+        // A phrase the model hardly knows: garbled, so found by when its words start.
+        let text = "Hirti es ein boot Hello there.";
+        let times = [(0, 200), (200, 350), (350, 900), (900, 1700), (2300, 2700), (2700, 3000)];
+        assert_eq!(strip(text, &times, 2000, "Hierdie is 'n boodskap in Afrikaans."), ("Hello there.".to_string(), true));
+    }
+
+    #[test]
+    fn a_last_word_stretched_over_the_silence_goes_too() {
+        // Parakeet Unified EN: "English." timed from 1.28 s to 2.40 s, its middle after the gap's.
+        let text = "This is a message in English. Yes";
+        let times = [(640, 720), (640, 720), (720, 800), (800, 960), (1200, 1280), (1280, 2400), (2560, 2640)];
+        assert_eq!(strip(text, &times, 1809, EN), ("Yes".to_string(), true));
+        let text = "Hirti is een boodschap in Afrikaans. Yes";
+        assert_eq!(strip(text, &times, 1809, "Hierdie is 'n boodskap in Afrikaans.").0, "Yes");
     }
 
     #[test]
@@ -122,6 +157,16 @@ mod tests {
         assert_eq!(strip("Ceci est un message en français. Oui.", &[], 2000, "Ceci est un message en français.").0, "Oui.");
         // Not there: nothing taken.
         assert_eq!(strip("Hello there.", &[], 2000, EN), ("Hello there.".to_string(), false));
+    }
+
+    #[test]
+    fn only_the_end_of_the_phrase_written() {
+        // No timings: its last words still go.
+        assert_eq!(strip("English. Yes.", &[], 2000, EN), ("Yes.".to_string(), true));
+        assert_eq!(strip("in English. Yes.", &[], 2000, EN).0, "Yes.");
+        assert_eq!(strip("français. Oui.", &[], 2000, "Ceci est un message en français.").0, "Oui.");
+        // Your own words that only look like it stay.
+        assert_eq!(strip("In the morning.", &[], 2000, EN), ("In the morning.".to_string(), false));
     }
 
     #[test]

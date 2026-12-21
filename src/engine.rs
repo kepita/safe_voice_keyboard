@@ -318,9 +318,10 @@ pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Resu
     transcribe_guarded(engine, samples)
 }
 
-/// Longest speech the lead phrase goes before (8 s): models mistake the
-/// language of short dictations; longer ones are left as they are.
-const LEAD_MAX_SAMPLES: usize = 8 * 16_000;
+/// Longest speech the lead phrase goes before (4 s): models mistake the
+/// language of a word or two; longer dictations are left as they are, and
+/// don't pay for the phrase's extra audio (about 2 s).
+const LEAD_MAX_SAMPLES: usize = 4 * 16_000;
 
 /// [`transcribe_shared`] for a recording: long quiet stretches before and
 /// after the speech are left out (see [`crate::endpoint::speech_range`]).
