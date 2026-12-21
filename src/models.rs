@@ -100,7 +100,7 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_ModelsActivity_benchmar
             deliver_benchmark_result(&mut env, &activity_ref.as_obj(), audio_secs, 0.0, &e);
             return;
         }
-        engine::apply_language();
+        engine::apply_language(false);
         let engine_arc = match engine::get_engine() {
             Some(e) => e,
             None => {

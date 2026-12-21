@@ -291,6 +291,32 @@ final class Dictionary {
         return languages.isEmpty() || languages.contains(Languages.code(language));
     }
 
+    /** Most words given to a speech model as a hint, and their total length. */
+    static final int HINT_WORDS = 40;
+    static final int HINT_CHARS = 400;
+
+    /**
+     * The dictionary hint: your words for {@code language} (those for all
+     * languages and for it), the most recently added first, at most
+     * {@link #HINT_WORDS} words and {@link #HINT_CHARS} letters in all. Speech
+     * models that take a prompt (Whisper…) lean towards these spellings.
+     */
+    static List<String> hintWords(Data data, String language) {
+        List<String> out = new ArrayList<>();
+        int chars = 0;
+        Set<String> seen = new HashSet<>();
+        for (int i = data.words.size() - 1; i >= 0 && out.size() < HINT_WORDS; i--) {
+            Word w = data.words.get(i);
+            if (!appliesTo(w.languages, language)) continue;
+            String word = w.word == null ? "" : w.word.trim();
+            if (word.isEmpty() || !seen.add(word.toLowerCase(Locale.ROOT))) continue;
+            if (chars + word.length() > HINT_CHARS) break;
+            chars += word.length() + 2;
+            out.add(word);
+        }
+        return out;
+    }
+
     /** The language on the keyboard's language key. */
     static String languageNow(Context ctx) {
         return Languages.current(ctx);

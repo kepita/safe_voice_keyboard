@@ -107,3 +107,27 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_
         state.lead = lead;
     }
 }
+
+/// The dictionary hint: your words for the language on the key, for the
+/// models that take a prompt or a vocabulary (Whisper…). Set before each
+/// recording and when the language changes; held in memory only.
+#[no_mangle]
+pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_setDictionaryHint(
+    mut env: JNIEnv,
+    _class: JClass,
+    words: jni::objects::JObjectArray,
+) {
+    let mut out = Vec::new();
+    if !words.is_null() {
+        let n = env.get_array_length(&words).unwrap_or(0);
+        for i in 0..n {
+            let Ok(item) = env.get_object_array_element(&words, i) else { continue };
+            let item = jni::objects::JString::from(item);
+            let word: Option<String> = env.get_string(&item).ok().map(|w| w.into());
+            if let Some(w) = word {
+                out.push(w);
+            }
+        }
+    }
+    crate::engine::set_dictionary_words(out);
+}
