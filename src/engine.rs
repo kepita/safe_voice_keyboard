@@ -77,26 +77,10 @@ pub struct Engine {
     vocabulary: bool,
     /// Your words for the language on the key (see [`apply_language`]).
     words: Vec<String>,
+    /// The language codes the model lists ("fr-FR" for Nemotron, "fr" for Whisper).
+    languages: Vec<String>,
 }
 
-/// Model families whose decoding follows the language hint.
-const LANGUAGE_FAMILIES: &[&str] =
-    &["whisper", "canary", "canary_qwen", "cohere", "funasr_nano", "qwen3_asr", "sensevoice", "voxtral"];
-
-/// True for a Parakeet model trained with a language prompt (Nemotron 3.5):
-/// its file has the `stt.parakeet.prompt.*` settings, near its start.
-fn parakeet_takes_language(path: &Path) -> bool {
-    use std::io::Read;
-    let Ok(file) = std::fs::File::open(path) else {
-        return false;
-    };
-    let mut head = Vec::new();
-    if file.take(32 << 20).read_to_end(&mut head).is_err() {
-        return false;
-    }
-    let key = b"stt.parakeet.prompt.num_prompts";
-    head.windows(key.len()).any(|w| w == key)
-}
 
 impl Engine {
     fn load(model_path: &Path, language: Option<String>, threads: i32) -> Result<Engine, String> {
@@ -134,9 +118,9 @@ impl Engine {
             ..Default::default()
         };
         let arch = model.arch();
-        let steers_language = LANGUAGE_FAMILIES.contains(&arch.as_str())
-            || (arch == "parakeet" && parakeet_takes_language(model_path));
-        let multilingual = model.capabilities().map(|c| c.languages.len() != 1).unwrap_or(true);
+        let steers_language = crate::model_kind::follows_language(&arch, model_path);
+        let languages = model.capabilities().map(|c| c.languages).unwrap_or_default();
+        let multilingual = languages.len() != 1;
         let context_prompt = model.supports(transcribe_cpp::Feature::ContextPrompt);
         let vocabulary = model.supports(transcribe_cpp::Feature::Vocabulary);
         log::info!(
@@ -147,32 +131,36 @@ impl Engine {
             context_prompt || vocabulary
         );
         let session = model.session_with(&options).map_err(|e| e.to_string())?;
+        let given = language.as_deref().map(|l| crate::model_kind::model_language(l, &languages));
         Ok(Engine {
             session,
             requested: language.clone(),
-            language,
+            language: given,
             run_ext,
             steers_language,
             multilingual,
             context_prompt,
             vocabulary,
             words: Vec::new(),
+            languages,
         })
     }
 
     /// The lead phrase helps: a multilingual model that ignores the language
     /// hint. With one that follows it (Whisper), the hint is enough.
     pub fn needs_lead(&self) -> bool {
-        self.multilingual && !self.steers_language
+        crate::model_kind::needs_lead(self.steers_language, if self.multilingual { 0 } else { 1 })
     }
 
     /// Uses `language` as the hint from the next run on (a new language on
     /// the key). The same hint as before keeps what the model accepted of it.
     fn set_language(&mut self, language: Option<String>) {
         if language != self.requested {
-            log::info!("language hint: {:?}", language);
-            self.requested = language.clone();
-            self.language = language;
+            // In the model's own code: "fr" is "fr-FR" for Nemotron.
+            let given = language.as_deref().map(|l| crate::model_kind::model_language(l, &self.languages));
+            log::info!("language hint: {:?} (to the model: {:?})", language, given);
+            self.requested = language;
+            self.language = given;
         }
     }
 
@@ -315,6 +303,40 @@ impl EngineConfig {
 /// (Engine::run).
 fn read_language(files_dir: &Path) -> Option<String> {
     read_config(&files_dir.join(MODEL_LANGUAGE_FILE)).filter(|l| !l.eq_ignore_ascii_case("auto"))
+}
+
+/// Loads a model beside the usual engine (transcription A/B's B), with the
+/// current language hint, your words and thread count.
+pub fn load_other(path: &Path, files_dir: &Path) -> Result<Engine, String> {
+    let threads = EngineConfig::read(files_dir).threads.unwrap_or_else(performance_core_count);
+    let mut engine = Engine::load(path, read_language(files_dir), threads)?;
+    engine.words = WORDS.lock().unwrap().clone();
+    Ok(engine)
+}
+
+/// Gives a model beside the usual engine the current language hint and your words.
+pub fn apply_language_to(engine: &Arc<Mutex<Engine>>, files_dir: &Path) {
+    let mut e = engine.lock().unwrap_or_else(|p| p.into_inner());
+    e.set_language(read_language(files_dir));
+    e.words = WORDS.lock().unwrap().clone();
+}
+
+/// [`transcribe_speech`] without the language hint (transcription A/B's
+/// "no hint"): the model guesses the language, as with no language chosen.
+pub fn transcribe_speech_without_hint(
+    engine: &Arc<Mutex<Engine>>,
+    samples: Vec<f32>,
+    lead: Option<&crate::lead::LeadPhrase>,
+) -> Result<String, String> {
+    let saved = {
+        let mut e = engine.lock().unwrap_or_else(|p| p.into_inner());
+        let saved = e.requested.clone();
+        e.set_language(None);
+        saved
+    };
+    let out = transcribe_speech(engine, samples, lead);
+    engine.lock().unwrap_or_else(|p| p.into_inner()).set_language(saved);
+    out
 }
 
 /// Your dictionary's words for the language on the key, set by the keyboard

@@ -56,6 +56,8 @@ final class DeveloperMode {
             } else {
                 marker.delete();
                 if (!off.exists() && !off.createNewFile()) Log.w(TAG, "Could not create " + OFF);
+                // Its tests stop with it: transcription A/B's B leaves memory.
+                new File(c.getFilesDir(), TranscriptionAb.FILE).delete();
             }
         } catch (IOException e) {
             Log.e(TAG, "Could not switch developer mode", e);

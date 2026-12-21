@@ -14,7 +14,7 @@ The language on the key also picks **the letters**: each language has its own la
 
 ## The language and your words, given to the model
 
-The language on the language key is passed to the model as a hint every time. Some models follow it: Whisper, SenseVoice, Canary, Qwen3-ASR, Voxtral, and Parakeet models trained with a language prompt, such as Nemotron 3.5 (measured with Whisper Small on short words: *Cuckoo* → *coucou* with French, *Yeah?* → *Ja?* with Dutch, *Çevir* → *Tschüss* with German). Others accept it but go on guessing the language themselves: Parakeet Ultra (the built-in model) and Parakeet TDT v3 wrote the same text whatever the hint. For those, and only those, the phrase below goes before short dictations; a model that follows the hint, or that writes only one language, never gets it.
+The language on the language key is passed to the model as a hint every time. Some models follow it: Whisper, SenseVoice, Canary, Qwen3-ASR, Voxtral, and Parakeet models trained with a language prompt, such as Nemotron 3.5 (measured with Whisper Small on short words: *Cuckoo* → *coucou* with French, *Yeah?* → *Ja?* with Dutch, *Çevir* → *Tschüss* with German). The hint is given in the model's own code: Nemotron lists only regional codes, so French goes to it as "fr-FR" (before 0.28 it refused "fr" and ran without a language). Others accept it but go on guessing the language themselves: Parakeet Ultra (the built-in model) and Parakeet TDT v3 wrote the same text whatever the hint. For those, and only those, the phrase below goes before short dictations; a model that follows the hint, or that writes only one language, never gets it.
 
 **Your words** (the dictionary's My words for the language on the key, the most recently added first, at most 40 words and 400 letters) also go to the models that take a prompt or a vocabulary, Whisper among them, so they lean towards your spellings, also for words not yet fixed by a heard-as spelling (Whisper Small: *Revlet* → *Revolut*, *Colblues à Iverson* → *Coolblue à Hilversum*). Parakeet takes no prompt and keeps relying on the heard-as spellings. The words are handed to the speech engine in memory before each recording, never written to a file, so the dictionary stays encrypted; the benchmark runs without them.
 
@@ -31,5 +31,24 @@ Models that guess the language by themselves (Parakeet) sometimes write a short 
 **What it does, measured** on a computer with Parakeet Ultra (the built-in model, Q4_K_M) and short messages spoken by other Piper voices than the phrases' (`Bisous`, `Ja`, `Tschüss`, `Grazie`…, 12 per language): right without the phrase 58 of 72, with it 65 of 72, and the phrase was taken out every time. It fixed, among others, Dutch "Топ" → "Top!", "Ya?" → "Ja", "Cusjus" → "Kusjes", "Okay" → "Oké"; German "Čes" → "Tschüss", "Yeah" → "Ja"; French "Бизу" → "Bisous", "Куку" → "Coucou". It made a few worse (Spanish "Perfecto" → "Defecto", English "Love you" → "Lan Yu"). On their own, Parakeet writes the phrases of its 25 languages right; Norwegian (not one of them) comes out as Swedish, and the others (Arabic, Chinese, Japanese…) garbled, so with Parakeet they mostly help other models (Whisper, SenseVoice) or do nothing harmful: their words are taken out by their timings either way.
 
 **Adding a language:** synthesize "This is a message in <language>." with a Piper voice whose data license allows it, trim the silence, convert it to 16 kHz mono IMA ADPCM (`ffmpeg -i in.wav -af "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse" -ar 16000 -ac 1 -c:a adpcm_ima_wav -block_size 256 xx.wav`), add it to `app/src/main/assets/lead_phrase/` with its text in `LeadPhrase.TEXTS` and a line in its NOTICE.txt.
+
+## Transcription A/B (developer mode)
+
+In Settings › Advanced, with developer mode on, **Transcription A/B** sends each dictation through two: **A**, what the language on the key uses (its model, hint and phrase), and **B**, one thing tried against it: another installed model, or the same model without the phrase before short dictations, or without the language hint. Both stay loaded while it is on (B's model is loaded when a recording starts, and freed when it is switched off), so B adds its own transcription time, not a load. After a dictation, A's text shows over the keys as soon as it's ready and B's card counts up until its text comes; each card names its model and its time. Tap the better one: it goes in as any dictation, and Auto Fix works on it only. When both wrote the same, one card shows both times. A touch elsewhere, or Neither, puts nothing in. Voice edits and e-mail fields aren't compared.
+
+**Results, per model:** under the switch, each model has its own line, whichever side it was on and whatever app version ran it (Parakeet Ultra, Whisper, Nemotron…; a variant such as "Parakeet Ultra · no phrase" is its own line): kept (its text went in, also when both were the same), won, lost, neither, kept on short dictations (4 s or less), and its median and average transcription time. Below, each pair's head-to-head. The same is in Copy summary. Only model names, counts and times are recorded, never the texts.
+
+**On a computer**, `tools/transcription-bench` runs any set of models over the same clips with known text, with the app's rules, and prints the same kind of table with exact matches and word error rates (see its README).
+
+Measured with it on 108 clips (short messages and longer sentences in French, English, Dutch, German, Spanish and Italian, Piper voices, 4 threads on a desktop, with 0.5 s of silence around each clip):
+
+| Model | Exact | Word error rate | Median time |
+|---|---|---|---|
+| Parakeet Ultra (Light) | 95 of 108 (88%) | 7.6% | 0.21 s |
+| Whisper Small (Q8_0) | 85 of 108 (79%) | 13.5% | 2.23 s |
+| Nemotron 3.5 streaming (Light) | 73 of 108 (68%) | 25.1% | 0.17 s |
+| Parakeet Unified EN (Light), English only | 16 of 18 (89%) | 1.6% | 0.12 s |
+
+Head to head, Parakeet Ultra wrote the better text 18 times against Whisper Small's 6 (84 the same), and 29 times against Nemotron's 5 (74 the same). Nemotron misses most of the one- or two-word messages in Dutch, German and Spanish (often nothing at all).
 
 [← Back to the README](../README.md)

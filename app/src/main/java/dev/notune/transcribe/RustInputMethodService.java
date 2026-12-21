@@ -75,14 +75,20 @@ public class RustInputMethodService extends InputMethodService {
     private final AbPanel.Listener abListener = new AbPanel.Listener() {
         @Override
         public void onPick(boolean b) {
-            applyAb(b);
+            if (currentTab != null) pickTab(b);
+            else applyAb(b);
         }
 
         @Override
         public void onClose() {
-            closeAb();
+            if (currentTab != null) closeTab();
+            else closeAb();
         }
     };
+    /** The transcription A/B shown in {@link #abPanel}, or null. */
+    private TabRun currentTab;
+    /** This recording isn't compared (a voice edit…): B's text, when it comes, is ignored. */
+    private boolean tabIgnoreB;
     /** The A/B Auto Fix shown in {@link #abPanel}, or null. */
     private AbRun currentAb;
     private boolean cleanupRunning = false;
@@ -2865,7 +2871,12 @@ public class RustInputMethodService extends InputMethodService {
 
     // Called from Rust
     public void onTextTranscribed(String transcribed) {
-        mainHandler.post(() -> {
+        mainHandler.post(() -> handleTranscribed(transcribed));
+    }
+
+    /** A recording's text (A's alone, without transcription A/B): it goes in, as a dictation or an edit. */
+    private void handleTranscribed(String transcribed) {
+        {
             dictationInFlight = false;
             EditorInfo editor = getCurrentInputEditorInfo();
             // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
@@ -2879,7 +2890,126 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             takeDictation(transcribed, raw, language, null);
+        }
+    }
+
+    // --- Transcription A/B (developer mode) -------------------------------------------
+
+    /** One dictation through A and B: their texts as they arrive, and what the results count. */
+    private static final class TabRun {
+        /** As transcribed, and as shown (the dictionary applied), null when there's none. */
+        final String[] raw = new String[2];
+        final String[] shown = new String[2];
+        final double[] secs = {Double.NaN, Double.NaN};
+        final boolean[] done = new boolean[2];
+        String language;
+        /** The two models' names in the results ({@link ModelMatrix}). */
+        String aId, bId;
+        double recSecs = Double.NaN;
+        boolean same;
+    }
+
+    // Called from Rust: with transcription A/B on, each side's text (0 = A,
+    // 1 = B) and its time without loading (NaN: none).
+    public void onAbTranscribed(int which, String text, float secs) {
+        mainHandler.post(() -> {
+            if (which == 0) {
+                EditorInfo editor = getCurrentInputEditorInfo();
+                boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions)
+                        || isEmailField(editor);
+                if (voiceEditPending || raw || pendingSwitchBack || abPanel == null || bigKeys == null
+                        || !windowVisible || !inputActive) {
+                    // Nothing to compare here: as without the test.
+                    tabIgnoreB = true;
+                    handleTranscribed(text);
+                    return;
+                }
+                tabIgnoreB = false;
+                dictationInFlight = false;
+                startTab(text, secs);
+            } else if (tabIgnoreB) {
+                tabIgnoreB = false;
+            } else if (currentTab != null) {
+                tabSide(currentTab, 1, text, secs);
+            }
         });
+    }
+
+    /** A's text arrived: the panel opens with it, B's card counting up. */
+    private void startTab(String text, float secs) {
+        if (currentAb != null) closeAb();
+        TabRun run = new TabRun();
+        run.language = Languages.current(this);
+        run.aId = Metrics.speechModel(this);
+        run.bId = TranscriptionAb.bId(TranscriptionAb.b(this), run.aId);
+        if (recordingStoppedAt > recordingStartedAt) run.recSecs = (recordingStoppedAt - recordingStartedAt) / 1000.0;
+        currentTab = run;
+        releaseAudioFocus();
+        updateRecordButtonUI(false);
+        if (statusView != null) statusView.setText(R.string.ime_tap_to_record);
+        updateUiState();
+        abPanel.use(true, TranscriptionAb.display(run.aId), TranscriptionAb.display(run.bId));
+        abPanel.show();
+        tabSide(run, 0, text, secs);
+    }
+
+    /** One side's text: shown as it would go in; the same text twice shows as one card. */
+    private void tabSide(TabRun run, int i, String text, float secs) {
+        run.raw[i] = text;
+        run.shown[i] = tabShown(text, run.language);
+        run.secs[i] = Float.isNaN(secs) ? Double.NaN : secs;
+        run.done[i] = true;
+        abPanel.setResult(i == 1, run.shown[i], run.secs[i], false);
+        if (!run.done[0] || !run.done[1]) return;
+        if (run.shown[0] == null && run.shown[1] == null) {
+            // Nothing heard by either: as an empty dictation.
+            currentTab = null;
+            abPanel.hide();
+            takeDictation("", false, run.language, null);
+            return;
+        }
+        if (run.shown[0] != null && run.shown[0].equals(run.shown[1])) {
+            run.same = true;
+            abPanel.showSame(run.secs[0], run.secs[1]);
+        }
+    }
+
+    /** A text as the card shows it: the dictionary applied, and the final full stop as a dictation gets it. */
+    private String tabShown(String text, String language) {
+        if (text == null || text.trim().isEmpty()) return null;
+        String t = Dictionary.apply(this, text, language).text;
+        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) t = dropFinalFullStop(t);
+        t = t.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    /** The results' event: the two models, their times, what went in; never the texts. */
+    private void recordTab(TabRun run, Metrics.Pick pick) {
+        Metrics.Event e = new Metrics.Event(Metrics.Type.AB_TRANSCRIBE)
+                .put("a_model", run.aId).put("b_model", run.bId).put("picked", pick);
+        if (!Double.isNaN(run.recSecs)) e.put("rec_s", run.recSecs);
+        if (!Double.isNaN(run.secs[0])) e.put("a_s", run.secs[0]);
+        if (!Double.isNaN(run.secs[1])) e.put("b_s", run.secs[1]);
+        Metrics.record(this, e);
+    }
+
+    /** A card was tapped: its text goes in as a dictation (Auto Fix, if on, on it only). */
+    private void pickTab(boolean b) {
+        TabRun run = currentTab;
+        if (run == null) return;
+        currentTab = null;
+        String text = run.raw[run.same ? 0 : b ? 1 : 0];
+        recordTab(run, run.same ? Metrics.Pick.SAME : b ? Metrics.Pick.B : Metrics.Pick.A);
+        abPanel.showApplied(b, run.same);
+        takeDictation(text, false, run.language, null);
+    }
+
+    /** Closed without a pick: nothing goes in. */
+    private void closeTab() {
+        TabRun run = currentTab;
+        if (run == null) return;
+        currentTab = null;
+        recordTab(run, Metrics.Pick.NEITHER);
     }
 
     /**
@@ -3103,7 +3233,9 @@ public class RustInputMethodService extends InputMethodService {
     /** Runs A then B on the text and shows each answer in the panel as it arrives. */
     private void startAb(AbRun run) {
         if (currentAb != null) closeAb();
+        if (currentTab != null) closeTab();
         currentAb = run;
+        abPanel.use(false, null, null);
         cleanupRunning = true;
         updateCleanupKey();
         if (statusView != null) statusView.setText(R.string.voice_cleaning);

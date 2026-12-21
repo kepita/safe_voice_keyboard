@@ -28,6 +28,7 @@ pub struct VoiceSessionState {
 /// loader would only wait for the first and report "Waiting for model...",
 /// which the keyboard shows as busy in the middle of the recording.
 fn preload(state: &VoiceSessionState) {
+    preload_b(state);
     if engine::is_current() || engine::is_loading() {
         return;
     }
@@ -35,6 +36,27 @@ fn preload(state: &VoiceSessionState) {
     let target_ref = state.target_ref.clone();
     std::thread::spawn(move || {
         let _ = engine::ensure_loaded_from_thread(&jvm, &target_ref);
+    });
+}
+
+/// Transcription A/B with another model as B: load it beside A ahead of
+/// the recording's end (then it stays loaded while the test is on).
+fn preload_b(state: &VoiceSessionState) {
+    let jvm = state.jvm.clone();
+    let target_ref = state.target_ref.clone();
+    std::thread::spawn(move || {
+        let Ok(mut env) = jvm.attach_current_thread() else { return };
+        let obj = target_ref.as_obj();
+        let Ok(dir) = crate::assets::files_dir(&mut env, obj) else { return };
+        match crate::ab::config(&dir) {
+            Some(crate::ab::B::Model(model)) => {
+                if let Err(e) = crate::ab::engine_for(&mut env, obj, &dir, &model) {
+                    log::warn!("transcription A/B: B's model failed to load: {}", e);
+                }
+            }
+            Some(_) => crate::ab::release(),
+            None => crate::ab::release(),
+        }
     });
 }
 
@@ -212,19 +234,94 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
         if let Some(eng_arc) = engine::get_engine() {
             engine::apply_language(true);
+            // Developer mode's transcription A/B: B as well, on the same audio.
+            let files_dir = crate::assets::files_dir(&mut env, obj).ok();
+            let ab = files_dir.as_deref().and_then(crate::ab::config);
+            if ab.is_none() {
+                // Off: B's model, if one was kept, goes.
+                crate::ab::release();
+            }
+            // B gets the same recording after A (a copy only while the test is on).
+            let for_b = if ab.is_some() { Some(buffer.clone()) } else { None };
+            let started = std::time::Instant::now();
             let res = engine::transcribe_speech(&eng_arc, buffer, lead.as_ref());
+            let secs_a = started.elapsed().as_secs_f32();
 
-            match res {
-                Ok(text) => {
+            match (res, ab) {
+                (Ok(text), None) => {
                     notify_status(&mut env, obj, "Ready");
                     notify_text(&mut env, obj, &text);
                 }
-                Err(e) => notify_status(&mut env, obj, &format!("Error: {}", e)),
+                (Err(e), None) => notify_status(&mut env, obj, &format!("Error: {}", e)),
+                (res_a, Some(b)) => {
+                    notify_status(&mut env, obj, "Ready");
+                    notify_ab(&mut env, obj, 0, res_a.as_deref().unwrap_or(""), if res_a.is_ok() { secs_a } else { f32::NAN });
+                    let (text_b, secs_b) = transcribe_b(&mut env, obj, files_dir.as_deref(), &eng_arc, &b,
+                        for_b.unwrap_or_default(), lead.as_ref());
+                    notify_ab(&mut env, obj, 1, &text_b, secs_b);
+                }
             }
         } else {
             notify_status(&mut env, obj, "Error: model not loaded");
         }
     });
+}
+
+/// Transcription A/B's B on the same audio: its text ("" when it failed)
+/// and its time, without loading its model.
+fn transcribe_b(
+    env: &mut JNIEnv,
+    obj: &JObject,
+    files_dir: Option<&std::path::Path>,
+    a: &Arc<Mutex<engine::Engine>>,
+    b: &crate::ab::B,
+    buffer: Vec<f32>,
+    lead: Option<&crate::lead::LeadPhrase>,
+) -> (String, f32) {
+    use crate::ab::B;
+    let (engine, lead, hint) = match b {
+        B::NoPhrase => (a.clone(), None, true),
+        B::NoHint => (a.clone(), lead, false),
+        B::Model(model) => {
+            let Some(dir) = files_dir else { return (String::new(), f32::NAN) };
+            match crate::ab::engine_for(env, obj, dir, model) {
+                Ok(e) => {
+                    engine::apply_language_to(&e, dir);
+                    (e, lead, true)
+                }
+                Err(err) => {
+                    log::warn!("transcription A/B: B's model failed to load: {}", err);
+                    return (String::new(), f32::NAN);
+                }
+            }
+        }
+    };
+    let started = std::time::Instant::now();
+    let res = if hint {
+        engine::transcribe_speech(&engine, buffer, lead)
+    } else {
+        engine::transcribe_speech_without_hint(&engine, buffer, lead)
+    };
+    let secs = started.elapsed().as_secs_f32();
+    match res {
+        Ok(text) => (text, secs),
+        Err(err) => {
+            log::warn!("transcription A/B: B failed: {}", err);
+            (String::new(), f32::NAN)
+        }
+    }
+}
+
+/// One side of transcription A/B: `which` 0 for A, 1 for B, its text and time (NaN: failed).
+fn notify_ab(env: &mut JNIEnv, obj: &JObject, which: i32, text: &str, secs: f32) {
+    if let Ok(jtxt) = env.new_string(text) {
+        let _ = env.call_method(
+            obj,
+            "onAbTranscribed",
+            "(ILjava/lang/String;F)V",
+            &[which.into(), (&jtxt).into(), secs.into()],
+        );
+    }
 }
 
 pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
