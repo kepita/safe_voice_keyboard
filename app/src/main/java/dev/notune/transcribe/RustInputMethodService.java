@@ -370,7 +370,7 @@ public class RustInputMethodService extends InputMethodService {
     private void offerTypedWord(InputConnection ic, String typedWord) {
         if (typedWord == null || typedWord.isEmpty() || fixStrip == null || !suggestionsWanted()) return;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || RAW_DICTATION.equals(info.privateImeOptions)
+        if (info == null || RAW_DICTATION.equals(info.privateImeOptions) || isWebAddressField(info)
                 || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
             return;
         }
@@ -518,8 +518,21 @@ public class RustInputMethodService extends InputMethodService {
         if (info == null) return "no field";
         if (suggestLanguage() == null) return "no word list for " + Languages.name(bigKeysLanguage);
         if ((info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return "not a text field";
-        if (plainPunctuationField() || isEmailField(info)) return "an address or password field";
+        if ((plainPunctuationField() && !isWebAddressField(info)) || isEmailField(info)) {
+            return "an e-mail address or password field";
+        }
         return null;
+    }
+
+    /**
+     * A web address field, such as Chrome's address bar: people type search
+     * words there, so the keys suggest words; but nothing typed there is
+     * learned or offered for My words, and Fix on space stays off.
+     */
+    static boolean isWebAddressField(EditorInfo info) {
+        return info != null
+                && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_TEXT
+                && (info.inputType & EditorInfo.TYPE_MASK_VARIATION) == EditorInfo.TYPE_TEXT_VARIATION_URI;
     }
 
     /**
@@ -533,9 +546,10 @@ public class RustInputMethodService extends InputMethodService {
         return info != null && (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
     }
 
-    /** Fix on space is on, and the field doesn't ask for no suggestions. */
+    /** Fix on space is on, and the field neither asks for no suggestions nor is for a web address. */
     private boolean fixOnSpaceHere() {
-        return BigKeysPrefs.fixOnSpace(this) && !appAsksNoSuggestions();
+        return BigKeysPrefs.fixOnSpace(this) && !appAsksNoSuggestions()
+                && !isWebAddressField(getCurrentInputEditorInfo());
     }
 
     /**
@@ -551,6 +565,8 @@ public class RustInputMethodService extends InputMethodService {
             String off = suggestionsOff(info);
             String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
                     + (off != null ? "Suggestions: off (" + off + ")"
+                    : isWebAddressField(info)
+                    ? "Suggestions: on (a web address: nothing learned or offered, Fix on space off)"
                     : (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
                     ? "Suggestions: on (the app asks for none, so Fix on space stays off)"
                     : "Suggestions: on");
@@ -561,13 +577,13 @@ public class RustInputMethodService extends InputMethodService {
         });
     }
 
-    /** On the letters, in a text field that isn't for an address, a password or numbers. */
+    /** On the letters, in a text field that isn't for an e-mail address, a password or numbers. */
     private boolean suggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_LETTERS) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        // Not where the app asks for no suggestions either? It often asks on plain
-        // text; see appAsksNoSuggestions.
-        return info != null && !plainPunctuationField() && !isEmailField(info);
+        // Also where the app asks for none (see appAsksNoSuggestions), and in a
+        // web address field (search words; see isWebAddressField).
+        return info != null && (!plainPunctuationField() || isWebAddressField(info)) && !isEmailField(info);
     }
 
     /** The word right before the cursor ("" if none); null with a selection or inside a word. */
@@ -648,8 +664,9 @@ public class RustInputMethodService extends InputMethodService {
     private boolean speakSuggestionsWanted() {
         if (bigKeys == null || layoutMode != LAYOUT_VOICE) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        // Also where the app asks for none (see appAsksNoSuggestions).
-        return info != null && !isEmailField(info) && !plainPunctuationField();
+        // Also where the app asks for none (see appAsksNoSuggestions), and in a
+        // web address field (see isWebAddressField).
+        return info != null && !isEmailField(info) && (!plainPunctuationField() || isWebAddressField(info));
     }
 
     private void refreshSuggestions() {
