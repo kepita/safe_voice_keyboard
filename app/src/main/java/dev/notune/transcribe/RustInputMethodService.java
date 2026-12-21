@@ -1467,6 +1467,7 @@ public class RustInputMethodService extends InputMethodService {
         refreshBigKeys();
         Languages.apply(this);
         modelChanged();
+        sendLeadPhrase();
         startRecording();
     }
 
@@ -1706,6 +1707,7 @@ public class RustInputMethodService extends InputMethodService {
         Languages.rotate(this);
         try {
             modelChanged();
+            sendLeadPhrase();
         } catch (Throwable t) {
             Log.e(TAG, "modelChanged failed", t);
         }
@@ -2686,6 +2688,20 @@ public class RustInputMethodService extends InputMethodService {
     private native void cancelRecording();
     /** The language on the key (and maybe its model) changed: load its model now. */
     private native void modelChanged();
+
+    /** The lead phrase for short dictations ({@link LeadPhrase}); null samples: none. */
+    private native void setLeadPhrase(float[] samples, String text);
+
+    /** Hands the engine the lead phrase of the language on the key (none if off or it has none). */
+    private void sendLeadPhrase() {
+        String language = Languages.current(this);
+        float[] samples = Languages.leadPhrase(this) ? LeadPhrase.samples(this, language) : null;
+        try {
+            setLeadPhrase(samples, samples == null ? null : LeadPhrase.TEXTS.get(language));
+        } catch (Throwable t) {
+            Log.w(TAG, "setLeadPhrase failed", t);
+        }
+    }
 
     // Called from Rust
     public void onStatusUpdate(String status) {

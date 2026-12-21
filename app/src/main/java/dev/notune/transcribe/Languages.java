@@ -41,6 +41,7 @@ final class Languages {
     private static final String KEY_MODEL = "model.";
     private static final String KEY_LAYOUT = "layout.";
     private static final String KEY_ONLY_MINE = "only_mine";
+    private static final String KEY_LEAD = "lead_phrase";
     /** A language's model value for the bundled model (imported models end in .gguf). */
     static final String BUILTIN = "builtin";
 
@@ -73,6 +74,8 @@ final class Languages {
         /** Language → its letters' layout; absent = the language's usual one (see {@link #layoutOf}). */
         final Map<String, KeyLayout> layouts = new LinkedHashMap<>();
         boolean onlyMine = true;
+        /** A short dictation goes after a phrase in the key's language ({@link LeadPhrase}). */
+        boolean leadPhrase = true;
 
         /** The language on the key (the first one if the key's isn't chosen any more). */
         String current() {
@@ -94,6 +97,7 @@ final class Languages {
             s.models.putAll(models);
             s.layouts.putAll(layouts);
             s.onlyMine = onlyMine;
+            s.leadPhrase = leadPhrase;
             return s;
         }
     }
@@ -111,6 +115,7 @@ final class Languages {
             if (layout != null) s.layouts.put(name.substring(KEY_LAYOUT.length()), layout);
         }
         s.onlyMine = !"false".equals(p.getProperty(KEY_ONLY_MINE));
+        s.leadPhrase = !"false".equals(p.getProperty(KEY_LEAD));
         return s;
     }
 
@@ -125,6 +130,7 @@ final class Languages {
             if (s.languages.contains(e.getKey())) p.setProperty(KEY_LAYOUT + e.getKey(), e.getValue().label());
         }
         p.setProperty(KEY_ONLY_MINE, Boolean.toString(s.onlyMine));
+        p.setProperty(KEY_LEAD, Boolean.toString(s.leadPhrase));
         return p;
     }
 
@@ -403,6 +409,10 @@ final class Languages {
 
     static boolean onlyMine(Context c) {
         return get(c).onlyMine;
+    }
+
+    static boolean leadPhrase(Context c) {
+        return get(c).leadPhrase;
     }
 
     /** A language's letters (AZERTY, QWERTY or QWERTZ). */

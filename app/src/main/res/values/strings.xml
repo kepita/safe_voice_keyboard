@@ -510,4 +510,6 @@
     <string name="languages_choose_letters">Letters: AZERTY, QWERTY or QWERTZ</string>
     <string name="languages_letters_title">Letters for %1$s</string>
     <string name="big_keys_letters_of" translatable="false">%1$s %2$s</string>
+    <string name="languages_lead_phrase">Start short dictations with a phrase in their language</string>
+    <string name="languages_lead_phrase_desc">Models that guess the language by themselves (Parakeet) sometimes write a short dictation in the wrong one (“Bisous” as “Бизу”). With this on, a short recorded sentence in the language on the key goes before dictations of up to 4 seconds, and its words are taken out again. In 39 languages. It adds about 2 seconds of audio to work through.</string>
 </resources>

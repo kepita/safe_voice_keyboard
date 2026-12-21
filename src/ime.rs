@@ -78,3 +78,32 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_
         voice_session::model_changed(state);
     }
 }
+
+/// The lead phrase of the language on the key (its audio, 16 kHz mono, and
+/// its text), or none: `samples` null. Set before each recording and when
+/// the language changes.
+#[no_mangle]
+pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_setLeadPhrase(
+    mut env: JNIEnv,
+    _class: JClass,
+    samples: jni::objects::JFloatArray,
+    text: jni::objects::JString,
+) {
+    let lead = if samples.is_null() || text.is_null() {
+        None
+    } else {
+        let len = env.get_array_length(&samples).unwrap_or(0) as usize;
+        let mut buffer = vec![0.0f32; len];
+        let text: Option<String> = env.get_string(&text).ok().map(|s| s.into());
+        match text {
+            Some(text) if len > 0 && env.get_float_array_region(&samples, 0, &mut buffer).is_ok() => {
+                Some(crate::lead::LeadPhrase { samples: buffer, text })
+            }
+            _ => None,
+        }
+    };
+    let mut guard = IME_STATE.lock().unwrap();
+    if let Some(state) = guard.as_mut() {
+        state.lead = lead;
+    }
+}

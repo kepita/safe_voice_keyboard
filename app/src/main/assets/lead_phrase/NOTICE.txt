@@ -1,0 +1,87 @@
+Lead phrases: one short sentence per language ("This is a message in
+English." in each language), 16 kHz mono 4-bit IMA ADPCM WAV, put before a
+short dictation so the speech model hears that language first (see
+src/lead.rs and docs/models.md). Made with Piper
+(https://github.com/rhasspy/piper, MIT) from the voices below
+(https://huggingface.co/rhasspy/piper-voices); each phrase is shared under
+the license of the data its voice was trained on, as its model card states.
+Voices with non-commercial, unknown or unclear licenses were left out.
+
+af.wav  Hierdie is 'n boodskap in Afrikaans.
+        voice af_ZA-google-medium, CC BY-SA 4.0 (https://openslr.org/32/)
+ar.wav  هذه رسالة باللغة العربية.
+        voice ar_JO-clartts-medium, CC BY 4.0 (https://www.clartts.com/)
+bg.wav  Това е съобщение на български.
+        voice bg_BG-dimitar-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+bn.wav  এটি বাংলায় একটি বার্তা।
+        voice bn_BD-google-medium, CC BY-SA 4.0 (http://www.openslr.org/37/)
+ca.wav  Aquest és un missatge en català.
+        voice ca_ES-upc_ona-medium, CC BY-SA 3.0 ES (https://collectivat.cat/asr#upc-festcat-tts-corpora)
+cs.wav  Toto je zpráva v češtině.
+        voice cs_CZ-jirka-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+cy.wav  Dyma neges yn Gymraeg.
+        voice cy_GB-bu_tts-medium, CC BY (https://huggingface.co/datasets/techiaith/bu-tts-cy-en)
+da.wav  Dette er en besked på dansk.
+        voice da_DK-talesyntese-medium, CC0 (https://www.nb.no/sprakbanken/en/resource-catalogue/oai-nb-no-sbr-21/)
+de.wav  Das ist eine Nachricht auf Deutsch.
+        voice de_DE-thorsten-medium, CC0 (https://github.com/thorstenMueller/Thorsten-Voice)
+el.wav  Αυτό είναι ένα μήνυμα στα ελληνικά.
+        voice el_GR-rapunzelina-medium, CC0 (https://www.kaggle.com/datasets/bryanpark/greek-single-speaker-speech-dataset)
+en.wav  This is a message in English.
+        voice en_US-ljspeech-medium, public domain (https://keithito.com/LJ-Speech-Dataset/)
+es.wav  Este es un mensaje en español.
+        voice es_ES-davefx-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+et.wav  See on sõnum eesti keeles.
+        voice et_EE-news-medium, CC BY (META-SHARE, unrestricted use) (https://metashare.ut.ee/repository/browse/speech-corpus-of-estonian-news-sentences/37b7c5d6a0d411eebb4773db10791bcfb0c0cf788d2d4030bfaf2f2e6e55dd8d/)
+eu.wav  Hau euskarazko mezu bat da.
+        voice eu_ES-maider-medium, CC BY 4.0 (https://huggingface.co/datasets/itzune/maider-dataset)
+fa.wav  این یک پیام به زبان فارسی است.
+        voice fa_IR-amir-medium, CC0 (https://datacula.com/tts-databases)
+fi.wav  Tämä on viesti suomeksi.
+        voice fi_FI-harri-medium, CC0 (https://www.kaggle.com/bryanpark/finnish-single-speaker-speech-dataset)
+fr.wav  Ceci est un message en français.
+        voice fr_FR-siwis-medium, CC BY 4.0 (https://datashare.is.ed.ac.uk/handle/10283/2353)
+hu.wav  Ez egy üzenet magyarul.
+        voice hu_HU-anna-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+it.wav  Questo è un messaggio in italiano.
+        voice it_IT-paola-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+ja.wav  これは日本語のメッセージです。
+        voice ja_JP-kokoro-medium, CC0 (https://github.com/kaiidams/Kokoro-Speech-Dataset)
+kk.wav  Бұл қазақ тіліндегі хабарлама.
+        voice kk_KZ-issai-high, CC BY 4.0 (https://github.com/IS2AI/Kazakh_TTS)
+lt.wav  Tai žinutė lietuvių kalba.
+        voice lt_LT-reginute1-medium, CC BY 4.0 (https://huggingface.co/datasets/meldynamics/liepa-tts)
+lv.wav  Šī ir ziņa latviešu valodā.
+        voice lv_LV-aivars-medium, CC0 (https://huggingface.co/RaivisDejus/Piper-lv_LV-Aivars-medium)
+nl.wav  Dit is een bericht in het Nederlands.
+        voice nl_NL-ronnie-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+no.wav  Dette er en melding på norsk.
+        voice no_NO-talesyntese-medium, CC0 (https://www.nb.no/sprakbanken/en/resource-catalogue/oai-nb-no-sbr-15/)
+pl.wav  To jest wiadomość po polsku.
+        voice pl_PL-gosia-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+pt.wav  Esta é uma mensagem em português.
+        voice pt_BR-faber-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+ro.wav  Acesta este un mesaj în limba română.
+        voice ro_RO-mihai-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+ru.wav  Это сообщение на русском языке.
+        voice ru_RU-denis-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+sk.wav  Toto je správa v slovenčine.
+        voice sk_SK-lili-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+sl.wav  To je sporočilo v slovenščini.
+        voice sl_SI-artur-medium, CC BY 4.0 (https://huggingface.co/datasets/ppisljar/artur_studio_tts/)
+sq.wav  Ky është një mesazh në shqip.
+        voice sq_AL-edon-medium, CC0 (https://huggingface.co/edonseki/folsh.ai)
+sv.wav  Det här är ett meddelande på svenska.
+        voice sv_SE-nst-medium, CC0 (https://www.nb.no/sprakbanken/en/resource-catalogue/oai-nb-no-sbr-17/)
+ta.wav  இது தமிழில் ஒரு செய்தி.
+        voice ta_IN-google-medium, CC BY-SA 4.0 (https://openslr.org/65/)
+te.wav  ఇది తెలుగులో ఒక సందేశం.
+        voice te_IN-padmavathi-medium, CC BY 4.0 (https://huggingface.co/datasets/ai4bharat/indicvoices_r)
+uk.wav  Це повідомлення українською мовою.
+        voice uk_UA-ukrainian_tts-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)
+ur.wav  یہ اردو میں ایک پیغام ہے۔
+        voice ur_PK-aegis_female-medium, MIT
+vi.wav  Đây là một tin nhắn bằng tiếng Việt.
+        voice vi_VN-vais1000-medium, CC BY 4.0 (https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus)
+zh.wav  这是一条中文消息。
+        voice zh_CN-chaowen-medium, CC0 (https://github.com/OHF-Voice/voice-datasets)

@@ -445,4 +445,6 @@
     <string name="languages_choose_model">Modelo de voz</string>
     <string name="languages_choose_letters">Letras: AZERTY, QWERTY ou QWERTZ</string>
     <string name="languages_letters_title">Letras para %1$s</string>
+    <string name="languages_lead_phrase">Começar os ditados curtos com uma frase na sua língua</string>
+    <string name="languages_lead_phrase_desc">Os modelos que adivinham a língua sozinhos (Parakeet) às vezes escrevem um ditado curto na língua errada («Bisous» como «Бизу»). Ativado, uma frase curta gravada na língua da tecla vai antes dos ditados de até 4 segundos, e as suas palavras são depois retiradas. Em 39 línguas. Acrescenta cerca de 2 segundos de áudio a processar.</string>
 </resources>

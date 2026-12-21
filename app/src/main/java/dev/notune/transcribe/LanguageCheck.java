@@ -24,7 +24,7 @@ import java.util.function.Function;
  * Unsure means not foreign: a dictation is never held back on a guess.
  */
 final class LanguageCheck {
-    /** Fewer words than this are never checked by their words ("Ok", "Merci Paul"). */
+    /** Fewer words than this are checked by their words only strictly ({@link #shortPhrase}). */
     static final int MIN_WORDS = 4;
     /** Fewer letters than this in a script without spaces (Chinese, Japanese) are never checked. */
     static final int MIN_CJK = 4;
@@ -221,12 +221,15 @@ final class LanguageCheck {
      */
     static String foreign(String text, Collection<String> mine, Function<String, Set<String>> top) {
         if (text == null || mine == null || mine.isEmpty()) return null;
+        // Any word in a writing system none of yours uses, however short the text.
+        String odd = otherAlphabet(text, mine);
+        if (odd != null) return odd;
         Script script = script(text);
         if (script == null) return null;
         if (script == Script.HAN || script == Script.KANA) {
             if (letters(text) < MIN_CJK) return null;
         } else if (words(text).length < MIN_WORDS) {
-            return null;
+            return script == Script.LATIN || script == Script.CYRILLIC ? shortPhrase(text, mine, script, top) : null;
         }
         boolean written = false;
         for (String language : mine) {
@@ -250,6 +253,84 @@ final class LanguageCheck {
             if (writes(language, script) && !listed(language) && !surely(text, heard, top)) return null;
         }
         return heard;
+    }
+
+    /**
+     * A word (two letters or more) in a writing system none of your
+     * languages is written in, even one word inside a sentence of yours
+     * ("Bonjour привет"): the language it stands for, else null. Not the
+     * Latin alphabet: names and brands in it belong to every language
+     * ("Я купил iPhone").
+     */
+    static String otherAlphabet(String text, Collection<String> mine) {
+        int[] counts = new int[Script.values().length];
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (!Character.isLetter(cp)) continue;
+            Script s = scriptOf(cp);
+            if (s == Script.LATIN || s == Script.OTHER) continue;
+            counts[s.ordinal()]++;
+        }
+        if (counts[Script.KANA.ordinal()] > 0) {
+            // Japanese mixes kana and kanji.
+            counts[Script.KANA.ordinal()] += counts[Script.HAN.ordinal()];
+            counts[Script.HAN.ordinal()] = 0;
+        }
+        Script found = null;
+        for (Script s : Script.values()) {
+            if (counts[s.ordinal()] < 2) continue;
+            boolean yours = false;
+            for (String language : mine) {
+                if (writes(language, s)) yours = true;
+            }
+            if (!yours && (found == null || counts[s.ordinal()] > counts[found.ordinal()])) found = s;
+        }
+        if (found == null) return null;
+        // Cyrillic: Ukrainian has letters of its own (і ї є ґ).
+        if (found == Script.CYRILLIC && text.matches("(?s).*[\u0456\u0457\u0454\u0491\u0406\u0407\u0404\u0490].*")) {
+            return "uk";
+        }
+        return languageOfScript(found);
+    }
+
+    /** Fewer words than this are never checked ("Merci", a name). */
+    static final int MIN_SHORT = 2;
+
+    /**
+     * A short text (2 or 3 words) in your alphabet is foreign only when every
+     * word is a clue word of one listed language, and none is a clue word of
+     * any of yours ("Danke schön", "Muchas gracias"; never "Bon appétit" or
+     * "Ok merci"). Never with a language of yours that has no word list.
+     */
+    private static String shortPhrase(String text, Collection<String> mine, Script script,
+                                      Function<String, Set<String>> top) {
+        String[] words = clueWords(text);
+        if (words.length < MIN_SHORT || words.length >= MIN_WORDS) return null;
+        for (String language : mine) {
+            if (writes(language, script) && !listed(language)) return null;
+        }
+        String only = null;
+        for (String language : LISTED) {
+            Set<String> clues = top.apply(language);
+            if (clues == null || clues.isEmpty()) continue;
+            boolean all = true;
+            for (String w : words) {
+                if (!clues.contains(w)) all = false;
+            }
+            if (!all) continue;
+            if (only != null) return null; // two languages fit: unsure
+            only = language;
+        }
+        if (only == null || contains(mine, only)) return null;
+        for (String language : mine) {
+            Set<String> clues = top.apply(primary(language));
+            if (clues == null) continue;
+            for (String w : words) {
+                if (clues.contains(w)) return null;
+            }
+        }
+        return only;
     }
 
     /** Two thirds of the words are clue words of {@code language}. */
