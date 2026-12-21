@@ -45,7 +45,7 @@ public class LanguageCheckTest {
     public void shortTextsAndNamesAreNeverChecked() {
         assertNull(detect("Merci Paul"));
         assertNull(detect("Ok see you"));
-        assertNull(foreign("Guten Morgen Paul", "fr"));
+        assertNull(foreign("Guten Morgen Paul", "fr", "nl")); // "morgen" is Dutch too
         assertNull(foreign("Hilversum Amsterdam Utrecht Rotterdam", "fr"));
         assertNull(foreign("", "fr"));
         assertNull(foreign("12 34 56 78", "fr"));
@@ -118,5 +118,44 @@ public class LanguageCheckTest {
     public void mixedTextWithNamesStillCounts() {
         assertEquals("de", foreign("Kannst du bitte Paul und Marie heute Abend anrufen", "fr", "en"));
         assertNull(foreign("Rendez-vous au Starbucks de Hilversum avec Paul", "fr", "en"));
+    }
+
+    @Test
+    public void aSingleWordInAnotherAlphabetIsForeign() {
+        // No language of yours is written in it: even one word, even inside a sentence.
+        assertEquals("ru", foreign("привет", "fr", "en"));
+        assertEquals("ru", foreign("Спасибо большое", "nl"));
+        assertEquals("ru", foreign("Bonjour привет Paul", "fr", "en"));
+        assertEquals("ru", foreign("Je lui ai dit спасибо hier soir", "fr"));
+        assertEquals("uk", foreign("привіт", "en"));
+        assertEquals("el", foreign("ευχαριστώ", "fr"));
+        assertEquals("ja", foreign("ありがとう", "en"));
+        assertEquals("zh", foreign("谢谢", "fr"));
+        assertEquals("ko", foreign("감사합니다", "en"));
+        // Yours: not foreign.
+        assertNull(foreign("привет", "ru"));
+        assertNull(foreign("Bonjour привет", "fr", "uk"));
+        assertNull(foreign("谢谢", "ja"));
+        // A lone letter isn't a word.
+        assertNull(foreign("Plan я", "fr"));
+        // Latin names and brands inside another alphabet stay: they belong to every language.
+        assertNull(foreign("Я купил iPhone вчера", "ru"));
+    }
+
+    @Test
+    public void shortPhrasesAreCheckedStrictly() {
+        String[] mine = {"fr", "en", "nl"};
+        assertEquals("de", foreign("Danke schön", mine));
+        assertEquals("es", foreign("Muchas gracias", mine));
+        assertEquals("it", foreign("Grazie mille", mine));
+        assertEquals("pt", foreign("Tudo bem", mine));
+        // Your own short phrases are never held back.
+        String[] own = {"Ok merci", "À demain", "Yes please", "See you", "Tot straks", "Dank je", "Bonne nuit",
+                "Bien sûr", "Je t'aime", "Love you", "Oui chef", "Merci Paul", "Ça va", "Pas mal", "Good night",
+                "Goed zo", "Lekker eten", "Kom je", "À plus", "C'est bon", "No problem", "Bon appétit",
+                "Super cool", "Tout va bien", "Il pleut", "On y va", "Hello there", "Merci", "Bisous"};
+        for (String p : own) assertNull(p, foreign(p, mine));
+        // A language of yours without a word list: no short-phrase guess.
+        assertNull(foreign("Danke schön", "pl"));
     }
 }
