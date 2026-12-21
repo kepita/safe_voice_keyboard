@@ -267,17 +267,28 @@ final class WordSuggest {
     /** As above, up to {@code limit} words (the Speak screen's reply keys show five or six). */
     List<Suggestion> typing(String prev2, String prev1, String typed, KeyLayout layout, Collection<String> myWords,
                             LearnedWords.Data mine, Set<String> hidden, int limit) {
+        return typing(prev2, prev1, typed, null, layout, myWords, mine, hidden, limit);
+    }
+
+    /**
+     * As above, typed in the middle of a sentence, before {@code next} (the
+     * word after the cursor, or null): words often followed by it count more
+     * ("I wnt| to go" → want), as for a tapped word ({@link #touched}).
+     */
+    List<Suggestion> typing(String prev2, String prev1, String typed, String next, KeyLayout layout,
+                            Collection<String> myWords, LearnedWords.Data mine, Set<String> hidden, int limit) {
         if (typed == null || typed.isEmpty()) return Collections.emptyList();
         Map<String, Double> context = context(prev2, prev1, mine);
+        String nextLower = next == null || next.isEmpty() ? null : LearnedWords.lower(next);
         List<Suggestion> found = new ArrayList<>();
-        collect(norm(typed), "", layout, myWords, mine, context, found);
+        collect(norm(typed), "", layout, myWords, mine, context, nextLower, found);
         // l'hom → l' + homme, for elided forms not in the list themselves
         int apos = typed.indexOf('\'') >= 0 ? typed.indexOf('\'') : typed.indexOf('\u2019');
         if ("fr".equals(language) && apos > 0 && apos < typed.length() - 1
                 && FR_CLITICS.contains(norm(typed.substring(0, apos)))) {
             String clitic = typed.substring(0, apos + 1).replace('\u2019', '\'');
             List<Suggestion> after = new ArrayList<>();
-            collect(norm(typed.substring(apos + 1)), clitic, layout, null, null, Collections.emptyMap(), after);
+            collect(norm(typed.substring(apos + 1)), clitic, layout, null, null, Collections.emptyMap(), nextLower, after);
             for (Suggestion s : after) {
                 // Only before a vowel or h, and not on short words (j'à, j'au).
                 String rest = norm(s.word.substring(clitic.length()));
@@ -306,23 +317,37 @@ final class WordSuggest {
      */
     List<Suggestion> next(String prev2, String prev1, int limit, Collection<String> myWords,
                           LearnedWords.Data mine, Set<String> hidden) {
+        return next(prev2, prev1, null, limit, myWords, mine, hidden);
+    }
+
+    /**
+     * As above, in the middle of a sentence, before {@code next} (the word
+     * after the cursor, or null): of the words that follow the words before,
+     * those often followed by it come first ("I | to go" → want). Only words
+     * that fit after the words before: "eh bien" doesn't make "je eh".
+     */
+    List<Suggestion> next(String prev2, String prev1, String next, int limit, Collection<String> myWords,
+                          LearnedWords.Data mine, Set<String> hidden) {
         if (prev1 == null || prev1.isEmpty()) prev1 = "^";
         Map<String, Double> context = context(prev2, prev1, mine);
+        String nextLower = next == null || next.isEmpty() ? null : LearnedWords.lower(next);
         Set<String> dict = new HashSet<>();
         if (myWords != null) for (String w : myWords) dict.add(LearnedWords.lower(w));
         List<Suggestion> found = new ArrayList<>();
-        for (Map.Entry<String, Double> e : context.entrySet()) {
-            String lw = e.getKey();
+        for (String lw : context.keySet()) {
             Integer i = byLower.get(lw);
             String word = i != null ? words[i] : mine != null ? mine.form(lw) : lw;
             double f = i != null ? zipf[i] / 10.0 : 0;
-            double s = f * NEXT_FREQUENCY + yours(lw, mine, dict) + e.getValue() * NEXT_CONTEXT;
+            Double c = context.get(lw);
+            double s = f * NEXT_FREQUENCY + yours(lw, mine, dict) + (c == null ? 0 : c) * NEXT_CONTEXT
+                    + (nextLower == null ? 0 : followedBy(lw, nextLower) * NEXT_CONTEXT);
             found.add(new Suggestion(word, false, s));
         }
         found.sort((x, y) -> Double.compare(y.score, x.score));
         List<Suggestion> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         seen.add(norm(prev1));
+        if (nextLower != null) seen.add(norm(nextLower));
         for (Suggestion s : found) {
             String n = norm(s.word);
             if (hidden.contains(n) || !seen.add(n)) continue;
@@ -472,6 +497,33 @@ final class WordSuggest {
         return i >= FORM_STEM || (i == n && n >= 3);
     }
 
+    /**
+     * The word right after the cursor, past spaces ("  to go" → "to"), when
+     * typing in the middle of a sentence; null at the end of the text, or
+     * when a mark comes first (". Next" is another sentence).
+     */
+    static String wordAfter(String after) {
+        if (after == null) return null;
+        java.util.regex.Matcher m = WORD_AFTER.matcher(after);
+        return m.lookingAt() ? m.group(1) : null;
+    }
+
+    private static final java.util.regex.Pattern WORD_AFTER =
+            java.util.regex.Pattern.compile("[ \\t]*(\\p{L}[\\p{L}'\u2019-]*)");
+
+    /** At most this much, the word after the cursor lifts a word being typed. */
+    static final double BEFORE_NEXT_MAX = 2.0;
+
+    /**
+     * What the word after the cursor adds to a word being typed: a little
+     * ({@link #BEFORE_NEXT_MAX} at most, a quarter of the words before's
+     * weight), enough to order the words your letters fit, never to bring in
+     * one they hardly fit ("vai| au" stays vais, never gauche).
+     */
+    private double before(String lw, String nextLower) {
+        return nextLower == null ? 0 : Math.min(BEFORE_NEXT_MAX, followedBy(lw, nextLower) / 4);
+    }
+
     /** How strongly {@code lw} is followed by {@code nextLower} in the shipped pairs, as the context counts it. */
     private double followedBy(String lw, String nextLower) {
         long[] followers = pairs.get(lw);
@@ -583,7 +635,8 @@ final class WordSuggest {
 
     /** Every candidate for {@code a} (normalized), its word written after {@code prefix}. */
     private void collect(String a, String prefix, KeyLayout layout, Collection<String> myWords,
-                         LearnedWords.Data mine, Map<String, Double> context, List<Suggestion> found) {
+                         LearnedWords.Data mine, Map<String, Double> context, String nextLower,
+                         List<Suggestion> found) {
         int len = a.length();
         if (len == 0) return;
         double budget = len <= 2 ? 0 : len <= 4 ? 1.0 : 2.0;
@@ -608,7 +661,7 @@ final class WordSuggest {
                 if (!b.startsWith(a) && budget == 0) continue;
                 String lw = lowers[i];
                 Double c = context.get(lw);
-                double bonus = yours(lw, mine, null) + (c == null ? 0 : c);
+                double bonus = yours(lw, mine, null) + (c == null ? 0 : c) + before(lw, nextLower);
                 Suggestion s = score(a, budget, pos, words[i], b, zipf[i] / 10.0, bonus);
                 if (s != null) found.add(prefix.isEmpty() ? s : new Suggestion(prefix + s.word, s.fix, s.score, s.cost, s.left));
             }
@@ -631,7 +684,8 @@ final class WordSuggest {
             Integer i = byNorm.get(norm(w));
             Double c = context.get(lw);
             double base = i != null ? zipf[i] / 10.0 : dict.contains(lw) ? MY_WORD_BASE : 0;
-            Suggestion s = score(a, budget, pos, w, n, base, yours(lw, mine, dict) + (c == null ? 0 : c));
+            Suggestion s = score(a, budget, pos, w, n, base, yours(lw, mine, dict) + (c == null ? 0 : c)
+                    + before(lw, nextLower));
             if (s != null) found.add(s);
         }
     }

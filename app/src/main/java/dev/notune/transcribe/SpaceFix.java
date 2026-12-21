@@ -46,6 +46,13 @@ final class SpaceFix {
     static WordSuggest.Suggestion decide(WordSuggest data, String prev2, String prev1, String typed,
                                          KeyLayout layout, Collection<String> myWords, LearnedWords.Data mine,
                                          Set<String> hidden, boolean nameLike) {
+        return decide(data, prev2, prev1, typed, null, layout, myWords, mine, hidden, nameLike);
+    }
+
+    /** As above, typed before {@code next} (the word after the cursor, or null), as the suggestions weigh it. */
+    static WordSuggest.Suggestion decide(WordSuggest data, String prev2, String prev1, String typed, String next,
+                                         KeyLayout layout, Collection<String> myWords, LearnedWords.Data mine,
+                                         Set<String> hidden, boolean nameLike) {
         if (data == null || typed == null || nameLike || typed.codePointCount(0, typed.length()) < MIN_LETTERS) {
             return null;
         }
@@ -57,7 +64,7 @@ final class SpaceFix {
         }
         String lower = LearnedWords.lower(typed);
         if (mine != null && mine.count(lower) >= LearnedWords.KNOWN_AFTER) return null;
-        List<WordSuggest.Suggestion> list = data.typing(prev2, prev1, typed, layout, myWords, mine, hidden,
+        List<WordSuggest.Suggestion> list = data.typing(prev2, prev1, typed, next, layout, myWords, mine, hidden,
                 CANDIDATES);
         return pick(data, typed, list);
     }
@@ -75,6 +82,13 @@ final class SpaceFix {
     static WordSuggest.Suggestion spaceWord(WordSuggest data, String prev2, String prev1, String typed,
                                             KeyLayout layout, Collection<String> myWords, LearnedWords.Data mine,
                                             Set<String> hidden, boolean nameLike) {
+        return spaceWord(data, prev2, prev1, typed, null, layout, myWords, mine, hidden, nameLike);
+    }
+
+    /** As above, typed before {@code next} (the word after the cursor, or null). */
+    static WordSuggest.Suggestion spaceWord(WordSuggest data, String prev2, String prev1, String typed, String next,
+                                            KeyLayout layout, Collection<String> myWords, LearnedWords.Data mine,
+                                            Set<String> hidden, boolean nameLike) {
         if (data == null || typed == null || typed.isEmpty() || nameLike) return null;
         String norm = WordSuggest.norm(typed);
         if (myWords != null) {
@@ -84,13 +98,13 @@ final class SpaceFix {
         }
         String lower = LearnedWords.lower(typed);
         if (mine != null && mine.count(lower) >= LearnedWords.KNOWN_AFTER) return null;
-        WordSuggest.Suggestion fix = decide(data, prev2, prev1, typed, layout, myWords, mine, hidden, false);
+        WordSuggest.Suggestion fix = decide(data, prev2, prev1, typed, next, layout, myWords, mine, hidden, false);
         // A real word: only the careful fixes (teh, realy, apres).
         if (data.knows(typed)) return fix;
         // Not a word: finished if the letters start real words (bonj → bonjour,
         // aujourdhui → aujourd'hui), else the clear fix, else the nearest word.
         WordSuggest.Suggestion near = null;
-        for (WordSuggest.Suggestion s : data.typing(prev2, prev1, typed, layout, myWords, mine, hidden,
+        for (WordSuggest.Suggestion s : data.typing(prev2, prev1, typed, next, layout, myWords, mine, hidden,
                 CANDIDATES)) {
             if (LearnedWords.lower(s.word).equals(lower)) continue;
             if (!s.fix) return s;
