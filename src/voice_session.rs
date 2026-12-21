@@ -211,7 +211,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
         }
 
         if let Some(eng_arc) = engine::get_engine() {
-            engine::apply_language();
+            engine::apply_language(true);
             let res = engine::transcribe_speech(&eng_arc, buffer, lead.as_ref());
 
             match res {

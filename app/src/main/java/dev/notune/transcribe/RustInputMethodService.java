@@ -1536,6 +1536,7 @@ public class RustInputMethodService extends InputMethodService {
         Languages.apply(this);
         modelChanged();
         sendLeadPhrase();
+        sendDictionaryHint();
         startRecording();
     }
 
@@ -1778,6 +1779,7 @@ public class RustInputMethodService extends InputMethodService {
         try {
             modelChanged();
             sendLeadPhrase();
+            sendDictionaryHint();
         } catch (Throwable t) {
             Log.e(TAG, "modelChanged failed", t);
         }
@@ -2761,6 +2763,23 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The lead phrase for short dictations ({@link LeadPhrase}); null samples: none. */
     private native void setLeadPhrase(float[] samples, String text);
+
+    /** The dictionary hint for models that take one; held in memory only. */
+    private native void setDictionaryHint(String[] words);
+
+    /**
+     * Hands the engine your words for the language on the key
+     * ({@link Dictionary#hintWords}): models that take a prompt (Whisper…)
+     * lean towards them. In memory only: the dictionary stays encrypted.
+     */
+    private void sendDictionaryHint() {
+        try {
+            List<String> words = Dictionary.hintWords(Dictionary.load(this), Languages.current(this));
+            setDictionaryHint(words.toArray(new String[0]));
+        } catch (Throwable t) {
+            Log.w(TAG, "setDictionaryHint failed", t);
+        }
+    }
 
     /** Hands the engine the lead phrase of the language on the key (none if off or it has none). */
     private void sendLeadPhrase() {

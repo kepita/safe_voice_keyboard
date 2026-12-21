@@ -8,6 +8,10 @@ When you fix a dictated word with the letter keys (select it and type over it, d
 
 A new word typed on the letters is offered too, without *heard as* ("Add *Hilversum*?"), when the word list (about 50,000 words, English or French as the keys speak, in any case or accents), My words, the hidden words and the exclusion list don't have it, and it has three letters or more; a word that may be a slip of a known one (one key, swap or letter away) is offered once you've typed it twice. Not in address, password, number or e-mail fields, or where the app asks for no suggestions or no learning. The words stay on the phone and are left out of backups.
 
+## Given to the speech model
+
+Speech models that take a prompt (Whisper and a few others) get your words for the language on the key before each dictation, so they write them your way from the start, also when a heard-as spelling isn't in the list yet (see [Speech models](models.md#the-language-and-your-words-given-to-the-model)). Parakeet doesn't take one: the heard-as spellings fix its text afterwards.
+
 ## Languages, Auto Fix and voice edit
 
 Each entry has its languages (*All languages* by default; your languages come first in the choice). The language on the keyboard's language key picks the entries: those for all languages and those for that language. With more than one language, the list can be filtered by them (*All*, then one per language of yours) and searched; tap an entry to edit it, ✕ to delete it (with Undo). **Auto Fix** and **voice edit** use it too: the language model gets your words (with how they were heard) and never-write phrases in its instructions, for the language on the key, and its answer then gets the same fixes as a dictation. Up to 100 entries, the whole list goes in and is read ahead with the instructions, so it costs nothing per request (only after the dictionary or the language on the key changes); above 100, only the entries found in the text go in. The benchmark runs without it, so results stay comparable. The usage metrics only count how many words the dictionary fixed (`dict_fixes`, in dictations, Auto Fix and voice edits), never the words.

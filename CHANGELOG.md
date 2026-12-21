@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.27.0 – 2026-12-21
+- Your dictionary words go to speech models that take a prompt (Whisper and a few others) before each dictation, for the language on the key: they lean towards your spellings (Whisper: *Revlet* → *Revolut*). Kept in memory only; Parakeet keeps relying on heard-as spellings.
+- The phrase before short dictations only goes to models that ignore the language hint (Parakeet Ultra, TDT v3): Whisper, Nemotron, SenseVoice and the like follow the language on the key and no longer get it.
+
 ## 0.26.0 – 2026-12-21
 - Typing in the middle of a sentence (editing a dictation): the suggestions also weigh the word after the cursor. A word being typed is ordered by it among the words your letters fit ("I wa| to go" → *want* first), and a word put in between fits both sides ("I | to go" → *want*, *wanted*, *need*). Fix on space weighs it the same, so the space bar writes what the middle key shows.
 

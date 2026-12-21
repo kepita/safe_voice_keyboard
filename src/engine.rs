@@ -64,6 +64,38 @@ pub struct Engine {
     /// Family-specific decode options attached to every run; `None` for
     /// models that don't take the whisper run extension.
     run_ext: Option<transcribe_cpp::RunExtension>,
+    /// The model writes the language it is told (Whisper, Nemotron…): the
+    /// lead phrase isn't needed. False when it ignores the hint (Parakeet
+    /// Ultra and TDT v3 guess the language themselves).
+    steers_language: bool,
+    /// It writes more than one language (an English-only model never needs
+    /// the lead phrase).
+    multilingual: bool,
+    /// How the dictionary's words reach the model, if it takes them: as a
+    /// prompt ("Gooiland, Revolut."), or as a vocabulary list.
+    context_prompt: bool,
+    vocabulary: bool,
+    /// Your words for the language on the key (see [`apply_language`]).
+    words: Vec<String>,
+}
+
+/// Model families whose decoding follows the language hint.
+const LANGUAGE_FAMILIES: &[&str] =
+    &["whisper", "canary", "canary_qwen", "cohere", "funasr_nano", "qwen3_asr", "sensevoice", "voxtral"];
+
+/// True for a Parakeet model trained with a language prompt (Nemotron 3.5):
+/// its file has the `stt.parakeet.prompt.*` settings, near its start.
+fn parakeet_takes_language(path: &Path) -> bool {
+    use std::io::Read;
+    let Ok(file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut head = Vec::new();
+    if file.take(32 << 20).read_to_end(&mut head).is_err() {
+        return false;
+    }
+    let key = b"stt.parakeet.prompt.num_prompts";
+    head.windows(key.len()).any(|w| w == key)
 }
 
 impl Engine {
@@ -101,13 +133,37 @@ impl Engine {
             n_threads: threads,
             ..Default::default()
         };
+        let arch = model.arch();
+        let steers_language = LANGUAGE_FAMILIES.contains(&arch.as_str())
+            || (arch == "parakeet" && parakeet_takes_language(model_path));
+        let multilingual = model.capabilities().map(|c| c.languages.len() != 1).unwrap_or(true);
+        let context_prompt = model.supports(transcribe_cpp::Feature::ContextPrompt);
+        let vocabulary = model.supports(transcribe_cpp::Feature::Vocabulary);
+        log::info!(
+            "model: {} · follows the language hint: {} · multilingual: {} · takes your words: {}",
+            arch,
+            steers_language,
+            multilingual,
+            context_prompt || vocabulary
+        );
         let session = model.session_with(&options).map_err(|e| e.to_string())?;
         Ok(Engine {
             session,
             requested: language.clone(),
             language,
             run_ext,
+            steers_language,
+            multilingual,
+            context_prompt,
+            vocabulary,
+            words: Vec::new(),
         })
+    }
+
+    /// The lead phrase helps: a multilingual model that ignores the language
+    /// hint. With one that follows it (Whisper), the hint is enough.
+    pub fn needs_lead(&self) -> bool {
+        self.multilingual && !self.steers_language
     }
 
     /// Uses `language` as the hint from the next run on (a new language on
@@ -160,11 +216,20 @@ impl Engine {
         timestamps: transcribe_cpp::TimestampKind,
     ) -> Result<transcribe_cpp::Transcript, String> {
         loop {
+            // Your words, to the models that take them: a prompt the
+            // transcription leans on, or a vocabulary list.
+            let words = !self.words.is_empty();
             let opts = transcribe_cpp::RunOptions {
                 language: self.language.clone(),
                 task: transcribe_cpp::Task::Transcribe,
                 family: self.run_ext.clone(),
                 timestamps,
+                prompt: (words && self.context_prompt).then(|| self.words.join(", ") + "."),
+                vocabulary: if words && !self.context_prompt && self.vocabulary {
+                    self.words.clone()
+                } else {
+                    Vec::new()
+                },
                 ..Default::default()
             };
             match self.session.run(samples, &opts) {
@@ -252,16 +317,30 @@ fn read_language(files_dir: &Path) -> Option<String> {
     read_config(&files_dir.join(MODEL_LANGUAGE_FILE)).filter(|l| !l.eq_ignore_ascii_case("auto"))
 }
 
+/// Your dictionary's words for the language on the key, set by the keyboard
+/// before each recording; kept in memory only.
+static WORDS: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
+
+/// The dictionary hint: your words for the language on the key (most recent
+/// first, already capped by the app). Empty: none.
+pub fn set_dictionary_words(words: Vec<String>) {
+    *WORDS.lock().unwrap() = words;
+}
+
 /// Gives the loaded engine the current language hint (the language on the
-/// key), right before a transcription. No reload: the hint is a run option.
-pub fn apply_language() {
+/// key) and, with `with_words`, your words, right before a transcription.
+/// No reload: both are run options. The benchmark goes without your words,
+/// so its results stay comparable.
+pub fn apply_language(with_words: bool) {
     let dir = match &*state().loaded_config.lock().unwrap() {
         Some((dir, _)) => dir.clone(),
         None => return,
     };
     if let Some(engine) = get_engine() {
         let language = read_language(&dir);
-        engine.lock().unwrap_or_else(|p| p.into_inner()).set_language(language);
+        let mut engine = engine.lock().unwrap_or_else(|p| p.into_inner());
+        engine.set_language(language);
+        engine.words = if with_words { WORDS.lock().unwrap().clone() } else { Vec::new() };
     }
 }
 
@@ -348,7 +427,9 @@ pub fn transcribe_speech(
     } else {
         samples
     };
-    if let Some(lead) = lead.filter(|_| samples.len() <= LEAD_MAX_SAMPLES) {
+    // Only for a model that ignores the language hint.
+    let needs_lead = engine.lock().map(|e| e.needs_lead()).unwrap_or(false);
+    if let Some(lead) = lead.filter(|_| needs_lead && samples.len() <= LEAD_MAX_SAMPLES) {
         if let Some(text) = transcribe_led(engine, &samples, lead) {
             return Ok(text);
         }
