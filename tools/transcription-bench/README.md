@@ -32,7 +32,9 @@ languages, then longer ones, in French, English, Dutch, German, Spanish and
 Italian) with Piper voices other than the phrases' own, into 16 kHz WAV files
 and a `list.tsv`. Your own recordings work too: one line per clip,
 `file.wav<TAB>language<TAB>what was said`. `BENCH_VERBOSE=1` prints each
-text. `--pad-ms` (500 by default) puts silence around each clip, as a
+text. `--no-hint` runs without the language hint, to see what
+the hint changes (Nemotron 3.5 Best: 29 of the 36 English and French clips
+exact with it, 26 without). `--pad-ms` (500 by default) puts silence around each clip, as a
 recording has before you tap stop: streaming models such as Nemotron miss a
 last word that ends the audio (with no silence, Nemotron wrote 56% of the
 clips exactly; with 0.5 s, 68%). Transcription A/B in the app (developer mode) compares the same models

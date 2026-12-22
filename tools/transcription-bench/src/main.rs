@@ -7,7 +7,7 @@
 //! its time, then each pair's head-to-head (the one closer to the text wins
 //! a clip). The same rules as the app: src/lead.rs and src/model_kind.rs.
 //!
-//!   transcription-bench --clips clips/list.tsv --models a.gguf,b.gguf [--lead DIR] [--threads 4] [--pad-ms 500]
+//!   transcription-bench --clips clips/list.tsv --models a.gguf,b.gguf [--lead DIR] [--threads 4] [--pad-ms 500] [--no-hint]
 //!
 //! list.tsv: one clip per line, `file.wav<TAB>language<TAB>what was said`,
 //! files relative to the list; 16 kHz mono 16-bit WAV. make-clips.sh makes
@@ -154,6 +154,8 @@ fn main() {
     // Silence around each clip, as a recording has before the first word and
     // until stop is tapped (synthetic clips have none; streaming models such
     // as Nemotron miss a last word that ends the audio).
+    // Without the language hint: what the model writes when it guesses the language.
+    let no_hint = args.iter().any(|a| a == "--no-hint");
     let pad_ms: usize = arg("--pad-ms").and_then(|t| t.parse().ok()).unwrap_or(500);
     let texts = lead_texts(&root.join("app/src/main/java/dev/notune/transcribe/LeadPhrase.java"));
 
@@ -195,7 +197,7 @@ fn main() {
                 continue;
             }
             let language = model_kind::model_language(&clip.language, &languages);
-            let opts = RunOptions { task: Task::Transcribe, language: Some(language), ..Default::default() };
+            let opts = RunOptions { task: Task::Transcribe, language: (!no_hint).then_some(language), ..Default::default() };
             let started = Instant::now();
             let mut text = None;
             if needs_lead && clip.samples.len() <= 4 * 16_000 {
