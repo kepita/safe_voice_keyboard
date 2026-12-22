@@ -208,9 +208,10 @@ jobs:
 
     # The test build: every push of a branch other than main puts the fdroid
     # flavor's release APK (no speech model inside, so it stays small), signed
-    # with the release key, at one fixed link, so test builds install over the
-    # releases and each other as updates (docs/development.md "Test builds"):
-    # https://github.com/<repo>/releases/download/test-build/safe_voice_keyboard_test.apk
+    # with the release key, on the "test-build" pre-release, so test builds
+    # install over the releases and each other as updates (docs/development.md
+    # "Test builds"): https://github.com/<repo>/releases/tag/test-build, with
+    # one file, safe_voice_keyboard_test_v<version>.apk.
     - name: Test build
       if: env.SIGNED == 'true' && env.RELEASE != 'true' && startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main'
       env:
@@ -224,10 +225,9 @@ jobs:
           echo "This commit is main's: no test build."
           exit 0
         fi
-        cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk safe_voice_keyboard_test.apk
-        # The same APK with its version in the name, for a download that says what it is.
-        NUMBERED="safe_voice_keyboard_test_v${VERSION_NAME}.apk"
-        cp safe_voice_keyboard_test.apk "$NUMBERED"
+        # Named with its version, so a download says what it is.
+        APK="safe_voice_keyboard_test_v${VERSION_NAME}.apk"
+        cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$APK"
         NOTES="Test build of ${VERSION_NAME} (without a speech model: import one in the app), from branch ${BRANCH}, commit ${GITHUB_SHA:0:7}, built $(date -u '+%Y-%m-%d %H:%M UTC'). It is replaced by the next test build. Releases are below."
         # The tag follows the latest test build.
         git tag -f test-build "$GITHUB_SHA"
@@ -237,11 +237,11 @@ jobs:
         else
           gh release create test-build --prerelease --verify-tag --title "Test build ${VERSION_NAME}" --notes "$NOTES"
         fi
-        gh release upload test-build safe_voice_keyboard_test.apk "$NUMBERED" --clobber
-        # Only the newest numbered copy stays (the fixed name is the one to follow).
+        gh release upload test-build "$APK" --clobber
+        # Then the earlier test builds go: the release holds this one APK only.
         gh api "repos/${GITHUB_REPOSITORY}/releases/tags/test-build" --jq '.assets[] | "\(.id) \(.name)"' |
           while read -r id name; do
-            if [[ "$name" == safe_voice_keyboard_test_v*.apk && "$name" != "$NUMBERED" ]]; then
+            if [[ "$name" != "$APK" ]]; then
               gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$id"
             fi
           done
