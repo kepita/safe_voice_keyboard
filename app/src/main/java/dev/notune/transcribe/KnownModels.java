@@ -52,6 +52,8 @@ final class KnownModels {
                 "4853f9653f641d376e6f7de65d73c7a34a73677704a606727bf51acc83f999f3");
         add("parakeet-tdt_ctc-110m-Q8_0.gguf", 135373280L,
                 "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296");
+        add("nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf", 751094240L,
+                "b94545b313b3223fda7b2857a52681da813935c2127643d1e9ff0c23d988089c");
         add("nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf", 495831520L,
                 "41c99fa5fb6f3d35f68e79adc3e755eca2232a8d921178bd647b71194792b8fd");
         add("SenseVoiceSmall-Q8_0.gguf", 252684608L,

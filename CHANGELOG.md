@@ -2,6 +2,10 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.29.0 – 2026-12-22
+- Nemotron 3.5 in *Where to get models* as Best (751 MB, new) and Light (496 MB; the list said 473 MB), like Parakeet Ultra; Best is checked on import and comes before Light. On English and French clips, Best wrote 29 of 36 exactly, Light 26.
+- tools/transcription-bench: `--no-hint`, to measure what the language hint changes.
+
 ## 0.28.1 – 2026-12-22
 _Builds 0.28.0 to 0.28.1._
 - Transcription A/B (developer mode): each dictation through A (what the language on the key uses) and B (another model, or the same one without the phrase or the language hint), both kept in memory; both texts over the keys with their model and time, tap the better one (Auto Fix then on it only). Results per model, whichever side and app version: kept, won, lost, neither, short dictations, median and average time, and each pair's head-to-head; also in Copy summary.
