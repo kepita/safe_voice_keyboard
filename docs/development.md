@@ -89,7 +89,7 @@ The built-in Parakeet Ultra GGUF model (~486 MB) is automatically downloaded fro
 The version is set by hand in `app/build.gradle.kts` (`appVersion`):
 
 - **Every new feature gets the next MINOR**: 0.4, 0.5, … up to 0.99.
-- **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, in its own "Version x.y.z" commit.
+- **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, with that build's changes.
 
 
 What changed in each version is in [CHANGELOG.md](../CHANGELOG.md): each build adds its lines there, under its feature's newest version. Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.

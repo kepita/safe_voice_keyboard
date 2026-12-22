@@ -1,0 +1,44 @@
+# Safe Voice Keyboard: how we work
+
+An offline Android voice keyboard (Java IME + Rust speech engine over JNI,
+transcribe.cpp). Built for people who dictate more than they type: older
+users, big fingers, AZERTY or QWERTY, voice first. Details of the build,
+signing, releases and versions are in [docs/development.md](docs/development.md);
+this file is the rules and habits on top.
+
+## Hard rules
+- **No network code.** The app has no internet permission. `bash .github/audit/scan-sources.sh` must print "No network code found".
+- **Metrics never hold personal data:** no text (typed, said or picked), no app names, no addresses. Only counts, times, lengths and names the app chose (a model's label). See [docs/metrics.md](docs/metrics.md).
+- **Dictionary words are never written unencrypted** to a file (`SecureStore`).
+- **The signing keystore never comes into a session.** It lives on the owner's computer and in the repository secrets.
+- **Methods the Rust code calls by name** (`"onTextTranscribed"`…) must be in `app/proguard-rules.pro` with the same parameters, or release builds drop them silently. `JniCallbacksTest` checks this.
+
+## A new feature
+1. **Prototype first.** A new screen or anything visible starts as an HTML prototype (an artifact) for the owner to try. Build only when the owner says "build it". Small fixes or changes the owner describes exactly are built directly.
+2. **One feature per branch, cut from the latest `origin/main`**, never stacked on an unmerged branch. If the open feature isn't merged yet, wait, or make the change a patch of the open feature.
+3. **Version:** a new feature takes the next minor (`x.y.0`); each build sent to the owner takes the next patch. Set in `app/build.gradle.kts` (`appVersion`).
+4. **CHANGELOG.md:** each build adds its lines under the feature's newest heading (`## x.y.z – date`, then `_Builds x.y.0 to x.y.z._`). The README and `docs/` change when the behaviour they describe changes.
+5. **Tests:** JVM unit tests in `app/src/test/java/dev/notune/transcribe/` (JUnit 4, real word lists from the assets). Logic goes in plain classes that can be tested without Android (`TypingFix`, `SpaceFix`, `ModelMatrix`…); Rust logic that needs no Android goes in its own file (`src/lead.rs`, `src/model_kind.rs`) with `#[cfg(test)]` tests.
+6. **UI text** goes in `res/values/strings.xml` and the translations (7 languages); developer-only text is `translatable="false"`.
+
+## Checks before every push
+```bash
+ANDROID_HOME=/opt/android-sdk ANDROID_NDK_HOME=/opt/android-sdk/ndk/28.0.13004108 ./gradlew --max-workers=2 -q assembleFdroidDebug lintFdroidDebug auditDependencies testFdroidDebugUnitTest
+```
+- Lint (`app/build/reports/lint-results-fdroidDebug.xml`) may only report `AndroidGradlePluginVersion`.
+- `bash .github/audit/scan-sources.sh` prints "No network code found".
+- `aapt2 dump badging` on the APK shows the expected versionName and versionCode.
+- Debug builds don't shrink. A change to what Rust calls in Java, or to keep rules, is worth one `assembleFdroidRelease` and a look at the dex.
+
+## Test builds and releases
+- Every push of a branch other than `main` publishes a signed test build (no speech model inside) at https://github.com/kepita/safe_voice_keyboard/releases/download/test-build/safe_voice_keyboard_test.apk. Give the owner that link once the branch's "Build Android App" run has finished, not a debug APK.
+- **No pull request, merge, tag or release unless the owner asks.**
+- **"Open and merge"**: open the PR against `main`, wait until every check run passes and it is mergeable, then merge it pinned to its head commit (`merge_method=merge`).
+- **Releasing** (only when asked): add the `release` label to the PR before merging; the merge then signs, tags `v<version>` and publishes. Sessions can't push tags.
+- The owner deletes merged branches.
+
+## The to-do list
+The owner's to-do list for the app is the Todoist project "Perso", section "Keyboard" (`.claude/hooks/todoist_keyboard_section.py` approves calls that stay in it). Close a task there when its feature is merged.
+
+## Tools
+- `tools/transcription-bench`: compares speech models on a computer over clips with known text, with the app's own rules (see its README). Use it before claiming one model or setting is better than another.
