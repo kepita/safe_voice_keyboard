@@ -77,7 +77,7 @@ Every push of a branch other than `main` also puts a **test build** on one pre-r
 
 https://github.com/kepita/safe_voice_keyboard/releases/tag/test-build
 
-It holds one file, named with its version: `safe_voice_keyboard_test_v<version>.apk` (for example `safe_voice_keyboard_test_v0.29.0.apk`, at `https://github.com/kepita/safe_voice_keyboard/releases/download/test-build/safe_voice_keyboard_test_v0.29.0.apk`). Each test build replaces the file before it, except a push of main's own commit (a branch reset to main after a merge), which leaves it as it is. The pre-release's title and notes say which version, branch and commit it is; it is never marked as the latest release.
+It holds one file, named with its version: `safe_voice_keyboard_test_v<version>.apk` (for example `safe_voice_keyboard_test_v0.29.0.apk`, at `https://github.com/kepita/safe_voice_keyboard/releases/download/test-build/safe_voice_keyboard_test_v0.29.0.apk`). Each test build replaces the file before it, except a push of main's own commit (a branch reset to main after a merge), which leaves it as it is. The pre-release's title and notes say which version, branch and commit it is (its `test-build` tag isn't moved: the build's token may not move a tag onto a commit that changes a workflow file); it is never marked as the latest release.
 
 It is the `fdroid` flavor's release APK: signed with the release key, so it installs over the releases and over earlier test builds as an update (settings, dictionary and learned words stay), and without a speech model inside, so it stays small. A phone moving to it from a release keeps working once a model is imported in the app (*Manage speech models*; the app shows how). It needs the signing secrets; without them there is no test build.
 

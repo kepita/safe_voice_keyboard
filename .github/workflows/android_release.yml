@@ -229,13 +229,13 @@ jobs:
         APK="safe_voice_keyboard_test_v${VERSION_NAME}.apk"
         cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$APK"
         NOTES="Test build of ${VERSION_NAME} (without a speech model: import one in the app), from branch ${BRANCH}, commit ${GITHUB_SHA:0:7}, built $(date -u '+%Y-%m-%d %H:%M UTC'). It is replaced by the next test build. Releases are below."
-        # The tag follows the latest test build.
-        git tag -f test-build "$GITHUB_SHA"
-        git push -f origin refs/tags/test-build
+        # The test-build tag stays where it is: the notes say which commit this
+        # is. (Moving it is refused whenever the commit changes a workflow
+        # file: the build's token has no "workflows" permission.)
         if gh release view test-build >/dev/null 2>&1; then
           gh release edit test-build --prerelease --title "Test build ${VERSION_NAME}" --notes "$NOTES"
         else
-          gh release create test-build --prerelease --verify-tag --title "Test build ${VERSION_NAME}" --notes "$NOTES"
+          gh release create test-build --prerelease --target "$GITHUB_SHA" --title "Test build ${VERSION_NAME}" --notes "$NOTES"
         fi
         gh release upload test-build "$APK" --clobber
         # Then the earlier test builds go: the release holds this one APK only.
