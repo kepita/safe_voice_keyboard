@@ -2,12 +2,13 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.30.2 – 2026-12-22
-_Builds 0.30.0 to 0.30.2._
+## 0.30.3 – 2026-12-22
+_Builds 0.30.0 to 0.30.3._
 - First start: one step per screen, in big type, with Back and a progress bar: what the app is, your languages (the phone's first; each with its letters), the microphone, switching the keyboard on and choosing it (each step comes back to the app), a first dictation with the real keyboard, and three tips. Shown on a fresh install only; *Set up later* skips it.
 - Without a built-in model (F-Droid, test builds): the first start recommends a speech model for your languages, Best version first (Parakeet Ultra Best, 740 MB, for European languages; Parakeet Unified EN Best for English alone; SenseVoice or Whisper beyond), with the others a tap away. Your browser downloads it while you do the microphone and keyboard steps; then you pick the file, and the app copies it and checks it against the published one.
 - The models screen's *Download recommended model* now gets Parakeet Ultra Best (740 MB) instead of Light (486 MB).
 - First start: right after the welcome, "Used Safe Voice Keyboard before?": *I'm new here*, or *Bring back my backup*, which shows what the backup holds (when it was made, your languages, My words, Never write, learned words, settings) before changing anything, restores it, and carries on with the steps a backup can't do. A file that isn't a backup changes nothing. Whether the first start is done is no longer in backups, so a new phone always gets its own.
+- Language model › Test: the load time no longer says 0 s after a long wait. Opening the page (or the keyboard, to type in the Test box) loads the model in the background; a test tapped meanwhile waited for that load, which wasn't counted. It now counts as loading.
 - The phrase before short dictations is used whenever the speech itself is short: "How are you?" between two pauses of a few seconds made a recording of about 6 s, over the 4 s limit, so the phrase was left out and Parakeet Ultra could write it in another alphabet ("Хаю"). The 4 s now count from the first word to the last, and the phrase is followed by the speech with 0.3 s around it, not seconds of quiet.
 
 ## 0.29.0 – 2026-12-22

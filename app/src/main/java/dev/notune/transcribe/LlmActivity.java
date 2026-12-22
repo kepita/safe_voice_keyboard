@@ -195,7 +195,7 @@ public class LlmActivity extends AppCompatActivity {
             resultText.setText(result.text);
             double tps = result.answerSecs > 0 ? result.answerTokens / result.answerSecs : 0;
             statsText.setText(getString(R.string.llm_test_stats,
-                    fmt(result.loadSecs), result.readTokens(), fmt(result.promptSecs),
+                    fmt(result.readySecs()), result.readTokens(), fmt(result.promptSecs),
                     result.answerTokens, fmt(result.answerSecs), fmt(tps)));
         });
     }
