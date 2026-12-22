@@ -62,7 +62,7 @@ final class Metrics {
 
     // --- Fixed labels (the only text an event can hold) ---------------------
 
-    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH, AB_FIX, SUGGESTION }
+    enum Type { DICTATION, AUTO_FIX, VOICE_EDIT, SWITCH, AB_FIX, SUGGESTION, AB_TRANSCRIBE }
 
     /** A word suggestion tapped: which kind (never the word). */
     enum SuggestKind {
@@ -155,6 +155,12 @@ final class Metrics {
         Event put(String key, double value) {
             // Two decimals are plenty for seconds and rates.
             set(key, Math.round(value * 100) / 100.0);
+            return this;
+        }
+
+        /** A name the app chose (a model's label), never anything typed or said. */
+        Event put(String key, String value) {
+            set(key, value);
             return this;
         }
 
@@ -327,7 +333,7 @@ final class Metrics {
         }
     }
 
-    private static List<JSONObject> events(Context ctx) {
+    static List<JSONObject> events(Context ctx) {
         List<JSONObject> events = new ArrayList<>();
         try {
             forEachEvent(ctx, events::add);
@@ -346,7 +352,15 @@ final class Metrics {
      * name the user may have chosen).
      */
     static String speechModel(Context ctx) {
-        String name = ModelStore.activeModel(ctx);
+        return modelLabel(ModelStore.activeModel(ctx));
+    }
+
+    /**
+     * A model file's name in the metrics: "builtin" for "" (the bundled
+     * model), the public file name of a known downloadable model, or
+     * "imported" (a name the user may have chosen).
+     */
+    static String modelLabel(String name) {
         if (name == null || name.isEmpty()) return "builtin";
         return KnownModels.find(name) != null ? name : "imported";
     }
@@ -609,6 +623,7 @@ final class Metrics {
             "load_s", "read_s", "read_tokens", "kept_tokens", "write_s", "tokens", "tok_s", "edits", "corrections", "keys", "deletes", "undos",
             "pastes", "auto_fixes", "voice_edits", "suggestions", "more_dictations", "secs_to_end", "auto_fix",
             "dict_fixes", "speech_model", "picked", "kind", "a_s", "b_s", "a_out_chars", "b_out_chars",
+            "a_model", "b_model",
     };
 
     /**
@@ -645,6 +660,11 @@ final class Metrics {
             llmSummary(sb, "Voice edit", "first voice edit kept, no corrections afterwards", st.voiceEdit);
             switchSummary(sb, st);
             suggestionSummary(sb, st);
+        }
+        // Per model, across app versions: a model is the same whatever version ran it.
+        String ab = ModelMatrix.of(events).text();
+        if (!ab.isEmpty()) {
+            sb.append("\n== Transcription A/B, per model (all versions) ==\n").append(ab).append('\n');
         }
         return sb.toString();
     }

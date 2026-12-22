@@ -1,0 +1,109 @@
+# language	Piper voice (another than the lead phrase's)	sentence: short messages first, then longer ones
+fr	fr_FR-upmc-medium	Bisous.
+fr	fr_FR-upmc-medium	Coucou.
+fr	fr_FR-upmc-medium	Merci.
+fr	fr_FR-upmc-medium	Oui.
+fr	fr_FR-upmc-medium	D'accord.
+fr	fr_FR-upmc-medium	Bonne nuit.
+fr	fr_FR-upmc-medium	Salut.
+fr	fr_FR-upmc-medium	Papa.
+fr	fr_FR-upmc-medium	Super.
+fr	fr_FR-upmc-medium	J'arrive.
+fr	fr_FR-upmc-medium	Ça marche.
+fr	fr_FR-upmc-medium	À plus.
+fr	fr_FR-upmc-medium	Je serai là dans dix minutes, ne m'attends pas pour commencer.
+fr	fr_FR-upmc-medium	Tu peux acheter du pain et du lait en rentrant ce soir ?
+fr	fr_FR-upmc-medium	Le rendez-vous chez le médecin est décalé à jeudi prochain à quinze heures.
+fr	fr_FR-upmc-medium	On mange chez ta mère dimanche, elle a demandé si tu viens.
+fr	fr_FR-upmc-medium	J'ai oublié mes clés au bureau, tu peux m'ouvrir quand j'arrive ?
+fr	fr_FR-upmc-medium	Merci pour les photos, les enfants ont adoré la sortie au zoo.
+en	en_US-kathleen-medium	Yes.
+en	en_US-kathleen-medium	Okay.
+en	en_US-kathleen-medium	Thanks.
+en	en_US-kathleen-medium	Love you.
+en	en_US-kathleen-medium	Good night.
+en	en_US-kathleen-medium	See you.
+en	en_US-kathleen-medium	Cool.
+en	en_US-kathleen-medium	Got it.
+en	en_US-kathleen-medium	Sure.
+en	en_US-kathleen-medium	Perfect.
+en	en_US-kathleen-medium	On my way.
+en	en_US-kathleen-medium	Bye.
+en	en_US-kathleen-medium	I will be there in ten minutes, don't wait for me to start.
+en	en_US-kathleen-medium	Can you pick up some bread and milk on the way home tonight?
+en	en_US-kathleen-medium	The doctor's appointment has been moved to next Thursday at three.
+en	en_US-kathleen-medium	We are having dinner at your mother's on Sunday, she asked if you're coming.
+en	en_US-kathleen-medium	I left my keys at the office, can you let me in when I arrive?
+en	en_US-kathleen-medium	Thanks for the photos, the kids loved the trip to the zoo.
+nl	nl_BE-nathalie-medium	Ja.
+nl	nl_BE-nathalie-medium	Dank je.
+nl	nl_BE-nathalie-medium	Doei.
+nl	nl_BE-nathalie-medium	Prima.
+nl	nl_BE-nathalie-medium	Tot straks.
+nl	nl_BE-nathalie-medium	Goed zo.
+nl	nl_BE-nathalie-medium	Lekker.
+nl	nl_BE-nathalie-medium	Kusjes.
+nl	nl_BE-nathalie-medium	Slaap lekker.
+nl	nl_BE-nathalie-medium	Ik kom eraan.
+nl	nl_BE-nathalie-medium	Oké.
+nl	nl_BE-nathalie-medium	Top.
+nl	nl_BE-nathalie-medium	Ik ben er over tien minuten, wacht niet op mij om te beginnen.
+nl	nl_BE-nathalie-medium	Kun je vanavond op weg naar huis brood en melk halen?
+nl	nl_BE-nathalie-medium	De afspraak bij de dokter is verzet naar volgende week donderdag om drie uur.
+nl	nl_BE-nathalie-medium	We eten zondag bij je moeder, ze vroeg of je ook komt.
+nl	nl_BE-nathalie-medium	Ik heb mijn sleutels op kantoor laten liggen, kun je me binnenlaten?
+nl	nl_BE-nathalie-medium	Bedankt voor de foto's, de kinderen vonden het uitje naar de dierentuin geweldig.
+de	de_DE-kerstin-medium	Ja.
+de	de_DE-kerstin-medium	Danke.
+de	de_DE-kerstin-medium	Tschüss.
+de	de_DE-kerstin-medium	Gute Nacht.
+de	de_DE-kerstin-medium	Bis später.
+de	de_DE-kerstin-medium	Alles klar.
+de	de_DE-kerstin-medium	Super.
+de	de_DE-kerstin-medium	Genau.
+de	de_DE-kerstin-medium	Ich komme.
+de	de_DE-kerstin-medium	Küsschen.
+de	de_DE-kerstin-medium	Na klar.
+de	de_DE-kerstin-medium	Prima.
+de	de_DE-kerstin-medium	Ich bin in zehn Minuten da, wartet nicht auf mich.
+de	de_DE-kerstin-medium	Kannst du heute Abend auf dem Heimweg Brot und Milch kaufen?
+de	de_DE-kerstin-medium	Der Arzttermin wurde auf nächsten Donnerstag um drei Uhr verschoben.
+de	de_DE-kerstin-medium	Wir essen am Sonntag bei deiner Mutter, sie hat gefragt, ob du kommst.
+de	de_DE-kerstin-medium	Ich habe meine Schlüssel im Büro vergessen, kannst du mir aufmachen?
+de	de_DE-kerstin-medium	Danke für die Fotos, die Kinder fanden den Ausflug in den Zoo toll.
+es	es_ES-sharvard-medium	Sí.
+es	es_ES-sharvard-medium	Gracias.
+es	es_ES-sharvard-medium	Vale.
+es	es_ES-sharvard-medium	Buenas noches.
+es	es_ES-sharvard-medium	Hasta luego.
+es	es_ES-sharvard-medium	Besos.
+es	es_ES-sharvard-medium	Genial.
+es	es_ES-sharvard-medium	Claro.
+es	es_ES-sharvard-medium	Ya voy.
+es	es_ES-sharvard-medium	Perfecto.
+es	es_ES-sharvard-medium	Hola.
+es	es_ES-sharvard-medium	Adiós.
+es	es_ES-sharvard-medium	Estaré allí en diez minutos, no me esperéis para empezar.
+es	es_ES-sharvard-medium	¿Puedes comprar pan y leche de camino a casa esta noche?
+es	es_ES-sharvard-medium	La cita con el médico se ha cambiado al jueves que viene a las tres.
+es	es_ES-sharvard-medium	Comemos el domingo en casa de tu madre, ha preguntado si vienes.
+es	es_ES-sharvard-medium	Me he dejado las llaves en la oficina, ¿me abres cuando llegue?
+es	es_ES-sharvard-medium	Gracias por las fotos, a los niños les encantó la excursión al zoo.
+it	it_IT-serena-medium	Sì.
+it	it_IT-serena-medium	Grazie.
+it	it_IT-serena-medium	Ciao.
+it	it_IT-serena-medium	Buonanotte.
+it	it_IT-serena-medium	A dopo.
+it	it_IT-serena-medium	Baci.
+it	it_IT-serena-medium	Perfetto.
+it	it_IT-serena-medium	Arrivo.
+it	it_IT-serena-medium	Certo.
+it	it_IT-serena-medium	Va bene.
+it	it_IT-serena-medium	Bravo.
+it	it_IT-serena-medium	Esatto.
+it	it_IT-serena-medium	Sarò lì tra dieci minuti, non aspettatemi per cominciare.
+it	it_IT-serena-medium	Puoi comprare pane e latte tornando a casa stasera?
+it	it_IT-serena-medium	L'appuntamento dal medico è stato spostato a giovedì prossimo alle tre.
+it	it_IT-serena-medium	Domenica pranziamo da tua madre, ha chiesto se vieni.
+it	it_IT-serena-medium	Ho dimenticato le chiavi in ufficio, mi apri quando arrivo?
+it	it_IT-serena-medium	Grazie per le foto, ai bambini è piaciuta tantissimo la gita allo zoo.

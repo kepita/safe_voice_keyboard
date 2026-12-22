@@ -523,4 +523,17 @@
     <string name="field_info_ok" translatable="false">OK</string>
     <string name="field_info_title">Show field info</string>
     <string name="field_info_desc">When a text field gets the keyboard, a strip over the keys shows what the field asks of keyboards and whether words are suggested there (with Copy).</string>
+    <string name="tab_switch_title" translatable="false">Transcription A/B</string>
+    <string name="tab_switch_desc" translatable="false">Each dictation also goes through model B; both texts show over the keys, tap the better one (Auto Fix then works on that one only). Both models stay in memory while this is on.</string>
+    <string name="tab_b_title" translatable="false">Model B</string>
+    <string name="tab_b_row" translatable="false">Model B: %1$s\nA is what the language on the key uses. B is the one thing tried against it.</string>
+    <string name="tab_b_no_phrase" translatable="false">Same model, without the phrase before short dictations</string>
+    <string name="tab_b_no_hint" translatable="false">Same model, without the language hint</string>
+    <string name="tab_results_title" translatable="false">Transcription A/B results, per model</string>
+    <string name="tab_results_empty" translatable="false">No A/B dictations yet. Results are counted per model, whichever side it was on and whatever app version: kept (its text went in, also when both were the same), won, lost, neither, and its transcription time.</string>
+    <string name="tab_title_writing" translatable="false">Transcription A/B: %1$s is transcribing</string>
+    <string name="tab_title_choose" translatable="false">Transcription A/B: tap the better one</string>
+    <string name="tab_title_same" translatable="false">Transcription A/B: same text</string>
+    <string name="tab_hint_same" translatable="false">A and B wrote the same text · tap it to use it</string>
+    <string name="tab_applied" translatable="false">%1$s went in</string>
 </resources>

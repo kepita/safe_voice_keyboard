@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // - every build of that feature gets the next PATCH (0.4.0, 0.4.1, …).
 // Raise PATCH for each build that goes to the phone. A release is a tag
 // v<this version> on a commit with this version.
-val appVersion = "0.27.0"
+val appVersion = "0.28.1"
 
 val appVersionName: String = appVersion
 
@@ -505,4 +505,11 @@ val auditDependencies by tasks.registering {
         }
         println("All ${modules.size} libraries are on the reviewed list.")
     }
+}
+
+// JniCallbacksTest reads the Rust sources and the shrinker's keep rules:
+// a change to either runs the unit tests again.
+tasks.withType<Test>().configureEach {
+    inputs.file("proguard-rules.pro").withPropertyName("keepRules")
+    inputs.dir("../src").withPropertyName("rustSources")
 }

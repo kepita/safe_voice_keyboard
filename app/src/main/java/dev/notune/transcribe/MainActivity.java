@@ -919,6 +919,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.row_debug_mode).setVisibility(developer ? View.VISIBLE : View.GONE);
         View prompts = findViewById(R.id.advanced_debug_prompts);
         prompts.setVisibility(developer ? View.VISIBLE : View.GONE);
+        setupTranscriptionAb();
         CompoundButton fieldInfo = findViewById(R.id.switch_field_info);
         fieldInfo.setOnCheckedChangeListener(null);
         fieldInfo.setChecked(DeveloperMode.fieldInfo(this));
@@ -1014,6 +1015,85 @@ public class MainActivity extends AppCompatActivity {
         if (requestCode == PERM_REQ_CODE) {
             updateKeyboardStatus();
         }
+    }
+
+    /**
+     * Developer mode's transcription A/B: its switch, model B (another
+     * installed model, or the same model without the phrase or the language
+     * hint), and the results per model, read off the main thread.
+     */
+    private void setupTranscriptionAb() {
+        CompoundButton tab = findViewById(R.id.switch_tab);
+        TextView bRow = findViewById(R.id.text_tab_b);
+        tab.setOnCheckedChangeListener(null);
+        tab.setChecked(TranscriptionAb.isOn(this));
+        tab.setOnCheckedChangeListener((button, on) -> {
+            TranscriptionAb.set(this, on ? tabChoice() : null);
+            showTabB();
+        });
+        bRow.setOnClickListener(v -> chooseTabB());
+        showTabB();
+        TextView results = findViewById(R.id.text_tab_results);
+        new Thread(() -> {
+            String text = ModelMatrix.of(Metrics.events(this)).text();
+            runOnUiThread(() -> results.setText(text.isEmpty() ? getString(R.string.tab_results_empty)
+                    : text.replace("builtin", "Parakeet Ultra (built in)").replace(".gguf", "")));
+        }, "ab-results").start();
+    }
+
+    /** B as last chosen, or the first model that isn't the key language's own. */
+    private String tabChoice() {
+        String saved = getSharedPreferences("developer", MODE_PRIVATE).getString("tab_b", null);
+        if (saved != null) return saved;
+        String a = Languages.model(this, Languages.current(this));
+        for (String m : tabModels()) if (!m.equals(a)) return m;
+        return TranscriptionAb.NO_PHRASE;
+    }
+
+    /** The installed models, the bundled one first. */
+    private java.util.List<String> tabModels() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (ModelStore.hasBuiltinModel(this)) out.add(Languages.BUILTIN);
+        out.addAll(ModelStore.importedModels(this));
+        return out;
+    }
+
+    private String tabLabel(String b) {
+        if (TranscriptionAb.NO_PHRASE.equals(b)) return getString(R.string.tab_b_no_phrase);
+        if (TranscriptionAb.NO_HINT.equals(b)) return getString(R.string.tab_b_no_hint);
+        return TranscriptionAb.display(Languages.BUILTIN.equals(b) ? "builtin" : b);
+    }
+
+    private void showTabB() {
+        TextView bRow = findViewById(R.id.text_tab_b);
+        String b = TranscriptionAb.isOn(this) ? TranscriptionAb.b(this) : tabChoice();
+        bRow.setText(getString(R.string.tab_b_row, tabLabel(b)));
+    }
+
+    private void chooseTabB() {
+        java.util.List<String> choices = tabModels();
+        choices.add(TranscriptionAb.NO_PHRASE);
+        choices.add(TranscriptionAb.NO_HINT);
+        String[] names = new String[choices.size()];
+        String current = TranscriptionAb.isOn(this) ? TranscriptionAb.b(this) : tabChoice();
+        int checked = 0;
+        for (int i = 0; i < names.length; i++) {
+            String c = choices.get(i);
+            names[i] = TranscriptionAb.NO_PHRASE.equals(c) || TranscriptionAb.NO_HINT.equals(c) ? tabLabel(c)
+                    : TranscriptionAb.display(Languages.BUILTIN.equals(c) ? "builtin" : c);
+            if (c.equals(current)) checked = i;
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.tab_b_title)
+                .setSingleChoiceItems(names, checked, (d, which) -> {
+                    String b = choices.get(which);
+                    getSharedPreferences("developer", MODE_PRIVATE).edit().putString("tab_b", b).apply();
+                    if (TranscriptionAb.isOn(this)) TranscriptionAb.set(this, b);
+                    showTabB();
+                    d.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     /** Taps on the version so far, toward developer mode, and when the last one was. */

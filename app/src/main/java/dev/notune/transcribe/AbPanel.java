@@ -92,6 +92,27 @@ final class AbPanel {
         panel.setClipToOutline(true);
     }
 
+    /** Transcription A/B: the texts come from speech models, named on their cards. */
+    private boolean transcription;
+    private String nameA, nameB;
+
+    /**
+     * What the panel compares: Auto Fix's two instructions (the default), or
+     * two speech models' transcriptions, {@code nameA} and {@code nameB} on
+     * their cards. Set before {@link #show}.
+     */
+    void use(boolean transcription, String nameA, String nameB) {
+        this.transcription = transcription;
+        this.nameA = nameA;
+        this.nameB = nameB;
+    }
+
+    private String name(boolean b) {
+        String n = b ? nameB : nameA;
+        if (transcription && n != null) return n;
+        return panel.getContext().getString(b ? R.string.ab_label_b : R.string.ab_label_a);
+    }
+
     /** The model starts on A; B waits for it. */
     void show() {
         handler.removeCallbacksAndMessages(null);
@@ -165,8 +186,8 @@ final class AbPanel {
         Context ctx = panel.getContext();
         cardB.view.setVisibility(View.GONE);
         cardA.merge(ctx.getString(R.string.ab_same_label, secs(secsA), secs(secsB)), false);
-        title.setText(R.string.ab_title_same);
-        hint.setText(R.string.ab_hint_same);
+        title.setText(transcription ? R.string.tab_title_same : R.string.ab_title_same);
+        hint.setText(transcription ? R.string.tab_hint_same : R.string.ab_hint_same);
     }
 
     /**
@@ -188,6 +209,10 @@ final class AbPanel {
     /** The picked answer went into the field: say so briefly, then close. */
     void showApplied(boolean b, boolean same) {
         Context ctx = panel.getContext();
+        if (transcription) {
+            showBriefly(ctx.getString(R.string.tab_applied, same ? nameA : name(b)));
+            return;
+        }
         showBriefly(same ? ctx.getString(R.string.ab_same_applied)
                 : ctx.getString(R.string.ab_applied, b ? "B" : "A"));
     }
@@ -247,9 +272,10 @@ final class AbPanel {
         boolean aWaiting = cardA.waiting(), bWaiting = cardB.waiting();
         spinner.setVisibility(aWaiting || bWaiting ? View.VISIBLE : View.GONE);
         if (aWaiting || bWaiting) {
-            title.setText(panel.getContext().getString(R.string.ab_title_writing, aWaiting ? "A" : "B"));
+            title.setText(panel.getContext().getString(transcription ? R.string.tab_title_writing
+                    : R.string.ab_title_writing, aWaiting ? "A" : "B"));
         } else {
-            title.setText(R.string.ab_title_choose);
+            title.setText(transcription ? R.string.tab_title_choose : R.string.ab_title_choose);
         }
     }
 
@@ -393,7 +419,7 @@ final class AbPanel {
         void tick() {
             if (label == null || ready || since < 0) return;
             Context ctx = panel.getContext();
-            String name = ctx.getString(b ? R.string.ab_label_b : R.string.ab_label_a);
+            String name = name(b);
             String state = since == 0 ? ctx.getString(R.string.ab_waiting)
                     : ctx.getString(R.string.ab_writing, (SystemClock.elapsedRealtime() - since) / 1000);
             label.setText(ctx.getString(R.string.ab_card_label, name, state));
@@ -421,8 +447,7 @@ final class AbPanel {
             since = -1;
             Context ctx = panel.getContext();
             label.setText(ctx.getString(R.string.ab_card_label,
-                    ctx.getString(noChange ? R.string.ab_no_change_label
-                            : b ? R.string.ab_label_b : R.string.ab_label_a),
+                    noChange ? ctx.getString(R.string.ab_no_change_label) : name(b),
                     secs(secs)));
             if (noChange) {
                 grey(badge);
@@ -480,9 +505,7 @@ final class AbPanel {
             ready = false;
             since = -1;
             Context ctx = panel.getContext();
-            label.setText(ctx.getString(R.string.ab_card_label,
-                    ctx.getString(b ? R.string.ab_label_b : R.string.ab_label_a),
-                    ctx.getString(R.string.ab_failed)));
+            label.setText(ctx.getString(R.string.ab_card_label, name(b), ctx.getString(R.string.ab_failed)));
         }
 
         private void setExpanded(boolean on) {
