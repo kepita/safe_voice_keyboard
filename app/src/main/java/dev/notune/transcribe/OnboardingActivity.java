@@ -50,6 +50,12 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private enum Download { NONE, DOWNLOADING, HAVE_FILE }
 
+    /** The restore step: the choice, a backup's contents, restoring, done. */
+    private enum Restore { CHOOSE, PREVIEW, RESTORING, RESTORED }
+
+    /** Set when the app starts again after a restore: carry on from the restore step. */
+    static final String EXTRA_RESTORED = "restored";
+
     private List<Onboarding.Step> steps;
     private int index;
     /** Your languages as ticked on the languages step, in your order. */
@@ -67,9 +73,21 @@ public class OnboardingActivity extends AppCompatActivity {
     private boolean typedSomething;
     /** Gone to the full languages page: your languages are read back on return. */
     private boolean atLanguagesPage;
+    private Restore restore = Restore.CHOOSE;
+    /** The backup picked, and what it holds; null before. */
+    private Uri backup;
+    private Backup.Preview preview;
+    private boolean backupWrong;
+    /** Your languages and words came from a backup. */
+    private boolean restored;
 
     private LinearLayout content;
     private MaterialButton next, skip;
+
+    private final ActivityResultLauncher<String[]> pickBackup = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) readBackup(uri);
+            });
 
     private final ActivityResultLauncher<Intent> pickModel = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -98,6 +116,14 @@ public class OnboardingActivity extends AppCompatActivity {
             download = Download.values()[savedInstanceState.getInt("download")];
             choice = savedInstanceState.getInt("choice");
             micAsked = savedInstanceState.getBoolean("micAsked");
+            restored = savedInstanceState.getBoolean("restored");
+            restore = Restore.values()[savedInstanceState.getInt("restore")];
+            if (restore == Restore.PREVIEW || restore == Restore.RESTORING) restore = Restore.CHOOSE;
+        } else if (getIntent().getBooleanExtra(EXTRA_RESTORED, false)) {
+            // Back after a restore (the app started again, to read everything afresh).
+            index = steps.indexOf(Onboarding.Step.RESTORE);
+            restore = Restore.RESTORED;
+            restored = true;
         }
         findViewById(R.id.onboarding_back).setOnClickListener(v -> back());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -123,6 +149,8 @@ public class OnboardingActivity extends AppCompatActivity {
         out.putInt("download", download.ordinal());
         out.putInt("choice", choice);
         out.putBoolean("micAsked", micAsked);
+        out.putBoolean("restored", restored);
+        out.putInt("restore", restore.ordinal());
     }
 
     @Override
@@ -155,6 +183,14 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private void back() {
+        // Not while a backup is being written in.
+        if (step() == Onboarding.Step.RESTORE && restore == Restore.RESTORING) return;
+        // From a backup's contents back to the choice.
+        if (step() == Onboarding.Step.RESTORE && restore == Restore.PREVIEW) {
+            restore = Restore.CHOOSE;
+            show();
+            return;
+        }
         if (index > 0) {
             index--;
             show();
@@ -169,6 +205,12 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private void onNext() {
         switch (step()) {
+            case RESTORE:
+                if (restore == Restore.PREVIEW) {
+                    restoreBackup();
+                    return;
+                }
+                break;
             case LANGUAGES:
                 saveLanguages();
                 break;
@@ -183,6 +225,8 @@ public class OnboardingActivity extends AppCompatActivity {
 
     /** Done or put off: not shown again; the home screen takes over. */
     private void finishOnboarding() {
+        // After a restore this screen started the app on its own: open the home screen.
+        if (isTaskRoot()) startActivity(new Intent(this, MainActivity.class));
         try {
             File done = new File(getFilesDir(), Onboarding.DONE_FILE);
             if (!done.exists() && !done.createNewFile()) android.util.Log.w("Onboarding", "Could not mark it done");
@@ -208,9 +252,11 @@ public class OnboardingActivity extends AppCompatActivity {
         if (downloading) banner.setText(getString(R.string.onboarding_downloading_banner, current().name, size(current())));
         skip.setVisibility(View.GONE);
         skip.setOnClickListener(v -> go(index + 1));
+        next.setVisibility(View.VISIBLE);
         next.setText(R.string.onboarding_continue);
         switch (at) {
             case WELCOME: showWelcome(); break;
+            case RESTORE: showRestore(); break;
             case LANGUAGES: showLanguages(); break;
             case MODEL: showModel(); break;
             case MIC: showMic(); break;
@@ -257,10 +303,185 @@ public class OnboardingActivity extends AppCompatActivity {
         skip.setOnClickListener(v -> finishOnboarding());
     }
 
+    // --- Restoring a backup -----------------------------------------------------------
+
+    private void showRestore() {
+        switch (restore) {
+            case CHOOSE:
+                add(title(getString(R.string.onboarding_restore_title), 28));
+                add(body(getString(R.string.onboarding_restore_body), 18));
+                add(choice(R.string.onboarding_restore_new, R.string.onboarding_restore_new_body, v -> {
+                    restored = false;
+                    go(index + 1);
+                }), 20);
+                add(choice(R.string.onboarding_restore_yes, R.string.onboarding_restore_yes_body, v -> openBackupPicker()), 12);
+                add(note(getString(R.string.onboarding_restore_where)), 16);
+                if (backupWrong) add(warning(getString(R.string.onboarding_restore_wrong)), 12);
+                // The two choices are the buttons.
+                next.setVisibility(View.GONE);
+                break;
+            case PREVIEW:
+                showPreview();
+                break;
+            case RESTORING:
+                add(title(getString(R.string.onboarding_restoring), 28));
+                LinearProgressIndicator bar = new LinearProgressIndicator(this);
+                bar.setIndeterminate(true);
+                add(bar, 20);
+                next.setEnabled(false);
+                break;
+            case RESTORED:
+                add(roundIcon(R.drawable.ic_check_circle), 8);
+                add(title(getString(R.string.onboarding_restored_title), 28));
+                add(body(getString(R.string.onboarding_restored_body), 18));
+                add(note(getString(R.string.onboarding_restored_file)), 12);
+                next.setEnabled(true);
+                break;
+        }
+    }
+
+    private void openBackupPicker() {
+        backupWrong = false;
+        try {
+            pickBackup.launch(new String[]{"application/zip", "application/octet-stream"});
+        } catch (android.content.ActivityNotFoundException e) {
+            com.google.android.material.snackbar.Snackbar.make(content, R.string.backup_import_failed,
+                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+        }
+    }
+
+    /** Reads what the picked file holds, changing nothing; a file that isn't a backup says so. */
+    private void readBackup(Uri uri) {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            Backup.Preview p;
+            try (java.io.InputStream in = app.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException("no input stream");
+                p = Backup.preview(app.getPackageName(), app.getFilesDir(), in);
+            } catch (IOException | RuntimeException e) {
+                android.util.Log.w("Onboarding", "Not a backup", e);
+                p = null;
+            }
+            Backup.Preview read = p;
+            runOnUiThread(() -> {
+                if (read == null) {
+                    backupWrong = true;
+                    restore = Restore.CHOOSE;
+                } else {
+                    backup = uri;
+                    preview = read;
+                    restore = Restore.PREVIEW;
+                }
+                show();
+            });
+        }, "onboarding-backup").start();
+    }
+
+    private void showPreview() {
+        add(title(getString(R.string.onboarding_preview_title), 28));
+        add(body(preview.madeAt > 0 && !preview.version.isEmpty()
+                ? getString(R.string.onboarding_preview_made,
+                        java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(new java.util.Date(preview.madeAt)),
+                        preview.version)
+                : getString(R.string.onboarding_preview_made_unknown), 18));
+        MaterialCardView card = card(true);
+        LinearLayout box = column(dp(16));
+        List<String> names = new ArrayList<>();
+        for (String code : preview.languages) names.add(Languages.name(code));
+        if (!names.isEmpty()) {
+            box.addView(okRow(getString(R.string.onboarding_preview_languages,
+                    Onboarding.list(names, getString(R.string.onboarding_and)))));
+        }
+        if (preview.words > 0) {
+            box.addView(okRow(getResources().getQuantityString(R.plurals.onboarding_preview_words, preview.words, preview.words)), marginTop(match(), 12));
+        }
+        if (preview.never > 0) {
+            box.addView(okRow(getResources().getQuantityString(R.plurals.onboarding_preview_never, preview.never, preview.never)), marginTop(match(), 12));
+        }
+        if (preview.learned > 0) {
+            box.addView(okRow(getResources().getQuantityString(R.plurals.onboarding_preview_learned, preview.learned, preview.learned)), marginTop(match(), 12));
+        }
+        if (preview.settings) box.addView(okRow(getString(R.string.onboarding_preview_settings)), marginTop(match(), 12));
+        card.addView(box);
+        add(card, 16);
+        add(callout(getString(R.string.onboarding_preview_not), false), 16);
+        next.setText(R.string.onboarding_preview_restore);
+        next.setEnabled(true);
+        skip.setText(R.string.onboarding_preview_other);
+        skip.setVisibility(View.VISIBLE);
+        skip.setOnClickListener(v -> {
+            restore = Restore.CHOOSE;
+            openBackupPicker();
+            show();
+        });
+    }
+
+    /**
+     * Replaces this phone's settings and data with the backup's (a fresh
+     * install has nothing to lose, so no question first), then starts the
+     * app again from the files, on the restore step's "done".
+     */
+    private void restoreBackup() {
+        Uri uri = backup;
+        if (uri == null) return;
+        restore = Restore.RESTORING;
+        show();
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            boolean ok;
+            try (java.io.InputStream in = app.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException("no input stream");
+                Backup.restore(app.getPackageName(), app.getFilesDir(), in);
+                ok = true;
+            } catch (IOException | RuntimeException e) {
+                android.util.Log.w("Onboarding", "Restore failed", e);
+                ok = false;
+            }
+            boolean done = ok;
+            runOnUiThread(() -> {
+                if (!done) {
+                    restore = Restore.CHOOSE;
+                    show();
+                    com.google.android.material.snackbar.Snackbar.make(content, R.string.backup_import_failed,
+                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+                    return;
+                }
+                // Everything read before is from before the restore: start again from the files.
+                startActivity(new Intent(app, OnboardingActivity.class)
+                        .putExtra(EXTRA_RESTORED, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                Runtime.getRuntime().exit(0);
+            });
+        }, "onboarding-restore").start();
+    }
+
+    /** One of the restore step's two big choices. */
+    private View choice(int titleRes, int bodyRes, View.OnClickListener click) {
+        MaterialCardView card = card(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(96));
+        row.setPadding(dp(16), dp(14), dp(12), dp(14));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView t = text(getString(titleRes), 20);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        labels.addView(t);
+        labels.addView(body(getString(bodyRes), 16), marginTop(match(), 4));
+        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        card.addView(row);
+        card.setOnClickListener(click);
+        return card;
+    }
+
     private void showLanguages() {
         boolean needModel = steps.contains(Onboarding.Step.MODEL);
         add(title(getString(R.string.onboarding_languages_title), 28));
-        add(body(getString(needModel ? R.string.onboarding_languages_body_no_model : R.string.onboarding_languages_body), 18));
+        if (restored) {
+            add(callout(getString(R.string.onboarding_languages_from_backup), true));
+        } else {
+            add(body(getString(needModel ? R.string.onboarding_languages_body_no_model : R.string.onboarding_languages_body), 18));
+        }
         for (String code : Onboarding.offered(Languages.fromPhone(Languages.phoneTags()), selected)) {
             add(languageRow(code), 10);
         }

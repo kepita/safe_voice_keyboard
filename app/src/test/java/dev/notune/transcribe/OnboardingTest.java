@@ -20,20 +20,31 @@ public class OnboardingTest {
 
     @Test
     public void stepsWithTheBuiltInModel() {
-        assertEquals(Arrays.asList(Onboarding.Step.WELCOME, Onboarding.Step.LANGUAGES, Onboarding.Step.MIC,
-                Onboarding.Step.KEYBOARD, Onboarding.Step.TRY, Onboarding.Step.DONE), Onboarding.steps(true));
+        assertEquals(Arrays.asList(Onboarding.Step.WELCOME, Onboarding.Step.RESTORE, Onboarding.Step.LANGUAGES,
+                Onboarding.Step.MIC, Onboarding.Step.KEYBOARD, Onboarding.Step.TRY, Onboarding.Step.DONE),
+                Onboarding.steps(true));
     }
 
     @Test
     public void withoutAModelTheDownloadStartsEarlyAndTheFileComesAfterTheWait() {
         List<Onboarding.Step> s = Onboarding.steps(false);
-        assertEquals(Arrays.asList(Onboarding.Step.WELCOME, Onboarding.Step.LANGUAGES, Onboarding.Step.MODEL,
+        assertEquals(Arrays.asList(Onboarding.Step.WELCOME, Onboarding.Step.RESTORE, Onboarding.Step.LANGUAGES,
+                Onboarding.Step.MODEL,
                 Onboarding.Step.MIC, Onboarding.Step.KEYBOARD, Onboarding.Step.IMPORT, Onboarding.Step.TRY,
                 Onboarding.Step.DONE), s);
         // Languages decide the model; microphone and keyboard fill the download's wait.
         assertTrue(s.indexOf(Onboarding.Step.MODEL) == s.indexOf(Onboarding.Step.LANGUAGES) + 1);
         assertTrue(s.indexOf(Onboarding.Step.IMPORT) > s.indexOf(Onboarding.Step.KEYBOARD));
         assertTrue(s.indexOf(Onboarding.Step.IMPORT) < s.indexOf(Onboarding.Step.TRY));
+    }
+
+    @Test
+    public void aBackupComesBeforeWhatItBringsBack() {
+        for (boolean hasModel : new boolean[]{true, false}) {
+            List<Onboarding.Step> s = Onboarding.steps(hasModel);
+            assertEquals(1, s.indexOf(Onboarding.Step.RESTORE));
+            assertTrue(s.indexOf(Onboarding.Step.RESTORE) < s.indexOf(Onboarding.Step.LANGUAGES));
+        }
     }
 
     @Test

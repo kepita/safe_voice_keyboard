@@ -598,4 +598,38 @@
     <string name="onboarding_tip_word">A wrong word: tap it and type, or pick one of the suggestions.</string>
     <string name="onboarding_tip_words">Names and places: add them to My words, so they\'re written right.</string>
     <string name="onboarding_done_button">Start writing</string>
+    <!-- First start: restoring a backup -->
+    <string name="onboarding_restore_title">Used Safe Voice Keyboard before?</string>
+    <string name="onboarding_restore_body">On another phone, or before reinstalling it here.</string>
+    <string name="onboarding_restore_new">I\'m new here</string>
+    <string name="onboarding_restore_new_body">Set everything up from the start.</string>
+    <string name="onboarding_restore_yes">Bring back my backup</string>
+    <string name="onboarding_restore_yes_body">Your languages, My words, what it learned from your typing, and your settings.</string>
+    <string name="onboarding_restore_where">A backup is the file made in Settings › Advanced › Settings and data (safe-voice-keyboard-….zip).</string>
+    <string name="onboarding_restore_wrong">That\'s not a Safe Voice Keyboard backup. Nothing was changed: pick the file whose name starts with safe-voice-keyboard.</string>
+    <string name="onboarding_preview_title">What\'s in your backup</string>
+    <string name="onboarding_preview_made">Made on %1$s, with version %2$s. Nothing is changed until you tap Bring it back.</string>
+    <string name="onboarding_preview_made_unknown">Nothing is changed until you tap Bring it back.</string>
+    <string name="onboarding_preview_languages">Your languages: %1$s</string>
+    <string name="onboarding_preview_settings">Settings: keyboard, Speak screen, Auto Fix and the rest</string>
+    <string name="onboarding_preview_not">Not in a backup: speech models (too big), the clipboard, and the microphone and keyboard settings, which belong to each phone.</string>
+    <string name="onboarding_preview_restore">Bring it back</string>
+    <string name="onboarding_preview_other">Pick another file</string>
+    <string name="onboarding_restoring">Bringing it back…</string>
+    <string name="onboarding_restored_title">Your things are back</string>
+    <string name="onboarding_restored_body">A few steps are left that only this phone can do.</string>
+    <string name="onboarding_restored_file">You can delete the backup file now, or keep it somewhere safe: it holds your words in readable form.</string>
+    <string name="onboarding_languages_from_backup">From your backup. Change them if you like.</string>
+    <plurals name="onboarding_preview_words">
+        <item quantity="one">My words: %d word</item>
+        <item quantity="other">My words: %d words</item>
+    </plurals>
+    <plurals name="onboarding_preview_never">
+        <item quantity="one">Never write: %d phrase</item>
+        <item quantity="other">Never write: %d phrases</item>
+    </plurals>
+    <plurals name="onboarding_preview_learned">
+        <item quantity="one">Learned from your typing: %d word</item>
+        <item quantity="other">Learned from your typing: %d words</item>
+    </plurals>
 </resources>

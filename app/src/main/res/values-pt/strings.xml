@@ -521,4 +521,41 @@
     <string name="onboarding_tip_word">Uma palavra errada: toque nela e digite, ou escolha uma das sugestões.</string>
     <string name="onboarding_tip_words">Nomes e lugares: adicione-os a Minhas palavras, para que sejam escritos certo.</string>
     <string name="onboarding_done_button">Começar a escrever</string>
+    <!-- First start: restoring a backup -->
+    <string name="onboarding_restore_title">Já usou o Safe Voice Keyboard?</string>
+    <string name="onboarding_restore_body">Em outro telefone, ou antes de reinstalá-lo aqui.</string>
+    <string name="onboarding_restore_new">Sou novo aqui</string>
+    <string name="onboarding_restore_new_body">Configurar tudo desde o início.</string>
+    <string name="onboarding_restore_yes">Recuperar meu backup</string>
+    <string name="onboarding_restore_yes_body">Seus idiomas, Minhas palavras, o que ele aprendeu com sua digitação, e suas configurações.</string>
+    <string name="onboarding_restore_where">Um backup é o arquivo criado em Configurações › Avançado › Definições e dados (safe-voice-keyboard-….zip).</string>
+    <string name="onboarding_restore_wrong">Isso não é um backup do Safe Voice Keyboard. Nada foi alterado: escolha o arquivo cujo nome começa com safe-voice-keyboard.</string>
+    <string name="onboarding_preview_title">O que há no seu backup</string>
+    <string name="onboarding_preview_made">Feito em %1$s, com a versão %2$s. Nada muda até você tocar em Recuperar.</string>
+    <string name="onboarding_preview_made_unknown">Nada muda até você tocar em Recuperar.</string>
+    <string name="onboarding_preview_languages">Seus idiomas: %1$s</string>
+    <string name="onboarding_preview_settings">Configurações: teclado, ecrã Falar, Auto Fix e o resto</string>
+    <string name="onboarding_preview_not">Não ficam num backup: os modelos de voz (grandes demais), a área de transferência, e as configurações de microfone e teclado, que são de cada telefone.</string>
+    <string name="onboarding_preview_restore">Recuperar</string>
+    <string name="onboarding_preview_other">Escolher outro arquivo</string>
+    <string name="onboarding_restoring">Recuperando…</string>
+    <string name="onboarding_restored_title">Suas coisas voltaram</string>
+    <string name="onboarding_restored_body">Faltam alguns passos que só este telefone pode fazer.</string>
+    <string name="onboarding_restored_file">Você pode apagar o arquivo de backup agora, ou guardá-lo em lugar seguro: suas palavras estão nele legíveis.</string>
+    <string name="onboarding_languages_from_backup">Do seu backup. Mude se quiser.</string>
+    <plurals name="onboarding_preview_words">
+        <item quantity="one">Minhas palavras: %d palavra</item>
+        <item quantity="other">Minhas palavras: %d palavras</item>
+        <item quantity="many">Minhas palavras: %d palavras</item>
+    </plurals>
+    <plurals name="onboarding_preview_never">
+        <item quantity="one">Nunca escrever: %d expressão</item>
+        <item quantity="other">Nunca escrever: %d expressões</item>
+        <item quantity="many">Nunca escrever: %d expressões</item>
+    </plurals>
+    <plurals name="onboarding_preview_learned">
+        <item quantity="one">Aprendidas com sua digitação: %d palavra</item>
+        <item quantity="other">Aprendidas com sua digitação: %d palavras</item>
+        <item quantity="many">Aprendidas com sua digitação: %d palavras</item>
+    </plurals>
 </resources>

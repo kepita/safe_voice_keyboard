@@ -16,17 +16,19 @@ final class Onboarding {
     /** In filesDir once the first start is done or put off: it isn't shown again. */
     static final String DONE_FILE = "onboarding_done";
 
-    enum Step { WELCOME, LANGUAGES, MODEL, MIC, KEYBOARD, IMPORT, TRY, DONE }
+    enum Step { WELCOME, RESTORE, LANGUAGES, MODEL, MIC, KEYBOARD, IMPORT, TRY, DONE }
 
     private Onboarding() {}
 
     /**
-     * The steps in order. Without a speech model, the download starts right
+     * The steps in order. Right after the welcome: used the app before? A
+     * backup brings back your languages, words and settings, so it comes
+     * before them. Without a speech model, the download starts right
      * after the languages (they decide which model), and the file is picked
      * after the microphone and keyboard steps, which fill the wait.
      */
     static List<Step> steps(boolean hasModel) {
-        List<Step> s = new ArrayList<>(Arrays.asList(Step.WELCOME, Step.LANGUAGES));
+        List<Step> s = new ArrayList<>(Arrays.asList(Step.WELCOME, Step.RESTORE, Step.LANGUAGES));
         if (!hasModel) s.add(Step.MODEL);
         s.add(Step.MIC);
         s.add(Step.KEYBOARD);

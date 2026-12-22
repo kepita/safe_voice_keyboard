@@ -516,4 +516,38 @@
     <string name="onboarding_tip_word">Ein falsches Wort: Tippe darauf und schreib, oder wähle einen der Vorschläge.</string>
     <string name="onboarding_tip_words">Namen und Orte: Füge sie zu Meinen Wörtern hinzu, damit sie richtig geschrieben werden.</string>
     <string name="onboarding_done_button">Schreiben</string>
+    <!-- First start: restoring a backup -->
+    <string name="onboarding_restore_title">Safe Voice Keyboard schon benutzt?</string>
+    <string name="onboarding_restore_body">Auf einem anderen Telefon, oder vor der Neuinstallation hier.</string>
+    <string name="onboarding_restore_new">Ich bin neu hier</string>
+    <string name="onboarding_restore_new_body">Alles von Anfang an einrichten.</string>
+    <string name="onboarding_restore_yes">Meine Sicherung zurückholen</string>
+    <string name="onboarding_restore_yes_body">Deine Sprachen, Meine Wörter, was sie aus deinem Tippen gelernt hat, und deine Einstellungen.</string>
+    <string name="onboarding_restore_where">Eine Sicherung ist die Datei aus Einstellungen › Erweitert › Einstellungen und Daten (safe-voice-keyboard-….zip).</string>
+    <string name="onboarding_restore_wrong">Das ist keine Sicherung von Safe Voice Keyboard. Nichts wurde geändert: Wähle die Datei, deren Name mit safe-voice-keyboard beginnt.</string>
+    <string name="onboarding_preview_title">Was in deiner Sicherung ist</string>
+    <string name="onboarding_preview_made">Erstellt am %1$s, mit Version %2$s. Nichts ändert sich, bevor du auf Zurückholen tippst.</string>
+    <string name="onboarding_preview_made_unknown">Nichts ändert sich, bevor du auf Zurückholen tippst.</string>
+    <string name="onboarding_preview_languages">Deine Sprachen: %1$s</string>
+    <string name="onboarding_preview_settings">Einstellungen: Tastatur, Sprechen-Bildschirm, Auto Fix und der Rest</string>
+    <string name="onboarding_preview_not">Nicht in einer Sicherung: Sprachmodelle (zu groß), die Zwischenablage, und die Mikrofon- und Tastatureinstellungen, die jedem Telefon gehören.</string>
+    <string name="onboarding_preview_restore">Zurückholen</string>
+    <string name="onboarding_preview_other">Andere Datei wählen</string>
+    <string name="onboarding_restoring">Wird zurückgeholt…</string>
+    <string name="onboarding_restored_title">Deine Sachen sind zurück</string>
+    <string name="onboarding_restored_body">Ein paar Schritte fehlen noch, die nur dieses Telefon machen kann.</string>
+    <string name="onboarding_restored_file">Du kannst die Sicherungsdatei jetzt löschen oder sicher aufbewahren: Deine Wörter sind darin lesbar.</string>
+    <string name="onboarding_languages_from_backup">Aus deiner Sicherung. Ändere sie, wenn du magst.</string>
+    <plurals name="onboarding_preview_words">
+        <item quantity="one">Meine Wörter: %d Wort</item>
+        <item quantity="other">Meine Wörter: %d Wörter</item>
+    </plurals>
+    <plurals name="onboarding_preview_never">
+        <item quantity="one">Nie schreiben: %d Ausdruck</item>
+        <item quantity="other">Nie schreiben: %d Ausdrücke</item>
+    </plurals>
+    <plurals name="onboarding_preview_learned">
+        <item quantity="one">Aus deinem Tippen gelernt: %d Wort</item>
+        <item quantity="other">Aus deinem Tippen gelernt: %d Wörter</item>
+    </plurals>
 </resources>

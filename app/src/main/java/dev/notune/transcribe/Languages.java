@@ -35,7 +35,7 @@ import java.util.Set;
  */
 final class Languages {
     private static final String TAG = "Languages";
-    private static final String FILE_NAME = "languages.properties";
+    static final String FILE_NAME = "languages.properties";
     private static final String KEY_LANGUAGES = "languages";
     private static final String KEY_CURRENT = "current";
     private static final String KEY_MODEL = "model.";

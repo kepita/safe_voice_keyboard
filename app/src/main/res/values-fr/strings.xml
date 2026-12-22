@@ -521,4 +521,41 @@
     <string name="onboarding_tip_word">Un mot faux : touchez-le et tapez, ou choisissez une des suggestions.</string>
     <string name="onboarding_tip_words">Noms et lieux : ajoutez-les à Mes mots, pour qu\'ils soient bien écrits.</string>
     <string name="onboarding_done_button">Commencer à écrire</string>
+    <!-- First start: restoring a backup -->
+    <string name="onboarding_restore_title">Vous avez déjà utilisé Safe Voice Keyboard ?</string>
+    <string name="onboarding_restore_body">Sur un autre téléphone, ou avant de le réinstaller ici.</string>
+    <string name="onboarding_restore_new">Je suis nouveau</string>
+    <string name="onboarding_restore_new_body">Tout configurer depuis le début.</string>
+    <string name="onboarding_restore_yes">Récupérer ma sauvegarde</string>
+    <string name="onboarding_restore_yes_body">Vos langues, Mes mots, ce qu\'il a appris de votre frappe, et vos réglages.</string>
+    <string name="onboarding_restore_where">Une sauvegarde est le fichier créé dans Paramètres › Avancé › Réglages et données (safe-voice-keyboard-….zip).</string>
+    <string name="onboarding_restore_wrong">Ce n\'est pas une sauvegarde de Safe Voice Keyboard. Rien n\'a changé : choisissez le fichier dont le nom commence par safe-voice-keyboard.</string>
+    <string name="onboarding_preview_title">Le contenu de votre sauvegarde</string>
+    <string name="onboarding_preview_made">Faite le %1$s, avec la version %2$s. Rien ne change avant que vous touchiez Récupérer.</string>
+    <string name="onboarding_preview_made_unknown">Rien ne change avant que vous touchiez Récupérer.</string>
+    <string name="onboarding_preview_languages">Vos langues : %1$s</string>
+    <string name="onboarding_preview_settings">Réglages : clavier, écran Parler, Auto Fix et le reste</string>
+    <string name="onboarding_preview_not">Pas dans une sauvegarde : les modèles vocaux (trop gros), le presse-papiers, et les réglages du micro et du clavier, propres à chaque téléphone.</string>
+    <string name="onboarding_preview_restore">Récupérer</string>
+    <string name="onboarding_preview_other">Choisir un autre fichier</string>
+    <string name="onboarding_restoring">Récupération…</string>
+    <string name="onboarding_restored_title">Vos affaires sont de retour</string>
+    <string name="onboarding_restored_body">Il reste quelques étapes que seul ce téléphone peut faire.</string>
+    <string name="onboarding_restored_file">Vous pouvez supprimer le fichier de sauvegarde maintenant, ou le garder en lieu sûr : vos mots y sont lisibles.</string>
+    <string name="onboarding_languages_from_backup">Depuis votre sauvegarde. Changez-les si vous voulez.</string>
+    <plurals name="onboarding_preview_words">
+        <item quantity="one">Mes mots : %d mot</item>
+        <item quantity="other">Mes mots : %d mots</item>
+        <item quantity="many">Mes mots : %d mots</item>
+    </plurals>
+    <plurals name="onboarding_preview_never">
+        <item quantity="one">Ne jamais écrire : %d expression</item>
+        <item quantity="other">Ne jamais écrire : %d expressions</item>
+        <item quantity="many">Ne jamais écrire : %d expressions</item>
+    </plurals>
+    <plurals name="onboarding_preview_learned">
+        <item quantity="one">Appris de votre frappe : %d mot</item>
+        <item quantity="other">Appris de votre frappe : %d mots</item>
+        <item quantity="many">Appris de votre frappe : %d mots</item>
+    </plurals>
 </resources>

@@ -15,8 +15,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -49,10 +52,13 @@ final class Backup {
     private static final long MAX_FILE = 5L * 1024 * 1024;
     private static final long MAX_TOTAL = 20L * 1024 * 1024;
 
-    /** Kept on this phone only: the clipboard, metrics, and the picked models. */
+    /**
+     * Kept on this phone only: the clipboard, metrics, the picked models, and
+     * whether this phone's first start is done (a new phone has its own).
+     */
     private static final Set<String> LEFT_OUT = new HashSet<>(Arrays.asList(
             ClipboardHistory.FILE_NAME, "metrics.jsonl", "metrics_install_id",
-            "active_model", "english_model", "llm_model"));
+            "active_model", "english_model", "llm_model", Onboarding.DONE_FILE));
 
     /** Stored encrypted on the phone: plain text in the backup. */
     private static final Set<String> ENCRYPTED = new HashSet<>(Arrays.asList(
@@ -107,15 +113,20 @@ final class Backup {
         zip.closeEntry();
     }
 
+    /** A backup as read: its manifest, when it was made (-1 if unknown), and its files by name. */
+    private static final class Read {
+        JSONObject manifest;
+        long madeAt = -1;
+        final Map<String, byte[]> files = new HashMap<>();
+    }
+
     /**
-     * Reads a backup from {@code in} and, only if it is this app's and whole,
-     * replaces the app's files in {@code dir} with it. Throws (changing
-     * nothing) otherwise.
+     * Reads a backup whole, in memory. Throws if it isn't this app's, is of
+     * another format, is too large, or names a file outside the app's folder.
      */
-    static void restore(String packageName, File dir, InputStream in) throws IOException {
-        Map<File, byte[]> files = new HashMap<>();
+    private static Read read(String packageName, File dir, InputStream in) throws IOException {
+        Read r = new Read();
         String dirPath = dir.getCanonicalPath() + File.separator;
-        JSONObject manifest = null;
         long total = 0;
         try (ZipInputStream zip = new ZipInputStream(in)) {
             ZipEntry e;
@@ -127,10 +138,11 @@ final class Backup {
                 String name = e.getName();
                 if (MANIFEST.equals(name)) {
                     try {
-                        manifest = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+                        r.manifest = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
                     } catch (JSONException x) {
                         throw new IOException("bad manifest", x);
                     }
+                    r.madeAt = e.getTime();
                 } else if (name.startsWith(PREFIX) && isBackupName(name.substring(PREFIX.length()))) {
                     // Only a file directly in the app's folder ("Zip Slip": never a path out of it).
                     File target = new File(dir, name.substring(PREFIX.length()));
@@ -138,14 +150,89 @@ final class Backup {
                     if (!path.startsWith(dirPath) || path.indexOf(File.separatorChar, dirPath.length()) >= 0) {
                         throw new IOException("bad entry");
                     }
-                    files.put(target, bytes);
+                    r.files.put(target.getName(), bytes);
                 }
             }
         }
-        if (manifest == null || !packageName.equals(manifest.optString("app"))
-                || manifest.optInt("format", 0) != FORMAT) {
+        if (r.manifest == null || !packageName.equals(r.manifest.optString("app"))
+                || r.manifest.optInt("format", 0) != FORMAT) {
             throw new IOException("not a backup of this app");
         }
+        return r;
+    }
+
+    /** What a backup holds, for showing before it is restored. */
+    static final class Preview {
+        /** The app version that made it, "" if unknown. */
+        String version = "";
+        /** When it was made (ms), -1 if unknown. */
+        long madeAt = -1;
+        final List<String> languages = new ArrayList<>();
+        /** My words, and the words never to write. */
+        int words, never;
+        /** Words learned from typing, over all languages. */
+        int learned;
+        /** It holds settings besides these (keyboard, Speak screen, Auto Fix…). */
+        boolean settings;
+    }
+
+    /** Reads a backup without changing anything. Throws as {@link #restore} does for a file that isn't one. */
+    static Preview preview(String packageName, File dir, InputStream in) throws IOException {
+        Read r = read(packageName, dir, in);
+        Preview p = new Preview();
+        p.version = r.manifest.optString("version", "");
+        p.madeAt = r.madeAt;
+        Set<String> personal = new HashSet<>(ENCRYPTED);
+        byte[] languages = r.files.get(Languages.FILE_NAME);
+        if (languages != null) {
+            Properties props = new Properties();
+            props.load(new java.io.StringReader(new String(languages, StandardCharsets.UTF_8)));
+            p.languages.addAll(Languages.parse(props).languages);
+            personal.add(Languages.FILE_NAME);
+        }
+        byte[] dictionary = r.files.get(Dictionary.FILE);
+        if (dictionary != null) {
+            try {
+                Dictionary.Data d = Dictionary.parse(new String(dictionary, StandardCharsets.UTF_8));
+                p.words = d.words.size();
+                p.never = d.never.size();
+            } catch (JSONException e) {
+                Log.w(TAG, "Unreadable dictionary in the backup", e);
+            }
+        }
+        byte[] learned = r.files.get(LearnedWords.FILE);
+        if (learned != null) {
+            try {
+                JSONObject sets = new JSONObject(new String(learned, StandardCharsets.UTF_8)).optJSONObject("sets");
+                if (sets != null) {
+                    for (java.util.Iterator<String> it = sets.keys(); it.hasNext(); ) {
+                        JSONObject set = sets.optJSONObject(it.next());
+                        JSONObject words = set == null ? null : set.optJSONObject("words");
+                        if (words != null) p.learned += words.length();
+                    }
+                }
+            } catch (JSONException e) {
+                Log.w(TAG, "Unreadable learned words in the backup", e);
+            }
+        }
+        for (String name : r.files.keySet()) {
+            if (!personal.contains(name)) {
+                p.settings = true;
+                break;
+            }
+        }
+        return p;
+    }
+
+    /**
+     * Reads a backup from {@code in} and, only if it is this app's and whole,
+     * replaces the app's files in {@code dir} with it. Throws (changing
+     * nothing) otherwise.
+     */
+    static void restore(String packageName, File dir, InputStream in) throws IOException {
+        Read r = read(packageName, dir, in);
+        Map<File, byte[]> files = new HashMap<>();
+        for (Map.Entry<String, byte[]> e : r.files.entrySet()) files.put(new File(dir, e.getKey()), e.getValue());
         // Whole and ours: replace.
         File[] current = dir.listFiles();
         if (current != null) {

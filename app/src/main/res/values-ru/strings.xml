@@ -526,4 +526,44 @@
     <string name="onboarding_tip_word">Неверное слово: нажмите на него и напечатайте или выберите подсказку.</string>
     <string name="onboarding_tip_words">Имена и места: добавьте их в «Мои слова», чтобы они писались правильно.</string>
     <string name="onboarding_done_button">Начать писать</string>
+    <!-- First start: restoring a backup -->
+    <string name="onboarding_restore_title">Уже пользовались Safe Voice Keyboard?</string>
+    <string name="onboarding_restore_body">На другом телефоне или до переустановки здесь.</string>
+    <string name="onboarding_restore_new">Я здесь впервые</string>
+    <string name="onboarding_restore_new_body">Настроить всё с начала.</string>
+    <string name="onboarding_restore_yes">Вернуть мою резервную копию</string>
+    <string name="onboarding_restore_yes_body">Ваши языки, «Мои слова», то, чему клавиатура научилась у вас, и ваши настройки.</string>
+    <string name="onboarding_restore_where">Резервная копия — это файл из «Настройки › Дополнительно › Настройки и данные» (safe-voice-keyboard-….zip).</string>
+    <string name="onboarding_restore_wrong">Это не резервная копия Safe Voice Keyboard. Ничего не изменилось: выберите файл, имя которого начинается с safe-voice-keyboard.</string>
+    <string name="onboarding_preview_title">Что в вашей копии</string>
+    <string name="onboarding_preview_made">Создана %1$s, версия %2$s. Ничего не изменится, пока вы не нажмёте «Вернуть».</string>
+    <string name="onboarding_preview_made_unknown">Ничего не изменится, пока вы не нажмёте «Вернуть».</string>
+    <string name="onboarding_preview_languages">Ваши языки: %1$s</string>
+    <string name="onboarding_preview_settings">Настройки: клавиатура, экран «Говорить», Auto Fix и остальное</string>
+    <string name="onboarding_preview_not">Не входят в копию: речевые модели (слишком большие), буфер обмена и настройки микрофона и клавиатуры, которые у каждого телефона свои.</string>
+    <string name="onboarding_preview_restore">Вернуть</string>
+    <string name="onboarding_preview_other">Выбрать другой файл</string>
+    <string name="onboarding_restoring">Возвращаем…</string>
+    <string name="onboarding_restored_title">Всё вернулось</string>
+    <string name="onboarding_restored_body">Осталось несколько шагов, которые может сделать только этот телефон.</string>
+    <string name="onboarding_restored_file">Файл копии можно удалить или хранить в надёжном месте: ваши слова в нём читаемы.</string>
+    <string name="onboarding_languages_from_backup">Из вашей копии. Измените, если хотите.</string>
+    <plurals name="onboarding_preview_words">
+        <item quantity="one">Мои слова: %d слово</item>
+        <item quantity="few">Мои слова: %d слова</item>
+        <item quantity="many">Мои слова: %d слов</item>
+        <item quantity="other">Мои слова: %d слова</item>
+    </plurals>
+    <plurals name="onboarding_preview_never">
+        <item quantity="one">Никогда не писать: %d фраза</item>
+        <item quantity="few">Никогда не писать: %d фразы</item>
+        <item quantity="many">Никогда не писать: %d фраз</item>
+        <item quantity="other">Никогда не писать: %d фразы</item>
+    </plurals>
+    <plurals name="onboarding_preview_learned">
+        <item quantity="one">Выучено из вашего ввода: %d слово</item>
+        <item quantity="few">Выучено из вашего ввода: %d слова</item>
+        <item quantity="many">Выучено из вашего ввода: %d слов</item>
+        <item quantity="other">Выучено из вашего ввода: %d слова</item>
+    </plurals>
 </resources>
