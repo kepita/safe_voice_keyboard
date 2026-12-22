@@ -225,6 +225,9 @@ jobs:
           exit 0
         fi
         cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk safe_voice_keyboard_test.apk
+        # The same APK with its version in the name, for a download that says what it is.
+        NUMBERED="safe_voice_keyboard_test_v${VERSION_NAME}.apk"
+        cp safe_voice_keyboard_test.apk "$NUMBERED"
         NOTES="Test build of ${VERSION_NAME} (without a speech model: import one in the app), from branch ${BRANCH}, commit ${GITHUB_SHA:0:7}, built $(date -u '+%Y-%m-%d %H:%M UTC'). It is replaced by the next test build. Releases are below."
         # The tag follows the latest test build.
         git tag -f test-build "$GITHUB_SHA"
@@ -234,7 +237,14 @@ jobs:
         else
           gh release create test-build --prerelease --verify-tag --title "Test build ${VERSION_NAME}" --notes "$NOTES"
         fi
-        gh release upload test-build safe_voice_keyboard_test.apk --clobber
+        gh release upload test-build safe_voice_keyboard_test.apk "$NUMBERED" --clobber
+        # Only the newest numbered copy stays (the fixed name is the one to follow).
+        gh api "repos/${GITHUB_REPOSITORY}/releases/tags/test-build" --jq '.assets[] | "\(.id) \(.name)"' |
+          while read -r id name; do
+            if [[ "$name" == safe_voice_keyboard_test_v*.apk && "$name" != "$NUMBERED" ]]; then
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$id"
+            fi
+          done
 
     - name: Remove Keystore
       if: always()

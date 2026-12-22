@@ -77,6 +77,8 @@ Every push of a branch other than `main` also puts a **test build** at one fixed
 
 https://github.com/kepita/safe_voice_keyboard/releases/download/test-build/safe_voice_keyboard_test.apk
 
+The same APK is also there under its version's name, `safe_voice_keyboard_test_v<version>.apk` (for example `safe_voice_keyboard_test_v0.29.0.apk`), at `https://github.com/kepita/safe_voice_keyboard/releases/download/test-build/safe_voice_keyboard_test_v<version>.apk`; only the newest numbered copy is kept, so follow the fixed name (Obtainium: filter links by `safe_voice_keyboard_test\.apk$`).
+
 It is the `fdroid` flavor's release APK: signed with the release key, so it installs over the releases and over earlier test builds as an update (settings, dictionary and learned words stay), and without a speech model inside, so it stays small. A phone moving to it from a release keeps working once a model is imported in the app (*Manage speech models*; the app shows how). The **Test build** pre-release on the releases page says which version, branch and commit it is; each push replaces it, except a push of main's own commit (a branch reset to main after a merge), which leaves it as it is; it is never marked as the latest release. Obtainium can follow it (include pre-releases, asset `safe_voice_keyboard_test.apk`). It needs the signing secrets; without them there is no test build.
 
 ## Model assets
