@@ -15,8 +15,8 @@ Safe Voice Keyboard is a fork of [Offline Voice Input](https://github.com/notune
 
 ## Set up
 
-1. Open **Safe Voice Keyboard** once. On the home screen, the **Enable keyboard** card asks for the microphone permission and opens your phone's keyboard settings; turn on **Safe Voice Keyboard** there. The card turns green when both are done.
-2. In any app, switch to the keyboard from your keyboard switcher (or make it your default keyboard) and tap **Speak**.
+1. Open **Safe Voice Keyboard**. The first start takes you through it, one step per screen, in big type: your languages, the microphone, switching the keyboard on in your phone's settings and choosing it, then a first dictation to try it. Without a built-in speech model (the F-Droid build), it also recommends one for your languages (the most accurate version: Parakeet Ultra Best, 740 MB, for European languages), has your browser download it while you do the other steps, then imports and checks the file. *Set up later* skips it; the home screen's **Enable keyboard** card does the same steps.
+2. In any app, the keyboard opens when you write (or switch to it from your keyboard switcher) and you tap **Speak**.
 
 By default the recording keeps running even if you switch apps or the keyboard closes (turn off *Record in background* in settings if you don't want that); the text is inserted when you come back. See [the keyboard](docs/keyboard.md) for everything it does.
 

@@ -54,8 +54,8 @@
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No speech model installed</string>
     <string name="no_model_main">Voice input and file transcription need a speech model. Tap “Add a speech model” to download one in your browser and import it.</string>
-    <string name="no_model_steps">1. Tap “Download recommended model”. Your browser downloads Parakeet Ultra (486 MB, 25 European languages).\n2. When the download has finished, tap “Import model file” below and pick the downloaded .gguf file (usually in Downloads).\n\nThe app itself stays offline; only your browser downloads the file. You can delete it from Downloads after importing.</string>
-    <string name="btn_download_recommended">Download recommended model (486 MB)</string>
+    <string name="no_model_steps">1. Tap “Download recommended model”. Your browser downloads Parakeet Ultra (740 MB, 25 European languages).\n2. When the download has finished, tap “Import model file” below and pick the downloaded .gguf file (usually in Downloads).\n\nThe app itself stays offline; only your browser downloads the file. You can delete it from Downloads after importing.</string>
+    <string name="btn_download_recommended">Download recommended model (740 MB)</string>
     <string name="btn_add_model">Add a speech model</string>
     <string name="models_desc_no_builtin">Import any transcribe.cpp GGUF model you\'ve downloaded. The app stays fully offline; downloads happen in your browser.</string>
     <string name="no_model_short">No speech model installed. Open Safe Voice Keyboard to add one.</string>
@@ -536,4 +536,66 @@
     <string name="tab_title_same" translatable="false">Transcription A/B: same text</string>
     <string name="tab_hint_same" translatable="false">A and B wrote the same text · tap it to use it</string>
     <string name="tab_applied" translatable="false">%1$s went in</string>
+    <!-- First start (OnboardingActivity) -->
+    <string name="onboarding_step">%1$d of %2$d</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_welcome_sub">Speak instead of typing. Fully offline, private and fast.</string>
+    <string name="onboarding_point_1">Your words are turned into text on this phone.</string>
+    <string name="onboarding_point_2">Big keys that are easy to hit.</string>
+    <string name="onboarding_point_3">No internet access: nothing you say or type leaves the phone.</string>
+    <string name="onboarding_model_included">Speech model included and ready: Parakeet Ultra, 25 European languages.</string>
+    <string name="onboarding_model_installed">A speech model is installed and ready.</string>
+    <string name="onboarding_model_missing">One more thing to get: the speech model, about 750 MB. Your browser downloads it (the app itself never goes online), and we set up the rest while it does.</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_later">Set up later</string>
+    <string name="onboarding_languages_title">Which languages do you speak?</string>
+    <string name="onboarding_languages_body">Pick one or more. The language key on the keyboard switches between them, and each gets its own letters.</string>
+    <string name="onboarding_languages_body_no_model">Pick one or more. They decide which speech model you need.</string>
+    <string name="onboarding_languages_more">More languages</string>
+    <string name="onboarding_model_title">Get the speech model</string>
+    <string name="onboarding_model_body">This one writes %1$s. Your browser downloads it; leave it running.</string>
+    <string name="onboarding_and">and</string>
+    <string name="onboarding_recommended">Recommended</string>
+    <string name="onboarding_model_download">Download in my browser</string>
+    <string name="onboarding_model_downloading">Downloading in your browser</string>
+    <string name="onboarding_model_have_file">I already have the file</string>
+    <string name="onboarding_model_pick_later">You pick the file in a moment</string>
+    <string name="onboarding_model_wifi">Use Wi-Fi if you can: it\'s %1$s.</string>
+    <string name="onboarding_model_others">Other models</string>
+    <string name="onboarding_model_others_hide">Hide the other models</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_continue_downloading">Continue while it downloads</string>
+    <string name="onboarding_skip">Skip for now</string>
+    <string name="onboarding_downloading_banner">Your browser is downloading %1$s (%2$s).</string>
+    <string name="onboarding_mic_title">Let the keyboard hear you</string>
+    <string name="onboarding_mic_body">It listens only while the microphone button is on. The sound is turned into text on this phone and then thrown away.</string>
+    <string name="onboarding_mic_allow">Allow the microphone</string>
+    <string name="onboarding_mic_allowed">Microphone allowed</string>
+    <string name="onboarding_mic_denied">Without it, the keyboard can\'t hear you. You can still type, and allow it later.</string>
+    <string name="onboarding_mic_settings">Open the app\'s settings</string>
+    <string name="onboarding_keyboard_title">Make it your keyboard</string>
+    <string name="onboarding_keyboard_body">Two steps in the phone\'s settings. You come back here after each.</string>
+    <string name="onboarding_keyboard_on_title">Turn it on</string>
+    <string name="onboarding_keyboard_on_body">Switch on Safe Voice Keyboard. Android warns that a keyboard can see what you type: this one has no internet access, so nothing can leave the phone.</string>
+    <string name="onboarding_keyboard_on_button">Open keyboard settings</string>
+    <string name="onboarding_keyboard_choose_title">Choose it</string>
+    <string name="onboarding_keyboard_choose_body">Pick Safe Voice Keyboard in the list, so it opens whenever you write.</string>
+    <string name="onboarding_keyboard_choose_button">Choose keyboard</string>
+    <string name="onboarding_import_title">Add the speech model</string>
+    <string name="onboarding_import_body_downloading">Has the download finished? Your browser shows it in its notifications. Then pick the file: the app copies it and checks it.</string>
+    <string name="onboarding_import_body">Pick the model file: the app copies it and checks it.</string>
+    <string name="onboarding_import_pick">Pick the downloaded file</string>
+    <string name="onboarding_import_copying">Copying %1$s… %2$d%%</string>
+    <string name="onboarding_import_wrong">That\'s not a speech model. Pick the file whose name ends in .gguf.</string>
+    <string name="onboarding_import_ready_checked">%1$s is ready, and checked: identical to the published file. You can delete the download from your Downloads folder.</string>
+    <string name="onboarding_import_ready">%1$s is ready. You can delete the download from your Downloads folder.</string>
+    <string name="onboarding_try_title">Try it</string>
+    <string name="onboarding_try_body">Tap the box: your keyboard opens. Tap its microphone, say a sentence, then tap it again.</string>
+    <string name="onboarding_try_hint">Your text appears here</string>
+    <string name="onboarding_try_other">Another keyboard opened? Go back one step and choose Safe Voice Keyboard.</string>
+    <string name="onboarding_done_title">You\'re ready</string>
+    <string name="onboarding_tip_language">Another language: tap the language key (%1$s) on the keyboard.</string>
+    <string name="onboarding_tip_word">A wrong word: tap it and type, or pick one of the suggestions.</string>
+    <string name="onboarding_tip_words">Names and places: add them to My words, so they\'re written right.</string>
+    <string name="onboarding_done_button">Start writing</string>
 </resources>

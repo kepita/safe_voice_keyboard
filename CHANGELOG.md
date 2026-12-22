@@ -2,6 +2,11 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.30.0 – 2026-12-22
+- First start: one step per screen, in big type, with Back and a progress bar: what the app is, your languages (the phone's first; each with its letters), the microphone, switching the keyboard on and choosing it (each step comes back to the app), a first dictation with the real keyboard, and three tips. Shown on a fresh install only; *Set up later* skips it.
+- Without a built-in model (F-Droid, test builds): the first start recommends a speech model for your languages, Best version first (Parakeet Ultra Best, 740 MB, for European languages; Parakeet Unified EN Best for English alone; SenseVoice or Whisper beyond), with the others a tap away. Your browser downloads it while you do the microphone and keyboard steps; then you pick the file, and the app copies it and checks it against the published one.
+- The models screen's *Download recommended model* now gets Parakeet Ultra Best (740 MB) instead of Light (486 MB).
+
 ## 0.29.0 – 2026-12-22
 - Nemotron 3.5 in *Where to get models* as Best (751 MB, new) and Light (496 MB; the list said 473 MB), like Parakeet Ultra; Best is checked on import and comes before Light. On English and French clips, Best wrote 29 of 36 exactly, Light 26.
 - tools/transcription-bench: `--no-hint`, to measure what the language hint changes.
