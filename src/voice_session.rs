@@ -255,7 +255,12 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
                 (Err(e), None) => notify_status(&mut env, obj, &format!("Error: {}", e)),
                 (res_a, Some(b)) => {
                     notify_status(&mut env, obj, "Ready");
-                    notify_ab(&mut env, obj, 0, res_a.as_deref().unwrap_or(""), if res_a.is_ok() { secs_a } else { f32::NAN });
+                    let text_a = res_a.as_deref().unwrap_or("");
+                    if !notify_ab(&mut env, obj, 0, text_a, if res_a.is_ok() { secs_a } else { f32::NAN }) {
+                        // No A/B on this screen (or this build): A's text goes in as usual.
+                        notify_text(&mut env, obj, text_a);
+                        return;
+                    }
                     let (text_b, secs_b) = transcribe_b(&mut env, obj, files_dir.as_deref(), &eng_arc, &b,
                         for_b.unwrap_or_default(), lead.as_ref());
                     notify_ab(&mut env, obj, 1, &text_b, secs_b);
@@ -312,16 +317,19 @@ fn transcribe_b(
     }
 }
 
-/// One side of transcription A/B: `which` 0 for A, 1 for B, its text and time (NaN: failed).
-fn notify_ab(env: &mut JNIEnv, obj: &JObject, which: i32, text: &str, secs: f32) {
-    if let Ok(jtxt) = env.new_string(text) {
-        let _ = env.call_method(
-            obj,
-            "onAbTranscribed",
-            "(ILjava/lang/String;F)V",
-            &[which.into(), (&jtxt).into(), secs.into()],
-        );
+/// One side of transcription A/B: `which` 0 for A, 1 for B, its text and
+/// time (NaN: failed). False when the keyboard didn't take it.
+fn notify_ab(env: &mut JNIEnv, obj: &JObject, which: i32, text: &str, secs: f32) -> bool {
+    let Ok(jtxt) = env.new_string(text) else { return false };
+    let ok = env
+        .call_method(obj, "onAbTranscribed", "(ILjava/lang/String;F)V", &[which.into(), (&jtxt).into(), secs.into()])
+        .is_ok();
+    if !ok {
+        // A Java exception left pending would break the next call.
+        let _ = env.exception_clear();
+        log::warn!("transcription A/B: the keyboard didn't take side {}", which);
     }
+    ok
 }
 
 pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {

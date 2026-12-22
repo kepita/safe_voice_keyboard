@@ -2,9 +2,11 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.28.0 – 2026-12-22
+## 0.28.1 – 2026-12-22
+_Builds 0.28.0 to 0.28.1._
 - Transcription A/B (developer mode): each dictation through A (what the language on the key uses) and B (another model, or the same one without the phrase or the language hint), both kept in memory; both texts over the keys with their model and time, tap the better one (Auto Fix then on it only). Results per model, whichever side and app version: kept, won, lost, neither, short dictations, median and average time, and each pair's head-to-head; also in Copy summary.
 - Nemotron 3.5 now gets the language on the key: it takes regional codes only ("fr-FR"), so "fr" was refused and it ran without a language. The language is now given in the model's own code (the first one it lists for that language).
+- Transcription A/B showed nothing in release builds: the shrinker removed the method the engine calls with both texts, and the dictation was lost. It is kept now, a test checks that every method the engine calls by name is kept, and if the A/B call ever fails, A's text goes in as a usual dictation.
 - tools/transcription-bench: the same comparison on a computer, over a set of clips with known text (exact matches, word error rate, time per model, head-to-head), with the app's rules.
 
 ## 0.27.0 – 2026-12-21

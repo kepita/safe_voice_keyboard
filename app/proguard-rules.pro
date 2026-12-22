@@ -5,6 +5,7 @@
     void onStatusUpdate(java.lang.String);
     void onAudioLevel(float);
     void onTextTranscribed(java.lang.String);
+    void onAbTranscribed(int, java.lang.String, float);
     void onBenchmarkResult(float, float, java.lang.String);
 }
 
