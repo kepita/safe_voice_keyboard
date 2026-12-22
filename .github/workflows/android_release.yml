@@ -217,6 +217,13 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         BRANCH: ${{ github.ref_name }}
       run: |
+        # A branch reset to main (a working branch after a merge) has nothing
+        # of its own: it would only put main's version back on the link.
+        git fetch -q --depth=1 origin main
+        if [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ]; then
+          echo "This commit is main's: no test build."
+          exit 0
+        fi
         cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk safe_voice_keyboard_test.apk
         NOTES="Test build of ${VERSION_NAME} (without a speech model: import one in the app), from branch ${BRANCH}, commit ${GITHUB_SHA:0:7}, built $(date -u '+%Y-%m-%d %H:%M UTC'). It is replaced by the next test build. Releases are below."
         # The tag follows the latest test build.

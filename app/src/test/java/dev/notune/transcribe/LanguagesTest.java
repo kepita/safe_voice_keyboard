@@ -128,6 +128,17 @@ public class LanguagesTest {
     }
 
     @Test
+    public void nemotronBestBeforeLight() {
+        String light = "nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf";
+        String best = "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
+        assertEquals(Arrays.asList(best, light, WHISPER),
+                Languages.modelsFor("ja", Arrays.asList(WHISPER, light, best), false));
+        // Both are known downloads, checked on import.
+        assertTrue(KnownModels.find(best) != null);
+        assertTrue(KnownModels.find(light) != null);
+    }
+
+    @Test
     public void dictionaryEntriesFollowTheLanguageOnTheKey() {
         assertTrue(Dictionary.appliesTo(Collections.emptyList(), "fr"));
         assertTrue(Dictionary.appliesTo(Arrays.asList("fr", "nl"), "nl"));

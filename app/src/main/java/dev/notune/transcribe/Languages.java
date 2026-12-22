@@ -240,12 +240,14 @@ final class Languages {
         if (n.contains("parakeet-ultra")) return n.contains("q8") ? 3 : 4;
         if (n.equals(BUILTIN)) return 4;
         if (n.contains("parakeet-tdt-0.6b-v3")) return n.contains("q8") ? 5 : 6;
-        if (n.contains("nemotron")) return 7;
-        if (n.contains("whisper") && n.contains("large")) return 8;
-        if (n.contains("sensevoice")) return 9;
-        if (n.contains("whisper")) return 10;
-        if (n.contains("parakeet-tdt_ctc-110m")) return 11;
-        return 12;
+        // Best (Q8_0) wrote 29 of 36 English and French clips exactly, Light 26
+        // (tools/transcription-bench).
+        if (n.contains("nemotron")) return n.contains("q8") ? 7 : 8;
+        if (n.contains("whisper") && n.contains("large")) return 9;
+        if (n.contains("sensevoice")) return 10;
+        if (n.contains("whisper")) return 11;
+        if (n.contains("parakeet-tdt_ctc-110m")) return 12;
+        return 13;
     }
 
     /**
