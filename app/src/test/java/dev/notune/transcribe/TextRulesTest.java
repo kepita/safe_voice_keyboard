@@ -52,6 +52,18 @@ public class TextRulesTest {
     }
 
     @Test
+    public void aWordPutInAfterAnother() {
+        assertEquals("bien", TextRules.nextWord("", "bien"));
+        assertEquals("bien", TextRules.nextWord("Je vais ", "bien"));
+        assertEquals(" bien", TextRules.nextWord("Je vais", "bien"));
+        assertEquals(" bien", TextRules.nextWord("Je vais,", "bien"));
+        // Right after an opening mark.
+        for (String before : words("(", "«", "“", "l'", "peut-", "\n")) {
+            assertEquals(before, "bien", TextRules.nextWord(before, "bien"));
+        }
+    }
+
+    @Test
     public void aDictationThatContinuesASentence() {
         Set<String> none = Collections.emptySet();
         assertEquals("how are you", TextRules.continueSentence("Hello ", "How are you", () -> none));

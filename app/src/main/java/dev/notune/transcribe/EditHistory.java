@@ -1,7 +1,5 @@
 package dev.notune.transcribe;
 
-import android.view.inputmethod.InputConnection;
-
 import java.util.ArrayDeque;
 
 /**
@@ -146,41 +144,5 @@ final class EditHistory {
         redo.clear();
         last = null;
         lastKind = null;
-    }
-
-    /** The input connection as a {@link Field}. */
-    static Field of(InputConnection ic) {
-        return new Field() {
-            @Override
-            public CharSequence before(int n) {
-                return ic.getTextBeforeCursor(n, 0);
-            }
-
-            @Override
-            public CharSequence selected() {
-                return ic.getSelectedText(0);
-            }
-
-            @Override
-            public CharSequence after(int n) {
-                return ic.getTextAfterCursor(n, 0);
-            }
-
-            @Override
-            public void replace(String text, int start, int end) {
-                CharSequence before = ic.getTextBeforeCursor(MAX_CHARS + 1, 0);
-                CharSequence selected = ic.getSelectedText(0);
-                CharSequence after = ic.getTextAfterCursor(MAX_CHARS + 1, 0);
-                ic.beginBatchEdit();
-                if (selected != null && selected.length() > 0) ic.commitText("", 1);
-                ic.deleteSurroundingText(before == null ? 0 : before.length(),
-                        after == null ? 0 : after.length());
-                ic.commitText(text, 1);
-                int s = Math.max(0, Math.min(start, text.length()));
-                int e = Math.max(s, Math.min(end, text.length()));
-                ic.setSelection(s, e);
-                ic.endBatchEdit();
-            }
-        };
     }
 }
