@@ -27,6 +27,11 @@ final class FakeField implements TextField {
         return text.toString();
     }
 
+    /** Where the selection starts: the cursor, without one. */
+    int start() {
+        return selStart;
+    }
+
     int cursor() {
         return selEnd;
     }

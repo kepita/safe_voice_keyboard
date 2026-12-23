@@ -83,6 +83,12 @@ final class FieldKind {
         return info != null && !isEmailField(info) && (!plainPunctuationField(info) || isWebAddressField(info));
     }
 
+    /** A field words may be learned from: not an address, a password, numbers, or an incognito field. */
+    static boolean learnsWords(EditorInfo info) {
+        return info != null && !plainPunctuationField(info) && !isEmailField(info) && !isRawDictationField(info)
+                && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+    }
+
     /** A search box: the Search action on the enter key. */
     static boolean isSearchField(EditorInfo info) {
         return (info.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEARCH;
