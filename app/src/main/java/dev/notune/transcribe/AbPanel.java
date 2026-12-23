@@ -36,7 +36,7 @@ import java.util.Locale;
  * Big keys has its own panel, over the whole speak screen, with larger text
  * and a Neither key at the end, since there's no "elsewhere" to tap.
  */
-final class AbPanel {
+final class AbPanel implements AbView {
 
     interface Listener {
         /** A ready card was tapped: {@code b} false for A. */
@@ -101,7 +101,8 @@ final class AbPanel {
      * two speech models' transcriptions, {@code nameA} and {@code nameB} on
      * their cards. Set before {@link #show}.
      */
-    void use(boolean transcription, String nameA, String nameB) {
+    @Override
+    public void use(boolean transcription, String nameA, String nameB) {
         this.transcription = transcription;
         this.nameA = nameA;
         this.nameB = nameB;
@@ -114,7 +115,8 @@ final class AbPanel {
     }
 
     /** The model starts on A; B waits for it. */
-    void show() {
+    @Override
+    public void show() {
         handler.removeCallbacksAndMessages(null);
         Context ctx = panel.getContext();
         content.removeAllViews();
@@ -171,7 +173,8 @@ final class AbPanel {
      * An answer arrived: its final text and the model's time, or null text if
      * there is none. {@code noChange}: the text is the field's text as it is.
      */
-    void setResult(boolean b, String answer, double secs, boolean noChange) {
+    @Override
+    public void setResult(boolean b, String answer, double secs, boolean noChange) {
         if (!choosing) return;
         Card card = b ? cardB : cardA;
         if (answer == null || answer.trim().isEmpty()) card.failed();
@@ -181,7 +184,8 @@ final class AbPanel {
     }
 
     /** A and B wrote the same final text: one card, both times; tapping it picks it. */
-    void showSame(double secsA, double secsB) {
+    @Override
+    public void showSame(double secsA, double secsB) {
         if (!choosing) return;
         Context ctx = panel.getContext();
         cardB.view.setVisibility(View.GONE);
@@ -194,7 +198,8 @@ final class AbPanel {
      * A and B both left the text as it is: one grey card with both times and
      * Close. Nothing to pick, so closing it isn't "neither".
      */
-    void showNoEdit(double secsA, double secsB) {
+    @Override
+    public void showNoEdit(double secsA, double secsB) {
         if (!choosing) return;
         choosing = false;
         handler.removeCallbacksAndMessages(null);
@@ -207,7 +212,8 @@ final class AbPanel {
     }
 
     /** The picked answer went into the field: say so briefly, then close. */
-    void showApplied(boolean b, boolean same) {
+    @Override
+    public void showApplied(boolean b, boolean same) {
         Context ctx = panel.getContext();
         if (transcription) {
             showBriefly(ctx.getString(R.string.tab_applied, same ? nameA : name(b)));
@@ -218,7 +224,8 @@ final class AbPanel {
     }
 
     /** A "No change" card was picked: the field keeps its text. */
-    void showKept(boolean b) {
+    @Override
+    public void showKept(boolean b) {
         showBriefly(panel.getContext().getString(R.string.ab_kept, b ? "B" : "A"));
     }
 
@@ -230,13 +237,15 @@ final class AbPanel {
     }
 
     /** The field changed while the model worked: nothing was put in. Stays until the next touch. */
-    void showChanged() {
+    @Override
+    public void showChanged() {
         choosing = false;
         handler.removeCallbacksAndMessages(null);
         showMessage(panel.getContext().getString(R.string.ab_changed));
     }
 
-    void hide() {
+    @Override
+    public void hide() {
         handler.removeCallbacksAndMessages(null);
         boolean wasChoosing = choosing;
         choosing = false;

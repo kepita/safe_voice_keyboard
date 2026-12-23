@@ -19,10 +19,8 @@ import android.content.pm.PackageManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.ContextThemeWrapper;
 import android.os.SystemClock;
-import java.io.File;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.MaterialColors;
@@ -62,29 +60,26 @@ public class RustInputMethodService extends InputMethodService {
     private String bigKeysLanguage = "en";
     /** The Big keys' language. */
     private Locale bigKeysLocale;
-    /** Auto Fix A/B (developer mode): both answers over the keys. */
+    /** Two texts to choose from, over the keys (developer mode): Auto Fix A/B, transcription A/B. */
     private AbPanel abPanel;
     /** What the A/B panel's picks do. */
     private final AbPanel.Listener abListener = new AbPanel.Listener() {
         @Override
         public void onPick(boolean b) {
-            if (currentTab != null) pickTab(b);
-            else applyAb(b);
+            if (transcriptions.isOpen()) transcriptions.pick(b);
+            else jobs.pick(b);
         }
 
         @Override
         public void onClose() {
-            if (currentTab != null) closeTab();
-            else closeAb();
+            if (transcriptions.isOpen()) transcriptions.close();
+            else jobs.close();
         }
     };
-    /** The transcription A/B shown in {@link #abPanel}, or null. */
-    private TabRun currentTab;
-    /** This recording isn't compared (a voice edit…): B's text, when it comes, is ignored. */
-    private boolean tabIgnoreB;
-    /** The A/B Auto Fix shown in {@link #abPanel}, or null. */
-    private AbRun currentAb;
-    private boolean cleanupRunning = false;
+    /** Auto Fix and voice edit: texts through the language model. */
+    private TextJobRunner jobs;
+    /** Transcription A/B (developer mode). */
+    private final TranscriptionCompare transcriptions = new TranscriptionCompare(new CompareHost());
     /**
      * Recent clean-up results (trimmed, newest last), kept in memory only:
      * while the text the clean-up key would work on is one of them, it's
@@ -96,13 +91,8 @@ public class RustInputMethodService extends InputMethodService {
     private final Runnable checkAlreadyClean = this::refreshAlreadyClean;
     /** Set while the current recording is a voice edit instruction, not a dictation. */
     private boolean voiceEditPending = false;
-    /** The voice edit's target: the selection, or the whole field's text. */
-    private String voiceEditOriginal;
-    private boolean voiceEditSelection;
-    /** The text before the voice edit's selection ("" for the whole field). */
-    private String voiceEditBefore = "";
-    private boolean voiceEditDropFullStop;
-    private boolean voiceEditRunning = false;
+    /** What it is to change, as it was when the Edit key was tapped. */
+    private TextJob voiceEditJob;
     /** A finished dictation is with the language model (release builds' clean-up). */
     private boolean dictationCleaning = false;
     // Adds whatever is copied while this keyboard is active to the list.
@@ -168,6 +158,8 @@ public class RustInputMethodService extends InputMethodService {
         editor = new FieldEditor(SystemClock::uptimeMillis, outcomes::onEdit);
         words = new PhoneWords(this, () -> bigKeysLanguage);
         wordKeys = new WordKeys(words, editor, SystemClock::uptimeMillis, new WordKeysHost());
+        jobs = new TextJobRunner((answers, requests) -> LlmEngine.ask(this, answers, requests), editor,
+                SystemClock::elapsedRealtime, new JobsHost());
         Log.d(TAG, "Service onCreate");
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm != null) cm.addPrimaryClipChangedListener(clipListener);
@@ -776,7 +768,7 @@ public class RustInputMethodService extends InputMethodService {
             if (isStopOnHideEnabled()) {
                 // Opt-in behavior: discard the recording when the keyboard hides.
                 if (voiceEditPending) {
-                    recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditOriginal);
+                    recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditJob);
                 } else {
                     recordDictationEnd(Metrics.Result.CANCELLED, false);
                 }
@@ -1235,11 +1227,13 @@ public class RustInputMethodService extends InputMethodService {
     private void refreshBigKeys() {
         if (bigKeys == null) return;
         int state;
+        boolean fixing = jobs.isRunning(TextJob.Kind.AUTO_FIX);
+        boolean editing = jobs.isRunning(TextJob.Kind.VOICE_EDIT);
         if (isRecording) {
             state = voiceEditPending ? BigKeysView.SPEAK_EDIT_LISTENING : BigKeysView.SPEAK_LISTENING;
-        } else if (voiceEditRunning) {
+        } else if (editing) {
             state = BigKeysView.SPEAK_EDITING;
-        } else if (dictationBusy() || cleanupRunning) {
+        } else if (dictationBusy() || fixing) {
             state = BigKeysView.SPEAK_WRITING;
         } else {
             state = BigKeysView.SPEAK_IDLE;
@@ -1248,10 +1242,10 @@ public class RustInputMethodService extends InputMethodService {
         // While recording, Big keys' delete key is Cancel.
         bigKeys.setRecording(isRecording);
         bigKeys.setSpeakEnabled(speakEnabled);
-        boolean editBusy = voiceEditRunning || dictationBusy() || (isRecording && !voiceEditPending);
+        boolean editBusy = editing || dictationBusy() || (isRecording && !voiceEditPending);
         bigKeys.setEditKey(LlmStore.hasModel(this), isRecording && voiceEditPending, !editBusy);
-        bigKeys.setFixKey(LlmStore.hasModel(this), cleanupRunning,
-                !(isRecording || cleanupRunning || dictationBusy() || alreadyClean));
+        bigKeys.setFixKey(LlmStore.hasModel(this), fixing,
+                !(isRecording || fixing || dictationBusy() || alreadyClean));
         bigKeys.setLanguageKey(languageKeyOffered(), Languages.label(Languages.current(this)),
                 Languages.name(Languages.current(this)), modelSwitchEnabled);
     }
@@ -1674,7 +1668,7 @@ public class RustInputMethodService extends InputMethodService {
     private void cancelCapture() {
         if (!isRecording) return;
         if (voiceEditPending) {
-            recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditOriginal);
+            recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditJob);
         } else {
             recordDictationEnd(Metrics.Result.CANCELLED, false);
         }
@@ -1815,120 +1809,79 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Transcription A/B (developer mode) -------------------------------------------
 
-    /** One dictation through A and B: their texts as they arrive, and what the results count. */
-    private static final class TabRun {
-        /** As transcribed, and as shown (the dictionary applied), null when there's none. */
-        final String[] raw = new String[2];
-        final String[] shown = new String[2];
-        final double[] secs = {Double.NaN, Double.NaN};
-        final boolean[] done = new boolean[2];
-        String language;
-        /** The two models' names in the results ({@link ModelMatrix}). */
-        String aId, bId;
-        double recSecs = Double.NaN;
-        boolean same;
-    }
-
     // Called from Rust: with transcription A/B on, each side's text (0 = A,
     // 1 = B) and its time without loading (NaN: none).
     public void onAbTranscribed(int which, String text, float secs) {
-        mainHandler.post(() -> {
-            if (which == 0) {
-                EditorInfo info = getCurrentInputEditorInfo();
-                boolean raw = FieldKind.isRawDictationField(info) || FieldKind.isEmailField(info);
-                if (voiceEditPending || raw || pendingSwitchBack || abPanel == null || bigKeys == null
-                        || !windowVisible || !inputActive) {
-                    // Nothing to compare here: as without the test.
-                    tabIgnoreB = true;
-                    handleTranscribed(text);
-                    return;
-                }
-                tabIgnoreB = false;
-                dictationInFlight = false;
-                startTab(text, secs);
-            } else if (tabIgnoreB) {
-                tabIgnoreB = false;
-            } else if (currentTab != null) {
-                tabSide(currentTab, 1, text, secs);
-            }
-        });
+        mainHandler.post(() -> transcriptions.arrived(which == 1, text, secs));
     }
 
-    /** A's text arrived: the panel opens with it, B's card counting up. */
-    private void startTab(String text, float secs) {
-        if (currentAb != null) closeAb();
-        TabRun run = new TabRun();
-        run.language = Languages.current(this);
-        run.aId = Metrics.speechModel(this);
-        run.bId = TranscriptionAb.bId(TranscriptionAb.b(this), run.aId);
-        if (recordingStoppedAt > recordingStartedAt) run.recSecs = (recordingStoppedAt - recordingStartedAt) / 1000.0;
-        currentTab = run;
-        releaseAudioFocus();
-        updateRecordButtonUI(false);
-        say();
-        updateUiState();
-        abPanel.use(true, TranscriptionAb.display(run.aId), TranscriptionAb.display(run.bId));
-        abPanel.show();
-        tabSide(run, 0, text, secs);
-    }
+    /** What {@link TranscriptionCompare} asks of the keyboard, and tells it. */
+    private final class CompareHost implements TranscriptionCompare.Host {
+        private final RustInputMethodService service = RustInputMethodService.this;
 
-    /** One side's text: shown as it would go in; the same text twice shows as one card. */
-    private void tabSide(TabRun run, int i, String text, float secs) {
-        run.raw[i] = text;
-        run.shown[i] = tabShown(text, run.language);
-        run.secs[i] = Float.isNaN(secs) ? Double.NaN : secs;
-        run.done[i] = true;
-        abPanel.setResult(i == 1, run.shown[i], run.secs[i], false);
-        if (!run.done[0] || !run.done[1]) return;
-        if (run.shown[0] == null && run.shown[1] == null) {
-            // Nothing heard by either: as an empty dictation.
-            currentTab = null;
-            abPanel.hide();
-            takeDictation("", false, run.language, null);
-            return;
+        @Override
+        public boolean comparable() {
+            EditorInfo info = getCurrentInputEditorInfo();
+            return !voiceEditPending && !FieldKind.isRawDictationField(info) && !FieldKind.isEmailField(info)
+                    && !pendingSwitchBack && abPanel != null && bigKeys != null && windowVisible && inputActive;
         }
-        if (run.shown[0] != null && run.shown[0].equals(run.shown[1])) {
-            run.same = true;
-            abPanel.showSame(run.secs[0], run.secs[1]);
+
+        @Override
+        public void takeAsUsual(String text) {
+            handleTranscribed(text);
         }
-    }
 
-    /** A text as the card shows it: the dictionary applied, and the final full stop as a dictation gets it. */
-    private String tabShown(String text, String language) {
-        if (text == null || text.trim().isEmpty()) return null;
-        String t = Dictionary.apply(this, text, language).text;
-        if (!AppSettings.isOn(this, AppSettings.Switch.FINAL_FULL_STOP)) t = TextRules.dropFinalFullStop(t);
-        t = t.trim();
-        return t.isEmpty() ? null : t;
-    }
+        @Override
+        public void opening() {
+            dictationInFlight = false;
+            jobs.close();
+            releaseAudioFocus();
+            updateRecordButtonUI(false);
+            say();
+            updateUiState();
+        }
 
-    /** The results' event: the two models, their times, what went in; never the texts. */
-    private void recordTab(TabRun run, Metrics.Pick pick) {
-        Metrics.Event e = new Metrics.Event(Metrics.Type.AB_TRANSCRIBE)
-                .put("a_model", run.aId).put("b_model", run.bId).put("picked", pick);
-        if (!Double.isNaN(run.recSecs)) e.put("rec_s", run.recSecs);
-        if (!Double.isNaN(run.secs[0])) e.put("a_s", run.secs[0]);
-        if (!Double.isNaN(run.secs[1])) e.put("b_s", run.secs[1]);
-        Metrics.record(this, e);
-    }
+        @Override
+        public AbView panel() {
+            return abPanel;
+        }
 
-    /** A card was tapped: its text goes in as a dictation (Auto Fix, if on, on it only). */
-    private void pickTab(boolean b) {
-        TabRun run = currentTab;
-        if (run == null) return;
-        currentTab = null;
-        String text = run.raw[run.same ? 0 : b ? 1 : 0];
-        recordTab(run, run.same ? Metrics.Pick.SAME : b ? Metrics.Pick.B : Metrics.Pick.A);
-        abPanel.showApplied(b, run.same);
-        takeDictation(text, false, run.language, null);
-    }
+        @Override
+        public String language() {
+            return Languages.current(service);
+        }
 
-    /** Closed without a pick: nothing goes in. */
-    private void closeTab() {
-        TabRun run = currentTab;
-        if (run == null) return;
-        currentTab = null;
-        recordTab(run, Metrics.Pick.NEITHER);
+        @Override
+        public String[] models() {
+            String a = Metrics.speechModel(service);
+            return new String[]{a, TranscriptionAb.bId(TranscriptionAb.b(service), a)};
+        }
+
+        @Override
+        public double recordedSecs() {
+            return recordingStoppedAt > recordingStartedAt
+                    ? (recordingStoppedAt - recordingStartedAt) / 1000.0 : Double.NaN;
+        }
+
+        /** The dictionary applied, and the final full stop as a dictation gets it. */
+        @Override
+        public String written(String text, String language) {
+            if (text == null || text.trim().isEmpty()) return null;
+            String t = Dictionary.apply(service, text, language).text;
+            if (!AppSettings.isOn(service, AppSettings.Switch.FINAL_FULL_STOP)) t = TextRules.dropFinalFullStop(t);
+            t = t.trim();
+            return t.isEmpty() ? null : t;
+        }
+
+        @Override
+        public void dictate(String text, String language) {
+            takeDictation(text, false, language, null);
+        }
+
+        @Override
+        public void record(Metrics.Event event) {
+            Metrics.record(service, event);
+        }
     }
 
     /**
@@ -2016,10 +1969,69 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    // --- Clean-up key ---------------------------------------------------------
+    // --- Auto Fix and voice edit ------------------------------------------------------
 
-    /** Longest text the clean-up key sends to the language model at once. */
-    private static final int CLEANUP_MAX_CHARS = 6000;
+    /** What {@link TextJobRunner} asks of the keyboard, and tells it. */
+    private final class JobsHost implements TextJobRunner.Host {
+        @Override
+        public TextField field() {
+            return RustInputMethodService.this.field();
+        }
+
+        @Override
+        public boolean capitals() {
+            return capitalsField();
+        }
+
+        @Override
+        public java.util.Set<String> names() {
+            return capitalizedDictionaryWords();
+        }
+
+        @Override
+        public AbView panel() {
+            return abPanel;
+        }
+
+        @Override
+        public void runningChanged() {
+            updateCleanupKey();
+        }
+
+        @Override
+        public void say(int... messages) {
+            RustInputMethodService.this.say(messages);
+        }
+
+        @Override
+        public void record(Metrics.Event event) {
+            Metrics.record(RustInputMethodService.this, event);
+        }
+
+        @Override
+        public void follow(Metrics.Event event, Metrics.Edit edit) {
+            outcomes.onEdit(edit);
+            outcomes.start(event);
+        }
+    }
+
+    /**
+     * What a key is to work on: the selection, or the whole text. Null, with
+     * a message, when there is nothing, or too much.
+     */
+    private TextJob readJob(TextJob.Kind kind) {
+        TextField field = field();
+        if (field == null) return null;
+        TextJob job = TextJob.read(kind, field, AppSettings.isOn(this, AppSettings.Switch.FINAL_FULL_STOP));
+        if (!job.isEmpty() && !job.isTooLong()) return job;
+        Metrics.Event e = new Metrics.Event(kind.type)
+                .put("result", job.isEmpty() ? Metrics.Result.NOTHING : Metrics.Result.TOO_LONG)
+                .length(job.original);
+        if (kind == TextJob.Kind.VOICE_EDIT) e.put("nth", outcomes.voiceEditsSoFar() + 1);
+        Metrics.record(this, e);
+        say(job.isEmpty() ? kind.nothing : R.string.ime_cleanup_too_long);
+        return null;
+    }
 
     /**
      * The Fix and Edit keys follow the state (recording, busy, a text already
@@ -2035,208 +2047,16 @@ public class RustInputMethodService extends InputMethodService {
      * changed while the model worked, it is left as it is.
      */
     private void cleanUpField() {
-        if (isRecording || cleanupRunning || dictationBusy() || alreadyClean) return;
-        TextField field = field();
-        if (field == null) return;
-        final boolean selection = field.hasSelection();
-        final String original = field.selectedOrWhole();
-        if (original.trim().isEmpty()) {
-            recordNotRun(Metrics.Type.AUTO_FIX, Metrics.Result.NOTHING, original);
-            say(R.string.ime_cleanup_nothing);
-            return;
-        }
-        if (original.length() > CLEANUP_MAX_CHARS) {
-            recordNotRun(Metrics.Type.AUTO_FIX, Metrics.Result.TOO_LONG, original);
-            say(R.string.ime_cleanup_too_long);
-            return;
-        }
-        final boolean dropFullStop = dropsFinalFullStop(field, selection, original);
-        final String before = textBeforeSelection(field, selection);
+        if (isRecording || jobs.isRunning(TextJob.Kind.AUTO_FIX) || dictationBusy() || alreadyClean) return;
+        TextJob job = readJob(TextJob.Kind.AUTO_FIX);
+        if (job == null) return;
+        LlmEngine.Request fix = LlmEngine.Request.fix(job.original);
         if (LlmEngine.isAbMode(this) && abPanel != null) {
-            startAb(new AbRun(selection, original, before, dropFullStop));
-            return;
+            transcriptions.close();
+            jobs.compare(job, fix, LlmEngine.Request.fixB(job.original), Metrics.Type.AB_FIX, this::rememberCleaned);
+        } else {
+            jobs.run(job, fix, new Metrics.Event(job.kind.type).length(job.original), this::rememberCleaned);
         }
-        cleanupRunning = true;
-        updateCleanupKey();
-        say();
-        long fixStarted = SystemClock.elapsedRealtime();
-        LlmEngine.cleanUp(this, original, (result, error) -> {
-            cleanupRunning = false;
-            updateCleanupKey();
-            Metrics.Event fix = new Metrics.Event(Metrics.Type.AUTO_FIX).length(original)
-                    .put("secs", (SystemClock.elapsedRealtime() - fixStarted) / 1000.0)
-                    .llm(result);
-            String cleaned = result != null ? result.text : null;
-            // Any answer goes in: the model decides, and Undo brings the text
-            // back. Only a failure, an empty answer or one about the
-            // instructions instead of the text leaves it as it is.
-            if (error != null || cleaned == null || cleaned.trim().isEmpty()
-                    || LlmEngine.echoesInstructions(LlmEngine.autoFixInstructions(this, original), original, cleaned)) {
-                Metrics.record(this, fix.put("result", error != null
-                        ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
-                say(R.string.ime_cleanup_failed);
-                return;
-            }
-            fix.put("out_chars", cleaned.trim().length());
-            String fixed = TextRules.fitSentence(before,
-                    dropFullStop ? TextRules.dropFinalFullStop(cleaned).trim() : cleaned.trim(),
-                    capitalsField(), this::capitalizedDictionaryWords);
-            TextField now = field();
-            if (now == null || !editor.replaceIfUnchanged(now, selection, original, fixed)) {
-                Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
-                say(R.string.ime_cleanup_changed);
-                return;
-            }
-            outcomes.onEdit(Metrics.Edit.AUTO_FIX);
-            fix.put("result", fixed.equals(original.trim())
-                    ? Metrics.Result.UNCHANGED : Metrics.Result.APPLIED);
-            // Followed until sent or left: was it sent with no other edits?
-            outcomes.start(fix);
-            rememberCleaned(fixed);
-            say();
-        });
-    }
-
-    // --- Auto Fix A/B (developer mode) -------------------------------------------------
-
-    /** One A/B Auto Fix: what it works on, and the two answers as they arrive. */
-    private static final class AbRun {
-        final boolean selection;
-        final String original;
-        final String before;
-        final boolean dropFullStop;
-        /**
-         * A's and B's final texts, as they would go into the field (null until
-         * done, or without an answer), and model times.
-         */
-        final String[] answers = new String[2];
-        final double[] secs = {Double.NaN, Double.NaN};
-        final boolean[] done = new boolean[2];
-        double loadSecs;
-        AtomicBoolean stop;
-        /** Both final texts are the same: shown as one card. */
-        boolean same;
-
-        AbRun(boolean selection, String original, String before, boolean dropFullStop) {
-            this.selection = selection;
-            this.original = original;
-            this.before = before;
-            this.dropFullStop = dropFullStop;
-        }
-
-        /** The final text is the field's text as it is: nothing would change. */
-        boolean noChange(String text) {
-            return text != null && text.equals(original.trim());
-        }
-
-        /** The event, with both times so far: never any text. */
-        Metrics.Event event(Metrics.Pick pick) {
-            Metrics.Event e = new Metrics.Event(Metrics.Type.AB_FIX).length(original)
-                    .put("picked", pick).put("load_s", loadSecs);
-            if (!Double.isNaN(secs[0])) e.put("a_s", secs[0]);
-            if (!Double.isNaN(secs[1])) e.put("b_s", secs[1]);
-            if (answers[0] != null) e.put("a_out_chars", answers[0].trim().length());
-            if (answers[1] != null) e.put("b_out_chars", answers[1].trim().length());
-            return e;
-        }
-    }
-
-    /** Runs A then B on the text and shows each answer in the panel as it arrives. */
-    private void startAb(AbRun run) {
-        if (currentAb != null) closeAb();
-        if (currentTab != null) closeTab();
-        currentAb = run;
-        abPanel.use(false, null, null);
-        cleanupRunning = true;
-        updateCleanupKey();
-        say();
-        abPanel.show();
-        run.stop = LlmEngine.cleanUpAb(this, run.original, (b, result, error) -> {
-            if (currentAb != run) return;
-            int i = b ? 1 : 0;
-            String answer = error == null && result != null ? result.text : null;
-            run.done[i] = true;
-            // The card shows, and compares, the text that would go in: the
-            // same finishing as a normal Auto Fix.
-            run.answers[i] = answer == null || answer.trim().isEmpty() ? null
-                    : TextRules.fitSentence(run.before,
-                            run.dropFullStop ? TextRules.dropFinalFullStop(answer).trim() : answer.trim(),
-                            capitalsField(), this::capitalizedDictionaryWords);
-            if (result != null) {
-                run.secs[i] = LlmEngine.modelSecs(result);
-                run.loadSecs += result.loadSecs;
-            }
-            abPanel.setResult(b, run.answers[i], run.secs[i], run.noChange(run.answers[i]));
-            if (!b) return;
-            abFinished();
-            if (run.answers[0] == null || !run.answers[0].equals(run.answers[1])) return;
-            if (run.noChange(run.answers[0])) {
-                // Nothing to pick: the run ends here, whatever closes the panel.
-                currentAb = null;
-                abPanel.showNoEdit(run.secs[0], run.secs[1]);
-                Metrics.record(this, run.event(Metrics.Pick.NO_EDIT)
-                        .put("result", Metrics.Result.UNCHANGED));
-                rememberCleaned(run.answers[0]);
-            } else {
-                run.same = true;
-                abPanel.showSame(run.secs[0], run.secs[1]);
-            }
-        });
-    }
-
-    /** The model is done with the A/B run (both answers, a pick or a close). */
-    private void abFinished() {
-        cleanupRunning = false;
-        updateCleanupKey();
-        say();
-    }
-
-    /** Stops what's left of the run: B, if it's still being written. */
-    private void stopAb(AbRun run) {
-        run.stop.set(true);
-        if (!run.done[1]) LlmEngine.cancel();
-    }
-
-    /** A card was tapped: its answer goes in, if the text hasn't changed meanwhile. */
-    private void applyAb(boolean b) {
-        AbRun run = currentAb;
-        if (run == null) return;
-        currentAb = null;
-        stopAb(run);
-        abFinished();
-        // Already finished when it arrived: it goes in as the card shows it.
-        String fixed = run.answers[b ? 1 : 0];
-        Metrics.Event event = run.event(run.same ? Metrics.Pick.SAME
-                : b ? Metrics.Pick.B : Metrics.Pick.A);
-        if (run.noChange(fixed)) {
-            // "No change" picked: the field keeps its text, untouched.
-            Metrics.record(this, event.put("result", Metrics.Result.UNCHANGED));
-            rememberCleaned(fixed);
-            abPanel.showKept(b);
-            return;
-        }
-        TextField now = field();
-        if (now == null || !editor.replaceIfUnchanged(now, run.selection, run.original, fixed)) {
-            Metrics.record(this, event.put("result", Metrics.Result.CHANGED));
-            abPanel.showChanged();
-            return;
-        }
-        outcomes.onEdit(Metrics.Edit.AUTO_FIX);
-        event.put("result", fixed.equals(run.original.trim())
-                ? Metrics.Result.UNCHANGED : Metrics.Result.APPLIED);
-        outcomes.start(event);
-        rememberCleaned(fixed);
-        abPanel.showApplied(b, run.same);
-    }
-
-    /** The panel closed without a pick: nothing changes; the event says "neither". */
-    private void closeAb() {
-        AbRun run = currentAb;
-        if (run == null) return;
-        currentAb = null;
-        stopAb(run);
-        abFinished();
-        Metrics.record(this, run.event(Metrics.Pick.NEITHER));
     }
 
     /** Remembers a clean-up result; the key stays greyed out while it's the text. */
@@ -2294,7 +2114,7 @@ public class RustInputMethodService extends InputMethodService {
      * selection), or stops it when it is already recording.
      */
     private void onVoiceEditKey() {
-        if (voiceEditRunning) return;
+        if (jobs.isRunning(TextJob.Kind.VOICE_EDIT)) return;
         if (isRecording) {
             if (voiceEditPending) finishCapture();
             return;
@@ -2309,22 +2129,8 @@ public class RustInputMethodService extends InputMethodService {
             updateUiState();
             return;
         }
-        TextField field = field();
-        if (field == null) return;
-        voiceEditSelection = field.hasSelection();
-        voiceEditOriginal = field.selectedOrWhole();
-        voiceEditBefore = textBeforeSelection(field, voiceEditSelection);
-        voiceEditDropFullStop = dropsFinalFullStop(field, voiceEditSelection, voiceEditOriginal);
-        if (voiceEditOriginal.trim().isEmpty()) {
-            recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.NOTHING, voiceEditOriginal);
-            say(R.string.ime_voice_edit_nothing);
-            return;
-        }
-        if (voiceEditOriginal.length() > CLEANUP_MAX_CHARS) {
-            recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.TOO_LONG, voiceEditOriginal);
-            say(R.string.ime_cleanup_too_long);
-            return;
-        }
+        voiceEditJob = readJob(TextJob.Kind.VOICE_EDIT);
+        if (voiceEditJob == null) return;
         voiceEditPending = true;
         if (isPauseAudioEnabled()) {
             audioPauser.request(this);
@@ -2339,78 +2145,22 @@ public class RustInputMethodService extends InputMethodService {
     private void applyVoiceEdit(String instruction) {
         releaseAudioFocus();
         updateRecordButtonUI(false);
-        String original = voiceEditOriginal;
-        boolean selection = voiceEditSelection;
-        String before = voiceEditBefore;
-        boolean dropFullStop = voiceEditDropFullStop;
-        voiceEditOriginal = null;
-        if (instruction == null || instruction.trim().isEmpty() || original == null) {
-            recordVoiceEditEnd(Metrics.Result.EMPTY, true, original);
+        TextJob job = voiceEditJob;
+        voiceEditJob = null;
+        if (instruction == null || instruction.trim().isEmpty() || job == null) {
+            recordVoiceEditEnd(Metrics.Result.EMPTY, true, job);
             say(R.string.voice_no_speech);
             return;
         }
         // The instruction's recording and transcription; the model's part follows.
-        Metrics.Event edit = recordingEvent(Metrics.Type.VOICE_EDIT, Metrics.Result.APPLIED, true)
-                .length(original)
+        Metrics.Event edit = recordingEvent(job.kind.type, Metrics.Result.APPLIED, true)
+                .length(job.original)
                 .put("instr_words", Metrics.words(instruction))
                 .put("nth", outcomes.voiceEditsSoFar() + 1);
-        voiceEditRunning = true;
-        updateCleanupKey();
-        say();
         if (bigKeys != null) bigKeys.setEditInstruction(instruction);
-        long editStarted = SystemClock.elapsedRealtime();
-        LlmEngine.edit(this, original, instruction.trim(), (result, error) -> {
-            voiceEditRunning = false;
-            updateCleanupKey();
-            edit.put("secs", (SystemClock.elapsedRealtime() - editStarted) / 1000.0).llm(result);
-            String edited = result != null ? result.text : null;
-            if (error != null || !LlmEngine.isPlausibleEdit(original, edited)) {
-                Metrics.record(this, edit.put("result",
-                        error != null ? Metrics.Result.FAILED : Metrics.Result.REJECTED));
-                say(R.string.ime_voice_edit_failed);
-                return;
-            }
-            edit.put("out_chars", edited.trim().length());
-            // Like Auto Fix: no final full stop unless asked for, and a
-            // selection that continues a sentence keeps its lower-case start.
-            String fixed = TextRules.fitSentence(before,
-                    dropFullStop ? TextRules.dropFinalFullStop(edited).trim() : edited.trim(),
-                    capitalsField(), this::capitalizedDictionaryWords);
-            TextField now = field();
-            if (now == null || !editor.replaceIfUnchanged(now, selection, original, fixed)) {
-                Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
-                say(R.string.ime_cleanup_changed);
-                return;
-            }
-            outcomes.onEdit(Metrics.Edit.VOICE_EDIT);
-            if (fixed.equals(original.trim())) edit.put("result", Metrics.Result.UNCHANGED);
-            // Followed until sent or left: was the first voice edit enough?
-            outcomes.start(edit);
-            say();
+        jobs.run(job, LlmEngine.Request.edit(job.original, instruction.trim()), edit, text -> {
             if (bigKeys != null) bigKeys.showEdited(instruction);
         });
-    }
-
-    /**
-     * Whether an Auto Fix or voice edit answer goes in without the model's
-     * final full stop: like a dictation, unless the setting asks for it, the
-     * text already ended with one, or more text follows the selection (the
-     * full stop ends a sentence there).
-     */
-    private boolean dropsFinalFullStop(TextField field, boolean selection, String original) {
-        boolean atEnd = !selection;
-        if (selection) {
-            CharSequence after = field.after(64);
-            atEnd = after == null || after.toString().trim().isEmpty();
-        }
-        return atEnd && !original.trim().endsWith(".")
-                && !AppSettings.isOn(this, AppSettings.Switch.FINAL_FULL_STOP);
-    }
-
-    /** The text before the selection, for {@link TextRules#continueSentence}; "" for the whole field. */
-    private static String textBeforeSelection(TextField field, boolean selection) {
-        if (!selection) return "";
-        return field.textBefore(100);
     }
 
     /** Inserts a finished dictation (after the optional clean-up), on the main thread. */
@@ -2571,17 +2321,10 @@ public class RustInputMethodService extends InputMethodService {
      * Records a voice edit that ended before the model ran (cancelled, nothing
      * heard): the length of the text it was for, never the text.
      */
-    private void recordVoiceEditEnd(Metrics.Result result, boolean transcribed, String target) {
+    private void recordVoiceEditEnd(Metrics.Result result, boolean transcribed, TextJob job) {
         if (result == Metrics.Result.CANCELLED) recordingStoppedAt = SystemClock.elapsedRealtime();
         Metrics.record(this, recordingEvent(Metrics.Type.VOICE_EDIT, result, transcribed)
-                .length(target).put("nth", outcomes.voiceEditsSoFar() + 1));
-    }
-
-    /** Records an Auto Fix or voice edit that didn't reach the model (no text, too long). */
-    private void recordNotRun(Metrics.Type type, Metrics.Result result, String text) {
-        Metrics.Event e = new Metrics.Event(type).put("result", result).length(text);
-        if (type == Metrics.Type.VOICE_EDIT) e.put("nth", outcomes.voiceEditsSoFar() + 1);
-        Metrics.record(this, e);
+                .length(job == null ? null : job.original).put("nth", outcomes.voiceEditsSoFar() + 1));
     }
 
     /**
