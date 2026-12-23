@@ -2,8 +2,8 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.30.12 – 2026-12-23
-_Builds 0.30.0 to 0.30.12._
+## 0.30.13 – 2026-12-23
+_Builds 0.30.0 to 0.30.13._
 - First start: one step per screen, in big type, with Back and a progress bar: what the app is, your languages (the phone's first; each with its letters), the microphone, switching the keyboard on and choosing it (each step comes back to the app), a first dictation with the real keyboard, and three tips. Shown on a fresh install only; *Set up later* skips it.
 - Without a built-in model (F-Droid, test builds): the first start recommends a speech model for your languages, Best version first (Parakeet Ultra Best, 740 MB, for European languages; Parakeet Unified EN Best for English alone; SenseVoice or Whisper beyond), with the others a tap away. Your browser downloads it while you do the microphone and keyboard steps; then you pick the file, and the app copies it and checks it against the published one.
 - The models screen's *Download recommended model* now gets Parakeet Ultra Best (740 MB) instead of Light (486 MB).
@@ -20,6 +20,12 @@ _Builds 0.30.0 to 0.30.12._
 - Nor in 0.30.10: every change the keyboard makes to a text goes through one place, which keeps it for Undo. One thing it puts right: in a word's *Also heard as* field, a spelling dictated after a space no longer makes Undo forget the ones before it.
 - Nor in 0.30.11: the word suggestions, the learning of your words and the *Add to my words?* offers have classes of their own, and the tests run those instead of a copy.
 - Nor in 0.30.12: Auto Fix, its A/B test and voice edit do the same steps in one place (ask, check the answer, put it in if the text is unchanged, count it), ready for an A/B test of voice edit.
+- 0.30.13: what the keyboard does with your voice is one state, not eight switches, which fixes five mix-ups between two recordings:
+  - A dictation after a voice edit that recorded nothing (stopped too soon) is typed. It was taken for the instruction, and changed your text.
+  - Asking for the other keyboard during a voice edit no longer switches to it after a later dictation.
+  - With *Auto-start recording* on: a text (or nothing heard) arriving from the last recording no longer makes the Speak key look idle while the new one records.
+  - A dictation made in one app never goes into another, also when a new recording has started there.
+  - A transcription A/B picked while something else is recorded no longer ends that recording's display.
 
 ## 0.29.0 – 2026-12-22
 - Nemotron 3.5 in *Where to get models* as Best (751 MB, new) and Light (496 MB; the list said 473 MB), like Parakeet Ultra; Best is checked on import and comes before Light. On English and French clips, Best wrote 29 of 36 exactly, Light 26.
