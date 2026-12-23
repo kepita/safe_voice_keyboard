@@ -13,9 +13,6 @@ import java.util.Set;
  */
 final class Onboarding {
 
-    /** In filesDir once the first start is done or put off: it isn't shown again. */
-    static final String DONE_FILE = "onboarding_done";
-
     enum Step { WELCOME, RESTORE, LANGUAGES, MODEL, LLM, MIC, KEYBOARD, IMPORT, TRY, DONE }
 
     private Onboarding() {}

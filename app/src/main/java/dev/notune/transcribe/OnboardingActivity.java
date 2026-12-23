@@ -260,12 +260,7 @@ public class OnboardingActivity extends AppCompatActivity {
     private void finishOnboarding() {
         // After a restore this screen started the app on its own: open the home screen.
         if (isTaskRoot()) startActivity(new Intent(this, MainActivity.class));
-        try {
-            File done = new File(getFilesDir(), Onboarding.DONE_FILE);
-            if (!done.exists() && !done.createNewFile()) android.util.Log.w("Onboarding", "Could not mark it done");
-        } catch (IOException e) {
-            android.util.Log.w("Onboarding", "Could not mark it done", e);
-        }
+        AppSettings.set(this, AppSettings.Switch.ONBOARDING_DONE, true);
         finish();
     }
 

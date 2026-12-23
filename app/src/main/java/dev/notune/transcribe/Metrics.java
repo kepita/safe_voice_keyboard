@@ -45,10 +45,6 @@ final class Metrics {
 
     /** One event per line (JSON), oldest first. */
     static final String LOG_FILE = "metrics.jsonl";
-    /** A random id made on first use: tells exports from different installs apart. */
-    static final String ID_FILE = "metrics_install_id";
-    /** Marker file: metrics turned off (they are on by default). */
-    static final String OFF_FILE = "metrics_off";
 
     /** The log keeps the newest events up to this many (years of use). */
     private static final int MAX_EVENTS = 100_000;
@@ -219,20 +215,11 @@ final class Metrics {
     // --- Switch, id, reset -----------------------------------------------------
 
     static boolean isEnabled(Context ctx) {
-        return !new File(ctx.getFilesDir(), OFF_FILE).exists();
+        return AppSettings.isOn(ctx, AppSettings.Switch.METRICS);
     }
 
     static void setEnabled(Context ctx, boolean on) {
-        File marker = new File(ctx.getFilesDir(), OFF_FILE);
-        if (on) {
-            marker.delete();
-        } else {
-            try {
-                marker.createNewFile();
-            } catch (IOException e) {
-                Log.e(TAG, "Failed to create " + OFF_FILE, e);
-            }
-        }
+        AppSettings.set(ctx, AppSettings.Switch.METRICS, on);
     }
 
     /**
@@ -241,19 +228,10 @@ final class Metrics {
      * app's data or Reset makes a new one.
      */
     static synchronized String installId(Context ctx) {
-        File f = new File(ctx.getFilesDir(), ID_FILE);
-        try {
-            if (f.exists()) {
-                String id = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-                if (!id.isEmpty()) return id;
-            }
-            String id = UUID.randomUUID().toString();
-            Files.write(f.toPath(), id.getBytes(StandardCharsets.UTF_8));
-            return id;
-        } catch (IOException e) {
-            Log.w(TAG, "install id", e);
-            return "unknown";
-        }
+        String id = AppSettings.read(ctx, AppSettings.Text.METRICS_ID);
+        if (!id.isEmpty()) return id;
+        id = UUID.randomUUID().toString();
+        return AppSettings.write(ctx, AppSettings.Text.METRICS_ID, id) ? id : "unknown";
     }
 
     /** Deletes every event and the install id (a new one is made next time); then runs {@code done}. */
@@ -262,7 +240,7 @@ final class Metrics {
         WORKER.execute(() -> {
             new File(app.getFilesDir(), LOG_FILE).delete();
             synchronized (Metrics.class) {
-                new File(app.getFilesDir(), ID_FILE).delete();
+                AppSettings.write(app, AppSettings.Text.METRICS_ID, null);
             }
             if (done != null) done.run();
         });

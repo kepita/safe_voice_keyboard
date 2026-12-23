@@ -1343,7 +1343,7 @@ public class RustInputMethodService extends InputMethodService {
             return;
         }
         warmUpModel();
-        if (new File(getFilesDir(), "auto_record").exists()
+        if (AppSettings.isOn(this, AppSettings.Switch.AUTO_RECORD)
                 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                         == PackageManager.PERMISSION_GRANTED) {
             autoRecordWhenVisible(AUTO_RECORD_VISIBILITY_TRIES);
@@ -1745,11 +1745,6 @@ public class RustInputMethodService extends InputMethodService {
         scheduleSuggestions();
     }
 
-    /** Marker file: keep the full stop that ends a dictation (off by default). */
-    static final String FINAL_FULL_STOP = "final_full_stop";
-    /** Marker file: the full stop and comma keys type a bare mark (the space after it is on by default). */
-    static final String FULL_STOP_SPACE_OFF = "full_stop_space_off";
-
     /**
      * The full stop and comma keys (voice and letters layouts): the mark with
      * a space after it. A single space right before the cursor goes first
@@ -1763,7 +1758,7 @@ public class RustInputMethodService extends InputMethodService {
         endWordForMark();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        if (plainPunctuationField() || new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()) {
+        if (plainPunctuationField() || !AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP)) {
             commitKey(mark);
             return;
         }
@@ -1826,7 +1821,7 @@ public class RustInputMethodService extends InputMethodService {
         spaceFix = null;
         CharSequence b = ic.getTextBeforeCursor(32, 0);
         CharSequence a = ic.getTextAfterCursor(1, 0);
-        boolean spaceAfter = !new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists();
+        boolean spaceAfter = AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP);
         EmojiSpacing.Edit edit = EmojiSpacing.place(b == null ? "" : b.toString(), a == null ? "" : a.toString(),
                 emoji, spaceAfter);
         historyBefore(ic, EditHistory.Kind.STEP);
@@ -2105,7 +2100,7 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         CharSequence after = ic.getTextAfterCursor(1, 0);
-        boolean spaceAfter = new java.io.File(getFilesDir(), FULL_STOP_SPACE_OFF).exists()
+        boolean spaceAfter = !AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP)
                 || (after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0)));
         ic.commitText((wordBefore ? "\u202F" : "") + mark + (spaceAfter ? "" : " "), 1);
         ic.endBatchEdit();
@@ -2759,7 +2754,7 @@ public class RustInputMethodService extends InputMethodService {
     private String tabShown(String text, String language) {
         if (text == null || text.trim().isEmpty()) return null;
         String t = Dictionary.apply(this, text, language).text;
-        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) t = TextRules.dropFinalFullStop(t);
+        if (!AppSettings.isOn(this, AppSettings.Switch.FINAL_FULL_STOP)) t = TextRules.dropFinalFullStop(t);
         t = t.trim();
         return t.isEmpty() ? null : t;
     }
@@ -3303,7 +3298,7 @@ public class RustInputMethodService extends InputMethodService {
             atEnd = after == null || after.toString().trim().isEmpty();
         }
         return atEnd && !original.trim().endsWith(".")
-                && !new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists();
+                && !AppSettings.isOn(this, AppSettings.Switch.FINAL_FULL_STOP);
     }
 
     /** The text before the selection, for {@link TextRules#continueSentence}; "" for the whole field. */
@@ -3346,7 +3341,7 @@ public class RustInputMethodService extends InputMethodService {
         updateCleanupKey();
         // The full stop that ends a dictation is left out unless asked for:
         // the full stop key adds it ("Hello world" + . = "Hello world. ").
-        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) text = TextRules.dropFinalFullStop(text);
+        if (!AppSettings.isOn(this, AppSettings.Switch.FINAL_FULL_STOP)) text = TextRules.dropFinalFullStop(text);
         String committed = text + " ";
         Metrics.Event event = dictationEvent != null ? dictationEvent
                 : dictationEvent(Metrics.Result.INSERTED, false);
@@ -3568,11 +3563,11 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     private boolean isPauseAudioEnabled() {
-        return !new File(getFilesDir(), SettingsMigration.PAUSE_AUDIO_OFF).exists();
+        return AppSettings.isOn(this, AppSettings.Switch.PAUSE_AUDIO);
     }
 
-    /** "Record in background" is default ON; the marker file is the opt-out. */
+    /** "Record in background" is off: a recording stops when the keyboard hides. */
     private boolean isStopOnHideEnabled() {
-        return new File(getFilesDir(), "stop_on_hide").exists();
+        return !AppSettings.isOn(this, AppSettings.Switch.RECORD_IN_BACKGROUND);
     }
 }

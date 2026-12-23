@@ -14,8 +14,17 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * The settings' files. Phones and backups have them, so their names and what
@@ -129,6 +138,67 @@ public class AppSettingsTest {
         }
         // Nothing there already: fine too.
         assertTrue(AppSettings.write(dir, t, null));
+    }
+
+    /** Every setting's file name. */
+    private static List<String> names() {
+        List<String> names = new ArrayList<>();
+        for (AppSettings.Switch s : AppSettings.Switch.values()) names.add(s.file);
+        for (AppSettings.Text t : AppSettings.Text.values()) names.add(t.file);
+        return names;
+    }
+
+    private static Map<String, String> sources(String folder, String ending) throws IOException {
+        // Gradle runs the tests in the module directory (app/).
+        Path root = Files.isDirectory(Paths.get("src/main")) ? Paths.get("..") : Paths.get(".");
+        Map<String, String> out = new TreeMap<>();
+        try (Stream<Path> files = Files.list(root.resolve(folder))) {
+            for (Path p : (Iterable<Path>) files.filter(f -> f.toString().endsWith(ending))::iterator) {
+                out.put(p.getFileName().toString(), new String(Files.readAllBytes(p), StandardCharsets.UTF_8));
+            }
+        }
+        assertFalse(folder, out.isEmpty());
+        return out;
+    }
+
+    @Test
+    public void noNameIsWrittenTwice() throws IOException {
+        List<String> names = names();
+        assertEquals("two settings share a file", names.size(), new TreeSet<>(names).size());
+        for (Map.Entry<String, String> source : sources("app/src/main/java/dev/notune/transcribe", ".java").entrySet()) {
+            String file = source.getKey();
+            if (file.equals("AppSettings.java")) continue;
+            for (String name : names) {
+                // Also the type of a metrics event: another thing with the same name.
+                if (name.equals("ab_transcribe") && (file.equals("Metrics.java") || file.equals("ModelMatrix.java"))) {
+                    continue;
+                }
+                assertFalse(name + " is in " + file + ": use AppSettings",
+                        source.getValue().contains("\"" + name + "\""));
+            }
+        }
+    }
+
+    @Test
+    public void theEngineReadsTheSameFiles() throws IOException {
+        TreeSet<String> read = new TreeSet<>();
+        Pattern constant = Pattern.compile("const \\w+_FILE: &str = \"(\\w+)\"");
+        for (String source : sources("src", ".rs").values()) {
+            Matcher m = constant.matcher(source);
+            while (m.find()) read.add(m.group(1));
+        }
+        assertEquals(new TreeSet<>(Arrays.asList(
+                AppSettings.Text.ACTIVE_MODEL.file, AppSettings.Text.MODEL_LANGUAGE.file,
+                AppSettings.Text.MODEL_THREADS.file, AppSettings.Text.TRANSCRIPTION_AB.file)), read);
+    }
+
+    @Test
+    public void backupsHaveEverySettingButThisPhonesOwn() {
+        TreeSet<String> leftOut = new TreeSet<>();
+        for (String name : names()) if (!Backup.isBackupName(name)) leftOut.add(name);
+        // The models picked on this phone, its metrics id, and its first start.
+        assertEquals(new TreeSet<>(Arrays.asList(
+                "active_model", "english_model", "llm_model", "metrics_install_id", "onboarding_done")), leftOut);
     }
 
     @Test

@@ -35,11 +35,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
 import java.io.IOException;
@@ -75,16 +71,11 @@ public class MainActivity extends AppCompatActivity {
 
         // A fresh install starts with the first-start steps; someone who already
         // has the keyboard on (an update) doesn't, and isn't asked again.
-        File onboarded = new File(getFilesDir(), Onboarding.DONE_FILE);
-        if (savedInstanceState == null && !onboarded.exists()) {
+        if (savedInstanceState == null && !AppSettings.isOn(this, AppSettings.Switch.ONBOARDING_DONE)) {
             if (Onboarding.shouldShow(false, isOurKeyboardEnabled())) {
                 startActivity(new Intent(this, OnboardingActivity.class));
             } else {
-                try {
-                    if (!onboarded.createNewFile()) Log.w(TAG, "Could not mark the first start done");
-                } catch (java.io.IOException e) {
-                    Log.w(TAG, "Could not mark the first start done", e);
-                }
+                AppSettings.set(this, AppSettings.Switch.ONBOARDING_DONE, true);
             }
         }
 
@@ -122,15 +113,11 @@ public class MainActivity extends AppCompatActivity {
 
         showVersion();
 
-        // Settings stored as marker files in filesDir (readable from the
-        // keyboard service and native code).
-        bindMarkerSwitch(R.id.switch_auto_record, "auto_record", false);
-        // Pause audio and record-in-background default to ON; their marker
-        // files are the opt-outs.
-        bindMarkerSwitch(R.id.switch_pause_audio, SettingsMigration.PAUSE_AUDIO_OFF, true);
-        bindMarkerSwitch(R.id.switch_record_background, "stop_on_hide", true);
-        bindMarkerSwitch(R.id.switch_final_full_stop, RustInputMethodService.FINAL_FULL_STOP, false);
-        bindMarkerSwitch(R.id.switch_full_stop_space, RustInputMethodService.FULL_STOP_SPACE_OFF, true);
+        bindSwitch(R.id.switch_auto_record, AppSettings.Switch.AUTO_RECORD);
+        bindSwitch(R.id.switch_pause_audio, AppSettings.Switch.PAUSE_AUDIO);
+        bindSwitch(R.id.switch_record_background, AppSettings.Switch.RECORD_IN_BACKGROUND);
+        bindSwitch(R.id.switch_final_full_stop, AppSettings.Switch.FINAL_FULL_STOP);
+        bindSwitch(R.id.switch_full_stop_space, AppSettings.Switch.SPACE_AFTER_FULL_STOP);
 
         // Theme: one row showing the current choice; tapping it opens a picker.
         themeValueText = findViewById(R.id.text_theme_value);
@@ -995,26 +982,11 @@ public class MainActivity extends AppCompatActivity {
         Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG).show();
     }
 
-    /**
-     * Binds a switch to a marker file in filesDir. With {@code inverted}, the
-     * file's presence means the switch is OFF (used for default-on settings).
-     */
-    private void bindMarkerSwitch(int switchId, String fileName, boolean inverted) {
+    /** A switch that shows and changes a setting. */
+    private void bindSwitch(int switchId, AppSettings.Switch setting) {
         CompoundButton sw = findViewById(switchId);
-        File marker = new File(getFilesDir(), fileName);
-        sw.setChecked(marker.exists() != inverted);
-        sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            boolean shouldExist = isChecked != inverted;
-            if (shouldExist) {
-                try {
-                    marker.createNewFile();
-                } catch (IOException e) {
-                    Log.e(TAG, "Failed to create " + fileName + " file", e);
-                }
-            } else {
-                marker.delete();
-            }
-        });
+        sw.setChecked(AppSettings.isOn(this, setting));
+        sw.setOnCheckedChangeListener((button, on) -> AppSettings.set(this, setting, on));
     }
 
     private void checkAndRequestPermissions() {
@@ -1163,14 +1135,14 @@ public class MainActivity extends AppCompatActivity {
 
 
     /**
-     * CPU thread count for inference, stored in {@code model_threads}. Empty =
+     * CPU thread count for inference, stored in {@link AppSettings.Text#MODEL_THREADS}. Empty =
      * automatic (the engine derives it from the CPU topology). Offered values
      * cover the realistic range on phones; the engine treats anything invalid
      * as automatic. A change reloads the model.
      */
     private void setupThreadsSpinner() {
         Spinner spinner = findViewById(R.id.spinner_threads);
-        String stored = readConfig("model_threads");
+        String stored = AppSettings.read(this, AppSettings.Text.MODEL_THREADS);
 
         List<String> values = new ArrayList<>(
                 Arrays.asList("", "1", "2", "3", "4", "5", "6", "8"));
@@ -1192,8 +1164,8 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 String value = values.get(position);
-                if (value.equals(readConfig("model_threads"))) return;
-                writeConfig("model_threads", value);
+                if (value.equals(AppSettings.read(MainActivity.this, AppSettings.Text.MODEL_THREADS))) return;
+                AppSettings.write(MainActivity.this, AppSettings.Text.MODEL_THREADS, value);
                 if (ModelStore.hasAnyModel(MainActivity.this)) {
                     reloadModelNative(MainActivity.this);
                 }
@@ -1203,29 +1175,6 @@ public class MainActivity extends AppCompatActivity {
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
-    }
-
-    private String readConfig(String name) {
-        File f = new File(getFilesDir(), name);
-        if (!f.exists()) return "";
-        try {
-            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            return "";
-        }
-    }
-
-    private void writeConfig(String name, String value) {
-        File f = new File(getFilesDir(), name);
-        if (value == null || value.isEmpty()) {
-            f.delete();
-            return;
-        }
-        try (OutputStream os = new FileOutputStream(f)) {
-            os.write(value.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.e(TAG, "Failed to write " + name, e);
-        }
     }
 
     // Called from Rust

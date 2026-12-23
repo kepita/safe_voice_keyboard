@@ -57,8 +57,9 @@ final class Backup {
      * whether this phone's first start is done (a new phone has its own).
      */
     private static final Set<String> LEFT_OUT = new HashSet<>(Arrays.asList(
-            ClipboardHistory.FILE_NAME, "metrics.jsonl", "metrics_install_id",
-            "active_model", "english_model", "llm_model", Onboarding.DONE_FILE));
+            ClipboardHistory.FILE_NAME, Metrics.LOG_FILE, AppSettings.Text.METRICS_ID.file,
+            AppSettings.Text.ACTIVE_MODEL.file, AppSettings.Text.OLD_ENGLISH_MODEL.file,
+            AppSettings.Text.LLM_MODEL.file, AppSettings.Switch.ONBOARDING_DONE.file));
 
     /** Stored encrypted on the phone: plain text in the backup. */
     private static final Set<String> ENCRYPTED = new HashSet<>(Arrays.asList(
