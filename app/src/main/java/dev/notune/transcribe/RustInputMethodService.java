@@ -44,10 +44,6 @@ public class RustInputMethodService extends InputMethodService {
     private FixOfferStrip fixStrip;
 
     private int layoutMode = KeyboardLayouts.VOICE;
-    /** The Speak key can start a recording (not while a dictation is being transcribed). */
-    private boolean speakEnabled = true;
-    /** The language key can be switched (until the recording's transcription starts). */
-    private boolean modelSwitchEnabled = true;
     private android.widget.PopupWindow punctuationPopup;
     private View inputView;
     /** The keyboard (Big keys); null only while the view isn't built. */
@@ -89,28 +85,18 @@ public class RustInputMethodService extends InputMethodService {
     private static final int CLEANED_MEMORY = 20;
     private boolean alreadyClean = false;
     private final Runnable checkAlreadyClean = this::refreshAlreadyClean;
-    /** Set while the current recording is a voice edit instruction, not a dictation. */
-    private boolean voiceEditPending = false;
-    /** What it is to change, as it was when the Edit key was tapped. */
-    private TextJob voiceEditJob;
-    /** A finished dictation is with the language model (release builds' clean-up). */
-    private boolean dictationCleaning = false;
     // Adds whatever is copied while this keyboard is active to the list.
     private final android.content.ClipboardManager.OnPrimaryClipChangedListener clipListener =
             this::captureClipboard;
-    // When the running recording started (elapsedRealtime), for the metrics.
-    private long recordingStartedAt = 0;
     // Night flag the current input view was inflated with, so it can be rebuilt
     // if the theme preference changes while this process stays alive.
     private boolean viewIsNight = false;
     private Handler mainHandler;
-    private boolean isRecording = false;
-    private boolean pendingSwitchBack = false;
-    /** What the speech engine is doing, and its words for it (only for showing). */
-    private EngineStatus engine = EngineStatus.LOADING;
+    /** What the keyboard is doing with your voice: recording, transcribing… and so which keys are on. */
+    private final VoiceState voice = new VoiceState(kind -> jobs != null && jobs.isRunning(kind));
+    /** The speech engine's words for what it is doing (only for showing). */
     private String engineText = "";
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
-    private boolean pauseAudioActive = false;
     // Whether an editor is currently focused/started for input. Tracked via
     // onStartInput/onFinishInput because getCurrentInputConnection() returns a
     // non-null no-op connection when nothing is focused, so commitText would be
@@ -129,7 +115,9 @@ public class RustInputMethodService extends InputMethodService {
     // process audio. Flushed from onStartInputView once a field is focused
     // again so the text is never lost.
     private String pendingCommitText = null;
-    // App the current/last recording was started in. With "record in
+    /** The app it was dictated in: it goes into no other. */
+    private String pendingCommitApp = null;
+    // App the last transcribed dictation was recorded in. With "record in
     // background", the user may switch apps before the transcription is done;
     // the text must then only go into that app, never into whatever field
     // happens to be focused next (e.g. a different chat).
@@ -142,10 +130,6 @@ public class RustInputMethodService extends InputMethodService {
     private WordKeys wordKeys;
     /** The word list, learned words and dictionary of the language on the key. */
     private PhoneWords words;
-    // When the last recording stopped (elapsedRealtime), for its timings.
-    private long recordingStoppedAt = 0;
-    // A stopped dictation (not a voice edit instruction) awaits its transcript.
-    private boolean dictationInFlight = false;
     // The metrics event of the dictation being delivered, or held in pendingCommitText.
     private Metrics.Event dictationEvent = null;
     private Metrics.Event pendingCommitEvent = null;
@@ -216,7 +200,7 @@ public class RustInputMethodService extends InputMethodService {
 
             updateUiState();
             // A rebuilt view (theme change) during a recording keeps showing it.
-            if (isRecording) updateRecordButtonUI(true);
+            if (voice.isRecording()) showRecording();
             return view;
         } catch (Exception e) {
             Log.e(TAG, "Error in onCreateInputView", e);
@@ -234,26 +218,18 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The Speak key: starts a recording, or stops the running one. */
     private void onSpeakKey() {
-        if (!speakEnabled && !isRecording) return;
+        if (!voice.speakOn()) return;
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             say(R.string.ime_need_mic, R.string.ime_need_mic_hint);
             return;
         }
-        if (!isRecording && !ModelStore.hasAnyModel(this)) {
-            updateUiState();
-            return;
-        }
-        if (isRecording) {
+        if (voice.isRecording()) {
             finishCapture();
+        } else if (!ModelStore.hasAnyModel(this)) {
+            updateUiState();
         } else {
-            if (isPauseAudioEnabled()) {
-                audioPauser.request(this);
-                pauseAudioActive = true;
-            }
-            rememberRecordingApp();
-            beginRecording();
-            updateRecordButtonUI(true);
+            startCapture(null);
         }
     }
 
@@ -502,15 +478,8 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void finishCapture() {
         stopRecording();
-        releaseAudioFocus();
-        updateRecordButtonUI(false);
-    }
-
-    private void releaseAudioFocus() {
-        if (pauseAudioActive) {
-            audioPauser.abandon(this);
-            pauseAudioActive = false;
-        }
+        voice.stop(SystemClock.elapsedRealtime());
+        captureEnded();
     }
 
     /**
@@ -556,8 +525,8 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The switch-keyboard key, or the language key held: a recording is written first. */
     private void onSwitchKeyboardKey() {
-        if (isRecording) {
-            pendingSwitchBack = true;
+        if (voice.isRecording()) {
+            voice.leaveAfterwards();
             finishCapture();
         } else {
             switchAwayFromVoiceKeyboard();
@@ -621,10 +590,10 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowShown();
         boolean wasVisible = windowVisible;
         windowVisible = true;
-        if (isRecording) {
+        if (voice.isRecording()) {
             // A background recording is still running (record-in-background
             // setting): restore the recording UI.
-            updateRecordButtonUI(true);
+            showRecording();
             return;
         }
         if (wasVisible) {
@@ -656,11 +625,11 @@ public class RustInputMethodService extends InputMethodService {
         View view = inputView;
         if (view == null) return;
         view.postDelayed(() -> {
-            if (!windowVisible || isRecording) return;
+            if (!windowVisible || voice.isRecording()) return;
             View current = inputView;
             if (current != null && isInputViewShown() && current.isShown()
                     && current.getHeight() > 0) {
-                startAutoRecording();
+                startCapture(null);
             } else if (triesLeft > 1) {
                 if (current != null) {
                     current.requestApplyInsets();
@@ -673,29 +642,6 @@ public class RustInputMethodService extends InputMethodService {
         }, triesLeft == AUTO_RECORD_VISIBILITY_TRIES ? 0 : 100);
     }
 
-    private void startAutoRecording() {
-        if (isPauseAudioEnabled()) {
-            audioPauser.request(this);
-            pauseAudioActive = true;
-        }
-        rememberRecordingApp();
-        beginRecording();
-        updateRecordButtonUI(true);
-    }
-
-    /**
-     * Always show the keyboard view. By default Android hides an IME's view
-     * (while still reporting the window as shown) when it believes a
-     * hardware keyboard is present, which can also be the case for a moment
-     * while the keyboard starts cold. A voice keyboard has nothing to offer
-     * without its view.
-     */
-    @Override
-    public boolean onEvaluateInputViewShown() {
-        super.onEvaluateInputViewShown();
-        return true;
-    }
-
     /**
      * Starts loading the selected model as soon as the keyboard appears, so it
      * has a head start on the recording: after a dictation with the other
@@ -705,7 +651,7 @@ public class RustInputMethodService extends InputMethodService {
      * start loads it then anyway.
      */
     private void warmUpModel() {
-        if (engine == EngineStatus.TRANSCRIBING || !ModelStore.hasAnyModel(this)) return;
+        if (voice.engine() == EngineStatus.TRANSCRIBING || !ModelStore.hasAnyModel(this)) return;
         try {
             Languages.apply(this);
             modelChanged();
@@ -715,43 +661,39 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * Starts capture with the language on the key and its model (they may
-     * have been changed in the app since the keys were last shown).
+     * Starts recording: a dictation, or how to change {@code edit}. With the
+     * language on the key and its model (they may have been changed in the
+     * app since the keys were last shown).
      */
-    private void beginRecording() {
+    private void startCapture(TextJob edit) {
+        if (AppSettings.isOn(this, AppSettings.Switch.PAUSE_AUDIO)) audioPauser.request(this);
+        // Now, while the keyboard is on screen: the only moment Android lets
+        // us start the microphone foreground service that keeps capturing
+        // after an app switch.
+        if (AppSettings.isOn(this, AppSettings.Switch.RECORD_IN_BACKGROUND)) BackgroundRecordingService.start(this);
         stopReading();
         wordKeys.fixes.finish(field(), -1);
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
-        refreshBigKeys();
         Languages.apply(this);
         modelChanged();
         sendLeadPhrase();
         sendDictionaryHint();
         startRecording();
-    }
-
-    private void rememberRecordingApp() {
         EditorInfo info = getCurrentInputEditorInfo();
-        recordingPackage = info != null ? info.packageName : null;
-        // Called right before every recording start, while the keyboard is
-        // on screen: the only moment Android lets us start the microphone
-        // foreground service that keeps capturing after an app switch.
-        if (!isStopOnHideEnabled()) {
-            BackgroundRecordingService.start(this);
-        }
+        voice.listen(edit, info != null ? info.packageName : null, SystemClock.elapsedRealtime());
+        showRecording();
     }
 
     /**
-     * Whether the focused field belongs to the app the dictation was recorded
-     * in. Unknown on either side counts as the same app (the old behaviour),
-     * so a missing package name never loses text.
+     * Whether the focused field belongs to {@code app}, which a dictation was
+     * recorded in. Unknown on either side counts as the same app (the old
+     * behaviour), so a missing package name never loses text.
      */
-    private boolean isRecordingApp() {
-        if (recordingPackage == null) return true;
+    private boolean isApp(String app) {
+        if (app == null) return true;
         EditorInfo info = getCurrentInputEditorInfo();
-        return info == null || info.packageName == null
-                || recordingPackage.equals(info.packageName);
+        return info == null || info.packageName == null || app.equals(info.packageName);
     }
 
     @Override
@@ -764,30 +706,14 @@ public class RustInputMethodService extends InputMethodService {
         if (bigKeys != null) bigKeys.onHidden();
         if (abPanel != null) abPanel.hide();
         dismissPunctuation();
-        if (isRecording) {
-            if (isStopOnHideEnabled()) {
-                // Opt-in behavior: discard the recording when the keyboard hides.
-                if (voiceEditPending) {
-                    recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditJob);
-                } else {
-                    recordDictationEnd(Metrics.Result.CANCELLED, false);
-                }
-                voiceEditPending = false;
-                try {
-                    cancelRecording();
-                } catch (Throwable t) {
-                    Log.w(TAG, "cancelRecording failed, falling back to stopRecording", t);
-                    try { stopRecording(); } catch (Throwable ignored) { }
-                }
-                updateRecordButtonUI(false);
-                dictationInFlight = false;
-            } else {
-                // Default: keep recording in the background. The transcription
-                // is committed on return (or held in pendingCommitText).
-                return;
-            }
+        if (voice.isRecording()) {
+            // Default: keep recording in the background. The transcription
+            // is committed on return (or held in pendingCommitText).
+            if (AppSettings.isOn(this, AppSettings.Switch.RECORD_IN_BACKGROUND)) return;
+            // Opt-in behavior: discard the recording when the keyboard hides.
+            discardCapture();
         }
-        releaseAudioFocus();
+        audioPauser.abandon(this);
     }
 
     @Override
@@ -852,7 +778,7 @@ public class RustInputMethodService extends InputMethodService {
             rebuildInputView();
         }
         // Languages may have been added or removed in the app.
-        if (!isRecording) refreshBigKeys();
+        if (!voice.isRecording()) refreshBigKeys();
         // Another field, or the same one again: is its text already clean?
         if (mainHandler != null) {
             mainHandler.removeCallbacks(checkAlreadyClean);
@@ -866,7 +792,7 @@ public class RustInputMethodService extends InputMethodService {
         // for letters (the dictionary's), search and filter boxes (an app
         // list, a contact list), web addresses and passwords on letters;
         // others on voice.
-        if (!restarting && !isRecording) {
+        if (!restarting && !voice.isRecording()) {
             int layout = FieldKind.opensOnNumbers(info) ? KeyboardLayouts.NUMBERS
                     : FieldKind.opensOnLetters(info) ? KeyboardLayouts.LETTERS
                     : !BigKeysPrefs.startOnSpeak(this) ? KeyboardLayouts.LETTERS
@@ -890,35 +816,29 @@ public class RustInputMethodService extends InputMethodService {
         outcomes.onLeave();
     }
 
-    private void updateRecordButtonUI(boolean recording) {
-        boolean wasRecording = isRecording;
-        isRecording = recording;
+    /** Shows that it is recording. */
+    private void showRecording() {
         // Keep the screen awake while recording so it never sleeps mid-capture
         // and cuts the recording short. Cleared automatically once we stop.
-        if (inputView != null) {
-            inputView.setKeepScreenOn(recording);
-        }
-        updateCleanupKey();
-        if (recording) {
-            // The record area (with its stop button) must be visible.
-            Metrics.Layout from = shownLayout();
-            showLayout(KeyboardLayouts.VOICE);
-            Metrics.recordSwitch(this, from, shownLayout(), Metrics.SwitchedBy.AUTO);
-            // Showing a recording that kept running in the background again
-            // must not count it from now.
-            if (!wasRecording) recordingStartedAt = SystemClock.elapsedRealtime();
-            refreshBigKeys();
-        } else {
-            if (wasRecording) {
-                recordingStoppedAt = SystemClock.elapsedRealtime();
-                // A dictation now waits for its transcript (cancelling clears it).
-                dictationInFlight = !voiceEditPending;
-            }
-            // Capture is over (stopped, cancelled or failed): the mic no
-            // longer needs keeping open, stop the service.
-            BackgroundRecordingService.stop(this);
-            say();
-        }
+        if (inputView != null) inputView.setKeepScreenOn(true);
+        // The record area (with its stop button) must be visible.
+        Metrics.Layout from = shownLayout();
+        showLayout(KeyboardLayouts.VOICE);
+        Metrics.recordSwitch(this, from, shownLayout(), Metrics.SwitchedBy.AUTO);
+        refreshBigKeys();
+    }
+
+    /**
+     * Capture is over (stopped, cancelled or failed): paused media can go on,
+     * and the mic no longer needs keeping open. Then says {@code message}, or
+     * nothing. Not while a new recording runs: that one goes on.
+     */
+    private void captureEnded(int... message) {
+        if (voice.isRecording()) return;
+        audioPauser.abandon(this);
+        if (inputView != null) inputView.setKeepScreenOn(false);
+        BackgroundRecordingService.stop(this);
+        say(message);
     }
 
     /**
@@ -999,7 +919,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void showLayout(int mode) {
         if (bigKeys == null) return;
-        if (isRecording) mode = KeyboardLayouts.VOICE;
+        if (voice.isRecording()) mode = KeyboardLayouts.VOICE;
         dismissPunctuation();
         layoutMode = mode;
         bigKeys.show(mode);
@@ -1226,28 +1146,29 @@ public class RustInputMethodService extends InputMethodService {
     /** What the Big keys show: the Speak and Edit keys' states, the language key. */
     private void refreshBigKeys() {
         if (bigKeys == null) return;
-        int state;
-        boolean fixing = jobs.isRunning(TextJob.Kind.AUTO_FIX);
-        boolean editing = jobs.isRunning(TextJob.Kind.VOICE_EDIT);
-        if (isRecording) {
-            state = voiceEditPending ? BigKeysView.SPEAK_EDIT_LISTENING : BigKeysView.SPEAK_LISTENING;
-        } else if (editing) {
-            state = BigKeysView.SPEAK_EDITING;
-        } else if (dictationBusy() || fixing) {
-            state = BigKeysView.SPEAK_WRITING;
-        } else {
-            state = BigKeysView.SPEAK_IDLE;
-        }
-        bigKeys.setSpeak(state, state == BigKeysView.SPEAK_IDLE ? note.in(bigKeys.getResources()) : null);
+        VoiceState.Phase phase = voice.phase();
+        bigKeys.setSpeak(speakFace(phase),
+                phase == VoiceState.Phase.IDLE ? note.in(bigKeys.getResources()) : null);
         // While recording, Big keys' delete key is Cancel.
-        bigKeys.setRecording(isRecording);
-        bigKeys.setSpeakEnabled(speakEnabled);
-        boolean editBusy = editing || dictationBusy() || (isRecording && !voiceEditPending);
-        bigKeys.setEditKey(LlmStore.hasModel(this), isRecording && voiceEditPending, !editBusy);
-        bigKeys.setFixKey(LlmStore.hasModel(this), fixing,
-                !(isRecording || fixing || dictationBusy() || alreadyClean));
+        bigKeys.setRecording(voice.isRecording());
+        bigKeys.setSpeakEnabled(voice.speakOn());
+        bigKeys.setEditKey(LlmStore.hasModel(this), voice.isRecordingEdit(), voice.editOn());
+        bigKeys.setFixKey(LlmStore.hasModel(this), jobs.isRunning(TextJob.Kind.AUTO_FIX),
+                voice.fixOn() && !alreadyClean);
         bigKeys.setLanguageKey(languageKeyOffered(), Languages.label(Languages.current(this)),
-                Languages.name(Languages.current(this)), modelSwitchEnabled);
+                Languages.name(Languages.current(this)), voice.languageOn());
+    }
+
+    /** The Speak key's face for what the keyboard is doing. */
+    private static int speakFace(VoiceState.Phase phase) {
+        switch (phase) {
+            case LISTENING: return BigKeysView.SPEAK_LISTENING;
+            case LISTENING_FOR_EDIT: return BigKeysView.SPEAK_EDIT_LISTENING;
+            case WRITING:
+            case FIXING: return BigKeysView.SPEAK_WRITING;
+            case EDITING: return BigKeysView.SPEAK_EDITING;
+            default: return BigKeysView.SPEAK_IDLE;
+        }
     }
 
     /**
@@ -1622,7 +1543,7 @@ public class RustInputMethodService extends InputMethodService {
         if (field == null) return;
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm == null || !cm.hasPrimaryClip()) {
-            if (!isRecording) say(R.string.ime_paste_empty);
+            if (!voice.isRecording()) say(R.string.ime_paste_empty);
             return;
         }
         editor.step(field, Metrics.Edit.PASTE, () -> {
@@ -1666,23 +1587,22 @@ public class RustInputMethodService extends InputMethodService {
      * the keyboard is ready for the next one.
      */
     private void cancelCapture() {
-        if (!isRecording) return;
-        if (voiceEditPending) {
-            recordVoiceEditEnd(Metrics.Result.CANCELLED, false, voiceEditJob);
-        } else {
-            recordDictationEnd(Metrics.Result.CANCELLED, false);
-        }
+        if (voice.isRecording()) discardCapture(R.string.ime_recording_discarded);
+    }
+
+    /** Throws the running recording away, and says {@code message}, or nothing. */
+    private void discardCapture(int... message) {
+        VoiceState.Take take = voice.cancel(SystemClock.elapsedRealtime());
+        voice.takeLeave();
+        if (take.isEdit()) recordVoiceEditEnd(Metrics.Result.CANCELLED, false, take.edit);
+        else recordDictationEnd(Metrics.Result.CANCELLED, false);
         try {
             cancelRecording();
         } catch (Throwable t) {
-            Log.w(TAG, "cancelRecording failed", t);
+            Log.w(TAG, "cancelRecording failed, falling back to stopRecording", t);
+            try { stopRecording(); } catch (Throwable ignored) { }
         }
-        releaseAudioFocus();
-        pendingSwitchBack = false;
-        voiceEditPending = false;
-        updateRecordButtonUI(false);
-        dictationInFlight = false;
-        say(R.string.ime_recording_discarded);
+        captureEnded(message);
     }
 
     @Override
@@ -1693,7 +1613,7 @@ public class RustInputMethodService extends InputMethodService {
         if (cm != null) cm.removePrimaryClipChangedListener(clipListener);
         BackgroundRecordingService.stop(this);
         cleanupNative(this);
-        releaseAudioFocus();
+        audioPauser.abandon(this);
     }
 
     // Native methods
@@ -1740,49 +1660,19 @@ public class RustInputMethodService extends InputMethodService {
     public void onStatusUpdate(int code, String text) {
         mainHandler.post(() -> {
             Log.d(TAG, "Status: " + text);
-            engine = EngineStatus.of(code);
             engineText = text;
+            boolean dictationLost = voice.engine(EngineStatus.of(code));
             updateUiState();
-            if (pendingSwitchBack && engine.failed()) {
-                pendingSwitchBack = false;
-                switchAwayFromVoiceKeyboard();
-            }
-            if (engine.failed()) {
-                if (dictationInFlight) {
-                    dictationInFlight = false;
-                    recordDictationEnd(Metrics.Result.ERROR, true);
-                }
-                releaseAudioFocus();
-                BackgroundRecordingService.stop(this);
-            }
+            if (!voice.engine().failed()) return;
+            if (voice.takeLeave()) switchAwayFromVoiceKeyboard();
+            if (dictationLost) recordDictationEnd(Metrics.Result.ERROR, true);
+            audioPauser.abandon(this);
+            BackgroundRecordingService.stop(this);
         });
     }
 
-    /**
-     * A finished dictation hasn't reached the field yet: it is waiting to be
-     * transcribed, being transcribed, or being cleaned up. The voice edit and
-     * clean-up keys wait for it: they read the field's text when tapped, and
-     * the dictation's transcript must not be taken as the edit instruction.
-     */
-    private boolean dictationBusy() {
-        if (dictationCleaning) return true;
-        if (isRecording) return false;
-        return engine.busy();
-    }
-
     private void updateUiState() {
-        updateCleanupKey();
-        if (!isRecording) note = SpeakNote.after(engine, engineText, ModelStore.hasAnyModel(this));
-
-        // Speak is off only while busy. After an error it stays usable:
-        // most errors are transient (no audio, storage was full while
-        // extracting the model, mic busy), and the next attempt retries.
-        // Never while recording: the key is how the user stops, and a
-        // model still loading in the background must not block that.
-        speakEnabled = isRecording || !engine.busy();
-        // The model can be switched until the recording stops; once the
-        // audio is being transcribed, the choice is final.
-        modelSwitchEnabled = isRecording || !engine.busy();
+        if (!voice.isRecording()) note = SpeakNote.after(voice.engine(), engineText, ModelStore.hasAnyModel(this));
         refreshBigKeys();
     }
 
@@ -1793,13 +1683,19 @@ public class RustInputMethodService extends InputMethodService {
 
     /** A recording's text (A's alone, without transcription A/B): it goes in, as a dictation or an edit. */
     private void handleTranscribed(String transcribed) {
-        dictationInFlight = false;
+        VoiceState.Take take = voice.transcribed();
         EditorInfo info = getCurrentInputEditorInfo();
         // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
         boolean raw = FieldKind.isRawDictationField(info) || FieldKind.isEmailField(info);
         // The language on the key transcribed it (it can't change while transcribing).
         String language = Languages.current(this);
-        String heard = voiceEditPending || raw || pendingSwitchBack ? null : otherLanguage(transcribed);
+        if (take.isEdit()) {
+            // The recording was an instruction for the voice edit key.
+            applyVoiceEdit(take.edit, raw ? transcribed : Dictionary.apply(this, transcribed, language).text);
+            return;
+        }
+        recordingPackage = take.app;
+        String heard = raw || voice.isLeaving() ? null : otherLanguage(transcribed);
         if (heard != null) {
             askOtherLanguage(transcribed, heard, language);
             return;
@@ -1822,8 +1718,9 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public boolean comparable() {
             EditorInfo info = getCurrentInputEditorInfo();
-            return !voiceEditPending && !FieldKind.isRawDictationField(info) && !FieldKind.isEmailField(info)
-                    && !pendingSwitchBack && abPanel != null && bigKeys != null && windowVisible && inputActive;
+            return !voice.awaitsEdit() && !voice.isRecording() && !FieldKind.isRawDictationField(info)
+                    && !FieldKind.isEmailField(info) && !voice.isLeaving()
+                    && abPanel != null && bigKeys != null && windowVisible && inputActive;
         }
 
         @Override
@@ -1833,11 +1730,9 @@ public class RustInputMethodService extends InputMethodService {
 
         @Override
         public void opening() {
-            dictationInFlight = false;
+            recordingPackage = voice.transcribed().app;
             jobs.close();
-            releaseAudioFocus();
-            updateRecordButtonUI(false);
-            say();
+            captureEnded();
             updateUiState();
         }
 
@@ -1859,8 +1754,7 @@ public class RustInputMethodService extends InputMethodService {
 
         @Override
         public double recordedSecs() {
-            return recordingStoppedAt > recordingStartedAt
-                    ? (recordingStoppedAt - recordingStartedAt) / 1000.0 : Double.NaN;
+            return voice.recordedSecs(SystemClock.elapsedRealtime());
         }
 
         /** The dictionary applied, and the final full stop as a dictation gets it. */
@@ -1903,9 +1797,7 @@ public class RustInputMethodService extends InputMethodService {
     private void askOtherLanguage(String text, String heard, String language) {
         Metrics.Event event = dictationEvent(Metrics.Result.INSERTED, true).put("other_language", true);
         // The recording is over: the keys go back to waiting, as after a dictation.
-        releaseAudioFocus();
-        updateRecordButtonUI(false);
-        say();
+        captureEnded();
         updateUiState();
         Context keys = bigKeys.getContext();
         Locale in = keys.getResources().getConfiguration().getLocales().get(0);
@@ -1923,7 +1815,7 @@ public class RustInputMethodService extends InputMethodService {
                 () -> {
                     Metrics.record(this, dictationEvent(Metrics.Result.OTHER_LANGUAGE, true)
                             .put("chars", 0).put("words", 0));
-                    onSpeakKey();
+                    if (!voice.isRecording()) onSpeakKey();
                 });
     }
 
@@ -1936,22 +1828,10 @@ public class RustInputMethodService extends InputMethodService {
         Dictionary.Fixed fixed = raw ? new Dictionary.Fixed(transcribed, 0)
                 : Dictionary.apply(this, transcribed, language);
         String text = fixed.text;
-        if (voiceEditPending) {
-            // The recording was an instruction for the voice edit key.
-            voiceEditPending = false;
-            applyVoiceEdit(text);
-            return;
-        }
         if (text == null || text.trim().isEmpty()) {
             // Nothing recognized — don't insert a stray space.
             recordDictationEnd(Metrics.Result.EMPTY, true);
-            updateRecordButtonUI(false);
-            say(R.string.voice_no_speech);
-            releaseAudioFocus();
-            if (pendingSwitchBack) {
-                pendingSwitchBack = false;
-                switchAwayFromVoiceKeyboard();
-            }
+            dictationDone(R.string.voice_no_speech);
             return;
         }
         dictationEvent = (event != null ? event : dictationEvent(Metrics.Result.INSERTED, true))
@@ -1961,7 +1841,7 @@ public class RustInputMethodService extends InputMethodService {
             // Let the language model clean the text up first; on failure
             // or timeout it comes back unchanged.
             say();
-            dictationCleaning = true;
+            voice.cleaning(true);
             updateCleanupKey();
             LlmEngine.cleanUpDictation(this, text, this::deliverDictation);
         } else {
@@ -2047,7 +1927,7 @@ public class RustInputMethodService extends InputMethodService {
      * changed while the model worked, it is left as it is.
      */
     private void cleanUpField() {
-        if (isRecording || jobs.isRunning(TextJob.Kind.AUTO_FIX) || dictationBusy() || alreadyClean) return;
+        if (!voice.fixOn() || alreadyClean) return;
         TextJob job = readJob(TextJob.Kind.AUTO_FIX);
         if (job == null) return;
         LlmEngine.Request fix = LlmEngine.Request.fix(job.original);
@@ -2114,12 +1994,11 @@ public class RustInputMethodService extends InputMethodService {
      * selection), or stops it when it is already recording.
      */
     private void onVoiceEditKey() {
-        if (jobs.isRunning(TextJob.Kind.VOICE_EDIT)) return;
-        if (isRecording) {
-            if (voiceEditPending) finishCapture();
+        if (!voice.editOn()) return;
+        if (voice.isRecording()) {
+            finishCapture();
             return;
         }
-        if (dictationBusy()) return;
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             say(R.string.ime_need_mic);
@@ -2129,25 +2008,14 @@ public class RustInputMethodService extends InputMethodService {
             updateUiState();
             return;
         }
-        voiceEditJob = readJob(TextJob.Kind.VOICE_EDIT);
-        if (voiceEditJob == null) return;
-        voiceEditPending = true;
-        if (isPauseAudioEnabled()) {
-            audioPauser.request(this);
-            pauseAudioActive = true;
-        }
-        rememberRecordingApp();
-        beginRecording();
-        updateRecordButtonUI(true);
+        TextJob job = readJob(TextJob.Kind.VOICE_EDIT);
+        if (job != null) startCapture(job);
     }
 
     /** Applies a transcribed instruction to the text captured when the key was tapped. */
-    private void applyVoiceEdit(String instruction) {
-        releaseAudioFocus();
-        updateRecordButtonUI(false);
-        TextJob job = voiceEditJob;
-        voiceEditJob = null;
-        if (instruction == null || instruction.trim().isEmpty() || job == null) {
+    private void applyVoiceEdit(TextJob job, String instruction) {
+        captureEnded();
+        if (instruction == null || instruction.trim().isEmpty()) {
             recordVoiceEditEnd(Metrics.Result.EMPTY, true, job);
             say(R.string.voice_no_speech);
             return;
@@ -2165,7 +2033,7 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Inserts a finished dictation (after the optional clean-up), on the main thread. */
     private void deliverDictation(String text) {
-        dictationCleaning = false;
+        voice.cleaning(false);
         updateCleanupKey();
         // The full stop that ends a dictation is left out unless asked for:
         // the full stop key adds it ("Hello world" + . = "Hello world. ").
@@ -2176,7 +2044,7 @@ public class RustInputMethodService extends InputMethodService {
         dictationEvent = null;
         event.length(text);
         TextField field = field();
-        if (inputActive && field != null && isRecordingApp()) {
+        if (inputActive && field != null && isApp(recordingPackage)) {
             outcomes.start(event, commitTranscribedText(field, committed));
         } else {
             // No editor is focused right now (common on long transcribes where
@@ -2186,17 +2054,21 @@ public class RustInputMethodService extends InputMethodService {
             // app is focused again instead of losing it or typing it into
             // the wrong app.
             pendingCommitText = committed;
+            pendingCommitApp = recordingPackage;
             pendingCommitEvent = event;
         }
-        // A new recording may have started during the clean-up: leave its UI alone.
-        if (isRecording) return;
-        releaseAudioFocus();
-        updateRecordButtonUI(false);
-        say();
-        if (pendingSwitchBack) {
-            pendingSwitchBack = false;
-            switchAwayFromVoiceKeyboard();
-        }
+        dictationDone();
+    }
+
+    /**
+     * A dictation is over: its text went in, or there was none. The other
+     * keyboard comes now, if it was asked for. A new recording may have
+     * started meanwhile: that one goes on.
+     */
+    private void dictationDone(int... message) {
+        if (voice.isRecording()) return;
+        captureEnded(message);
+        if (voice.takeLeave()) switchAwayFromVoiceKeyboard();
     }
 
     // Commits transcribed text into the active input connection.
@@ -2298,22 +2170,16 @@ public class RustInputMethodService extends InputMethodService {
         Metrics.Event e = new Metrics.Event(type)
                 .put("result", result)
                 .speechModel(this);
-        long stopped = recordingStoppedAt > 0 ? recordingStoppedAt : SystemClock.elapsedRealtime();
-        if (recordingStartedAt > 0 && stopped >= recordingStartedAt) {
-            e.put("rec_s", (stopped - recordingStartedAt) / 1000.0);
-        }
-        if (transcribed && recordingStoppedAt > 0) {
-            e.put("wait_s", (SystemClock.elapsedRealtime() - recordingStoppedAt) / 1000.0);
-        }
+        long now = SystemClock.elapsedRealtime();
+        double recorded = voice.recordedSecs(now);
+        if (!Double.isNaN(recorded)) e.put("rec_s", recorded);
+        double waited = voice.waitedSecs(now);
+        if (transcribed && !Double.isNaN(waited)) e.put("wait_s", waited);
         return e;
     }
 
     /** Records a dictation that ended without text (nothing heard, cancelled, error). */
     private void recordDictationEnd(Metrics.Result result, boolean transcribed) {
-        if (result == Metrics.Result.CANCELLED) {
-            // Still recording: it stops now.
-            recordingStoppedAt = SystemClock.elapsedRealtime();
-        }
         Metrics.record(this, dictationEvent(result, transcribed).put("chars", 0).put("words", 0));
     }
 
@@ -2322,9 +2188,8 @@ public class RustInputMethodService extends InputMethodService {
      * heard): the length of the text it was for, never the text.
      */
     private void recordVoiceEditEnd(Metrics.Result result, boolean transcribed, TextJob job) {
-        if (result == Metrics.Result.CANCELLED) recordingStoppedAt = SystemClock.elapsedRealtime();
         Metrics.record(this, recordingEvent(Metrics.Type.VOICE_EDIT, result, transcribed)
-                .length(job == null ? null : job.original).put("nth", outcomes.voiceEditsSoFar() + 1));
+                .length(job.original).put("nth", outcomes.voiceEditsSoFar() + 1));
     }
 
     /**
@@ -2350,7 +2215,7 @@ public class RustInputMethodService extends InputMethodService {
     private void flushPendingText() {
         if (pendingCommitText == null) return;
         // Only into the app it was dictated for; keep holding it otherwise.
-        if (!isRecordingApp()) return;
+        if (!isApp(pendingCommitApp)) return;
         TextField field = field();
         if (field != null) {
             int inserted = commitTranscribedText(field, pendingCommitText);
@@ -2363,14 +2228,5 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(() -> {
             if (bigKeys != null) bigKeys.setMicLevel(level);
         });
-    }
-
-    private boolean isPauseAudioEnabled() {
-        return AppSettings.isOn(this, AppSettings.Switch.PAUSE_AUDIO);
-    }
-
-    /** "Record in background" is off: a recording stops when the keyboard hides. */
-    private boolean isStopOnHideEnabled() {
-        return !AppSettings.isOn(this, AppSettings.Switch.RECORD_IN_BACKGROUND);
     }
 }
