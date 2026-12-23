@@ -82,8 +82,6 @@
 
     <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">No speech recognized</string>
-    <string name="voice_processing">Processing…</string>
-    <string name="ime_tap_to_record">Tap to record</string>
     <string name="ime_layout_numbers_short" translatable="false">123</string>
     <string name="ime_dot">Full stop, hold for more punctuation</string>
     <string name="ime_punctuation">Punctuation</string>
@@ -127,11 +125,8 @@
     <string name="llm_test_running">Fixing… The first time, the model is loaded first.</string>
     <string name="llm_test_stats" tools:ignore="PluralsCandidate">Model loaded in %1$s s · read %2$d tokens in %3$s s · wrote %4$d tokens in %5$s s (%6$s tokens/s)</string>
     <string name="llm_test_error">Auto Fix failed: %1$s</string>
-    <string name="voice_cleaning">Fixing…</string>
     <string name="llm_card_desc">Optional: Auto Fix corrects your dictations offline (punctuation, filler words).</string>
     <string name="btn_llm_manage">Manage language model</string>
-    <string name="ime_voice_edit_listening">Say how to change the text…</string>
-    <string name="ime_voice_edit_running">Editing…</string>
     <string name="ime_voice_edit_quoted">“%1$s”</string>
     <string name="ime_voice_edit_nothing">Nothing to edit</string>
     <string name="ime_voice_edit_failed">Couldn\'t edit the text</string>

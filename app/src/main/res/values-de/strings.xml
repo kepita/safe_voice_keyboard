@@ -77,8 +77,6 @@
 
     <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">Keine Sprache erkannt</string>
-    <string name="voice_processing">Wird verarbeitet…</string>
-    <string name="ime_tap_to_record">Zum Aufnehmen tippen</string>
     <string name="ime_dot">Punkt, halten für weitere Satzzeichen</string>
     <string name="ime_punctuation">Satzzeichen</string>
     <string name="ime_cancel_recording">Aufnahme abbrechen</string>
@@ -119,11 +117,8 @@
     <string name="llm_test_running">Wird korrigiert… Beim ersten Mal wird zuerst das Modell geladen.</string>
     <string name="llm_test_stats">Modell in %1$s s geladen · %2$d Tokens in %3$s s gelesen · %4$d Tokens in %5$s s geschrieben (%6$s Tokens/s)</string>
     <string name="llm_test_error">Auto Fix fehlgeschlagen: %1$s</string>
-    <string name="voice_cleaning">Wird korrigiert…</string>
     <string name="llm_card_desc">Optional: Auto Fix korrigiert deine Diktate offline (Satzzeichen, Füllwörter).</string>
     <string name="btn_llm_manage">Sprachmodell verwalten</string>
-    <string name="ime_voice_edit_listening">Sag, wie der Text geändert werden soll…</string>
-    <string name="ime_voice_edit_running">Wird bearbeitet…</string>
     <string name="ime_voice_edit_quoted">„%1$s“</string>
     <string name="ime_voice_edit_nothing">Nichts zu bearbeiten</string>
     <string name="ime_voice_edit_failed">Der Text konnte nicht bearbeitet werden</string>

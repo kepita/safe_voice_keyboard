@@ -77,8 +77,6 @@
 
     <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">Nenhuma fala reconhecida</string>
-    <string name="voice_processing">Processando…</string>
-    <string name="ime_tap_to_record">Toque para gravar</string>
     <string name="ime_dot">Ponto, mantenha premido para mais pontuação</string>
     <string name="ime_punctuation">Pontuação</string>
     <string name="ime_cancel_recording">Cancelar gravação</string>
@@ -120,11 +118,8 @@
     <string name="llm_test_running">Corrigindo… Na primeira vez, o modelo é carregado antes.</string>
     <string name="llm_test_stats">Modelo carregado em %1$s s · %2$d tokens lidos em %3$s s · %4$d tokens escritos em %5$s s (%6$s tokens/s)</string>
     <string name="llm_test_error">Falha no Auto Fix: %1$s</string>
-    <string name="voice_cleaning">Corrigindo…</string>
     <string name="llm_card_desc">Opcional: o Auto Fix corrige seus ditados offline (pontuação, palavras de preenchimento).</string>
     <string name="btn_llm_manage">Gerenciar modelo de linguagem</string>
-    <string name="ime_voice_edit_listening">Diga como mudar o texto…</string>
-    <string name="ime_voice_edit_running">Editando…</string>
     <string name="ime_voice_edit_quoted">“%1$s”</string>
     <string name="ime_voice_edit_nothing">Nada para editar</string>
     <string name="ime_voice_edit_failed">Não foi possível editar o texto</string>
