@@ -5,8 +5,6 @@ import android.util.Log;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,19 +12,14 @@ import java.util.Locale;
 /**
  * Which speech models the app can use: the bundled Parakeet model (absent in
  * F-Droid builds) and GGUF files imported into {@code files/models/}. The
- * engine loads the {@code active_model} marker file's model: the file name of
- * an imported model, absent/empty = bundled model. {@link Languages#apply}
+ * engine loads the one named in {@link AppSettings.Text#ACTIVE_MODEL}: the file
+ * name of an imported model, none = the bundled one. {@link Languages#apply}
  * writes it: the model of the language on the keyboard's language key.
  */
 public final class ModelStore {
     private static final String TAG = "ModelStore";
-    private static final String ACTIVE_MODEL_FILE = "active_model";
-    /** Before 0.24: the English model, an imported file name or {@link #ENGLISH_BUILTIN}. */
-    private static final String ENGLISH_MODEL_FILE = "english_model";
-    /** {@code english_model} value for the bundled model (never ends in .gguf). */
+    /** Before 0.24: the English model's value for the bundled model (never ends in .gguf). */
     static final String ENGLISH_BUILTIN = "builtin";
-    /** Before 0.24: voice input used the English model (EN on). */
-    private static final String USE_ENGLISH_FILE = "use_english_model";
     /** Asset directory of the bundled model (see src/assets.rs). */
     private static final String BUILTIN_ASSET_DIR = "builtin-model";
 
@@ -87,27 +80,12 @@ public final class ModelStore {
 
     /** The selected imported model, or "" for the bundled one. */
     public static String activeModel(Context ctx) {
-        File f = new File(ctx.getFilesDir(), ACTIVE_MODEL_FILE);
-        if (!f.exists()) return "";
-        try {
-            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            return "";
-        }
+        return AppSettings.read(ctx, AppSettings.Text.ACTIVE_MODEL);
     }
 
     /** Selects an imported model; null or "" selects the bundled one. */
     public static void setActiveModel(Context ctx, String fileName) {
-        File f = new File(ctx.getFilesDir(), ACTIVE_MODEL_FILE);
-        if (fileName == null || fileName.isEmpty()) {
-            f.delete();
-            return;
-        }
-        try {
-            Files.write(f.toPath(), fileName.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.e(TAG, "Failed to write " + ACTIVE_MODEL_FILE, e);
-        }
+        AppSettings.write(ctx, AppSettings.Text.ACTIVE_MODEL, fileName);
     }
 
     // --- Before 0.24: the English model -----------------------------------------
@@ -115,7 +93,7 @@ public final class ModelStore {
 
     /** The English model of before 0.24 if it still exists ({@link #ENGLISH_BUILTIN} or a file), else "". */
     static String ensureValidEnglishSelection(Context ctx) {
-        String english = readFile(new File(ctx.getFilesDir(), ENGLISH_MODEL_FILE));
+        String english = AppSettings.read(ctx, AppSettings.Text.OLD_ENGLISH_MODEL);
         if (english.isEmpty()) return english;
         boolean exists = ENGLISH_BUILTIN.equals(english)
                 ? hasBuiltinModel(ctx)
@@ -125,22 +103,13 @@ public final class ModelStore {
 
     /** EN was on before 0.24. */
     static boolean useEnglish(Context ctx) {
-        return new File(ctx.getFilesDir(), USE_ENGLISH_FILE).exists();
+        return AppSettings.isOn(ctx, AppSettings.Switch.OLD_USE_ENGLISH);
     }
 
     /** Removes the EN / MULTI files once your languages were made from them. */
     static void forgetEnglishModel(Context ctx) {
-        new File(ctx.getFilesDir(), ENGLISH_MODEL_FILE).delete();
-        new File(ctx.getFilesDir(), USE_ENGLISH_FILE).delete();
-    }
-
-    private static String readFile(File f) {
-        if (!f.exists()) return "";
-        try {
-            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            return "";
-        }
+        AppSettings.write(ctx, AppSettings.Text.OLD_ENGLISH_MODEL, null);
+        AppSettings.set(ctx, AppSettings.Switch.OLD_USE_ENGLISH, false);
     }
 
     /** An engine status for display, with the no-model error translated. */

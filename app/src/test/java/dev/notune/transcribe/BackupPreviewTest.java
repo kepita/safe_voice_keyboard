@@ -94,7 +94,7 @@ public class BackupPreviewTest {
     @Test
     public void theFirstStartIsEachPhonesOwn() {
         // A backup made after the first start must not skip it on a new phone.
-        assertFalse(Backup.isBackupName(Onboarding.DONE_FILE));
+        assertFalse(Backup.isBackupName(AppSettings.Switch.ONBOARDING_DONE.file));
         assertTrue(Backup.isBackupName("auto_record"));
     }
 }

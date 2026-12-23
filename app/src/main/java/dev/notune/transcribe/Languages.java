@@ -8,7 +8,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -437,12 +436,8 @@ final class Languages {
         String model = model(c, language);
         String file = BUILTIN.equals(model) ? "" : model;
         if (!file.equals(ModelStore.activeModel(c))) ModelStore.setActiveModel(c, file);
-        File hint = new File(c.getFilesDir(), "model_language");
-        try {
-            String now = hint.exists() ? new String(Files.readAllBytes(hint.toPath()), StandardCharsets.UTF_8).trim() : "";
-            if (!language.equals(now)) Files.write(hint.toPath(), language.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.w(TAG, "Could not write the language hint", e);
+        if (!language.equals(AppSettings.read(c, AppSettings.Text.MODEL_LANGUAGE))) {
+            AppSettings.write(c, AppSettings.Text.MODEL_LANGUAGE, language);
         }
     }
 
