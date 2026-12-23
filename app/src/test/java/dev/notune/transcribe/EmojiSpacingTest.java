@@ -72,21 +72,21 @@ public class EmojiSpacingTest {
         assertFalse(EmojiSpacing.endsWithEmoji("Merci "));
         assertFalse(EmojiSpacing.endsWithEmoji(""));
         // So a capital comes next, as after a full stop.
-        assertTrue(RustInputMethodService.atSentenceStart("Merci 😀 "));
-        assertFalse(RustInputMethodService.atSentenceStart("Il fait 20° "));
+        assertTrue(TextRules.atSentenceStart("Merci 😀 "));
+        assertFalse(TextRules.atSentenceStart("Il fait 20° "));
     }
 
     @Test
     public void aDictationAfterAnEmojiKeepsItsCapital() {
-        assertEquals("Demain on va", RustInputMethodService.continueSentence("Merci 😀 ", "Demain on va",
+        assertEquals("Demain on va", TextRules.continueSentence("Merci 😀 ", "Demain on va",
                 java.util.Collections::emptySet));
-        assertEquals("demain on va", RustInputMethodService.continueSentence("Merci ", "Demain on va",
+        assertEquals("demain on va", TextRules.continueSentence("Merci ", "Demain on va",
                 java.util.Collections::emptySet));
     }
 
     @Test
     public void theNextWordsStartASentenceAfterAnEmoji() {
-        String[] c = RustInputMethodService.contextWords("Merci 😀 ");
+        String[] c = TextRules.contextWords("Merci 😀 ");
         assertEquals("^", c[1]);
     }
 }

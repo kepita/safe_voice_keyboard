@@ -44,7 +44,7 @@ final class TypingFix {
         boolean nameLike() {
             if (!Character.isUpperCase(word.codePointAt(0))) return false;
             return !before.endsWith(start)
-                    || !RustInputMethodService.atSentenceStart(before.substring(0, before.length() - start.length()));
+                    || !TextRules.atSentenceStart(before.substring(0, before.length() - start.length()));
         }
     }
 

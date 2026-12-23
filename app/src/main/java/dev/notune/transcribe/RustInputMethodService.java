@@ -52,7 +52,7 @@ public class RustInputMethodService extends InputMethodService {
     /** The strip above the keys that offers to add a fixed word. */
     private FixOfferStrip fixStrip;
 
-    private int layoutMode = LAYOUT_VOICE;
+    private int layoutMode = KeyboardLayouts.VOICE;
     /** The Speak key can start a recording (not while a dictation is being transcribed). */
     private boolean speakEnabled = true;
     /** The language key can be switched (until the recording's transcription starts). */
@@ -376,14 +376,16 @@ public class RustInputMethodService extends InputMethodService {
     private void offerTypedWord(InputConnection ic, String typedWord) {
         if (typedWord == null || typedWord.isEmpty() || fixStrip == null || !suggestionsWanted()) return;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || RAW_DICTATION.equals(info.privateImeOptions) || isWebAddressField(info)
+        if (info == null || FieldKind.RAW_DICTATION.equals(info.privateImeOptions)
+                || FieldKind.isWebAddressField(info)
                 || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
             return;
         }
         if (!typedWord.equals(wordBeforeCursor(ic))) return;
         CharSequence b = ic.getTextBeforeCursor(120, 0);
         String before = b == null ? "" : b.toString();
-        offerWord(typedWord, contextWords(before.substring(0, Math.max(0, before.length() - typedWord.length()))),
+        offerWord(typedWord,
+                TextRules.contextWords(before.substring(0, Math.max(0, before.length() - typedWord.length()))),
                 false);
     }
 
@@ -454,7 +456,7 @@ public class RustInputMethodService extends InputMethodService {
         String language = suggestLanguage();
         LearnedWords learned = LearnedWords.peek(this);
         if (language == null || learned == null || !BigKeysPrefs.learnTyping(this)) return;
-        String[] context = contextWords(before);
+        String[] context = TextRules.contextWords(before);
         learned.unlearn(language, context[0], context[1], heard.trim());
         learned.saveSoon(this);
     }
@@ -492,10 +494,6 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Word suggestions over the letters (WordSuggest) -----------------------------
 
-    /** The word being typed: from a letter, with apostrophes and hyphens inside. */
-    private static final java.util.regex.Pattern TYPED_WORD =
-            java.util.regex.Pattern.compile("\\p{L}[\\p{L}'\u2019-]*$");
-
     /** What the bar shows now, and the word it was made for. */
     private List<WordSuggest.Suggestion> suggestions = Collections.emptyList();
     private String suggestedFor = "";
@@ -524,21 +522,10 @@ public class RustInputMethodService extends InputMethodService {
         if (info == null) return "no field";
         if (suggestLanguage() == null) return "no word list for " + Languages.name(bigKeysLanguage);
         if ((info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return "not a text field";
-        if ((plainPunctuationField() && !isWebAddressField(info)) || isEmailField(info)) {
+        if ((plainPunctuationField() && !FieldKind.isWebAddressField(info)) || FieldKind.isEmailField(info)) {
             return "an e-mail address or password field";
         }
         return null;
-    }
-
-    /**
-     * A web address field, such as Chrome's address bar: people type search
-     * words there, so the keys suggest words; but nothing typed there is
-     * learned or offered for My words.
-     */
-    static boolean isWebAddressField(EditorInfo info) {
-        return info != null
-                && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_TEXT
-                && (info.inputType & EditorInfo.TYPE_MASK_VARIATION) == EditorInfo.TYPE_TEXT_VARIATION_URI;
     }
 
     /**
@@ -564,7 +551,7 @@ public class RustInputMethodService extends InputMethodService {
             String off = suggestionsOff(info);
             String text = FieldInfo.describe(info.inputType, info.imeOptions) + "\n"
                     + (off != null ? "Suggestions: off (" + off + ")"
-                    : isWebAddressField(info)
+                    : FieldKind.isWebAddressField(info)
                     ? "Suggestions: on (a web address: nothing learned or offered for My words)"
                     : (info.inputType & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
                     ? "Suggestions: on (although the app asks for none)"
@@ -578,12 +565,13 @@ public class RustInputMethodService extends InputMethodService {
 
     /** On the letters, in a text field that isn't for an e-mail address, a password or numbers. */
     private boolean suggestionsWanted() {
-        if (bigKeys == null || layoutMode != LAYOUT_LETTERS) return false;
+        if (bigKeys == null || layoutMode != KeyboardLayouts.LETTERS) return false;
         EditorInfo info = getCurrentInputEditorInfo();
         // Also where the app asks for none (many apps say it on ordinary text,
         // such as Gemini's prompt box), and in a web address field (search
-        // words; see isWebAddressField).
-        return info != null && (!plainPunctuationField() || isWebAddressField(info)) && !isEmailField(info);
+        // words; see FieldKind.isWebAddressField).
+        return info != null && (!plainPunctuationField() || FieldKind.isWebAddressField(info))
+                && !FieldKind.isEmailField(info);
     }
 
     /** The word right before the cursor ("" if none); null with a selection or inside a word. */
@@ -594,7 +582,7 @@ public class RustInputMethodService extends InputMethodService {
         CharSequence after = ic.getTextAfterCursor(1, 0);
         if (before == null) return null;
         if (after != null && after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
-        java.util.regex.Matcher m = TYPED_WORD.matcher(before);
+        java.util.regex.Matcher m = TextRules.TYPED_WORD.matcher(before);
         return m.find() ? m.group() : "";
     }
 
@@ -606,7 +594,7 @@ public class RustInputMethodService extends InputMethodService {
         CharSequence b = ic.getTextBeforeCursor(120, 0);
         if (b == null) return;
         String before = b.toString();
-        java.util.regex.Matcher m = TYPED_WORD.matcher(before.replaceAll("\\s+$", ""));
+        java.util.regex.Matcher m = TextRules.TYPED_WORD.matcher(before.replaceAll("\\s+$", ""));
         if (m.find()) lastSpoken = new String[]{m.group(), before};
     }
 
@@ -664,10 +652,11 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The Speak screen's keys can show suggestions here: not an address, password, number or no-suggestion field. */
     private boolean speakSuggestionsWanted() {
-        if (bigKeys == null || layoutMode != LAYOUT_VOICE) return false;
+        if (bigKeys == null || layoutMode != KeyboardLayouts.VOICE) return false;
         EditorInfo info = getCurrentInputEditorInfo();
         // Also where the app asks for none, and in a web address field (see suggestionsWanted).
-        return info != null && !isEmailField(info) && (!plainPunctuationField() || isWebAddressField(info));
+        return info != null && !FieldKind.isEmailField(info)
+                && (!plainPunctuationField() || FieldKind.isWebAddressField(info));
     }
 
     private void refreshSuggestions() {
@@ -705,11 +694,12 @@ public class RustInputMethodService extends InputMethodService {
                     job.letters = true;
                     job.typed = w;
                     String upTo = before.substring(0, Math.max(0, before.length() - w.length()));
-                    job.context = contextWords(upTo);
+                    job.context = TextRules.contextWords(upTo);
                     // After a space, or at the start: next words, with a capital at a sentence's start.
                     job.capital = w.isEmpty() && autoCapital();
                     job.fixOnSpace = fixOnSpaceHere();
-                    job.nameLike = !w.isEmpty() && Character.isUpperCase(w.codePointAt(0)) && !atSentenceStart(upTo);
+                    job.nameLike = !w.isEmpty() && Character.isUpperCase(w.codePointAt(0))
+                            && !TextRules.atSentenceStart(upTo);
                 } else if (wantLetters) {
                     // Inside a word, or a word selected: other words for it.
                     job.lettersTouched = TouchedWord.find(before, selected, after, false);
@@ -726,17 +716,18 @@ public class RustInputMethodService extends InputMethodService {
                 if (job.speakTouched != null) {
                     job.speak = true;
                     job.n = languageKeyOffered() ? 5 : 6;
-                } else if (wantSpeak && (sel == null || sel.length() == 0) && !atSentenceStart(before)) {
+                } else if (wantSpeak && (sel == null || sel.length() == 0) && !TextRules.atSentenceStart(before)) {
                     job.speak = true;
                     job.n = languageKeyOffered() ? 5 : 6;
                     if (lastSpoken != null && lastSpoken[1].equals(before)) {
                         String trimmed = before.replaceAll("\\s+$", "");
                         job.heard = lastSpoken[0];
-                        job.heardContext = contextWords(trimmed.substring(0, trimmed.length() - lastSpoken[0].length()));
+                        job.heardContext = TextRules.contextWords(
+                                trimmed.substring(0, trimmed.length() - lastSpoken[0].length()));
                     }
                     job.speakWord = w;
                     String upTo = w == null || w.isEmpty() ? before : before.substring(0, before.length() - w.length());
-                    job.speakContext = contextWords(upTo);
+                    job.speakContext = TextRules.contextWords(upTo);
                 }
             }
         }
@@ -765,7 +756,7 @@ public class RustInputMethodService extends InputMethodService {
                 LearnedWords.Data mine = job.learn ? job.learned.data(job.language) : null;
                 if (job.lettersTouched != null) {
                     TouchedWord t = job.lettersTouched;
-                    String[] c = contextWords(t.before);
+                    String[] c = TextRules.contextWords(t.before);
                     job.lettersList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, WordSuggest.SHOWN,
                             job.myWords, mine, job.hidden);
                 } else if (job.letters) {
@@ -775,14 +766,14 @@ public class RustInputMethodService extends InputMethodService {
                             : job.data.typing(job.context[0], job.context[1], job.typed, job.next, job.layout,
                                     job.myWords, mine, job.hidden, WordSuggest.SHOWN);
                     if (job.fixOnSpace && !job.typed.isEmpty()) {
-                        job.lettersList = spaceFirst(job.lettersList, job.typed, SpaceFix.spaceWord(job.data,
+                        job.lettersList = SpaceFix.spaceFirst(job.lettersList, job.typed, SpaceFix.spaceWord(job.data,
                                 job.context[0], job.context[1], job.typed, job.next, job.layout, job.myWords, mine,
                                 job.hidden, job.nameLike));
                     }
                 }
                 if (job.speakTouched != null) {
                     TouchedWord t = job.speakTouched;
-                    String[] c = contextWords(t.before);
+                    String[] c = TextRules.contextWords(t.before);
                     job.speakList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, job.n,
                             job.myWords, mine, job.hidden);
                 } else if (job.speak) {
@@ -815,29 +806,6 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /**
-     * With Fix on space: the bar's words in their keys' order (middle, left,
-     * right): what the space bar writes in the middle ({@code spaceWord}, or
-     * the word as typed when it stays), the word as typed on the left when
-     * the space bar would change it (so a new word is one tap away), then
-     * the next best.
-     */
-    static List<WordSuggest.Suggestion> spaceFirst(List<WordSuggest.Suggestion> list, String typed,
-                                                   WordSuggest.Suggestion spaceWord) {
-        WordSuggest.Suggestion asTyped = new WordSuggest.Suggestion(typed, false, 0);
-        List<WordSuggest.Suggestion> out = new ArrayList<>();
-        out.add(spaceWord != null ? spaceWord : asTyped);
-        if (spaceWord != null) out.add(asTyped);
-        for (WordSuggest.Suggestion s : list) {
-            if (out.size() == WordSuggest.SHOWN) break;
-            String key = LearnedWords.lower(s.word);
-            boolean shown = false;
-            for (WordSuggest.Suggestion o : out) shown |= LearnedWords.lower(o.word).equals(key);
-            if (!shown) out.add(s);
-        }
-        return out;
-    }
-
     /** On the main thread: the keys show what the job found. */
     private void applySuggestions(SuggestJob job) {
         if (bigKeys == null) return;
@@ -847,13 +815,13 @@ public class RustInputMethodService extends InputMethodService {
         List<String> words = new ArrayList<>();
         List<Boolean> fixes = new ArrayList<>();
         for (WordSuggest.Suggestion s : job.lettersList) {
-            String word = caseLike(s.word, lettersTouched != null ? lettersTouched.word : job.typed);
-            if (job.capital || startsSentence(lettersTouched, job.capitals)) word = upperFirst(word);
+            String word = TextRules.caseLike(s.word, lettersTouched != null ? lettersTouched.word : job.typed);
+            if (job.capital || startsSentence(lettersTouched, job.capitals)) word = TextRules.upperFirst(word);
             words.add(word);
             fixes.add(s.fix);
         }
         // A freshly copied code: the main suggestion, in any field but an e-mail field.
-        if (clipOffer != null && !isEmailField(getCurrentInputEditorInfo())) {
+        if (clipOffer != null && !FieldKind.isEmailField(getCurrentInputEditorInfo())) {
             words.add(0, clipOffer.label);
             fixes.add(0, false);
         }
@@ -868,8 +836,8 @@ public class RustInputMethodService extends InputMethodService {
         boolean speakCapital = startsSentence(speakTouched, job.capitals);
         for (WordSuggest.Suggestion s : job.speakList) {
             String along = speakTouched != null ? speakTouched.word : speakHeard != null ? speakHeard : speakTyped;
-            String word = along != null ? caseLike(s.word, along) : s.word;
-            speakWords.add(speakCapital ? upperFirst(word) : word);
+            String word = along != null ? TextRules.caseLike(s.word, along) : s.word;
+            speakWords.add(speakCapital ? TextRules.upperFirst(word) : word);
             speakFixes.add(speakTouched != null || speakHeard != null || (speakTyped != null && s.fix));
         }
         bigKeys.setSpeakSuggestions(speakWords, speakFixes);
@@ -877,13 +845,7 @@ public class RustInputMethodService extends InputMethodService {
 
     /** True for a touched word at a sentence's start, in a field that takes capitals there. */
     private static boolean startsSentence(TouchedWord t, boolean capitals) {
-        return t != null && capitals && atSentenceStart(t.before);
-    }
-
-    /** The word with its first letter in capitals (bonjour → Bonjour). */
-    static String upperFirst(String word) {
-        if (word.isEmpty() || !Character.isLowerCase(word.codePointAt(0))) return word;
-        return capitalizeFirst(word);
+        return t != null && capitals && TextRules.atSentenceStart(t.before);
     }
 
     /** What the Speak screen's reply keys offer now, and for which word (null: next words). */
@@ -922,7 +884,7 @@ public class RustInputMethodService extends InputMethodService {
         historyAfter(ic, EditHistory.Kind.STEP);
         if (dictatedWord && fixStrip != null) {
             String language = dictatedLanguage;
-            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !atSentenceStart(t.before);
+            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !TextRules.atSentenceStart(t.before);
             FixedWords.Offer offer = FixedWords.decide(this, word, t.word, language, nameLike);
             if (offer != null) fixStrip.show(offer);
         }
@@ -972,7 +934,7 @@ public class RustInputMethodService extends InputMethodService {
             String language = dictatedLanguage;
             String trimmed = before.replaceAll("\\s+$", "");
             String start = trimmed.substring(0, trimmed.length() - heard.length());
-            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !atSentenceStart(start);
+            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !TextRules.atSentenceStart(start);
             FixedWords.Offer offer = FixedWords.decide(this, word, heard, language, nameLike);
             if (offer != null && fixStrip != null) fixStrip.show(offer);
             return;
@@ -1007,28 +969,10 @@ public class RustInputMethodService extends InputMethodService {
         return myWords;
     }
 
-    /** The suggestion written the way the word was typed: Bonj → Bonjour, BONJ → BONJOUR; names keep theirs. */
-    static String caseLike(String word, String typed) {
-        if (typed == null || typed.isEmpty() || word.isEmpty()) return word;
-        for (int i = 0; i < word.length(); i++) {
-            if (Character.isUpperCase(word.charAt(i))) return word;
-        }
-        boolean allCaps = typed.length() >= 2;
-        for (int i = 0; i < typed.length() && allCaps; i++) {
-            char c = typed.charAt(i);
-            if (Character.isLetter(c) && !Character.isUpperCase(c)) allCaps = false;
-        }
-        if (allCaps) return word.toUpperCase(Locale.ROOT);
-        if (Character.isUpperCase(typed.charAt(0))) {
-            return word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
-        }
-        return word;
-    }
-
     /**
      * What the space bar puts in place of {@code typed}, the word before
      * the cursor ({@link SpaceFix#spaceWord}); null to leave it. The bar's
-     * middle key shows the same ({@link #spaceFirst}).
+     * middle key shows the same ({@link SpaceFix#spaceFirst}).
      * Worked out now, so a space typed right after the last letter doesn't
      * miss the fix while the bar's list is still on its way.
      */
@@ -1042,8 +986,8 @@ public class RustInputMethodService extends InputMethodService {
         CharSequence b = ic.getTextBeforeCursor(120, 0);
         String before = b == null ? "" : b.toString();
         String upTo = before.endsWith(typed) ? before.substring(0, before.length() - typed.length()) : before;
-        String[] context = contextWords(upTo);
-        boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !atSentenceStart(upTo);
+        String[] context = TextRules.contextWords(upTo);
+        boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !TextRules.atSentenceStart(upTo);
         CharSequence a = ic.getTextAfterCursor(64, 0);
         String next = WordSuggest.wordAfter(a == null ? "" : a.toString());
         synchronized (learned) {
@@ -1053,46 +997,12 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** A word or a number (with @), for the words before the cursor. */
-    private static final java.util.regex.Pattern ANY_WORD =
-            java.util.regex.Pattern.compile("[\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*");
-    /** The same, or the end of a sentence. */
-    private static final java.util.regex.Pattern WORD_OR_END =
-            java.util.regex.Pattern.compile("([\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*)|([.!?\u2026\\n])");
-
-    /**
-     * The two words before the cursor in the same sentence, lower case:
-     * {word before, last word}; "^" for the sentence's start ({"", "^"} at
-     * the very start, {"^", "word"} after a first word).
-     */
-    static String[] contextWords(String before) {
-        // The sentence starts after its last . ! ? … new line or emoji.
-        int from = 0;
-        for (int i = before.length(); i > 0; ) {
-            int cp = before.codePointBefore(i);
-            if (cp == '.' || cp == '!' || cp == '?' || cp == '\u2026' || cp == '\n' || EmojiSpacing.isEmoji(cp)) {
-                from = i;
-                break;
-            }
-            i -= Character.charCount(cp);
-        }
-        java.util.regex.Matcher m = ANY_WORD.matcher(before.substring(from));
-        String p1 = "^";
-        String p2 = "";
-        while (m.find()) {
-            p2 = p1;
-            p1 = LearnedWords.lower(m.group());
-        }
-        if ("^".equals(p1)) p2 = "";
-        return new String[]{p2, p1};
-    }
-
     /** Words are learned here: a text field that isn't for an address, a password, numbers or incognito. */
     private boolean learningAllowed() {
         if (!BigKeysPrefs.learnTyping(this) || suggestLanguage() == null) return false;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || plainPunctuationField() || isEmailField(info)) return false;
-        if (RAW_DICTATION.equals(info.privateImeOptions)) return false;
+        if (info == null || plainPunctuationField() || FieldKind.isEmailField(info)) return false;
+        if (FieldKind.RAW_DICTATION.equals(info.privateImeOptions)) return false;
         return (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
     }
 
@@ -1106,7 +1016,7 @@ public class RustInputMethodService extends InputMethodService {
         if (b == null) return;
         String before = b.toString();
         if (before.equals(lastLearned)) return;
-        java.util.regex.Matcher m = ANY_WORD.matcher(before);
+        java.util.regex.Matcher m = TextRules.ANY_WORD.matcher(before);
         String word = null;
         int start = 0;
         while (m.find()) {
@@ -1117,17 +1027,17 @@ public class RustInputMethodService extends InputMethodService {
         }
         if (word == null) return;
         lastLearned = before;
-        String[] context = contextWords(before.substring(0, start));
+        String[] context = TextRules.contextWords(before.substring(0, start));
         learnOne(context[0], context[1], word);
     }
 
     /** A dictation's words, after the text that was before it. */
     private void learnText(String before, String text) {
         if (!learningAllowed()) return;
-        String[] context = contextWords(before);
+        String[] context = TextRules.contextWords(before);
         String p2 = context[0];
         String p1 = context[1];
-        java.util.regex.Matcher m = WORD_OR_END.matcher(text);
+        java.util.regex.Matcher m = TextRules.WORD_OR_END.matcher(text);
         while (m.find()) {
             if (m.group(2) != null) {
                 p2 = "";
@@ -1157,7 +1067,7 @@ public class RustInputMethodService extends InputMethodService {
     /** True if the tapped word was shown as fixing a slip (rather than finishing the word). */
     private boolean fixPicked(String word) {
         String n = WordSuggest.norm(word.trim());
-        for (WordSuggest.Suggestion s : layoutMode == LAYOUT_VOICE ? speakSuggestions : suggestions) {
+        for (WordSuggest.Suggestion s : layoutMode == KeyboardLayouts.VOICE ? speakSuggestions : suggestions) {
             if (WordSuggest.norm(s.word).equals(n) || n.endsWith(WordSuggest.norm(s.word))) return s.fix;
         }
         return false;
@@ -1165,11 +1075,11 @@ public class RustInputMethodService extends InputMethodService {
 
     /** A suggestion tapped: it replaces the word being typed, then a space (one Undo step). */
     private void pickSuggestion(String word) {
-        if (clipOffer != null && word.equals(clipOffer.label) && layoutMode == LAYOUT_LETTERS) {
+        if (clipOffer != null && word.equals(clipOffer.label) && layoutMode == KeyboardLayouts.LETTERS) {
             useClipOffer();
             return;
         }
-        if (lettersTouched != null && layoutMode == LAYOUT_LETTERS) {
+        if (lettersTouched != null && layoutMode == KeyboardLayouts.LETTERS) {
             replaceTouched(word, lettersTouched, Metrics.Layout.LETTERS);
             return;
         }
@@ -1185,7 +1095,7 @@ public class RustInputMethodService extends InputMethodService {
         if (!typed.isEmpty() && word.equals(typed) && fixOnSpaceHere() && suggestionsWanted()) {
             CharSequence b = ic.getTextBeforeCursor(120, 0);
             String before = b == null ? "" : b.toString();
-            asTyped = contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
+            asTyped = TextRules.contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
         }
         spaceFix = null;
         historyBefore(ic, EditHistory.Kind.STEP);
@@ -1205,7 +1115,7 @@ public class RustInputMethodService extends InputMethodService {
         fixBeforeType(ic, " ");
         if (!spaceFollows) ic.commitText(" ", 1);
         outcomes.onEdit(Metrics.Edit.SUGGESTION);
-        Metrics.recordSuggestion(this, layoutMode == LAYOUT_VOICE ? Metrics.Layout.VOICE : Metrics.Layout.LETTERS,
+        Metrics.recordSuggestion(this, layoutMode == KeyboardLayouts.VOICE ? Metrics.Layout.VOICE : Metrics.Layout.LETTERS,
                 typed.isEmpty() ? Metrics.SuggestKind.NEXT : fixPicked(word) ? Metrics.SuggestKind.FIX
                         : Metrics.SuggestKind.COMPLETE);
         historyAfter(ic, EditHistory.Kind.STEP);
@@ -1234,7 +1144,7 @@ public class RustInputMethodService extends InputMethodService {
         }
         CharSequence before = ic.getTextBeforeCursor(200, 0);
         if (before == null || before.length() == 0) return;
-        java.util.regex.Matcher m = LAST_WORD.matcher(before);
+        java.util.regex.Matcher m = TextRules.LAST_WORD.matcher(before);
         if (m.find()) {
             historyBefore(ic, EditHistory.Kind.HOLD);
             // A dictated word deleted whole: what's typed next may be its fix.
@@ -1271,9 +1181,6 @@ public class RustInputMethodService extends InputMethodService {
         boolean start = before == null || before.length() == 0 || Character.isWhitespace(before.charAt(0));
         return start ? EditHistory.Kind.WORD : EditHistory.Kind.TYPING;
     }
-
-    private static final java.util.regex.Pattern LAST_WORD =
-            java.util.regex.Pattern.compile("\\s*\\S+\\s*$");
 
     /** Any typing or action stops reading aloud. */
     private void stopReading() {
@@ -1614,7 +1521,7 @@ public class RustInputMethodService extends InputMethodService {
             fix.clearField();
             if (fixStrip != null) fixStrip.hide();
         }
-        inputActive = isTextEditor(attribute);
+        inputActive = FieldKind.isTextEditor(attribute);
         // An app that empties its field after sending may restart the input
         // instead of reporting a selection change.
         if (restarting && attribute != null && attribute.initialSelStart == 0
@@ -1625,19 +1532,9 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** A field that asks for an e-mail address (a mail app's To field, a sign-in form). */
-    static boolean isEmailField(EditorInfo info) {
-        if (info == null) return false;
-        int type = info.inputType;
-        if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
-        int variation = type & EditorInfo.TYPE_MASK_VARIATION;
-        return variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
-    }
-
     /** In an e-mail field: keeps the complete addresses written there (unless turned off). */
     private void rememberEmailAddresses() {
-        if (!isEmailField(getCurrentInputEditorInfo())) return;
+        if (!FieldKind.isEmailField(getCurrentInputEditorInfo())) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         CharSequence before = ic.getTextBeforeCursor(2000, 0);
@@ -1649,18 +1546,6 @@ public class RustInputMethodService extends InputMethodService {
     public void onFinishInputView(boolean finishingInput) {
         rememberEmailAddresses();
         super.onFinishInputView(finishingInput);
-    }
-
-    /**
-     * Since Android 11 the keyboard also gets onStartInput for windows without
-     * any text field (e.g. the launcher after pressing Home, or a browser
-     * between page focus changes), with a placeholder EditorInfo. Text
-     * committed there is silently lost, so it doesn't count as an editor.
-     * Terminal-style views that really use TYPE_NULL still have a view id.
-     */
-    private static boolean isTextEditor(EditorInfo info) {
-        return info != null && !(info.inputType == android.text.InputType.TYPE_NULL
-                && info.initialSelStart < 0 && info.fieldId == 0);
     }
 
     @Override
@@ -1703,7 +1588,7 @@ public class RustInputMethodService extends InputMethodService {
             mainHandler.post(checkAlreadyClean);
         }
         // An e-mail address field: addresses, @ . .com and the endings strip.
-        if (bigKeys != null) bigKeys.setEmailMode(isEmailField(info));
+        if (bigKeys != null) bigKeys.setEmailMode(FieldKind.isEmailField(info));
         // A phone number field: + in the number pad's comma place.
         if (bigKeys != null) bigKeys.setPhoneMode(info != null
                 && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_PHONE);
@@ -1714,10 +1599,10 @@ public class RustInputMethodService extends InputMethodService {
         if (!restarting && !isRecording) {
             int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
             int layout = inputClass == EditorInfo.TYPE_CLASS_NUMBER
-                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? LAYOUT_NUMBERS
-                    : opensOnLetters(info) ? LAYOUT_LETTERS
-                    : !BigKeysPrefs.startOnSpeak(this) ? LAYOUT_LETTERS
-                    : LAYOUT_VOICE;
+                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? KeyboardLayouts.NUMBERS
+                    : FieldKind.opensOnLetters(info) ? KeyboardLayouts.LETTERS
+                    : !BigKeysPrefs.startOnSpeak(this) ? KeyboardLayouts.LETTERS
+                    : KeyboardLayouts.VOICE;
             switchLayout(layout, Metrics.SwitchedBy.AUTO);
         }
         if (bigKeys != null) bigKeys.setEnterLabel(bigEnterLabel(info));
@@ -1756,7 +1641,7 @@ public class RustInputMethodService extends InputMethodService {
         if (recording) {
             // The record area (with its stop button) must be visible.
             Metrics.Layout from = shownLayout();
-            showLayout(LAYOUT_VOICE);
+            showLayout(KeyboardLayouts.VOICE);
             Metrics.recordSwitch(this, from, shownLayout(), Metrics.SwitchedBy.AUTO);
             // Restoring the UI of a recording that kept running in the
             // background must not restart its timer.
@@ -1831,43 +1716,6 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Other layouts: number pad, letters, symbols, emoji ------------------
 
-    /**
-     * privateImeOptions of a field that should open on the letters layout:
-     * the dictionary's fields, where words are typed in their exact spelling.
-     */
-    static final String OPEN_ON_LETTERS = "dev.notune.transcribe.openOnLetters";
-
-    /**
-     * privateImeOptions of a field whose dictations are inserted as
-     * transcribed, without the dictionary: its "Also heard as" field, where
-     * a dictation shows how the speech model writes a word.
-     */
-    static final String RAW_DICTATION = "dev.notune.transcribe.rawDictation";
-
-    static final int LAYOUT_VOICE = 0;
-    static final int LAYOUT_NUMBERS = 1;
-    static final int LAYOUT_LETTERS = 2;
-    static final int LAYOUT_SYMBOLS = 3;
-    static final int LAYOUT_EMOJI = 4;
-
-    /** What the full stop's long press offers. */
-    static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
-    /** Marks of the hold strip that get a space after them, like the full stop. */
-    static final String SPACED_MARKS = "!?;:…";
-
-    /** What a vowel's (or c's) long press offers on the letters layout (French, Dutch, German…). */
-    static final java.util.Map<String, String[]> ACCENTS = new java.util.HashMap<>();
-    static {
-        ACCENTS.put("a", new String[] {"à", "â", "ä", "á", "æ"});
-        ACCENTS.put("e", new String[] {"é", "è", "ê", "ë"});
-        ACCENTS.put("i", new String[] {"î", "ï", "í", "ì"});
-        ACCENTS.put("o", new String[] {"ô", "ö", "ó", "ò", "œ"});
-        ACCENTS.put("u", new String[] {"ù", "û", "ü", "ú"});
-        ACCENTS.put("c", new String[] {"ç"});
-        ACCENTS.put("n", new String[] {"ñ"});
-        ACCENTS.put("s", new String[] {"ß"});
-    }
-
     /** A layout key was tapped. */
     private void switchLayout(int mode) {
         switchLayout(mode, Metrics.SwitchedBy.KEY);
@@ -1883,14 +1731,14 @@ public class RustInputMethodService extends InputMethodService {
 
     /** What the keyboard shows now, for the metrics. */
     private Metrics.Layout shownLayout() {
-        if (bigKeys != null && bigKeys.isClipboardShown() && layoutMode == LAYOUT_VOICE) {
+        if (bigKeys != null && bigKeys.isClipboardShown() && layoutMode == KeyboardLayouts.VOICE) {
             return Metrics.Layout.CLIPBOARD;
         }
         switch (layoutMode) {
-            case LAYOUT_NUMBERS: return Metrics.Layout.NUMBERS;
-            case LAYOUT_LETTERS: return Metrics.Layout.LETTERS;
-            case LAYOUT_SYMBOLS: return Metrics.Layout.SYMBOLS;
-            case LAYOUT_EMOJI: return Metrics.Layout.EMOJI;
+            case KeyboardLayouts.NUMBERS: return Metrics.Layout.NUMBERS;
+            case KeyboardLayouts.LETTERS: return Metrics.Layout.LETTERS;
+            case KeyboardLayouts.SYMBOLS: return Metrics.Layout.SYMBOLS;
+            case KeyboardLayouts.EMOJI: return Metrics.Layout.EMOJI;
             default: return Metrics.Layout.VOICE;
         }
     }
@@ -1902,7 +1750,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void showLayout(int mode) {
         if (bigKeys == null) return;
-        if (isRecording) mode = LAYOUT_VOICE;
+        if (isRecording) mode = KeyboardLayouts.VOICE;
         dismissPunctuation();
         layoutMode = mode;
         bigKeys.show(mode);
@@ -1948,6 +1796,16 @@ public class RustInputMethodService extends InputMethodService {
         historyAfter(ic, EditHistory.Kind.TYPING);
     }
 
+    /** The field takes a capital at a sentence's start ({@link FieldKind#capitalsField}). */
+    private boolean capitalsField() {
+        return FieldKind.capitalsField(getCurrentInputEditorInfo());
+    }
+
+    /** The field takes marks bare ({@link FieldKind#plainPunctuationField}). */
+    private boolean plainPunctuationField() {
+        return FieldKind.plainPunctuationField(getCurrentInputEditorInfo());
+    }
+
     /**
      * The letters' shift turns on by itself: in a text field that takes
      * capitals (not an address, a password or one asking for none), with
@@ -1960,55 +1818,7 @@ public class RustInputMethodService extends InputMethodService {
         // With a selection, the text before it: a word selected right after a
         // full stop is typed over with a capital.
         CharSequence before = ic.getTextBeforeCursor(200, 0);
-        return atSentenceStart(before == null ? "" : before.toString());
-    }
-
-    /**
-     * A field that takes a capital at a sentence's start: not an address, a
-     * password, a filter, or a search box that doesn't ask for capitals.
-     */
-    private boolean capitalsField() {
-        EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || plainPunctuationField()) return false;
-        int variation = info.inputType & EditorInfo.TYPE_MASK_VARIATION;
-        if (variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER) return false;
-        // A search box ("whatsapp", "mar") only if it asks for capitals itself.
-        return !isSearchField(info) || (info.inputType & EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0;
-    }
-
-    /** Fields better typed than spoken: a few letters to search or filter, an address, a password. */
-    static boolean opensOnLetters(EditorInfo info) {
-        if (info == null) return false;
-        if (OPEN_ON_LETTERS.equals(info.privateImeOptions)) return true;
-        int type = info.inputType;
-        if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
-        int variation = type & EditorInfo.TYPE_MASK_VARIATION;
-        return variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_URI
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD
-                || isSearchField(info);
-    }
-
-    /** A search box: the Search action on the enter key. */
-    private static boolean isSearchField(EditorInfo info) {
-        return (info.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEARCH;
-    }
-
-    /** True for fields where a full stop is part of the text: web addresses, e-mail, passwords. */
-    private boolean plainPunctuationField() {
-        EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null) return false;
-        int type = info.inputType;
-        if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return true;
-        int variation = type & EditorInfo.TYPE_MASK_VARIATION;
-        return variation == EditorInfo.TYPE_TEXT_VARIATION_URI
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                || variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+        return TextRules.atSentenceStart(before == null ? "" : before.toString());
     }
 
     /**
@@ -2044,7 +1854,7 @@ public class RustInputMethodService extends InputMethodService {
 
     /** A mark from the full stop's strip: ! ? ; : … spaced like the full stop, ' " - bare. */
     private void typeMark(String mark) {
-        if (mark.length() == 1 && SPACED_MARKS.contains(mark)) {
+        if (mark.length() == 1 && KeyboardLayouts.SPACED_MARKS.contains(mark)) {
             // On Big keys, French gets its narrow space before ? and !.
             if (bigKeys != null) typeBigMark(mark);
             else typePunctuation(mark);
@@ -2155,7 +1965,7 @@ public class RustInputMethodService extends InputMethodService {
             WordSuggest.Suggestion slip = confidentFix(ic, typed);
             if (slip != null) {
                 // The slip and its fix are one step for Undo; Delete right after puts it back.
-                String fixed = caseLike(slip.word, typed);
+                String fixed = TextRules.caseLike(slip.word, typed);
                 historyBefore(ic, EditHistory.Kind.STEP);
                 prepareFixForPick(typed, fixed);
                 ic.deleteSurroundingText(typed.length(), 0);
@@ -2499,7 +2309,7 @@ public class RustInputMethodService extends InputMethodService {
 
         @Override
         public void punctuationMenu(View anchor) {
-            showMarks(anchor, PUNCTUATION, R.string.ime_punctuation, true, 0, 1.4f,
+            showMarks(anchor, KeyboardLayouts.PUNCTUATION, R.string.ime_punctuation, true, 0, 1.4f,
                     RustInputMethodService.this::typeMark);
         }
 
@@ -2583,7 +2393,7 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         if (bigKeys == null) return;
-        boolean emailField = isEmailField(getCurrentInputEditorInfo());
+        boolean emailField = FieldKind.isEmailField(getCurrentInputEditorInfo());
         bigKeys.setPasteOffer(!emailField && clipOffer != null ? clipOffer.label : null);
         ClipOffer e = emailField ? clipEmail : null;
         bigKeys.setClipEmail(e == null ? null : e.text, e == null ? null : e.label);
@@ -2866,8 +2676,8 @@ public class RustInputMethodService extends InputMethodService {
         dictationInFlight = false;
         EditorInfo editor = getCurrentInputEditorInfo();
         // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
-        boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions)
-                || isEmailField(editor);
+        boolean raw = editor != null && FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)
+                || FieldKind.isEmailField(editor);
         // The language on the key transcribed it (it can't change while transcribing).
         String language = Languages.current(this);
         String heard = voiceEditPending || raw || pendingSwitchBack ? null : otherLanguage(transcribed);
@@ -2900,8 +2710,8 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(() -> {
             if (which == 0) {
                 EditorInfo editor = getCurrentInputEditorInfo();
-                boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions)
-                        || isEmailField(editor);
+                boolean raw = editor != null && FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)
+                        || FieldKind.isEmailField(editor);
                 if (voiceEditPending || raw || pendingSwitchBack || abPanel == null || bigKeys == null
                         || !windowVisible || !inputActive) {
                     // Nothing to compare here: as without the test.
@@ -2963,7 +2773,7 @@ public class RustInputMethodService extends InputMethodService {
     private String tabShown(String text, String language) {
         if (text == null || text.trim().isEmpty()) return null;
         String t = Dictionary.apply(this, text, language).text;
-        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) t = dropFinalFullStop(t);
+        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) t = TextRules.dropFinalFullStop(t);
         t = t.trim();
         return t.isEmpty() ? null : t;
     }
@@ -3152,8 +2962,8 @@ public class RustInputMethodService extends InputMethodService {
                 return;
             }
             fix.put("out_chars", cleaned.trim().length());
-            String fixed = fitSentence(before,
-                    dropFullStop ? dropFinalFullStop(cleaned).trim() : cleaned.trim(),
+            String fixed = TextRules.fitSentence(before,
+                    dropFullStop ? TextRules.dropFinalFullStop(cleaned).trim() : cleaned.trim(),
                     capitalsField(), this::capitalizedDictionaryWords);
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
@@ -3233,8 +3043,8 @@ public class RustInputMethodService extends InputMethodService {
             // The card shows, and compares, the text that would go in: the
             // same finishing as a normal Auto Fix.
             run.answers[i] = answer == null || answer.trim().isEmpty() ? null
-                    : fitSentence(run.before,
-                            run.dropFullStop ? dropFinalFullStop(answer).trim() : answer.trim(),
+                    : TextRules.fitSentence(run.before,
+                            run.dropFullStop ? TextRules.dropFinalFullStop(answer).trim() : answer.trim(),
                             capitalsField(), this::capitalizedDictionaryWords);
             if (result != null) {
                 run.secs[i] = LlmEngine.modelSecs(result);
@@ -3343,7 +3153,7 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         // The address being written: its check and endings.
-        if (bigKeys != null && isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
+        if (bigKeys != null && FieldKind.isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
         // A new sentence (or an emptied field): a capital comes next.
         if (bigKeys != null) bigKeys.refreshAutoCapital();
         // The word being typed changed: new suggestions over the letters.
@@ -3476,8 +3286,8 @@ public class RustInputMethodService extends InputMethodService {
             edit.put("out_chars", edited.trim().length());
             // Like Auto Fix: no final full stop unless asked for, and a
             // selection that continues a sentence keeps its lower-case start.
-            String fixed = fitSentence(before,
-                    dropFullStop ? dropFinalFullStop(edited).trim() : edited.trim(),
+            String fixed = TextRules.fitSentence(before,
+                    dropFullStop ? TextRules.dropFinalFullStop(edited).trim() : edited.trim(),
                     capitalsField(), this::capitalizedDictionaryWords);
             InputConnection now = getCurrentInputConnection();
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
@@ -3510,7 +3320,7 @@ public class RustInputMethodService extends InputMethodService {
                 && !new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists();
     }
 
-    /** The text before the selection, for {@link #continueSentence}; "" for the whole field. */
+    /** The text before the selection, for {@link TextRules#continueSentence}; "" for the whole field. */
     private static String textBeforeSelection(InputConnection ic, boolean selection) {
         if (!selection) return "";
         CharSequence before = ic.getTextBeforeCursor(100, 0);
@@ -3550,7 +3360,7 @@ public class RustInputMethodService extends InputMethodService {
         updateCleanupKey();
         // The full stop that ends a dictation is left out unless asked for:
         // the full stop key adds it ("Hello world" + . = "Hello world. ").
-        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) text = dropFinalFullStop(text);
+        if (!new java.io.File(getFilesDir(), FINAL_FULL_STOP).exists()) text = TextRules.dropFinalFullStop(text);
         String committed = text + " ";
         Metrics.Event event = dictationEvent != null ? dictationEvent
                 : dictationEvent(Metrics.Result.INSERTED, false);
@@ -3580,26 +3390,19 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /** "Hello world." → "Hello world"; an ellipsis, "?" or "!" stays. */
-    static String dropFinalFullStop(String text) {
-        String t = text.replaceAll("\\s+$", "");
-        if (t.endsWith(".") && !t.endsWith("..")) return t.substring(0, t.length() - 1);
-        return text;
-    }
-
     // Commits transcribed text into the active input connection.
     /** Inserts a dictation's text; returns how many characters went in. */
     private int commitTranscribedText(InputConnection ic, String committed) {
         CharSequence before = ic.getTextBeforeCursor(1, 0);
         char last = before != null && before.length() > 0 ? before.charAt(before.length() - 1) : 0;
         EditorInfo editor = getCurrentInputEditorInfo();
-        if (isEmailField(editor)) {
+        if (FieldKind.isEmailField(editor)) {
             // "jean point dupont arobase gmail point com" → jean.dupont@gmail.com,
             // with no space after it; after a comma or semicolon (another
             // recipient), one space.
             committed = EmailAddresses.fromSpeech(committed);
             if (last == ',' || last == ';') committed = " " + committed;
-        } else if (editor != null && RAW_DICTATION.equals(editor.privateImeOptions)) {
+        } else if (editor != null && FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)) {
             // A list of spellings (the dictionary's "Also heard as"): one per
             // dictation, without the space or the punctuation after it, and
             // after a comma if the field already has one ("hoy land, goy land").
@@ -3622,7 +3425,7 @@ public class RustInputMethodService extends InputMethodService {
             // that starts a sentence with a capital ("Hello. " + "and then"
             // = "Hello. And then").
             CharSequence tail = ic.getTextBeforeCursor(100, 0);
-            committed = fitSentence(tail == null ? "" : tail.toString(), committed,
+            committed = TextRules.fitSentence(tail == null ? "" : tail.toString(), committed,
                     capitalsField(), this::capitalizedDictionaryWords);
             if (last != 0 && !Character.isWhitespace(last)) {
                 // Keep the dictation apart from a word right before the cursor
@@ -3636,85 +3439,14 @@ public class RustInputMethodService extends InputMethodService {
         ic.commitText(committed, 1);
         sealUndoStep(ic);
         historyAfter(ic, EditHistory.Kind.STEP);
-        if (editor == null || !RAW_DICTATION.equals(editor.privateImeOptions) && !isEmailField(editor)) {
+        if (editor == null || !FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)
+                && !FieldKind.isEmailField(editor)) {
             noteDictation(committed);
             // Dictated words are your words too: counted for the suggestions.
             learnText(learnBefore == null ? "" : learnBefore.toString(), committed);
             rememberSpoken(ic);
         }
         return committed.length();
-    }
-
-    /**
-     * Text going in after {@code before}: at a sentence's start (after . ! ?
-     * … an emoji, a new line, or at the start) with a capital if the field
-     * takes them ({@code capitals}), unless its first word has a capital
-     * inside already (iPhone, eBay); otherwise as {@link #continueSentence}.
-     */
-    static String fitSentence(String before, String text, boolean capitals,
-                              java.util.function.Supplier<java.util.Set<String>> keep) {
-        if (!atSentenceStart(before)) return continueSentence(before, text, keep);
-        if (!capitals) return text;
-        int start = 0;
-        while (start < text.length() && !Character.isLetter(text.codePointAt(start))) {
-            start += Character.charCount(text.codePointAt(start));
-        }
-        if (start >= text.length()) return text;
-        int stop = start + Character.charCount(text.codePointAt(start));
-        while (stop < text.length() && Character.isLetter(text.codePointAt(stop))) {
-            if (Character.isUpperCase(text.codePointAt(stop))) return text;
-            stop += Character.charCount(text.codePointAt(stop));
-        }
-        return capitalizeFirst(text);
-    }
-
-    /** Closing marks that may follow a sentence's end: "Yes." or (see below.) */
-    private static final String CLOSING = ")]}\"'”’»";
-
-    /**
-     * The dictation with its first letter in lower case when the text before
-     * it ({@code before}) doesn't end a sentence: not empty, no new line after
-     * it, and not ending with . ! ? or … (closing quotes and brackets aside).
-     * The first word keeps its capital when it is "I" (I'm, I'll…), has
-     * another capital (PDF, iPhone), or begins one of {@code keep}'s keys
-     * (the user's dictionary words that start with a capital: Coolblue,
-     * New York), read only when needed.
-     */
-    static String continueSentence(String before, String dictation,
-                                   java.util.function.Supplier<java.util.Set<String>> keep) {
-        String trimmed = before.replaceAll("\\s+$", "");
-        if (trimmed.isEmpty() || before.substring(trimmed.length()).indexOf('\n') >= 0) return dictation;
-        if (EmojiSpacing.endsWithEmoji(trimmed)) return dictation;
-        int end = trimmed.length();
-        while (end > 0 && CLOSING.indexOf(trimmed.charAt(end - 1)) >= 0) end--;
-        if (end == 0) return dictation;
-        char mark = trimmed.charAt(end - 1);
-        if (mark == '.' || mark == '!' || mark == '?' || mark == '…') return dictation;
-        // The first word, after any opening quote or bracket.
-        int start = 0;
-        while (start < dictation.length() && !Character.isLetter(dictation.codePointAt(start))) {
-            start += Character.charCount(dictation.codePointAt(start));
-        }
-        if (start >= dictation.length()) return dictation;
-        int stop = start;
-        while (stop < dictation.length() && !Character.isWhitespace(dictation.charAt(stop))) stop++;
-        String word = dictation.substring(start, stop);
-        int first = word.codePointAt(0);
-        if (!Character.isUpperCase(first)) return dictation;
-        if (word.equals("I") || word.startsWith("I'") || word.startsWith("I’")) return dictation;
-        String rest = word.substring(Character.charCount(first));
-        for (int i = 0; i < rest.length(); i++) {
-            if (Character.isUpperCase(rest.charAt(i))) return dictation;
-        }
-        // A dictionary word, of one word or more ("Coolblue", "New York").
-        String wordKey = Dictionary.key(word);
-        String textKey = Dictionary.key(dictation.substring(start, Math.min(dictation.length(), start + 80)));
-        for (String k : keep.get()) {
-            if (k.startsWith(wordKey) && textKey.startsWith(k)) return dictation;
-        }
-        return dictation.substring(0, start)
-                + new String(Character.toChars(Character.toLowerCase(first)))
-                + dictation.substring(start + Character.charCount(first));
     }
 
     /**
@@ -3728,38 +3460,10 @@ public class RustInputMethodService extends InputMethodService {
         if (ic == null) return;
         CharSequence got = ic.getTextBeforeCursor(200, 0);
         String before = got == null ? "" : got.toString();
-        String text = atSentenceStart(before) ? capitalizeFirst(reply)
-                : continueSentence(before, reply, this::capitalizedDictionaryWords);
+        String text = TextRules.atSentenceStart(before) ? TextRules.capitalizeFirst(reply)
+                : TextRules.continueSentence(before, reply, this::capitalizedDictionaryWords);
         boolean spaced = before.isEmpty() || Character.isWhitespace(before.charAt(before.length() - 1));
         commitKey(spaced ? text : " " + text, EditHistory.Kind.STEP);
-    }
-
-    /**
-     * True if text typed after {@code before} starts a sentence: nothing
-     * before it, a new line, or . ! ? … (closing quotes and brackets aside).
-     */
-    static boolean atSentenceStart(String before) {
-        String trimmed = before.replaceAll("\\s+$", "");
-        if (trimmed.isEmpty() || before.substring(trimmed.length()).indexOf('\n') >= 0) return true;
-        // An emoji ends a sentence, like a full stop.
-        if (EmojiSpacing.endsWithEmoji(trimmed)) return true;
-        int end = trimmed.length();
-        while (end > 0 && CLOSING.indexOf(trimmed.charAt(end - 1)) >= 0) end--;
-        if (end == 0) return true;
-        char mark = trimmed.charAt(end - 1);
-        return mark == '.' || mark == '!' || mark == '?' || mark == '…';
-    }
-
-    /** The first letter (after any opening quote or bracket) in capitals. */
-    static String capitalizeFirst(String text) {
-        int start = 0;
-        while (start < text.length() && !Character.isLetter(text.codePointAt(start))) {
-            start += Character.charCount(text.codePointAt(start));
-        }
-        if (start >= text.length()) return text;
-        int first = text.codePointAt(start);
-        return text.substring(0, start) + new String(Character.toChars(Character.toTitleCase(first)))
-                + text.substring(start + Character.charCount(first));
     }
 
     /** Keys of the dictionary's words that start with a capital (Coolblue, Gooiland). */

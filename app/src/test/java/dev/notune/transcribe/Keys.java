@@ -109,7 +109,7 @@ final class Keys {
             String typed = wordBeforeCursor();
             WordSuggest.Suggestion slip = spaceFix(typed);
             if (slip != null) {
-                String fixed = RustInputMethodService.caseLike(slip.word, typed);
+                String fixed = TextRules.caseLike(slip.word, typed);
                 fix.prepareForPick(typed, fixed, now);
                 field.deleteBefore(typed.length());
                 field.commit(fixed);
@@ -188,7 +188,7 @@ final class Keys {
         String[] asTyped = null;
         if (fixOnSpace && !typed.isEmpty() && word.equals(typed)) {
             String b = field.before(120).toString();
-            asTyped = RustInputMethodService.contextWords(b.substring(0, b.length() - typed.length()));
+            asTyped = TextRules.contextWords(b.substring(0, b.length() - typed.length()));
         }
         fix.prepareForPick(typed, word, now);
         if (!typed.isEmpty()) field.deleteBefore(typed.length());
@@ -237,7 +237,7 @@ final class Keys {
     private void offerTypedWord(String typedWord) {
         if (typedWord.isEmpty() || !typedWord.equals(wordBeforeCursor())) return;
         String before = field.before(120).toString();
-        String[] context = RustInputMethodService.contextWords(
+        String[] context = TextRules.contextWords(
                 before.substring(0, before.length() - typedWord.length()));
         FixedWords.Offer o = FixedWords.typedWord(lookup, TestData.words(language), context[0], context[1],
                 typedWord, qwerty, myWords(), learned.data(language), learned.hiddenNorms(), language);
@@ -248,8 +248,8 @@ final class Keys {
         if (typed == null || typed.isEmpty()) return null;
         String before = field.before(120).toString();
         String upTo = before.substring(0, before.length() - typed.length());
-        String[] context = RustInputMethodService.contextWords(upTo);
-        boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !RustInputMethodService.atSentenceStart(upTo);
+        String[] context = TextRules.contextWords(upTo);
+        boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !TextRules.atSentenceStart(upTo);
         return SpaceFix.spaceWord(TestData.words(language), context[0], context[1], typed, qwerty, myWords(),
                 learned.data(language), learned.hiddenNorms(), nameLike);
     }
@@ -270,7 +270,7 @@ final class Keys {
         }
         if (word == null) return;
         lastLearned = before;
-        String[] c = RustInputMethodService.contextWords(before.substring(0, start));
+        String[] c = TextRules.contextWords(before.substring(0, start));
         WordSuggest data = TestData.words(language);
         learned.learn(language, c[0], c[1], word, "^".equals(c[1]), data::knows);
     }
