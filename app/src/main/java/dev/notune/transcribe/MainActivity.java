@@ -2,7 +2,6 @@ package dev.notune.transcribe;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -194,8 +193,8 @@ public class MainActivity extends AppCompatActivity {
             if (fromUser) BigKeysPrefs.setDeleteRepeatMs(this, Math.round(value));
         });
 
-        // Advanced: CPU threads, the usage metrics, and in debug builds the
-        // Debug mode switch and the language model's instructions.
+        // Advanced: CPU threads, backup, the usage metrics, and in developer
+        // mode its switch and the language model's instructions.
         setupThreadsSpinner();
         setupBackup();
         setupMetrics();
@@ -425,11 +424,6 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Usage metrics (on by default, on the phone only, never text): the
-     * switch, how many events are kept, the dashboard for the last 7 days, Copy
-     * summary, Export CSV (every event, to a file the user picks) and Reset.
-     */
     /** Settings › Advanced: export every setting and the personal data to one file, or import one. */
     private void setupBackup() {
         findViewById(R.id.btn_backup_export).setOnClickListener(v -> {
@@ -508,6 +502,11 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+    /**
+     * Usage metrics (on by default, on the phone only, never text): the
+     * switch, how many events are kept, the dashboard for the last 7 days, Copy
+     * summary, Export CSV (every event, to a file the user picks) and Reset.
+     */
     private void setupMetrics() {
         CompoundButton metricsSwitch = findViewById(R.id.switch_metrics);
         metricsSwitch.setChecked(Metrics.isEnabled(this));

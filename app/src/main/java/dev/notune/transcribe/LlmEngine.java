@@ -676,9 +676,9 @@ final class LlmEngine {
     }
 
     /**
-     * The instructions followed by the user's dictionary, for the EN / MULTI
-     * switch position (see {@link Dictionary#promptBlock}); {@code text} null
-     * when reading ahead.
+     * The instructions followed by the user's dictionary, for the language on
+     * the key (see {@link Dictionary#promptBlock}); {@code text} null when
+     * reading ahead.
      */
     static String withDictionary(Context context, String system, String text) {
         return system + Dictionary.promptBlock(context, Dictionary.languageNow(context), text);
@@ -708,7 +708,7 @@ final class LlmEngine {
         return new Result(answer, nativeStats(), fixes);
     }
 
-    /** Guessing choices for debug builds: {max guesses, min match}; 0 = off. */
+    /** Guessing choices in developer mode: {max guesses, min match}; 0 = off. */
     static final int[][] LOOKUP_CHOICES = {{3, 2}, {0, 2}, {2, 2}, {4, 2}, {8, 1}};
 
     /**

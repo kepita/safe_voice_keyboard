@@ -17,7 +17,6 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -50,8 +49,8 @@ import java.util.Locale;
 
 /**
  * The user's dictionary ({@link Dictionary}): two tabs, My words and Never
- * write. Each list can be filtered to what applies with the EN or the MULTI
- * switch position, and searched. Tap a row to edit it, ✕ to delete it (with
+ * write. Each list can be filtered to what applies to one of your languages,
+ * and searched. Tap a row to edit it, ✕ to delete it (with
  * Undo); the button at the bottom adds one. The ⋮ menu exports the dictionary
  * to a JSON file and imports one (added to the dictionary, or replacing it,
  * with Undo), through Android's file picker: no permission needed.

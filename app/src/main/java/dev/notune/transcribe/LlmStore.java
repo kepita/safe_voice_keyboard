@@ -16,24 +16,24 @@ import java.util.List;
  *   - GGUF files imported into {@code filesDir/llm/} (excluded from backups:
  *     they are several GB and can be downloaded again);
  *   - {@code llm_model}: the selected file's name;
- *   - {@code llm_prompt}: custom clean-up instructions (debug builds only);
- *   - {@code llm_edit_prompt}: custom voice edit instructions (debug builds only);
- *   - {@code llm_prompt_b}: custom second Auto Fix instructions for A/B (debug builds only);
- *   - {@code llm_ab}: marker file, Auto Fix A/B on (debug builds only).
+ *   - {@code llm_prompt}: custom clean-up instructions (developer mode only);
+ *   - {@code llm_edit_prompt}: custom voice edit instructions (developer mode only);
+ *   - {@code llm_prompt_b}: custom second Auto Fix instructions for A/B (developer mode only);
+ *   - {@code llm_ab}: marker file, Auto Fix A/B on (developer mode only).
  */
 final class LlmStore {
     private static final String TAG = "LlmStore";
     private static final String DIR = "llm";
     private static final String SELECTED_FILE = "llm_model";
-    /** Custom clean-up instructions (debug builds only; see LlmEngine.prompt). */
+    /** Custom clean-up instructions (developer mode only; see LlmEngine.prompt). */
     private static final String PROMPT_FILE = "llm_prompt";
-    /** Custom voice edit instructions (debug builds only; see LlmEngine.editPrompt). */
+    /** Custom voice edit instructions (developer mode only; see LlmEngine.editPrompt). */
     private static final String EDIT_PROMPT_FILE = "llm_edit_prompt";
-    /** Custom second Auto Fix instructions, B (debug builds only; see LlmEngine.promptB). */
+    /** Custom second Auto Fix instructions, B (developer mode only; see LlmEngine.promptB). */
     private static final String PROMPT_B_FILE = "llm_prompt_b";
-    /** Marker file: Auto Fix A/B on (debug builds only; see LlmEngine.isAbMode). */
+    /** Marker file: Auto Fix A/B on (developer mode only; see LlmEngine.isAbMode). */
     private static final String AB_FILE = "llm_ab";
-    /** Guessing setting, "max,minMatch" (debug builds only; see LlmEngine.lookup). */
+    /** Guessing setting, "max,minMatch" (developer mode only; see LlmEngine.lookup). */
     private static final String LOOKUP_FILE = "llm_lookup";
 
     private LlmStore() {}

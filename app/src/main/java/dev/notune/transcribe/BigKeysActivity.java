@@ -13,7 +13,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -23,9 +22,9 @@ import java.util.Locale;
 
 /**
  * The Speak screen page, opened from Settings: the keyboard's quick replies
- * (each voice model its own), favourite emoji, and its language with the
- * MULTI voice model. Set up once, for whoever uses the phone; the keyboard
- * picks the changes up the next time it opens.
+ * (each language its own), favourite emoji and other settings. Set up once,
+ * for whoever uses the phone; the keyboard picks the changes up the next time
+ * it opens.
  */
 public class BigKeysActivity extends AppCompatActivity {
 

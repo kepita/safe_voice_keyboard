@@ -1,6 +1,6 @@
 name: Security audit
 
-# Privacy and security checks (README → "Privacy and security checks").
+# Privacy and security checks (docs/privacy.md).
 # The app must stay fully offline: no INTERNET or other network permission,
 # no network code, no network libraries, even indirectly.
 

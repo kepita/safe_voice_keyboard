@@ -24,7 +24,7 @@ import com.google.android.material.progressindicator.CircularProgressIndicator;
 import java.util.Locale;
 
 /**
- * Auto Fix A/B (debug mode): both answers over the keys, in the voice edit
+ * Auto Fix A/B (developer mode): both answers over the keys, in the voice edit
  * panel's place and look. Each card shows its answer (about four lines, then
  * Show all) and the model's time without loading; a waiting card counts up.
  * The cards show the final text, as it would go into the field. Tapping a

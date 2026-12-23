@@ -148,7 +148,7 @@
     <string name="llm_bench_copied">Results copied</string>
     <string name="llm_bench_btn">Run benchmark</string>
     <string name="llm_bench_running">Running… loading the model first</string>
-    <!-- Debug builds only (LlmActivity), not translated -->
+    <!-- Developer mode only (LlmActivity, MainActivity), not translated -->
     <string name="llm_lookup_title" translatable="false">Guessing (debug)</string>
     <string name="llm_lookup_desc" translatable="false">Prompt lookup: the engine guesses the next tokens from the dictation and checks them in one step. Same text, faster writing. Compare settings with the benchmark.</string>
     <string name="llm_edit_prompt_title" translatable="false">Voice edit instructions (debug)</string>
@@ -159,7 +159,7 @@
     <string name="llm_prompt_save" translatable="false">Save</string>
     <string name="llm_prompt_reset" translatable="false">Reset</string>
     <string name="llm_prompt_saved" translatable="false">Instructions saved</string>
-    <!-- Auto Fix A/B (debug mode only) -->
+    <!-- Auto Fix A/B (developer mode only) -->
     <string name="ab_switch_title" translatable="false">Auto Fix A/B (debug)</string>
     <string name="ab_switch_desc" translatable="false">The ✨ key runs the Auto Fix instructions (A) and the second instructions (B) on the same text and shows both over the keys; tap one to use it. Each shows the model\'s time without loading; the dashboard keeps the picks and average times.</string>
     <string name="ab_prompt_title" translatable="false">Second Auto Fix instructions, B (debug)</string>

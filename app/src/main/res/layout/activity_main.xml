@@ -1171,7 +1171,7 @@
                             android:layout_height="wrap_content"/>
                     </LinearLayout>
 
-                    <!-- Debug mode only: the language model's instructions -->
+                    <!-- Developer mode only: the language model's instructions -->
                     <LinearLayout
                         android:id="@+id/advanced_debug_prompts"
                         android:layout_width="match_parent"

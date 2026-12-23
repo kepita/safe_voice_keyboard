@@ -11,14 +11,14 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
     .split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
 // ---------------------------------------------------------------------------
-// Versioning (README → "Versioning")
+// Versioning (docs/development.md "Versioning")
 // ---------------------------------------------------------------------------
 // The version is set here, by hand:
 // - every new feature gets the next MINOR (0.4, 0.5, … up to 0.99);
 // - every build of that feature gets the next PATCH (0.4.0, 0.4.1, …).
 // Raise PATCH for each build that goes to the phone. A release is a tag
 // v<this version> on a commit with this version.
-val appVersion = "0.30.5"
+val appVersion = "0.30.6"
 
 val appVersionName: String = appVersion
 
@@ -55,7 +55,7 @@ android {
         applicationId = "io.github.kepita.safevoicekeyboard"
         minSdk = 26
         targetSdk = 36
-        // Derived from git tags, see "Versioning" above.
+        // From appVersion, see "Versioning" above.
         versionCode = appVersionCode
         versionName = appVersionName
         ndk {
@@ -77,8 +77,8 @@ android {
     }
 
     // Release signing key: release.keystore in the project root (CI decodes it
-    // from the KEYSTORE_BASE64 secret, see README "Signing"). Without it, or
-    // with an empty file, release builds come out unsigned instead of failing.
+    // from the KEYSTORE_BASE64 secret, see docs/development.md "Signing"). Without it,
+    // or with an empty file, release builds come out unsigned instead of failing.
     val releaseKeystore = rootProject.file("release.keystore")
     val hasReleaseKeystore = releaseKeystore.isFile && releaseKeystore.length() > 0
 
@@ -373,7 +373,7 @@ tasks.matching { it.name.matches(Regex("preStandard\\w*Build")) }.configureEach 
 }
 
 // ---------------------------------------------------------------------------
-// Privacy gate (README → "Privacy and security checks")
+// Privacy gate (docs/privacy.md)
 // ---------------------------------------------------------------------------
 // The app works fully offline. Every build checks the merged manifest (the
 // app's plus every library's) against .github/audit/allowed-permissions.txt
