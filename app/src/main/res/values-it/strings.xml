@@ -94,6 +94,7 @@
     <string name="ime_paste_empty">Gli appunti sono vuoti</string>
     <string name="ime_need_mic">Nessun permesso del microfono</string>
     <string name="ime_need_mic_hint">Apri l\'app per concederlo</string>
+    <string name="ime_mic_busy">Forse un\'altra app o una chiamata usa il microfono</string>
     <string name="ime_enter">Invio</string>
     <string name="ime_select_all">Seleziona tutto</string>
     <string name="bg_recording_channel">Registrazione in background</string>
@@ -337,6 +338,7 @@
     <string name="big_speak">Parla</string>
     <string name="big_listening">Ascolto…</string>
     <string name="big_tap_to_stop">Tocca per fermare</string>
+    <string name="big_no_sound">Nessun suono</string>
     <string name="big_writing">Scrivo…</string>
     <string name="big_edit_listening">Di\' cosa cambiare</string>
     <string name="big_edit_then_tap">poi tocca Modifica</string>

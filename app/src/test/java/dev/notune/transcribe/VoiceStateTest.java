@@ -183,6 +183,67 @@ public class VoiceStateTest {
         assertNull(take.app);
     }
 
+    // --- A microphone that gives nothing -----------------------------------------------
+
+    @Test
+    public void aMicrophoneInUseElsewhereGivesNoSound() {
+        assertFalse("not recording", voice.isSilent(60_000));
+        voice.listen(null, null, 10_000);
+        // Many phones give nothing at first.
+        for (long t = 10_050; t < 12_000; t += 50) {
+            voice.level(0f, t);
+            assertFalse(voice.isSilent(t));
+        }
+        assertTrue(voice.isSilent(12_000));
+        is(Phase.LISTENING, "speak language");
+        voice.stop(13_000);
+        assertFalse("over", voice.isSilent(13_000));
+        assertFalse(voice.transcribed().isEdit());
+        assertTrue("why the text is empty", voice.wasSilent());
+    }
+
+    @Test
+    public void aQuietRoomIsNoSilence() {
+        voice.listen(null, null, 10_000);
+        // The least a 16-bit microphone can give.
+        for (long t = 10_050; t < 60_000; t += 50) voice.level(6f / 32_768, t);
+        assertFalse(voice.isSilent(60_000));
+        voice.stop(60_000);
+        voice.transcribed();
+        assertFalse(voice.wasSilent());
+    }
+
+    @Test
+    public void aCallTakesTheMicrophoneAndGivesItBack() {
+        voice.listen(null, null, 10_000);
+        voice.level(0.3f, 14_000);
+        voice.level(0f, 15_000);
+        assertFalse(voice.isSilent(15_000));
+        // No level at all is no sound either: the stream may have died.
+        assertTrue(voice.isSilent(16_000));
+        voice.level(0.3f, 20_000);
+        assertFalse(voice.isSilent(20_000));
+        voice.stop(20_500);
+        voice.transcribed();
+        assertFalse(voice.wasSilent());
+    }
+
+    @Test
+    public void theNextRecordingStartsAfresh() {
+        voice.listen(null, null, 10_000);
+        voice.stop(15_000);
+        voice.transcribed();
+        assertTrue(voice.wasSilent());
+        voice.listen(null, null, 30_000);
+        assertFalse(voice.isSilent(31_000));
+        voice.level(0.2f, 31_000);
+        voice.stop(32_000);
+        voice.transcribed();
+        assertFalse(voice.wasSilent());
+        voice.transcribed();
+        assertFalse("a text of no known recording", voice.wasSilent());
+    }
+
     // --- A new recording while the last one is transcribed (auto-record) --------------
 
     @Test

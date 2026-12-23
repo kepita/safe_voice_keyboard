@@ -37,11 +37,9 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_
 pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_startRecording(
     env: JNIEnv,
     _class: JClass,
-) {
+) -> jni::sys::jboolean {
     let mut guard = IME_STATE.lock().unwrap();
-    if let Some(state) = guard.as_mut() {
-        voice_session::start_recording(env, state);
-    }
+    guard.as_mut().is_some_and(|state| voice_session::start_recording(env, state)).into()
 }
 
 #[no_mangle]

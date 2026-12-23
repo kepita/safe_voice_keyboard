@@ -94,6 +94,7 @@
     <string name="ime_paste_empty">El portapapeles está vacío</string>
     <string name="ime_need_mic">Sin permiso de micrófono</string>
     <string name="ime_need_mic_hint">Abre la app para concederlo</string>
+    <string name="ime_mic_busy">Quizá una llamada u otra app use el micrófono</string>
     <string name="ime_enter">Intro</string>
     <string name="ime_select_all">Seleccionar todo</string>
     <string name="bg_recording_channel">Grabación en segundo plano</string>
@@ -337,6 +338,7 @@
     <string name="big_speak">Hablar</string>
     <string name="big_listening">Escucho…</string>
     <string name="big_tap_to_stop">Toque para parar</string>
+    <string name="big_no_sound">Sin sonido</string>
     <string name="big_writing">Escribo…</string>
     <string name="big_edit_listening">Diga qué cambiar</string>
     <string name="big_edit_then_tap">y toque Editar</string>

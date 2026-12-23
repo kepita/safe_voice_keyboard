@@ -101,6 +101,7 @@
     <string name="ime_paste_empty">The clipboard is empty</string>
     <string name="ime_need_mic">No microphone permission</string>
     <string name="ime_need_mic_hint">Open the app to grant it</string>
+    <string name="ime_mic_busy">A call or another app may be using the microphone</string>
     <string name="ime_enter">Enter</string>
     <string name="ime_select_all">Select all</string>
     <string name="bg_recording_channel">Background recording</string>
@@ -397,6 +398,7 @@
     <string name="big_speak">Speak</string>
     <string name="big_listening">Listening…</string>
     <string name="big_tap_to_stop">Tap to stop</string>
+    <string name="big_no_sound">No sound</string>
     <string name="big_writing">Writing…</string>
     <string name="big_edit_listening">Say what to change</string>
     <string name="big_edit_then_tap">then tap Edit</string>

@@ -94,6 +94,7 @@
     <string name="ime_paste_empty">A área de transferência está vazia</string>
     <string name="ime_need_mic">Sem permissão de microfone</string>
     <string name="ime_need_mic_hint">Abra o app para concedê-la</string>
+    <string name="ime_mic_busy">Talvez outro app ou uma chamada use o microfone</string>
     <string name="ime_enter">Enter</string>
     <string name="ime_select_all">Selecionar tudo</string>
     <string name="bg_recording_channel">Gravação em segundo plano</string>
@@ -337,6 +338,7 @@
     <string name="big_speak">Falar</string>
     <string name="big_listening">A ouvir…</string>
     <string name="big_tap_to_stop">Toque para parar</string>
+    <string name="big_no_sound">Sem som</string>
     <string name="big_writing">A escrever…</string>
     <string name="big_edit_listening">Diga o que mudar</string>
     <string name="big_edit_then_tap">e toque em Editar</string>

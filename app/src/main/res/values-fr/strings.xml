@@ -94,6 +94,7 @@
     <string name="ime_paste_empty">Le presse-papiers est vide</string>
     <string name="ime_need_mic">Pas d\'autorisation du micro</string>
     <string name="ime_need_mic_hint">Ouvrez l\'application pour l\'accorder</string>
+    <string name="ime_mic_busy">Micro pris par un appel ou une autre appli ?</string>
     <string name="ime_enter">Entrée</string>
     <string name="ime_select_all">Tout sélectionner</string>
     <string name="bg_recording_channel">Enregistrement en arrière-plan</string>
@@ -337,6 +338,7 @@
     <string name="big_speak">Parler</string>
     <string name="big_listening">J\'écoute…</string>
     <string name="big_tap_to_stop">Touchez pour arrêter</string>
+    <string name="big_no_sound">Aucun son</string>
     <string name="big_writing">J\'écris…</string>
     <string name="big_edit_listening">Dites quoi changer</string>
     <string name="big_edit_then_tap">puis touchez Modifier</string>
