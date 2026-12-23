@@ -20,8 +20,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.ContextThemeWrapper;
 import android.os.SystemClock;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -44,13 +42,7 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The message under the Speak key while it waits. */
     private SpeakNote note = SpeakNote.NONE;
-    // "Add a fixed word": the dictated text of this field, the language it
-    // was dictated in, and the dictated letters being replaced
-    // by typed ones (both cleared when the word ends or the edit stops being
-    // a fix). Kept in memory only, never stored or counted.
-    private final TypingFix fix = new TypingFix();
-    private String dictatedLanguage = "en";
-    /** The strip above the keys that offers to add a fixed word. */
+    /** The strip above the keys that offers to add a word ("Add to my words?"), and asks other questions. */
     private FixOfferStrip fixStrip;
 
     private int layoutMode = KeyboardLayouts.VOICE;
@@ -156,6 +148,10 @@ public class RustInputMethodService extends InputMethodService {
     private OutcomeTracker outcomes;
     /** Every change to the text goes through it: it keeps them for Undo. */
     private FieldEditor editor;
+    /** What the keys do to words: Fix on space, the suggestions, learning, "Add to my words?". */
+    private WordKeys wordKeys;
+    /** The word list, learned words and dictionary of the language on the key. */
+    private PhoneWords words;
     // When the last recording stopped (elapsedRealtime), for its timings.
     private long recordingStoppedAt = 0;
     // A stopped dictation (not a voice edit instruction) awaits its transcript.
@@ -170,6 +166,8 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler = new Handler(Looper.getMainLooper());
         outcomes = new OutcomeTracker(this);
         editor = new FieldEditor(SystemClock::uptimeMillis, outcomes::onEdit);
+        words = new PhoneWords(this, () -> bigKeysLanguage);
+        wordKeys = new WordKeys(words, editor, SystemClock::uptimeMillis, new WordKeysHost());
         Log.d(TAG, "Service onCreate");
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm != null) cm.addPrimaryClipChangedListener(clipListener);
@@ -270,178 +268,56 @@ public class RustInputMethodService extends InputMethodService {
     private void deleteBackward() {
         stopReading();
         TextField field = field();
-        if (field != null && spaceFix != null) {
-            // Delete right after the space bar fixed a word: the word as typed comes back.
-            String[] undo = spaceFix;
-            spaceFix = null;
-            CharSequence before = field.before(undo[1].length() + 1);
-            if (before != null && before.toString().equals(undo[1] + " ")) {
-                editor.change(field, EditHistory.Kind.STEP, null, () -> {
-                    field.deleteBefore(undo[1].length() + 1);
-                    field.commit(undo[0]);
-                });
-                return;
-            }
-        }
-        if (field != null) editor.change(field, EditHistory.Kind.DELETE, null, () -> deleteKey(field));
+        if (field != null) wordKeys.delete(field);
     }
 
-    /** One Delete key press: the letter before the cursor, or the selection. */
-    private void deleteKey(TextField field) {
-        fixBeforeDelete(field);
-        if (outcomes.isTracking()) {
-            // Only whether a selection or a space is deleted; the text isn't kept.
-            CharSequence selected = field.selected();
-            CharSequence before = field.before(1);
-            outcomes.onDelete(selected != null && selected.length() > 0,
-                    before != null && before.length() == 1
-                            && Character.isWhitespace(before.charAt(0)));
+    /** What {@link WordKeys} asks of the keyboard, and tells it. */
+    private final class WordKeysHost implements WordKeys.Host {
+        @Override
+        public EditorInfo info() {
+            return getCurrentInputEditorInfo();
         }
-        field.deleteKey();
+
+        @Override
+        public int layout() {
+            return layoutMode;
+        }
+
+        @Override
+        public boolean suggestsOnLetters() {
+            return suggestionsWanted();
+        }
+
+        @Override
+        public boolean canOffer() {
+            return fixStrip != null;
+        }
+
+        @Override
+        public void offer(FixedWords.Offer offer) {
+            fixStrip.show(offer);
+        }
+
+        @Override
+        public void deletes(TextField field) {
+            if (!outcomes.isTracking()) return;
+            // Only whether a selection or a space is deleted; the text isn't kept.
+            String before = field.textBefore(1);
+            outcomes.onDelete(field.hasSelection(), !before.isEmpty() && Character.isWhitespace(before.charAt(0)));
+        }
+
+        @Override
+        public void deletesWord() {
+            outcomes.onDelete(false, false);
+        }
+
+        @Override
+        public void picked(Metrics.Layout layout, Metrics.SuggestKind kind) {
+            Metrics.recordSuggestion(RustInputMethodService.this, layout, kind);
+        }
     }
 
     // --- Add a fixed word ----------------------------------------------------------
-
-    /** True when the field has no text around the cursor at all. */
-    private boolean fieldEmpty() {
-        TextField field = field();
-        if (field == null) return false;
-        CharSequence b = field.before(1);
-        CharSequence a = field.after(1);
-        return (b == null || b.length() == 0) && (a == null || a.length() == 0);
-    }
-
-    private void noteDictation(String text) {
-        fix.noteDictation(text);
-        dictatedLanguage = Languages.current(this);
-    }
-
-    private void fixReset() {
-        fix.reset();
-    }
-
-    /** A fix is under way: dictated text was removed (and maybe letters typed). */
-    private boolean fixPending() {
-        return fix.pending();
-    }
-
-    /** A character (or a selection) is deleted: dictated letters go to the fix, typed ones come off it. */
-    private void fixBeforeDelete(TextField field) {
-        fix.beforeDelete(field, SystemClock.uptimeMillis());
-    }
-
-    /**
-     * A key typed: a letter adds to the fix; anything else (space, mark,
-     * emoji, phrase) ends the word, which may then be offered for the
-     * dictionary: a fix of dictated text, or a new word typed on the keys.
-     */
-    private void fixBeforeType(TextField field, String text) {
-        if (fix.beforeType(field, text, SystemClock.uptimeMillis())) {
-            String typedWord = fix.takeTypedWord();
-            learnFinishedWord(field);
-            // The space (or mark) goes in at the cursor, so what follows it is another word.
-            if (!finishFixWord(-1, true)) offerTypedWord(field, typedWord);
-        }
-    }
-
-    /** A mark typed at the cursor ends the word: learned, and offered as after a space. */
-    private void endWordForMark() {
-        TextField field = field();
-        String typedWord = fix.endTypedWord();
-        learnFinishedWord(field);
-        if (!finishFixWord(-1, true) && field != null) offerTypedWord(field, typedWord);
-    }
-
-    /**
-     * A word typed letter by letter was just finished ({@code typedWord},
-     * still right before the cursor): offered for the dictionary if the
-     * word list and your words don't have it (see {@link FixedWords#typedWord}).
-     */
-    private void offerTypedWord(TextField field, String typedWord) {
-        if (typedWord == null || typedWord.isEmpty() || fixStrip == null || !suggestionsWanted()) return;
-        EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || FieldKind.isRawDictationField(info) || FieldKind.isWebAddressField(info)
-                || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
-            return;
-        }
-        if (!typedWord.equals(wordBeforeCursor(field))) return;
-        String before = field.textBefore(120);
-        offerWord(typedWord,
-                TextRules.contextWords(before.substring(0, Math.max(0, before.length() - typedWord.length()))),
-                false);
-    }
-
-    /**
-     * Offers {@code word} for My words if the word list and your words don't
-     * have it ({@link FixedWords#typedWord}); {@code chosen}: picked as typed
-     * on the bar's left key, so even if it looks like a slip.
-     */
-    private void offerWord(String word, String[] context, boolean chosen) {
-        String language = suggestLanguage();
-        WordSuggest data = language == null ? null : WordSuggest.get(this, language);
-        LearnedWords learned = LearnedWords.peek(this);
-        if (data == null || learned == null || fixStrip == null) return;
-        String typedWord = word;
-        String dictionaryLanguage = bigKeysLanguage;
-        FixedWords.Offer offer;
-        synchronized (learned) {
-            offer = FixedWords.typedWord(FixedWords.lookup(this), data, context[0], context[1], typedWord,
-                    keyLayout(), myWords(),
-                    BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
-                    learned.hiddenNorms(), dictionaryLanguage, chosen);
-        }
-        if (offer != null) fixStrip.show(offer);
-    }
-
-    /**
-     * The word typed over dictated text is finished (a space, a mark, Send,
-     * the cursor moving away): offer it, if {@link FixedWords#decide} says so,
-     * in the language it was dictated in. {@code at} is
-     * where the fix was made when the cursor has moved away since, else -1.
-     */
-    private void finishFixWord(int at) {
-        finishFixWord(at, false);
-    }
-
-    /**
-     * As above; {@code split} when a space or a mark typed at the cursor
-     * ends the word: the text after the cursor is then a word of its own
-     * ("shed|make" → "shared make" is the fix "shared", not "sharedmake").
-     * True if the offer is showing.
-     */
-    private boolean finishFixWord(int at, boolean split) {
-        if (fixStrip == null) {
-            fixReset();
-            return false;
-        }
-        TextField field = field();
-        if (field == null) {
-            fixReset();
-            return false;
-        }
-        TypingFix.Finished done = fix.finish(field, at, split);
-        if (done == null) return false;
-        // The misheard word was counted with the dictation: take that back.
-        if (done.before.endsWith(done.start)) {
-            unlearnHeard(done.before.substring(0, done.before.length() - done.start.length()), done.heard);
-        }
-        String language = dictatedLanguage;
-        FixedWords.Offer offer = FixedWords.decide(this, done.word, done.heard, language, done.nameLike());
-        if (offer == null) return false;
-        fixStrip.show(offer);
-        return true;
-    }
-
-    /** A dictated word replaced: its count (and pair and triple) from the dictation is taken back. */
-    private void unlearnHeard(String before, String heard) {
-        if (heard == null || heard.trim().isEmpty() || heard.trim().contains(" ")) return;
-        String language = suggestLanguage();
-        LearnedWords learned = LearnedWords.peek(this);
-        if (language == null || learned == null || !BigKeysPrefs.learnTyping(this)) return;
-        String[] context = TextRules.contextWords(before);
-        learned.unlearn(language, context[0], context[1], heard.trim());
-        learned.saveSoon(this);
-    }
 
     /** The offer strip, above the keys (Big keys: big, in their language). */
     private void setUpFixStrip(LinearLayout root) {
@@ -476,25 +352,8 @@ public class RustInputMethodService extends InputMethodService {
 
     // --- Word suggestions over the letters (WordSuggest) -----------------------------
 
-    /** What the bar shows now, and the word it was made for. */
-    private List<WordSuggest.Suggestion> suggestions = Collections.emptyList();
-    private String suggestedFor = "";
-    /** The space bar's last fix, {as typed, fixed}, for Delete right after; null otherwise. */
-    private String[] spaceFix;
     private int suggestRetries;
-    private List<String> myWords = Collections.emptyList();
-    private long myWordsStamp = -1;
     private final Runnable refreshSuggestions = this::refreshSuggestions;
-
-    /** The letters of the language on the key (the suggestions tell slips by them). */
-    private KeyLayout keyLayout() {
-        return Languages.layout(this, bigKeysLanguage);
-    }
-
-    /** The word data of the language on the key: English and French have some; others none. */
-    private String suggestLanguage() {
-        return "en".equals(bigKeysLanguage) || "fr".equals(bigKeysLanguage) ? bigKeysLanguage : null;
-    }
 
     /**
      * Why the letters show no suggestions in the field now, in words (for
@@ -502,22 +361,12 @@ public class RustInputMethodService extends InputMethodService {
      */
     private String suggestionsOff(EditorInfo info) {
         if (info == null) return "no field";
-        if (suggestLanguage() == null) return "no word list for " + Languages.name(bigKeysLanguage);
+        if (words.listLanguage() == null) return "no word list for " + Languages.name(bigKeysLanguage);
         if ((info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return "not a text field";
         if ((plainPunctuationField() && !FieldKind.isWebAddressField(info)) || FieldKind.isEmailField(info)) {
             return "an e-mail address or password field";
         }
         return null;
-    }
-
-    /**
-     * Fix on space applies wherever the suggestions show: in a field that
-     * says "no suggestions" (many apps say it on ordinary text, such as
-     * Gemini's prompt box) and in a web address field too, never with
-     * exceptions of its own.
-     */
-    private boolean fixOnSpaceHere() {
-        return BigKeysPrefs.fixOnSpace(this);
     }
 
     /**
@@ -551,30 +400,6 @@ public class RustInputMethodService extends InputMethodService {
                 && FieldKind.suggestsWords(getCurrentInputEditorInfo());
     }
 
-    /** The word right before the cursor ("" if none); null with a selection or inside a word. */
-    private static String wordBeforeCursor(TextField field) {
-        CharSequence selected = field.selected();
-        if (selected != null && selected.length() > 0) return null;
-        CharSequence before = field.before(48);
-        CharSequence after = field.after(1);
-        if (before == null) return null;
-        if (after != null && after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
-        java.util.regex.Matcher m = TextRules.TYPED_WORD.matcher(before);
-        return m.find() ? m.group() : "";
-    }
-
-    /** The last dictation's last word, and the text before the cursor right after it. */
-    private String[] lastSpoken;
-
-    private void rememberSpoken(TextField field) {
-        lastSpoken = null;
-        CharSequence b = field.before(120);
-        if (b == null) return;
-        String before = b.toString();
-        java.util.regex.Matcher m = TextRules.TYPED_WORD.matcher(before.replaceAll("\\s+$", ""));
-        if (m.find()) lastSpoken = new String[]{m.group(), before};
-    }
-
     /** Coalesced: several changes in a row make one new list. */
     private void scheduleSuggestions() {
         if (mainHandler == null) return;
@@ -588,45 +413,6 @@ public class RustInputMethodService extends InputMethodService {
     /** The latest job: an older one's result, arriving late, is dropped. */
     private int suggestGeneration;
 
-    /** What one suggestion job needs (read on the main thread) and what it found. */
-    private static final class SuggestJob {
-        int generation;
-        String language;
-        WordSuggest data;
-        LearnedWords learned;
-        boolean learn;
-        List<String> myWords;
-        java.util.Set<String> hidden;
-        KeyLayout layout;
-        // The letters' bar: the word being typed ("" after a space) and the two words before.
-        boolean letters;
-        String typed = "";
-        String[] context;
-        boolean capital;
-        // The word after the cursor, when typing in the middle of a sentence (else null).
-        String next;
-        // Fix on space: the middle key shows what the space bar puts in.
-        boolean fixOnSpace;
-        boolean nameLike;
-        // The Speak screen's keys: how many, the last dictated word if unchanged, the word before the cursor.
-        boolean speak;
-        int n;
-        String heard;
-        String[] heardContext;
-        String speakWord;
-        String[] speakContext;
-        // A word tapped or selected: other words for it (letters' bar, Speak screen).
-        TouchedWord lettersTouched;
-        TouchedWord speakTouched;
-        // The field takes a capital at a sentence's start (for a touched word there).
-        boolean capitals;
-        // Found:
-        List<WordSuggest.Suggestion> lettersList = Collections.emptyList();
-        List<WordSuggest.Suggestion> speakList = Collections.emptyList();
-        String speakHeardOut;
-        String speakTypedOut;
-    }
-
     /** The Speak screen's keys can show suggestions here: not an address, password, number or no-suggestion field. */
     private boolean speakSuggestionsWanted() {
         return bigKeys != null && layoutMode == KeyboardLayouts.VOICE
@@ -635,227 +421,38 @@ public class RustInputMethodService extends InputMethodService {
 
     private void refreshSuggestions() {
         if (bigKeys == null) return;
-        SuggestJob job = new SuggestJob();
-        job.generation = ++suggestGeneration;
-        TextField field = field();
-        String language = suggestLanguage();
-        job.language = language;
-        boolean waiting = false;
-        boolean wantLetters = suggestionsWanted();
-        boolean wantSpeak = speakSuggestionsWanted();
-        if (field != null && language != null && (wantLetters || wantSpeak)) {
-            WordSuggest data = WordSuggest.get(this, language);
-            LearnedWords learned = LearnedWords.peek(this);
-            if (data == null || learned == null) {
-                waiting = true;
-            } else {
-                job.data = data;
-                job.learned = learned;
-                job.learn = BigKeysPrefs.learnTyping(this);
-                job.myWords = new ArrayList<>(myWords());
-                job.hidden = learned.hiddenNorms();
-                job.layout = keyLayout();
-                String before = field.textBefore(120);
-                String w = wordBeforeCursor(field);
-                CharSequence sel = field.selected();
-                String selected = sel == null ? null : sel.toString();
-                job.capitals = capitalsField();
-                String after = field.textAfter(64);
-                job.next = WordSuggest.wordAfter(after);
-                if (wantLetters && w != null) {
-                    job.letters = true;
-                    job.typed = w;
-                    String upTo = before.substring(0, Math.max(0, before.length() - w.length()));
-                    job.context = TextRules.contextWords(upTo);
-                    // After a space, or at the start: next words, with a capital at a sentence's start.
-                    job.capital = w.isEmpty() && autoCapital();
-                    job.fixOnSpace = fixOnSpaceHere();
-                    job.nameLike = !w.isEmpty() && Character.isUpperCase(w.codePointAt(0))
-                            && !TextRules.atSentenceStart(upTo);
-                } else if (wantLetters) {
-                    // Inside a word, or a word selected: other words for it.
-                    job.lettersTouched = TouchedWord.find(before, selected, after, false);
-                    job.letters = job.lettersTouched != null;
-                }
-                // The Speak screen: a word tapped (also at its end, unless it is being
-                // written or corrected there, or was just dictated) or selected.
-                boolean justDictated = lastSpoken != null && lastSpoken[1].equals(before)
-                        && (selected == null || selected.isEmpty());
-                if (wantSpeak && !justDictated) {
-                    job.speakTouched = TouchedWord.find(before, selected, after,
-                            fix.quiet(SystemClock.uptimeMillis()));
-                }
-                if (job.speakTouched != null) {
-                    job.speak = true;
-                    job.n = languageKeyOffered() ? 5 : 6;
-                } else if (wantSpeak && (sel == null || sel.length() == 0) && !TextRules.atSentenceStart(before)) {
-                    job.speak = true;
-                    job.n = languageKeyOffered() ? 5 : 6;
-                    if (lastSpoken != null && lastSpoken[1].equals(before)) {
-                        String trimmed = before.replaceAll("\\s+$", "");
-                        job.heard = lastSpoken[0];
-                        job.heardContext = TextRules.contextWords(
-                                trimmed.substring(0, trimmed.length() - lastSpoken[0].length()));
-                    }
-                    job.speakWord = w;
-                    String upTo = w == null || w.isEmpty() ? before : before.substring(0, before.length() - w.length());
-                    job.speakContext = TextRules.contextWords(upTo);
-                }
-            }
-        }
-        if (waiting) {
+        int generation = ++suggestGeneration;
+        Suggester.Job job = wordKeys.suggester.read(field(), suggestionsWanted(), speakSuggestionsWanted(),
+                languageKeyOffered() ? 5 : 6, capitalsField(), wordKeys.fixes.resting());
+        if (job.waiting) {
             // Still loading: try again shortly (a few times at most).
             if (suggestRetries++ < 20) mainHandler.postDelayed(refreshSuggestions, 250);
         } else {
             suggestRetries = 0;
         }
         if (!job.letters && !job.speak) {
-            applySuggestions(job);
+            showSuggestions(job);
             return;
         }
         suggestWorker.execute(() -> {
-            computeSuggestions(job);
+            Suggester.work(job);
             mainHandler.post(() -> {
-                if (job.generation == suggestGeneration) applySuggestions(job);
+                if (generation == suggestGeneration) showSuggestions(job);
             });
         });
     }
 
-    /** On the worker: the lists, while the learned words hold still. */
-    private static void computeSuggestions(SuggestJob job) {
-        try {
-            synchronized (job.learned) {
-                LearnedWords.Data mine = job.learn ? job.learned.data(job.language) : null;
-                if (job.lettersTouched != null) {
-                    TouchedWord t = job.lettersTouched;
-                    String[] c = TextRules.contextWords(t.before);
-                    job.lettersList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, WordSuggest.SHOWN,
-                            job.myWords, mine, job.hidden);
-                } else if (job.letters) {
-                    job.lettersList = job.typed.isEmpty()
-                            ? job.data.next(job.context[0], job.context[1], job.next, WordSuggest.SHOWN, job.myWords,
-                                    mine, job.hidden)
-                            : job.data.typing(job.context[0], job.context[1], job.typed, job.next, job.layout,
-                                    job.myWords, mine, job.hidden, WordSuggest.SHOWN);
-                    if (job.fixOnSpace && !job.typed.isEmpty()) {
-                        job.lettersList = SpaceFix.spaceFirst(job.lettersList, job.typed, SpaceFix.spaceWord(job.data,
-                                job.context[0], job.context[1], job.typed, job.next, job.layout, job.myWords, mine,
-                                job.hidden, job.nameLike));
-                    }
-                }
-                if (job.speakTouched != null) {
-                    TouchedWord t = job.speakTouched;
-                    String[] c = TextRules.contextWords(t.before);
-                    job.speakList = job.data.touched(c[0], c[1], t.word, t.next(), job.layout, job.n,
-                            job.myWords, mine, job.hidden);
-                } else if (job.speak) {
-                    List<WordSuggest.Suggestion> list = Collections.emptyList();
-                    if (job.heard != null) {
-                        // Right after a dictation: other words for its last word, if it looks misheard.
-                        list = job.data.spoken(job.heardContext[0], job.heardContext[1], job.heard, job.n,
-                                job.myWords, mine, job.hidden);
-                        if (!list.isEmpty()) job.speakHeardOut = job.heard;
-                    }
-                    if (list.isEmpty()) {
-                        if (job.speakWord != null && !job.speakWord.isEmpty()) {
-                            // A word being written or corrected (letters deleted): finish or fix it,
-                            // as on the letters.
-                            list = job.data.typing(job.speakContext[0], job.speakContext[1], job.speakWord, job.next,
-                                    job.layout, job.myWords, mine, job.hidden, job.n);
-                            job.speakTypedOut = job.speakWord;
-                        } else {
-                            list = job.data.next(job.speakContext[0], job.speakContext[1], job.next, job.n,
-                                    job.myWords, mine, job.hidden);
-                        }
-                    }
-                    job.speakList = list;
-                }
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Suggestions failed", e);
-            job.lettersList = Collections.emptyList();
-            job.speakList = Collections.emptyList();
-        }
-    }
-
-    /** On the main thread: the keys show what the job found. */
-    private void applySuggestions(SuggestJob job) {
+    /** On the main thread: the keys show what was found. */
+    private void showSuggestions(Suggester.Job job) {
         if (bigKeys == null) return;
-        suggestions = job.lettersList;
-        suggestedFor = job.typed;
-        lettersTouched = job.lettersList.isEmpty() ? null : job.lettersTouched;
-        List<String> words = new ArrayList<>();
-        List<Boolean> fixes = new ArrayList<>();
-        for (WordSuggest.Suggestion s : job.lettersList) {
-            String word = TextRules.caseLike(s.word, lettersTouched != null ? lettersTouched.word : job.typed);
-            if (job.capital || startsSentence(lettersTouched, job.capitals)) word = TextRules.upperFirst(word);
-            words.add(word);
-            fixes.add(s.fix);
-        }
+        wordKeys.suggester.show(job);
         // A freshly copied code: the main suggestion, in any field but an e-mail field.
         if (clipOffer != null && !FieldKind.isEmailField(getCurrentInputEditorInfo())) {
-            words.add(0, clipOffer.label);
-            fixes.add(0, false);
+            job.letterWords.add(0, clipOffer.label);
+            job.letterFixes.add(0, false);
         }
-        bigKeys.setSuggestions(words, fixes);
-
-        speakSuggestions = job.speakList;
-        speakHeard = job.speakHeardOut;
-        speakTyped = job.speakTypedOut;
-        speakTouched = job.speakList.isEmpty() ? null : job.speakTouched;
-        List<String> speakWords = new ArrayList<>();
-        List<Boolean> speakFixes = new ArrayList<>();
-        boolean speakCapital = startsSentence(speakTouched, job.capitals);
-        for (WordSuggest.Suggestion s : job.speakList) {
-            String along = speakTouched != null ? speakTouched.word : speakHeard != null ? speakHeard : speakTyped;
-            String word = along != null ? TextRules.caseLike(s.word, along) : s.word;
-            speakWords.add(speakCapital ? TextRules.upperFirst(word) : word);
-            speakFixes.add(speakTouched != null || speakHeard != null || (speakTyped != null && s.fix));
-        }
-        bigKeys.setSpeakSuggestions(speakWords, speakFixes);
-    }
-
-    /** True for a touched word at a sentence's start, in a field that takes capitals there. */
-    private static boolean startsSentence(TouchedWord t, boolean capitals) {
-        return t != null && capitals && TextRules.atSentenceStart(t.before);
-    }
-
-    /** What the Speak screen's reply keys offer now, and for which word (null: next words). */
-    private List<WordSuggest.Suggestion> speakSuggestions = Collections.emptyList();
-    private String speakHeard;
-    /** The word being written or corrected before the cursor, when the keys finish it. */
-    private String speakTyped;
-    /** The word tapped or selected that the keys (Speak screen, letters' bar) offer other words for. */
-    private TouchedWord speakTouched;
-    private TouchedWord lettersTouched;
-
-    /**
-     * A suggestion for a tapped or selected word: it takes the whole word's
-     * place, in one Undo step; a dictated word replaced is taken back from
-     * the learned counts, and "Add to my words?" may follow.
-     */
-    private void replaceTouched(String word, TouchedWord t, Metrics.Layout layout) {
-        TextField field = field();
-        if (field == null) return;
-        // The keys may be a moment behind the cursor.
-        if (!t.stillAt(field, true)) return;
-        stopReading();
-        spaceFix = null;
-        boolean dictatedWord = fix.isDictated(t.word);
-        if (dictatedWord) unlearnHeard(t.before, t.word);
-        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
-            field.batch(() -> t.replace(field, word));
-            learnFinishedWord(field);
-        });
-        fixReset();
-        lastSpoken = null;
-        Metrics.recordSuggestion(this, layout, Metrics.SuggestKind.SPOKEN);
-        if (dictatedWord && fixStrip != null) {
-            String language = dictatedLanguage;
-            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !TextRules.atSentenceStart(t.before);
-            FixedWords.Offer offer = FixedWords.decide(this, word, t.word, language, nameLike);
-            if (offer != null) fixStrip.show(offer);
-        }
+        bigKeys.setSuggestions(job.letterWords, job.letterFixes);
+        bigKeys.setSpeakSuggestions(job.speakWords, job.speakFixes);
     }
 
     /** True while the language key is on the Speak screen (you have more than one language). */
@@ -863,243 +460,30 @@ public class RustInputMethodService extends InputMethodService {
         return Languages.chosen(this).size() > 1;
     }
 
-    /**
-     * A suggestion in the Speak screen's reply keys: it replaces a misheard
-     * word (and the "Add to my words?" offer follows), or comes next. One
-     * Undo step; the word is learned.
-     */
+    /** A suggestion in the Speak screen's reply keys. */
     private void pickSpeakSuggestion(String word) {
         TextField field = field();
         if (field == null) return;
-        if (speakTouched != null) {
-            replaceTouched(word, speakTouched, Metrics.Layout.VOICE);
-            return;
-        }
         stopReading();
-        spaceFix = null;
-        if (speakTyped != null && speakHeard == null) {
-            // Finishing a word being written or corrected: as on the letters
-            // (replaced with a space, one Undo step, the dictionary offer).
-            pickSuggestion(word);
-            return;
-        }
-        String before = field.textBefore(120);
-        String heard = speakHeard;
-        if (heard != null && lastSpoken != null && lastSpoken[1].equals(before)) {
-            int spaces = before.length() - before.replaceAll("\\s+$", "").length();
-            String heardStart = before.substring(0, before.length() - spaces - heard.length());
-            unlearnHeard(heardStart, heard);
-            editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
-                field.deleteBefore(heard.length() + spaces);
-                field.commit(word);
-                learnFinishedWord(field);
-                field.commit(" ");
-            });
-            lastSpoken = null;
-            Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.SPOKEN);
-            String language = dictatedLanguage;
-            String trimmed = before.replaceAll("\\s+$", "");
-            String start = trimmed.substring(0, trimmed.length() - heard.length());
-            boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !TextRules.atSentenceStart(start);
-            FixedWords.Offer offer = FixedWords.decide(this, word, heard, language, nameLike);
-            if (offer != null && fixStrip != null) fixStrip.show(offer);
-            return;
-        }
-        String text = TextRules.nextWord(before, word);
-        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
-            field.commit(text);
-            learnFinishedWord(field);
-            field.commit(" ");
-        });
-        Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.NEXT);
+        wordKeys.pickOnSpeakScreen(field, word);
     }
 
-    /** The dictionary's own words (My words), read again only when the dictionary changes. */
-    private List<String> myWords() {
-        java.io.File f = new java.io.File(getFilesDir(), Dictionary.FILE);
-        long stamp = f.exists() ? f.lastModified() ^ (f.length() << 20) : 0;
-        if (stamp != myWordsStamp) {
-            myWordsStamp = stamp;
-            List<String> list = new ArrayList<>();
-            if (stamp != 0) {
-                for (Dictionary.Word w : Dictionary.load(this).words) {
-                    if (w.word != null && !w.word.trim().isEmpty()) list.add(w.word.trim());
-                }
-            }
-            myWords = list;
-        }
-        return myWords;
-    }
-
-    /**
-     * What the space bar puts in place of {@code typed}, the word before
-     * the cursor ({@link SpaceFix#spaceWord}); null to leave it. The bar's
-     * middle key shows the same ({@link SpaceFix#spaceFirst}).
-     * Worked out now, so a space typed right after the last letter doesn't
-     * miss the fix while the bar's list is still on its way.
-     */
-    private WordSuggest.Suggestion confidentFix(TextField field, String typed) {
-        if (typed == null || typed.isEmpty()) return null;
-        String language = suggestLanguage();
-        WordSuggest data = language == null ? null : WordSuggest.get(this, language);
-        LearnedWords learned = LearnedWords.peek(this);
-        // Still loading: no fix rather than a fix of one of your own words.
-        if (data == null || learned == null) return null;
-        String before = field.textBefore(120);
-        String upTo = before.endsWith(typed) ? before.substring(0, before.length() - typed.length()) : before;
-        String[] context = TextRules.contextWords(upTo);
-        boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !TextRules.atSentenceStart(upTo);
-        String next = WordSuggest.wordAfter(field.textAfter(64));
-        synchronized (learned) {
-            return SpaceFix.spaceWord(data, context[0], context[1], typed, next, keyLayout(),
-                    myWords(), BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
-                    learned.hiddenNorms(), nameLike);
-        }
-    }
-
-    /** Words are learned here: a text field that isn't for an address, a password, numbers or incognito. */
-    private boolean learningAllowed() {
-        if (!BigKeysPrefs.learnTyping(this) || suggestLanguage() == null) return false;
-        EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || plainPunctuationField() || FieldKind.isEmailField(info)) return false;
-        if (FieldKind.isRawDictationField(info)) return false;
-        return (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
-    }
-
-    /** The text before the cursor when a word was last learned: each word counts once. */
-    private String lastLearned;
-
-    /** A word just finished (a space, a mark, Send, a suggestion): counted, with the words before it. */
-    private void learnFinishedWord(TextField field) {
-        if (field == null || !learningAllowed()) return;
-        CharSequence b = field.before(120);
-        if (b == null) return;
-        String before = b.toString();
-        if (before.equals(lastLearned)) return;
-        java.util.regex.Matcher m = TextRules.ANY_WORD.matcher(before);
-        String word = null;
-        int start = 0;
-        while (m.find()) {
-            if (m.end() == before.length()) {
-                word = m.group();
-                start = m.start();
-            }
-        }
-        if (word == null) return;
-        lastLearned = before;
-        String[] context = TextRules.contextWords(before.substring(0, start));
-        learnOne(context[0], context[1], word);
-    }
-
-    /** A dictation's words, after the text that was before it. */
-    private void learnText(String before, String text) {
-        if (!learningAllowed()) return;
-        String[] context = TextRules.contextWords(before);
-        String p2 = context[0];
-        String p1 = context[1];
-        java.util.regex.Matcher m = TextRules.WORD_OR_END.matcher(text);
-        while (m.find()) {
-            if (m.group(2) != null) {
-                p2 = "";
-                p1 = "^";
-                continue;
-            }
-            learnOne(p2, p1, m.group(1));
-            p2 = p1;
-            p1 = LearnedWords.lower(m.group(1));
-        }
-    }
-
-    private void learnOne(String p2, String p1, String word) {
-        String language = suggestLanguage();
-        LearnedWords learned = LearnedWords.peek(this);
-        if (language == null || learned == null) return;
-        WordSuggest data = WordSuggest.get(this, language);
-        List<String> mine = myWords();
-        learned.learn(language, p2, p1, word, "^".equals(p1), w -> {
-            if (data != null && data.knows(w)) return true;
-            for (String d : mine) if (d.equalsIgnoreCase(w)) return true;
-            return false;
-        });
-        learned.saveSoon(this);
-    }
-
-    /** True if the tapped word was shown as fixing a slip (rather than finishing the word). */
-    private boolean fixPicked(String word) {
-        String n = WordSuggest.norm(word.trim());
-        for (WordSuggest.Suggestion s : layoutMode == KeyboardLayouts.VOICE ? speakSuggestions : suggestions) {
-            if (WordSuggest.norm(s.word).equals(n) || n.endsWith(WordSuggest.norm(s.word))) return s.fix;
-        }
-        return false;
-    }
-
-    /** A suggestion tapped: it replaces the word being typed, then a space (one Undo step). */
+    /** A suggestion over the letters: a copied code, or a word. */
     private void pickSuggestion(String word) {
         if (clipOffer != null && word.equals(clipOffer.label) && layoutMode == KeyboardLayouts.LETTERS) {
             useClipOffer();
             return;
         }
-        if (lettersTouched != null && layoutMode == KeyboardLayouts.LETTERS) {
-            replaceTouched(word, lettersTouched, Metrics.Layout.LETTERS);
-            return;
-        }
         TextField field = field();
         if (field == null) return;
         stopReading();
-        String typed = wordBeforeCursor(field);
-        if (typed == null) return;
-        CharSequence after = field.after(1);
-        boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
-        // The word as typed, picked on the left key over the space bar's word: a new word, offered for My words.
-        String[] asTyped = null;
-        if (!typed.isEmpty() && word.equals(typed) && fixOnSpaceHere() && suggestionsWanted()) {
-            String before = field.textBefore(120);
-            asTyped = TextRules.contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
-        }
-        spaceFix = null;
-        // A next word: apart from the word before it.
-        String text = typed.isEmpty() ? TextRules.nextWord(field.textBefore(1), word) : word;
-        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
-            prepareFixForPick(typed, word);
-            if (!typed.isEmpty()) field.deleteBefore(typed.length());
-            field.commit(text);
-            // The word is finished: if it fixed a dictated word, the dictionary offer follows.
-            fixBeforeType(field, " ");
-            if (!spaceFollows) field.commit(" ");
-        });
-        Metrics.recordSuggestion(this, layoutMode == KeyboardLayouts.VOICE ? Metrics.Layout.VOICE : Metrics.Layout.LETTERS,
-                typed.isEmpty() ? Metrics.SuggestKind.NEXT : fixPicked(word) ? Metrics.SuggestKind.FIX
-                        : Metrics.SuggestKind.COMPLETE);
-        if (asTyped != null) offerWord(typed, asTyped, true);
+        wordKeys.pick(field, word);
     }
 
-    /**
-     * A fix of dictated text is under way and the typed letters are about
-     * to become {@code word}: the fix records the word's letters instead,
-     * so the dictionary offer sees the finished word.
-     */
-    private void prepareFixForPick(String typed, String word) {
-        fix.prepareForPick(typed, word, SystemClock.uptimeMillis());
-    }
-
-    /** The last word before the cursor, with the spaces around it; or the selection. */
+    /** Delete held: a word at a time. */
     private void deleteLastWord() {
         TextField field = field();
-        if (field == null) return;
-        if (field.hasSelection()) {
-            editor.change(field, EditHistory.Kind.HOLD, null, () -> deleteKey(field));
-            return;
-        }
-        CharSequence before = field.before(200);
-        if (before == null || before.length() == 0) return;
-        java.util.regex.Matcher m = TextRules.LAST_WORD.matcher(before);
-        if (m.find()) {
-            // A dictated word deleted whole: what's typed next may be its fix.
-            fix.startOver(before.subSequence(m.start(), before.length()).toString().replaceAll("\\s+$", ""),
-                    SystemClock.uptimeMillis());
-            outcomes.onDelete(false, false);
-            editor.change(field, EditHistory.Kind.HOLD, null, () -> field.deleteBefore(before.length() - m.start()));
-        }
+        if (field != null) wordKeys.deleteWord(field);
     }
 
     /** Any typing or action stops reading aloud. */
@@ -1143,8 +527,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void pressEnter() {
         stopReading();
-        learnFinishedWord(field());
-        finishFixWord(-1);
+        wordKeys.finishWord(field());
         rememberEmailAddresses();
         TextField field = field();
         if (field != null) {
@@ -1345,7 +728,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void beginRecording() {
         stopReading();
-        finishFixWord(-1);
+        wordKeys.fixes.finish(field(), -1);
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
         refreshBigKeys();
@@ -1384,7 +767,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onWindowHidden();
         windowVisible = false;
         stopReading();
-        fixReset();
+        wordKeys.fixes.reset();
         if (fixStrip != null) fixStrip.hide();
         if (bigKeys != null) bigKeys.onHidden();
         if (abPanel != null) abPanel.hide();
@@ -1421,7 +804,7 @@ public class RustInputMethodService extends InputMethodService {
         // Another field: its dictations are its own.
         if (!restarting) {
             editor.forget();
-            fix.clearField();
+            wordKeys.fixes.clearField();
             if (fixStrip != null) fixStrip.hide();
         }
         inputActive = FieldKind.isTextEditor(attribute);
@@ -1430,7 +813,7 @@ public class RustInputMethodService extends InputMethodService {
         if (restarting && attribute != null && attribute.initialSelStart == 0
                 && attribute.initialSelEnd == 0) {
             // Sent with the app's own button: a fixed word just before still counts.
-            if (fixPending()) finishFixWord(0);
+            wordKeys.fixes.fieldRestarted(field());
             checkFieldEmptied();
         }
     }
@@ -1455,14 +838,9 @@ public class RustInputMethodService extends InputMethodService {
         // Developer mode: what this field asks of keyboards.
         if (!restarting) showFieldInfo(info);
         inputActive = true;
-        spaceFix = null;
-        lastSpoken = null;
+        wordKeys.opened();
         // The word list loads in the background, ready for the first letter.
-        String suggestLanguage = suggestLanguage();
-        if (suggestLanguage != null) {
-            WordSuggest.get(this, suggestLanguage);
-            LearnedWords.preload(this);
-        }
+        words.load();
         // A language model may have been imported since the keyboard was built.
         updateCleanupKey();
         // Load the language model now, so the clean-up after a dictation
@@ -1646,7 +1024,7 @@ public class RustInputMethodService extends InputMethodService {
      * every field with the setting turned off.
      */
     private void typePunctuation(String mark) {
-        endWordForMark();
+        wordKeys.fixes.endWord(field());
         TextField field = field();
         if (field == null) return;
         if (plainPunctuationField() || !AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP)) {
@@ -1705,12 +1083,12 @@ public class RustInputMethodService extends InputMethodService {
             commitKey(emoji);
             return;
         }
-        spaceFix = null;
+        wordKeys.forgetSlip();
         boolean spaceAfter = AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP);
         EmojiSpacing.Edit edit = EmojiSpacing.place(field.textBefore(32), field.textAfter(1), emoji, spaceAfter);
         editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.KEY, () -> {
             // The word before is finished: learned, and maybe offered for the dictionary.
-            fixBeforeType(field, emoji);
+            wordKeys.fixes.beforeType(field, emoji);
             field.batch(() -> {
                 if (edit.delete > 0) field.deleteBefore(edit.delete);
                 field.commit(edit.text);
@@ -1825,28 +1203,7 @@ public class RustInputMethodService extends InputMethodService {
         stopReading();
         TextField field = field();
         if (field == null) return;
-        spaceFix = null;
-        if (" ".equals(text) && fixOnSpaceHere() && suggestionsWanted()) {
-            String typed = wordBeforeCursor(field);
-            WordSuggest.Suggestion slip = confidentFix(field, typed);
-            if (slip != null) {
-                // The slip and its fix are one step for Undo; Delete right after puts it back.
-                String fixed = TextRules.caseLike(slip.word, typed);
-                editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.KEY, () -> {
-                    prepareFixForPick(typed, fixed);
-                    field.deleteBefore(typed.length());
-                    field.commit(fixed);
-                    fixBeforeType(field, text);
-                    field.commit(text);
-                });
-                spaceFix = new String[]{typed, fixed};
-                return;
-            }
-        }
-        editor.change(field, kind, Metrics.Edit.KEY, () -> {
-            fixBeforeType(field, text);
-            field.commit(text);
-        });
+        wordKeys.type(field, text, kind);
     }
 
     // --- Big keys ---------------------------------------------------------------
@@ -1932,7 +1289,7 @@ public class RustInputMethodService extends InputMethodService {
             typePunctuation(mark);
             return;
         }
-        endWordForMark();
+        wordKeys.fixes.endWord(field());
         TextField field = field();
         if (field == null) return;
         editor.change(field, EditHistory.Kind.TYPING, Metrics.Edit.KEY, () -> field.batch(() -> {
@@ -2228,7 +1585,7 @@ public class RustInputMethodService extends InputMethodService {
         TextField field = field();
         if (o == null || field == null) return;
         stopReading();
-        spaceFix = null;
+        wordKeys.forgetSlip();
         editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.PASTE, () -> field.commit(o.text));
         dismissClip(o);
     }
@@ -2298,7 +1655,7 @@ public class RustInputMethodService extends InputMethodService {
         TextField field = field();
         if (field == null) return;
         outcomes.onUndo(redo);
-        if (editor.undo(field, redo)) fixReset();
+        if (editor.undo(field, redo)) wordKeys.fixes.reset();
     }
 
     private void openSettings() {
@@ -2896,21 +2253,7 @@ public class RustInputMethodService extends InputMethodService {
                                   int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
-        // The cursor moved without a key (a tap elsewhere): the next letters are another word.
-        if (fix.quiet(SystemClock.uptimeMillis())) fix.moved();
-        if (fixPending()) {
-            if (fix.quiet(SystemClock.uptimeMillis())) {
-                // The cursor moved without a key (a tap elsewhere): the fixed word is finished.
-                finishFixWord(oldSelStart);
-            } else if (newSelStart == 0 && newSelEnd == 0 && fieldEmpty()) {
-                // The app sent the text with its own button and emptied the field.
-                finishFixWord(oldSelStart);
-            } else if (newSelStart == newSelEnd) {
-                // The fix's own edit: keep the text as it now is.
-                TextField snapIc = field();
-                if (snapIc != null) fix.snapshot(snapIc);
-            }
-        }
+        wordKeys.fixes.selectionChanged(field(), oldSelStart, newSelStart, newSelEnd);
         // The address being written: its check and endings.
         if (bigKeys != null && FieldKind.isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
         // A new sentence (or an emptied field): a capital comes next.
@@ -3158,10 +2501,7 @@ public class RustInputMethodService extends InputMethodService {
             field.commit(text);
         });
         if (!FieldKind.isRawDictationField(info) && !FieldKind.isEmailField(info)) {
-            noteDictation(committed);
-            // Dictated words are your words too: counted for the suggestions.
-            learnText(learnBefore, committed);
-            rememberSpoken(field);
+            wordKeys.dictated(field, learnBefore, committed, Languages.current(this));
         }
         return committed.length();
     }

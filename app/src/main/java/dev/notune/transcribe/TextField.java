@@ -37,6 +37,17 @@ interface TextField extends EditHistory.Field {
         return s != null && s.length() > 0;
     }
 
+    /** The word right before the cursor ("" if none); null with a selection or inside a word. */
+    default String wordBeforeCursor() {
+        if (hasSelection()) return null;
+        CharSequence before = before(48);
+        CharSequence after = after(1);
+        if (before == null) return null;
+        if (after != null && after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
+        java.util.regex.Matcher m = TextRules.TYPED_WORD.matcher(before);
+        return m.find() ? m.group() : "";
+    }
+
     /** The whole text, or null if the field can't tell. */
     CharSequence whole();
 
