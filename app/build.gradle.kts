@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // - every build of that feature gets the next PATCH (0.4.0, 0.4.1, …).
 // Raise PATCH for each build that goes to the phone. A release is a tag
 // v<this version> on a commit with this version.
-val appVersion = "0.30.11"
+val appVersion = "0.30.12"
 
 val appVersionName: String = appVersion
 

@@ -18,6 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -76,8 +77,8 @@ final class LlmEngine {
             + "it. Reply with the cleaned text only, without quotes or comments.";
 
     /**
-     * Second Auto Fix instructions, B, for the debug A/B mode (see
-     * {@link #cleanUpAb}): reword and summarize, keeping each part's language.
+     * Second Auto Fix instructions, B, for the A/B mode of developer mode (see
+     * {@link Request#fixB}): reword and summarize, keeping each part's language.
      * Tested on Gemma 4 E2B and Qwen3.5 2B: the earlier wording ("keep each
      * part in the language it was said in") let Gemma translate French into
      * English; naming a language ("French stays French") made Qwen translate
@@ -301,87 +302,121 @@ final class LlmEngine {
         });
     }
 
-    /** Cleans up {@code text} with the selected model. */
-    static void cleanUp(Context context, String text, Callback callback) {
-        run(context, text, callback);
+    /**
+     * Something asked of the model about a text: an Auto Fix (A or, with the
+     * second instructions, B), or a voice edit; and which answers to it are
+     * no good.
+     */
+    static final class Request {
+        private final String text;
+        /** The spoken instruction of a voice edit; null for an Auto Fix. */
+        private final String spoken;
+        /** The instructions to the model, read when it is asked. */
+        private final Function<Context, String> instructions;
+
+        private Request(String text, String spoken, Function<Context, String> instructions) {
+            this.text = text;
+            this.spoken = spoken;
+            this.instructions = instructions;
+        }
+
+        /** Auto Fix. */
+        static Request fix(String text) {
+            return new Request(text, null, LlmEngine::prompt);
+        }
+
+        /** Auto Fix with the second instructions, B ({@link #DEFAULT_PROMPT_B}). */
+        static Request fixB(String text) {
+            return new Request(text, null, LlmEngine::promptB);
+        }
+
+        /** The voice edit key: applies a spoken instruction to the text. */
+        static Request edit(String text, String spoken) {
+            return new Request(text, spoken, LlmEngine::editPrompt);
+        }
+
+        /**
+         * False for an answer that isn't used: an empty one, a fix that is
+         * about the instructions ({@code system}, as the model got them)
+         * instead of the text, or an edit far too long.
+         */
+        boolean accepts(String system, String answer) {
+            if (answer == null || answer.trim().isEmpty()) return false;
+            return spoken != null ? isPlausibleEdit(text, answer) : !echoesInstructions(system, text, answer);
+        }
+
+        /**
+         * Runs it, on the worker. A voice edit gets the text first and the
+         * instruction last: the model follows it best there.
+         */
+        private Result run(Context context) throws Exception {
+            String system;
+            Result result;
+            if (spoken == null) {
+                String own = instructions.apply(context);
+                system = withDictionary(context, own, text);
+                result = runCleanup(context, text, true, own);
+            } else {
+                system = withDictionary(context, instructions.apply(context), text + "\n" + spoken);
+                result = runPrompt(context, system, "Text:\n" + text + "\n\nInstruction: " + spoken,
+                        Math.max(64, Math.min(1500, text.length() / 2 + 128)), true);
+            }
+            if (accepts(system, result.text)) return result;
+            Log.w(TAG, "An answer that isn't used");
+            // Its times still count.
+            return new Result(null, nativeStats(), result.dictFixes);
+        }
     }
 
-    /** A/B results, on the main thread: {@code b} false for A; one of the two is non-null. */
-    interface AbListener {
-        void onResult(boolean b, Result result, Exception error);
+    /** Hears of the answers, on the main thread. */
+    interface Answers {
+        /**
+         * The answer to request {@code i}. {@code result}'s text is null for
+         * one that isn't used ({@link Request#accepts}); with an
+         * {@code error} there is no result.
+         */
+        void onAnswer(int i, Result result, Exception error);
     }
 
     /**
-     * Debug A/B mode: cleans up {@code text} with the Auto Fix instructions
-     * (A), then with the second instructions (B), reporting each as soon as
-     * it is done. One request at a time: B starts when A is done. Setting the
-     * returned flag (and calling {@link #cancel}) stops what's left.
+     * Asks for an answer to each request, one after the other, reporting
+     * each as soon as it is done. Running what it returns stops what is left.
      */
-    static AtomicBoolean cleanUpAb(Context context, String text, AbListener listener) {
+    static Runnable ask(Context context, Answers answers, Request... requests) {
         Context app = context.getApplicationContext();
         AtomicBoolean stop = new AtomicBoolean(false);
+        AtomicBoolean done = new AtomicBoolean(false);
         MAIN.removeCallbacks(UNLOAD);
         WORKER.execute(() -> {
-            for (int i = 0; i < 2 && !stop.get(); i++) {
-                boolean b = i == 1;
+            for (int i = 0; i < requests.length && !stop.get(); i++) {
                 Result result = null;
                 Exception error = null;
                 try {
-                    String instructions = b ? promptB(app) : prompt(app);
-                    result = runCleanup(app, text, true, instructions);
-                    if (echoesInstructions(withDictionary(app, instructions, text), text, result.text)) {
-                        // The model wrote about its instructions instead of the
-                        // text: the card shows it failed.
-                        Log.w(TAG, "A/B clean-up " + (b ? "B" : "A") + " echoed its instructions");
-                        result = new Result(null, nativeStats(), result.dictFixes);
-                    }
+                    result = requests[i].run(app);
                 } catch (Exception e) {
-                    Log.w(TAG, "A/B clean-up failed", e);
+                    Log.w(TAG, "The language model failed", e);
                     error = e;
                 }
+                int index = i;
                 Result r = result;
                 Exception err = error;
                 MAIN.post(() -> {
-                    if (!stop.get()) listener.onResult(b, r, err);
+                    if (!stop.get()) answers.onAnswer(index, r, err);
                 });
             }
+            done.set(true);
             MAIN.removeCallbacks(UNLOAD);
             MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
         });
-        return stop;
+        return () -> {
+            stop.set(true);
+            if (!done.get()) cancel();
+        };
     }
 
     /** The model's time for a request, without loading the model: reading plus writing. */
     static double modelSecs(Result r) {
         return r == null ? 0 : r.promptSecs + r.answerSecs;
-    }
-
-    /**
-     * Applies a spoken {@code instruction} to {@code text} (the voice edit
-     * key). The text comes first and the instruction last: the model follows
-     * it best there.
-     */
-    static void edit(Context context, String text, String instruction, Callback callback) {
-        Context app = context.getApplicationContext();
-        MAIN.removeCallbacks(UNLOAD);
-        WORKER.execute(() -> {
-            Result result = null;
-            Exception error = null;
-            try {
-                result = runPrompt(app,
-                        withDictionary(app, editPrompt(app), text + "\n" + instruction),
-                        "Text:\n" + text + "\n\nInstruction: " + instruction,
-                        Math.max(64, Math.min(1500, text.length() / 2 + 128)), true);
-            } catch (Exception e) {
-                Log.w(TAG, "Voice edit failed", e);
-                error = e;
-            }
-            Result r = result;
-            Exception err = error;
-            MAIN.post(() -> callback.onDone(r, err));
-            MAIN.removeCallbacks(UNLOAD);
-            MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
-        });
     }
 
     /**
@@ -425,7 +460,8 @@ final class LlmEngine {
         });
     }
 
-    private static void run(Context context, String text, Callback callback) {
+    /** Cleans up {@code text} with the selected model: the answer as it is, whatever it is (the Test box). */
+    static void cleanUp(Context context, String text, Callback callback) {
         Context app = context.getApplicationContext();
         MAIN.removeCallbacks(UNLOAD);
         long queuedAt = android.os.SystemClock.elapsedRealtime();
