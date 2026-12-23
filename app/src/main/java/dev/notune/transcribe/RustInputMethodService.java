@@ -233,6 +233,12 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
+    /** The text field the keyboard is in, or null. */
+    private TextField field() {
+        InputConnection ic = getCurrentInputConnection();
+        return ic == null ? null : TextField.of(ic);
+    }
+
     /** The Speak key: starts a recording, or stops the running one. */
     private void onSpeakKey() {
         if (!speakEnabled && !isRecording) return;
@@ -260,50 +266,49 @@ public class RustInputMethodService extends InputMethodService {
 
     private void deleteBackward() {
         stopReading();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null && spaceFix != null) {
+        TextField field = field();
+        if (field != null && spaceFix != null) {
             // Delete right after the space bar fixed a word: the word as typed comes back.
             String[] undo = spaceFix;
             spaceFix = null;
-            CharSequence before = ic.getTextBeforeCursor(undo[1].length() + 1, 0);
+            CharSequence before = field.before(undo[1].length() + 1);
             if (before != null && before.toString().equals(undo[1] + " ")) {
-                historyBefore(ic, EditHistory.Kind.STEP);
-                ic.deleteSurroundingText(undo[1].length() + 1, 0);
-                ic.commitText(undo[0], 1);
-                historyAfter(ic, EditHistory.Kind.STEP);
+                historyBefore(field, EditHistory.Kind.STEP);
+                field.deleteBefore(undo[1].length() + 1);
+                field.commit(undo[0]);
+                historyAfter(field, EditHistory.Kind.STEP);
                 return;
             }
         }
-        if (ic != null) {
-            historyBefore(ic, EditHistory.Kind.DELETE);
-            deleteKey(ic);
-            historyAfter(ic, EditHistory.Kind.DELETE);
+        if (field != null) {
+            historyBefore(field, EditHistory.Kind.DELETE);
+            deleteKey(field);
+            historyAfter(field, EditHistory.Kind.DELETE);
         }
     }
 
     /** One Delete key press: the letter before the cursor, or the selection. */
-    private void deleteKey(InputConnection ic) {
-        fixBeforeDelete(ic);
+    private void deleteKey(TextField field) {
+        fixBeforeDelete(field);
         if (outcomes.isTracking()) {
             // Only whether a selection or a space is deleted; the text isn't kept.
-            CharSequence selected = ic.getSelectedText(0);
-            CharSequence before = ic.getTextBeforeCursor(1, 0);
+            CharSequence selected = field.selected();
+            CharSequence before = field.before(1);
             outcomes.onDelete(selected != null && selected.length() > 0,
                     before != null && before.length() == 1
                             && Character.isWhitespace(before.charAt(0)));
         }
-        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL));
-        ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL));
+        field.deleteKey();
     }
 
     // --- Add a fixed word ----------------------------------------------------------
 
     /** True when the field has no text around the cursor at all. */
     private boolean fieldEmpty() {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return false;
-        CharSequence b = ic.getTextBeforeCursor(1, 0);
-        CharSequence a = ic.getTextAfterCursor(1, 0);
+        TextField field = field();
+        if (field == null) return false;
+        CharSequence b = field.before(1);
+        CharSequence a = field.after(1);
         return (b == null || b.length() == 0) && (a == null || a.length() == 0);
     }
 
@@ -322,8 +327,8 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** A character (or a selection) is deleted: dictated letters go to the fix, typed ones come off it. */
-    private void fixBeforeDelete(InputConnection ic) {
-        fix.beforeDelete(TextField.of(ic), SystemClock.uptimeMillis());
+    private void fixBeforeDelete(TextField field) {
+        fix.beforeDelete(field, SystemClock.uptimeMillis());
     }
 
     /**
@@ -331,21 +336,21 @@ public class RustInputMethodService extends InputMethodService {
      * emoji, phrase) ends the word, which may then be offered for the
      * dictionary: a fix of dictated text, or a new word typed on the keys.
      */
-    private void fixBeforeType(InputConnection ic, String text) {
-        if (fix.beforeType(TextField.of(ic), text, SystemClock.uptimeMillis())) {
+    private void fixBeforeType(TextField field, String text) {
+        if (fix.beforeType(field, text, SystemClock.uptimeMillis())) {
             String typedWord = fix.takeTypedWord();
-            learnFinishedWord(ic);
+            learnFinishedWord(field);
             // The space (or mark) goes in at the cursor, so what follows it is another word.
-            if (!finishFixWord(-1, true)) offerTypedWord(ic, typedWord);
+            if (!finishFixWord(-1, true)) offerTypedWord(field, typedWord);
         }
     }
 
     /** A mark typed at the cursor ends the word: learned, and offered as after a space. */
     private void endWordForMark() {
-        InputConnection ic = getCurrentInputConnection();
+        TextField field = field();
         String typedWord = fix.endTypedWord();
-        learnFinishedWord(ic);
-        if (!finishFixWord(-1, true) && ic != null) offerTypedWord(ic, typedWord);
+        learnFinishedWord(field);
+        if (!finishFixWord(-1, true) && field != null) offerTypedWord(field, typedWord);
     }
 
     /**
@@ -353,16 +358,15 @@ public class RustInputMethodService extends InputMethodService {
      * still right before the cursor): offered for the dictionary if the
      * word list and your words don't have it (see {@link FixedWords#typedWord}).
      */
-    private void offerTypedWord(InputConnection ic, String typedWord) {
+    private void offerTypedWord(TextField field, String typedWord) {
         if (typedWord == null || typedWord.isEmpty() || fixStrip == null || !suggestionsWanted()) return;
         EditorInfo info = getCurrentInputEditorInfo();
         if (info == null || FieldKind.isRawDictationField(info) || FieldKind.isWebAddressField(info)
                 || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
             return;
         }
-        if (!typedWord.equals(wordBeforeCursor(ic))) return;
-        CharSequence b = ic.getTextBeforeCursor(120, 0);
-        String before = b == null ? "" : b.toString();
+        if (!typedWord.equals(wordBeforeCursor(field))) return;
+        String before = field.textBefore(120);
         offerWord(typedWord,
                 TextRules.contextWords(before.substring(0, Math.max(0, before.length() - typedWord.length()))),
                 false);
@@ -411,12 +415,12 @@ public class RustInputMethodService extends InputMethodService {
             fixReset();
             return false;
         }
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) {
+        TextField field = field();
+        if (field == null) {
             fixReset();
             return false;
         }
-        TypingFix.Finished done = fix.finish(TextField.of(ic), at, split);
+        TypingFix.Finished done = fix.finish(field, at, split);
         if (done == null) return false;
         // The misheard word was counted with the dictation: take that back.
         if (done.before.endsWith(done.start)) {
@@ -549,11 +553,11 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** The word right before the cursor ("" if none); null with a selection or inside a word. */
-    private static String wordBeforeCursor(InputConnection ic) {
-        CharSequence selected = ic.getSelectedText(0);
+    private static String wordBeforeCursor(TextField field) {
+        CharSequence selected = field.selected();
         if (selected != null && selected.length() > 0) return null;
-        CharSequence before = ic.getTextBeforeCursor(48, 0);
-        CharSequence after = ic.getTextAfterCursor(1, 0);
+        CharSequence before = field.before(48);
+        CharSequence after = field.after(1);
         if (before == null) return null;
         if (after != null && after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
         java.util.regex.Matcher m = TextRules.TYPED_WORD.matcher(before);
@@ -563,9 +567,9 @@ public class RustInputMethodService extends InputMethodService {
     /** The last dictation's last word, and the text before the cursor right after it. */
     private String[] lastSpoken;
 
-    private void rememberSpoken(InputConnection ic) {
+    private void rememberSpoken(TextField field) {
         lastSpoken = null;
-        CharSequence b = ic.getTextBeforeCursor(120, 0);
+        CharSequence b = field.before(120);
         if (b == null) return;
         String before = b.toString();
         java.util.regex.Matcher m = TextRules.TYPED_WORD.matcher(before.replaceAll("\\s+$", ""));
@@ -634,13 +638,13 @@ public class RustInputMethodService extends InputMethodService {
         if (bigKeys == null) return;
         SuggestJob job = new SuggestJob();
         job.generation = ++suggestGeneration;
-        InputConnection ic = getCurrentInputConnection();
+        TextField field = field();
         String language = suggestLanguage();
         job.language = language;
         boolean waiting = false;
         boolean wantLetters = suggestionsWanted();
         boolean wantSpeak = speakSuggestionsWanted();
-        if (ic != null && language != null && (wantLetters || wantSpeak)) {
+        if (field != null && language != null && (wantLetters || wantSpeak)) {
             WordSuggest data = WordSuggest.get(this, language);
             LearnedWords learned = LearnedWords.peek(this);
             if (data == null || learned == null) {
@@ -652,14 +656,12 @@ public class RustInputMethodService extends InputMethodService {
                 job.myWords = new ArrayList<>(myWords());
                 job.hidden = learned.hiddenNorms();
                 job.layout = keyLayout();
-                CharSequence b = ic.getTextBeforeCursor(120, 0);
-                String before = b == null ? "" : b.toString();
-                String w = wordBeforeCursor(ic);
-                CharSequence sel = ic.getSelectedText(0);
+                String before = field.textBefore(120);
+                String w = wordBeforeCursor(field);
+                CharSequence sel = field.selected();
                 String selected = sel == null ? null : sel.toString();
                 job.capitals = capitalsField();
-                CharSequence a = ic.getTextAfterCursor(64, 0);
-                String after = a == null ? "" : a.toString();
+                String after = field.textAfter(64);
                 job.next = WordSuggest.wordAfter(after);
                 if (wantLetters && w != null) {
                     job.letters = true;
@@ -834,25 +836,22 @@ public class RustInputMethodService extends InputMethodService {
      * the learned counts, and "Add to my words?" may follow.
      */
     private void replaceTouched(String word, TouchedWord t, Metrics.Layout layout) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        TextField field = TextField.of(ic);
+        TextField field = field();
+        if (field == null) return;
         // The keys may be a moment behind the cursor.
         if (!t.stillAt(field, true)) return;
         stopReading();
         spaceFix = null;
         boolean dictatedWord = fix.isDictated(t.word);
         if (dictatedWord) unlearnHeard(t.before, t.word);
-        historyBefore(ic, EditHistory.Kind.STEP);
-        ic.beginBatchEdit();
-        t.replace(field, word);
-        ic.endBatchEdit();
-        learnFinishedWord(ic);
+        historyBefore(field, EditHistory.Kind.STEP);
+        field.batch(() -> t.replace(field, word));
+        learnFinishedWord(field);
         fixReset();
         lastSpoken = null;
         outcomes.onEdit(Metrics.Edit.SUGGESTION);
         Metrics.recordSuggestion(this, layout, Metrics.SuggestKind.SPOKEN);
-        historyAfter(ic, EditHistory.Kind.STEP);
+        historyAfter(field, EditHistory.Kind.STEP);
         if (dictatedWord && fixStrip != null) {
             String language = dictatedLanguage;
             boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !TextRules.atSentenceStart(t.before);
@@ -872,8 +871,8 @@ public class RustInputMethodService extends InputMethodService {
      * Undo step; the word is learned.
      */
     private void pickSpeakSuggestion(String word) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         if (speakTouched != null) {
             replaceTouched(word, speakTouched, Metrics.Layout.VOICE);
             return;
@@ -886,22 +885,21 @@ public class RustInputMethodService extends InputMethodService {
             pickSuggestion(word);
             return;
         }
-        CharSequence b = ic.getTextBeforeCursor(120, 0);
-        String before = b == null ? "" : b.toString();
+        String before = field.textBefore(120);
         String heard = speakHeard;
-        historyBefore(ic, EditHistory.Kind.STEP);
+        historyBefore(field, EditHistory.Kind.STEP);
         if (heard != null && lastSpoken != null && lastSpoken[1].equals(before)) {
             int spaces = before.length() - before.replaceAll("\\s+$", "").length();
             String heardStart = before.substring(0, before.length() - spaces - heard.length());
             unlearnHeard(heardStart, heard);
-            ic.deleteSurroundingText(heard.length() + spaces, 0);
-            ic.commitText(word, 1);
-            learnFinishedWord(ic);
-            ic.commitText(" ", 1);
+            field.deleteBefore(heard.length() + spaces);
+            field.commit(word);
+            learnFinishedWord(field);
+            field.commit(" ");
             lastSpoken = null;
             outcomes.onEdit(Metrics.Edit.SUGGESTION);
             Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.SPOKEN);
-            historyAfter(ic, EditHistory.Kind.STEP);
+            historyAfter(field, EditHistory.Kind.STEP);
             String language = dictatedLanguage;
             String trimmed = before.replaceAll("\\s+$", "");
             String start = trimmed.substring(0, trimmed.length() - heard.length());
@@ -915,12 +913,12 @@ public class RustInputMethodService extends InputMethodService {
             char last = before.charAt(before.length() - 1);
             if (!Character.isWhitespace(last) && "([{\"'«“‘-/".indexOf(last) < 0) text = " " + word;
         }
-        ic.commitText(text, 1);
-        learnFinishedWord(ic);
-        ic.commitText(" ", 1);
+        field.commit(text);
+        learnFinishedWord(field);
+        field.commit(" ");
         outcomes.onEdit(Metrics.Edit.SUGGESTION);
         Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.NEXT);
-        historyAfter(ic, EditHistory.Kind.STEP);
+        historyAfter(field, EditHistory.Kind.STEP);
     }
 
     /** The dictionary's own words (My words), read again only when the dictionary changes. */
@@ -947,20 +945,18 @@ public class RustInputMethodService extends InputMethodService {
      * Worked out now, so a space typed right after the last letter doesn't
      * miss the fix while the bar's list is still on its way.
      */
-    private WordSuggest.Suggestion confidentFix(InputConnection ic, String typed) {
+    private WordSuggest.Suggestion confidentFix(TextField field, String typed) {
         if (typed == null || typed.isEmpty()) return null;
         String language = suggestLanguage();
         WordSuggest data = language == null ? null : WordSuggest.get(this, language);
         LearnedWords learned = LearnedWords.peek(this);
         // Still loading: no fix rather than a fix of one of your own words.
         if (data == null || learned == null) return null;
-        CharSequence b = ic.getTextBeforeCursor(120, 0);
-        String before = b == null ? "" : b.toString();
+        String before = field.textBefore(120);
         String upTo = before.endsWith(typed) ? before.substring(0, before.length() - typed.length()) : before;
         String[] context = TextRules.contextWords(upTo);
         boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !TextRules.atSentenceStart(upTo);
-        CharSequence a = ic.getTextAfterCursor(64, 0);
-        String next = WordSuggest.wordAfter(a == null ? "" : a.toString());
+        String next = WordSuggest.wordAfter(field.textAfter(64));
         synchronized (learned) {
             return SpaceFix.spaceWord(data, context[0], context[1], typed, next, keyLayout(),
                     myWords(), BigKeysPrefs.learnTyping(this) ? learned.data(language) : null,
@@ -981,9 +977,9 @@ public class RustInputMethodService extends InputMethodService {
     private String lastLearned;
 
     /** A word just finished (a space, a mark, Send, a suggestion): counted, with the words before it. */
-    private void learnFinishedWord(InputConnection ic) {
-        if (ic == null || !learningAllowed()) return;
-        CharSequence b = ic.getTextBeforeCursor(120, 0);
+    private void learnFinishedWord(TextField field) {
+        if (field == null || !learningAllowed()) return;
+        CharSequence b = field.before(120);
         if (b == null) return;
         String before = b.toString();
         if (before.equals(lastLearned)) return;
@@ -1054,42 +1050,41 @@ public class RustInputMethodService extends InputMethodService {
             replaceTouched(word, lettersTouched, Metrics.Layout.LETTERS);
             return;
         }
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         stopReading();
-        String typed = wordBeforeCursor(ic);
+        String typed = wordBeforeCursor(field);
         if (typed == null) return;
-        CharSequence after = ic.getTextAfterCursor(1, 0);
+        CharSequence after = field.after(1);
         boolean spaceFollows = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
         // The word as typed, picked on the left key over the space bar's word: a new word, offered for My words.
         String[] asTyped = null;
         if (!typed.isEmpty() && word.equals(typed) && fixOnSpaceHere() && suggestionsWanted()) {
-            CharSequence b = ic.getTextBeforeCursor(120, 0);
-            String before = b == null ? "" : b.toString();
+            String before = field.textBefore(120);
             asTyped = TextRules.contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
         }
         spaceFix = null;
-        historyBefore(ic, EditHistory.Kind.STEP);
+        historyBefore(field, EditHistory.Kind.STEP);
         prepareFixForPick(typed, word);
         if (!typed.isEmpty()) {
-            ic.deleteSurroundingText(typed.length(), 0);
+            field.deleteBefore(typed.length());
         } else {
             // A next word: apart from the word before it.
-            CharSequence b = ic.getTextBeforeCursor(1, 0);
+            CharSequence b = field.before(1);
             if (b != null && b.length() > 0 && !Character.isWhitespace(b.charAt(0))
                     && "([{\"'«“‘-/".indexOf(b.charAt(0)) < 0) {
                 word = " " + word;
             }
         }
-        ic.commitText(word, 1);
+        field.commit(word);
         // The word is finished: if it fixed a dictated word, the dictionary offer follows.
-        fixBeforeType(ic, " ");
-        if (!spaceFollows) ic.commitText(" ", 1);
+        fixBeforeType(field, " ");
+        if (!spaceFollows) field.commit(" ");
         outcomes.onEdit(Metrics.Edit.SUGGESTION);
         Metrics.recordSuggestion(this, layoutMode == KeyboardLayouts.VOICE ? Metrics.Layout.VOICE : Metrics.Layout.LETTERS,
                 typed.isEmpty() ? Metrics.SuggestKind.NEXT : fixPicked(word) ? Metrics.SuggestKind.FIX
                         : Metrics.SuggestKind.COMPLETE);
-        historyAfter(ic, EditHistory.Kind.STEP);
+        historyAfter(field, EditHistory.Kind.STEP);
         if (asTyped != null) offerWord(typed, asTyped, true);
     }
 
@@ -1104,26 +1099,26 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The last word before the cursor, with the spaces around it; or the selection. */
     private void deleteLastWord() {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence selected = ic.getSelectedText(0);
+        TextField field = field();
+        if (field == null) return;
+        CharSequence selected = field.selected();
         if (selected != null && selected.length() > 0) {
-            historyBefore(ic, EditHistory.Kind.HOLD);
-            deleteKey(ic);
-            historyAfter(ic, EditHistory.Kind.HOLD);
+            historyBefore(field, EditHistory.Kind.HOLD);
+            deleteKey(field);
+            historyAfter(field, EditHistory.Kind.HOLD);
             return;
         }
-        CharSequence before = ic.getTextBeforeCursor(200, 0);
+        CharSequence before = field.before(200);
         if (before == null || before.length() == 0) return;
         java.util.regex.Matcher m = TextRules.LAST_WORD.matcher(before);
         if (m.find()) {
-            historyBefore(ic, EditHistory.Kind.HOLD);
+            historyBefore(field, EditHistory.Kind.HOLD);
             // A dictated word deleted whole: what's typed next may be its fix.
             fix.startOver(before.subSequence(m.start(), before.length()).toString().replaceAll("\\s+$", ""),
                     SystemClock.uptimeMillis());
             outcomes.onDelete(false, false);
-            ic.deleteSurroundingText(before.length() - m.start(), 0);
-            historyAfter(ic, EditHistory.Kind.HOLD);
+            field.deleteBefore(before.length() - m.start());
+            historyAfter(field, EditHistory.Kind.HOLD);
         }
     }
 
@@ -1131,12 +1126,12 @@ public class RustInputMethodService extends InputMethodService {
 
     private final EditHistory history = new EditHistory();
 
-    private void historyBefore(InputConnection ic, EditHistory.Kind kind) {
-        history.before(EditHistory.of(ic), kind, SystemClock.uptimeMillis());
+    private void historyBefore(TextField field, EditHistory.Kind kind) {
+        history.before(field, kind, SystemClock.uptimeMillis());
     }
 
-    private void historyAfter(InputConnection ic, EditHistory.Kind kind) {
-        history.after(EditHistory.of(ic), kind, SystemClock.uptimeMillis());
+    private void historyAfter(TextField field, EditHistory.Kind kind) {
+        history.after(field, kind, SystemClock.uptimeMillis());
     }
 
     /**
@@ -1144,11 +1139,11 @@ public class RustInputMethodService extends InputMethodService {
      * starts a step, the next letters and marks join it, and a whole phrase,
      * address or emoji is a step of its own.
      */
-    private static EditHistory.Kind typingKind(InputConnection ic, String text) {
+    private static EditHistory.Kind typingKind(TextField field, String text) {
         if (text.codePointCount(0, text.length()) > 1) return EditHistory.Kind.STEP;
         int cp = text.isEmpty() ? 0 : text.codePointAt(0);
         if (!Character.isLetterOrDigit(cp)) return EditHistory.Kind.TYPING;
-        CharSequence before = ic.getTextBeforeCursor(1, 0);
+        CharSequence before = field.before(1);
         boolean start = before == null || before.length() == 0 || Character.isWhitespace(before.charAt(0));
         return start ? EditHistory.Kind.WORD : EditHistory.Kind.TYPING;
     }
@@ -1163,14 +1158,11 @@ public class RustInputMethodService extends InputMethodService {
      * editors without one get the selection set from the extracted text.
      */
     private void selectAll() {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        if (ic.performContextMenuAction(android.R.id.selectAll)) return;
-        android.view.inputmethod.ExtractedText et =
-                ic.getExtractedText(new android.view.inputmethod.ExtractedTextRequest(), 0);
-        if (et != null && et.text != null) {
-            ic.setSelection(0, et.text.length());
-        }
+        TextField field = field();
+        if (field == null) return;
+        if (field.selectAll()) return;
+        CharSequence whole = field.whole();
+        if (whole != null) field.select(0, whole.length());
     }
 
     /**
@@ -1197,18 +1189,17 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void pressEnter() {
         stopReading();
-        learnFinishedWord(getCurrentInputConnection());
+        learnFinishedWord(field());
         finishFixWord(-1);
         rememberEmailAddresses();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
+        TextField field = field();
+        if (field != null) {
             android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
             if (editorInfo == null) {
                 outcomes.onEdit(Metrics.Edit.KEY);
-                historyBefore(ic, EditHistory.Kind.STEP);
-                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
-                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
-                historyAfter(ic, EditHistory.Kind.STEP);
+                historyBefore(field, EditHistory.Kind.STEP);
+                field.enterKey();
+                historyAfter(field, EditHistory.Kind.STEP);
                 return;
             }
             int imeOptions = editorInfo.imeOptions;
@@ -1225,7 +1216,7 @@ public class RustInputMethodService extends InputMethodService {
                     action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT)) {
                 outcomes.onSubmit(action == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
                         ? Metrics.Via.NEXT : Metrics.Via.ENTER);
-                ic.performEditorAction(action);
+                field.act(action);
             } else {
                 // A new line in a multi-line field is an edit; Enter in a
                 // single-line field submits it (Done, or the app's own action).
@@ -1236,10 +1227,9 @@ public class RustInputMethodService extends InputMethodService {
                 } else {
                     outcomes.onSubmit(Metrics.Via.ENTER);
                 }
-                historyBefore(ic, EditHistory.Kind.STEP);
-                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER));
-                ic.sendKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER));
-                historyAfter(ic, EditHistory.Kind.STEP);
+                historyBefore(field, EditHistory.Kind.STEP);
+                field.enterKey();
+                historyAfter(field, EditHistory.Kind.STEP);
             }
         }
     }
@@ -1503,11 +1493,9 @@ public class RustInputMethodService extends InputMethodService {
     /** In an e-mail field: keeps the complete addresses written there (unless turned off). */
     private void rememberEmailAddresses() {
         if (!FieldKind.isEmailField(getCurrentInputEditorInfo())) return;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence before = ic.getTextBeforeCursor(2000, 0);
-        CharSequence after = ic.getTextAfterCursor(2000, 0);
-        EmailAddresses.remember(this, (before == null ? "" : before) + " " + (after == null ? "" : after));
+        TextField field = field();
+        if (field == null) return;
+        EmailAddresses.remember(this, field.textBefore(2000) + " " + field.textAfter(2000));
     }
 
     @Override
@@ -1714,27 +1702,27 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void typePunctuation(String mark) {
         endWordForMark();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         if (plainPunctuationField() || !AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP)) {
             commitKey(mark);
             return;
         }
         outcomes.onEdit(Metrics.Edit.KEY);
-        historyBefore(ic, EditHistory.Kind.TYPING);
-        ic.beginBatchEdit();
-        CharSequence selected = ic.getSelectedText(0);
-        CharSequence before = ic.getTextBeforeCursor(2, 0);
-        if ((selected == null || selected.length() == 0) && before != null && before.length() == 2
-                && before.charAt(1) == ' ' && !Character.isWhitespace(before.charAt(0))) {
-            ic.deleteSurroundingText(1, 0);
-        }
-        // No second space when one already follows the cursor ("word| next").
-        CharSequence after = ic.getTextAfterCursor(1, 0);
-        boolean spaceAfter = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
-        ic.commitText(spaceAfter ? mark : mark + " ", 1);
-        ic.endBatchEdit();
-        historyAfter(ic, EditHistory.Kind.TYPING);
+        historyBefore(field, EditHistory.Kind.TYPING);
+        field.batch(() -> {
+            CharSequence selected = field.selected();
+            CharSequence before = field.before(2);
+            if ((selected == null || selected.length() == 0) && before != null && before.length() == 2
+                    && before.charAt(1) == ' ' && !Character.isWhitespace(before.charAt(0))) {
+                field.deleteBefore(1);
+            }
+            // No second space when one already follows the cursor ("word| next").
+            CharSequence after = field.after(1);
+            boolean spaceAfter = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
+            field.commit(spaceAfter ? mark : mark + " ");
+        });
+        historyAfter(field, EditHistory.Kind.TYPING);
     }
 
     /** The field takes a capital at a sentence's start ({@link FieldKind#capitalsField}). */
@@ -1754,12 +1742,11 @@ public class RustInputMethodService extends InputMethodService {
      */
     private boolean autoCapital() {
         if (!capitalsField()) return false;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return false;
+        TextField field = field();
+        if (field == null) return false;
         // With a selection, the text before it: a word selected right after a
         // full stop is typed over with a capital.
-        CharSequence before = ic.getTextBeforeCursor(200, 0);
-        return TextRules.atSentenceStart(before == null ? "" : before.toString());
+        return TextRules.atSentenceStart(field.textBefore(200));
     }
 
     /**
@@ -1770,27 +1757,24 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void typeEmoji(String emoji) {
         stopReading();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         if (plainPunctuationField()) {
             commitKey(emoji);
             return;
         }
         spaceFix = null;
-        CharSequence b = ic.getTextBeforeCursor(32, 0);
-        CharSequence a = ic.getTextAfterCursor(1, 0);
         boolean spaceAfter = AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP);
-        EmojiSpacing.Edit edit = EmojiSpacing.place(b == null ? "" : b.toString(), a == null ? "" : a.toString(),
-                emoji, spaceAfter);
-        historyBefore(ic, EditHistory.Kind.STEP);
+        EmojiSpacing.Edit edit = EmojiSpacing.place(field.textBefore(32), field.textAfter(1), emoji, spaceAfter);
+        historyBefore(field, EditHistory.Kind.STEP);
         // The word before is finished: learned, and maybe offered for the dictionary.
-        fixBeforeType(ic, emoji);
-        ic.beginBatchEdit();
-        if (edit.delete > 0) ic.deleteSurroundingText(edit.delete, 0);
-        ic.commitText(edit.text, 1);
-        ic.endBatchEdit();
+        fixBeforeType(field, emoji);
+        field.batch(() -> {
+            if (edit.delete > 0) field.deleteBefore(edit.delete);
+            field.commit(edit.text);
+        });
         outcomes.onEdit(Metrics.Edit.KEY);
-        historyAfter(ic, EditHistory.Kind.STEP);
+        historyAfter(field, EditHistory.Kind.STEP);
     }
 
     /** A mark from the full stop's strip: ! ? ; : … spaced like the full stop, ' " - bare. */
@@ -1890,40 +1874,40 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Types a character (or an emoji) at the cursor. */
     private void commitKey(String text) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        commitKey(text, typingKind(ic, text));
+        TextField field = field();
+        if (field == null) return;
+        commitKey(text, typingKind(field, text));
     }
 
     /** As above, as this kind of step for Undo. */
     private void commitKey(String text, EditHistory.Kind kind) {
         stopReading();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         spaceFix = null;
         if (" ".equals(text) && fixOnSpaceHere() && suggestionsWanted()) {
-            String typed = wordBeforeCursor(ic);
-            WordSuggest.Suggestion slip = confidentFix(ic, typed);
+            String typed = wordBeforeCursor(field);
+            WordSuggest.Suggestion slip = confidentFix(field, typed);
             if (slip != null) {
                 // The slip and its fix are one step for Undo; Delete right after puts it back.
                 String fixed = TextRules.caseLike(slip.word, typed);
-                historyBefore(ic, EditHistory.Kind.STEP);
+                historyBefore(field, EditHistory.Kind.STEP);
                 prepareFixForPick(typed, fixed);
-                ic.deleteSurroundingText(typed.length(), 0);
-                ic.commitText(fixed, 1);
-                fixBeforeType(ic, text);
+                field.deleteBefore(typed.length());
+                field.commit(fixed);
+                fixBeforeType(field, text);
                 outcomes.onEdit(Metrics.Edit.KEY);
-                ic.commitText(text, 1);
-                historyAfter(ic, EditHistory.Kind.STEP);
+                field.commit(text);
+                historyAfter(field, EditHistory.Kind.STEP);
                 spaceFix = new String[]{typed, fixed};
                 return;
             }
         }
-        historyBefore(ic, kind);
-        fixBeforeType(ic, text);
+        historyBefore(field, kind);
+        fixBeforeType(field, text);
         outcomes.onEdit(Metrics.Edit.KEY);
-        ic.commitText(text, 1);
-        historyAfter(ic, kind);
+        field.commit(text);
+        historyAfter(field, kind);
     }
 
     // --- Big keys ---------------------------------------------------------------
@@ -2010,28 +1994,28 @@ public class RustInputMethodService extends InputMethodService {
             return;
         }
         endWordForMark();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         outcomes.onEdit(Metrics.Edit.KEY);
-        historyBefore(ic, EditHistory.Kind.TYPING);
-        ic.beginBatchEdit();
-        CharSequence selected = ic.getSelectedText(0);
-        CharSequence before = ic.getTextBeforeCursor(8, 0);
-        boolean wordBefore = false;
-        if (before != null && before.length() > 0) {
-            int spaces = 0;
-            while (spaces < before.length() && isSpace(before.charAt(before.length() - 1 - spaces))) spaces++;
-            wordBefore = spaces < before.length();
-            if (wordBefore && spaces > 0 && (selected == null || selected.length() == 0)) {
-                ic.deleteSurroundingText(spaces, 0);
+        historyBefore(field, EditHistory.Kind.TYPING);
+        field.batch(() -> {
+            CharSequence selected = field.selected();
+            CharSequence before = field.before(8);
+            boolean wordBefore = false;
+            if (before != null && before.length() > 0) {
+                int spaces = 0;
+                while (spaces < before.length() && isSpace(before.charAt(before.length() - 1 - spaces))) spaces++;
+                wordBefore = spaces < before.length();
+                if (wordBefore && spaces > 0 && (selected == null || selected.length() == 0)) {
+                    field.deleteBefore(spaces);
+                }
             }
-        }
-        CharSequence after = ic.getTextAfterCursor(1, 0);
-        boolean spaceAfter = !AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP)
-                || (after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0)));
-        ic.commitText((wordBefore ? "\u202F" : "") + mark + (spaceAfter ? "" : " "), 1);
-        ic.endBatchEdit();
-        historyAfter(ic, EditHistory.Kind.TYPING);
+            CharSequence after = field.after(1);
+            boolean spaceAfter = !AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP)
+                    || (after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0)));
+            field.commit((wordBefore ? "\u202F" : "") + mark + (spaceAfter ? "" : " "));
+        });
+        historyAfter(field, EditHistory.Kind.TYPING);
     }
 
     private static boolean isSpace(char c) {
@@ -2120,14 +2104,14 @@ public class RustInputMethodService extends InputMethodService {
 
         @Override
         public void insertClip(String text) {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic == null) return;
+            TextField field = field();
+            if (field == null) return;
             outcomes.onEdit(Metrics.Edit.PASTE);
-            historyBefore(ic, EditHistory.Kind.STEP);
-            sealUndoStep(ic);
-            ic.commitText(text, 1);
-            sealUndoStep(ic);
-            historyAfter(ic, EditHistory.Kind.STEP);
+            historyBefore(field, EditHistory.Kind.STEP);
+            field.seal();
+            field.commit(text);
+            field.seal();
+            historyAfter(field, EditHistory.Kind.STEP);
         }
 
         @Override
@@ -2174,15 +2158,15 @@ public class RustInputMethodService extends InputMethodService {
 
         @Override
         public void replaceBefore(int count, String text) {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic == null) return;
-            historyBefore(ic, EditHistory.Kind.STEP);
-            ic.beginBatchEdit();
-            if (count > 0) ic.deleteSurroundingText(count, 0);
-            ic.commitText(text, 1);
-            ic.endBatchEdit();
+            TextField field = field();
+            if (field == null) return;
+            historyBefore(field, EditHistory.Kind.STEP);
+            field.batch(() -> {
+                if (count > 0) field.deleteBefore(count);
+                field.commit(text);
+            });
             outcomes.onEdit(Metrics.Edit.KEY);
-            historyAfter(ic, EditHistory.Kind.STEP);
+            historyAfter(field, EditHistory.Kind.STEP);
         }
 
         @Override
@@ -2313,13 +2297,13 @@ public class RustInputMethodService extends InputMethodService {
     /** The offered code goes in at the cursor (no space after it); then it isn't offered again. */
     private void useClipOffer() {
         ClipOffer o = clipOffer;
-        InputConnection ic = getCurrentInputConnection();
-        if (o == null || ic == null) return;
+        TextField field = field();
+        if (o == null || field == null) return;
         stopReading();
         spaceFix = null;
-        historyBefore(ic, EditHistory.Kind.STEP);
-        ic.commitText(o.text, 1);
-        historyAfter(ic, EditHistory.Kind.STEP);
+        historyBefore(field, EditHistory.Kind.STEP);
+        field.commit(o.text);
+        historyAfter(field, EditHistory.Kind.STEP);
         outcomes.onEdit(Metrics.Edit.PASTE);
         dismissClip(o);
     }
@@ -2327,11 +2311,10 @@ public class RustInputMethodService extends InputMethodService {
     /** The offered address goes in, in place of an address being typed before the cursor. */
     private void useClipEmail() {
         ClipOffer o = clipEmail;
-        InputConnection ic = getCurrentInputConnection();
-        if (o == null || ic == null) return;
+        TextField field = field();
+        if (o == null || field == null) return;
         stopReading();
-        CharSequence b = ic.getTextBeforeCursor(120, 0);
-        String before = b == null ? "" : b.toString();
+        String before = field.textBefore(120);
         int start = Math.max(before.lastIndexOf(','), before.lastIndexOf(';'));
         for (int i = before.length() - 1; i > start; i--) {
             if (Character.isWhitespace(before.charAt(i))) {
@@ -2340,12 +2323,12 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         int typed = before.length() - start - 1;
-        historyBefore(ic, EditHistory.Kind.STEP);
-        ic.beginBatchEdit();
-        if (typed > 0) ic.deleteSurroundingText(typed, 0);
-        ic.commitText(o.text, 1);
-        ic.endBatchEdit();
-        historyAfter(ic, EditHistory.Kind.STEP);
+        historyBefore(field, EditHistory.Kind.STEP);
+        field.batch(() -> {
+            if (typed > 0) field.deleteBefore(typed);
+            field.commit(o.text);
+        });
+        historyAfter(field, EditHistory.Kind.STEP);
         outcomes.onEdit(Metrics.Edit.PASTE);
         dismissClip(o);
         if (bigKeys != null) bigKeys.refreshEmail();
@@ -2362,19 +2345,19 @@ public class RustInputMethodService extends InputMethodService {
     /** Pastes the clipboard through the editor's own paste action. */
     private void pasteClipboard() {
         stopReading();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm == null || !cm.hasPrimaryClip()) {
             if (!isRecording) say(R.string.ime_paste_empty);
             return;
         }
         outcomes.onEdit(Metrics.Edit.PASTE);
-        historyBefore(ic, EditHistory.Kind.STEP);
-        sealUndoStep(ic);
-        if (ic.performContextMenuAction(android.R.id.paste)) {
-            sealUndoStep(ic);
-            historyAfter(ic, EditHistory.Kind.STEP);
+        historyBefore(field, EditHistory.Kind.STEP);
+        field.seal();
+        if (field.paste()) {
+            field.seal();
+            historyAfter(field, EditHistory.Kind.STEP);
         } else {
             // Editors without a paste action: insert the text directly.
             try {
@@ -2382,11 +2365,11 @@ public class RustInputMethodService extends InputMethodService {
                 if (clip != null && clip.getItemCount() > 0) {
                     CharSequence text = clip.getItemAt(0).coerceToText(this);
                     if (text != null) {
-                        sealUndoStep(ic);
-                        ic.commitText(text, 1);
-                        sealUndoStep(ic);
+                        field.seal();
+                        field.commit(text);
+                        field.seal();
                     }
-                    historyAfter(ic, EditHistory.Kind.STEP);
+                    historyAfter(field, EditHistory.Kind.STEP);
                 }
             } catch (RuntimeException e) {
                 Log.w(TAG, "Paste failed", e);
@@ -2401,25 +2384,15 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void sendUndoRedo(boolean redo) {
         stopReading();
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
+        TextField field = field();
+        if (field == null) return;
         outcomes.onUndo(redo);
         // The keyboard's own steps first; the app's undo once the text was changed some other way.
-        EditHistory.Field field = EditHistory.of(ic);
         if (redo ? history.redo(field) : history.undo(field)) {
             fixReset();
             return;
         }
-        int meta = android.view.KeyEvent.META_CTRL_ON | android.view.KeyEvent.META_CTRL_LEFT_ON;
-        if (redo) meta |= android.view.KeyEvent.META_SHIFT_ON | android.view.KeyEvent.META_SHIFT_LEFT_ON;
-        long now = SystemClock.uptimeMillis();
-        int flags = android.view.KeyEvent.FLAG_SOFT_KEYBOARD | android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE;
-        ic.sendKeyEvent(new android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN,
-                android.view.KeyEvent.KEYCODE_Z, 0, meta,
-                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
-        ic.sendKeyEvent(new android.view.KeyEvent(now, SystemClock.uptimeMillis(),
-                android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_Z, 0, meta,
-                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, flags));
+        field.undoKey(redo);
     }
 
     private void openSettings() {
@@ -2800,18 +2773,10 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void cleanUpField() {
         if (isRecording || cleanupRunning || dictationBusy() || alreadyClean) return;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence selected = ic.getSelectedText(0);
-        final boolean selection = selected != null && selected.length() > 0;
-        final String original;
-        if (selection) {
-            original = selected.toString();
-        } else {
-            android.view.inputmethod.ExtractedText et = ic.getExtractedText(
-                    new android.view.inputmethod.ExtractedTextRequest(), 0);
-            original = et != null && et.text != null ? et.text.toString() : "";
-        }
+        TextField field = field();
+        if (field == null) return;
+        final boolean selection = field.hasSelection();
+        final String original = field.selectedOrWhole();
         if (original.trim().isEmpty()) {
             recordNotRun(Metrics.Type.AUTO_FIX, Metrics.Result.NOTHING, original);
             say(R.string.ime_cleanup_nothing);
@@ -2822,8 +2787,8 @@ public class RustInputMethodService extends InputMethodService {
             say(R.string.ime_cleanup_too_long);
             return;
         }
-        final boolean dropFullStop = dropsFinalFullStop(ic, selection, original);
-        final String before = textBeforeSelection(ic, selection);
+        final boolean dropFullStop = dropsFinalFullStop(field, selection, original);
+        final String before = textBeforeSelection(field, selection);
         if (LlmEngine.isAbMode(this) && abPanel != null) {
             startAb(new AbRun(selection, original, before, dropFullStop));
             return;
@@ -2853,7 +2818,7 @@ public class RustInputMethodService extends InputMethodService {
             String fixed = TextRules.fitSentence(before,
                     dropFullStop ? TextRules.dropFinalFullStop(cleaned).trim() : cleaned.trim(),
                     capitalsField(), this::capitalizedDictionaryWords);
-            InputConnection now = getCurrentInputConnection();
+            TextField now = field();
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
                 say(R.string.ime_cleanup_changed);
@@ -2987,7 +2952,7 @@ public class RustInputMethodService extends InputMethodService {
             abPanel.showKept(b);
             return;
         }
-        InputConnection now = getCurrentInputConnection();
+        TextField now = field();
         if (now == null || !replaceIfUnchanged(now, run.selection, run.original, fixed)) {
             Metrics.record(this, event.put("result", Metrics.Result.CHANGED));
             abPanel.showChanged();
@@ -3036,8 +3001,8 @@ public class RustInputMethodService extends InputMethodService {
                 finishFixWord(oldSelStart);
             } else if (newSelStart == newSelEnd) {
                 // The fix's own edit: keep the text as it now is.
-                InputConnection snapIc = getCurrentInputConnection();
-                if (snapIc != null) fix.snapshot(TextField.of(snapIc));
+                TextField snapIc = field();
+                if (snapIc != null) fix.snapshot(snapIc);
             }
         }
         // The address being written: its check and endings.
@@ -3062,18 +3027,10 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void refreshAlreadyClean() {
         boolean clean = false;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null && !cleanedTexts.isEmpty()) {
-            CharSequence target = ic.getSelectedText(0);
-            if (target == null || target.length() == 0) {
-                android.view.inputmethod.ExtractedText et = ic.getExtractedText(
-                        new android.view.inputmethod.ExtractedTextRequest(), 0);
-                target = et != null ? et.text : null;
-            }
-            if (target != null) {
-                String text = target.toString().trim();
-                clean = !text.isEmpty() && cleanedTexts.contains(text);
-            }
+        TextField field = field();
+        if (field != null && !cleanedTexts.isEmpty()) {
+            String text = field.selectedOrWhole().trim();
+            clean = !text.isEmpty() && cleanedTexts.contains(text);
         }
         if (clean != alreadyClean) {
             alreadyClean = clean;
@@ -3103,19 +3060,12 @@ public class RustInputMethodService extends InputMethodService {
             updateUiState();
             return;
         }
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence selected = ic.getSelectedText(0);
-        voiceEditSelection = selected != null && selected.length() > 0;
-        if (voiceEditSelection) {
-            voiceEditOriginal = selected.toString();
-        } else {
-            android.view.inputmethod.ExtractedText et = ic.getExtractedText(
-                    new android.view.inputmethod.ExtractedTextRequest(), 0);
-            voiceEditOriginal = et != null && et.text != null ? et.text.toString() : "";
-        }
-        voiceEditBefore = textBeforeSelection(ic, voiceEditSelection);
-        voiceEditDropFullStop = dropsFinalFullStop(ic, voiceEditSelection, voiceEditOriginal);
+        TextField field = field();
+        if (field == null) return;
+        voiceEditSelection = field.hasSelection();
+        voiceEditOriginal = field.selectedOrWhole();
+        voiceEditBefore = textBeforeSelection(field, voiceEditSelection);
+        voiceEditDropFullStop = dropsFinalFullStop(field, voiceEditSelection, voiceEditOriginal);
         if (voiceEditOriginal.trim().isEmpty()) {
             recordNotRun(Metrics.Type.VOICE_EDIT, Metrics.Result.NOTHING, voiceEditOriginal);
             say(R.string.ime_voice_edit_nothing);
@@ -3177,7 +3127,7 @@ public class RustInputMethodService extends InputMethodService {
             String fixed = TextRules.fitSentence(before,
                     dropFullStop ? TextRules.dropFinalFullStop(edited).trim() : edited.trim(),
                     capitalsField(), this::capitalizedDictionaryWords);
-            InputConnection now = getCurrentInputConnection();
+            TextField now = field();
             if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
                 say(R.string.ime_cleanup_changed);
@@ -3198,10 +3148,10 @@ public class RustInputMethodService extends InputMethodService {
      * text already ended with one, or more text follows the selection (the
      * full stop ends a sentence there).
      */
-    private boolean dropsFinalFullStop(InputConnection ic, boolean selection, String original) {
+    private boolean dropsFinalFullStop(TextField field, boolean selection, String original) {
         boolean atEnd = !selection;
         if (selection) {
-            CharSequence after = ic.getTextAfterCursor(64, 0);
+            CharSequence after = field.after(64);
             atEnd = after == null || after.toString().trim().isEmpty();
         }
         return atEnd && !original.trim().endsWith(".")
@@ -3209,37 +3159,36 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /** The text before the selection, for {@link TextRules#continueSentence}; "" for the whole field. */
-    private static String textBeforeSelection(InputConnection ic, boolean selection) {
+    private static String textBeforeSelection(TextField field, boolean selection) {
         if (!selection) return "";
-        CharSequence before = ic.getTextBeforeCursor(100, 0);
-        return before == null ? "" : before.toString();
+        return field.textBefore(100);
     }
 
     /** Puts {@code cleaned} in place of {@code original} if it is still there unchanged. */
-    private boolean replaceIfUnchanged(InputConnection ic, boolean selection,
+    private boolean replaceIfUnchanged(TextField field, boolean selection,
                                        String original, String cleaned) {
         if (selection) {
-            CharSequence selected = ic.getSelectedText(0);
+            CharSequence selected = field.selected();
             if (selected == null || !original.contentEquals(selected)) return false;
-            historyBefore(ic, EditHistory.Kind.STEP);
-            sealUndoStep(ic);
-            boolean ok = ic.commitText(cleaned, 1);
-            sealUndoStep(ic);
-            historyAfter(ic, EditHistory.Kind.STEP);
+            historyBefore(field, EditHistory.Kind.STEP);
+            field.seal();
+            boolean ok = field.commit(cleaned);
+            field.seal();
+            historyAfter(field, EditHistory.Kind.STEP);
             return ok;
         }
-        android.view.inputmethod.ExtractedText et = ic.getExtractedText(
-                new android.view.inputmethod.ExtractedTextRequest(), 0);
-        if (et == null || et.text == null || !original.contentEquals(et.text)) return false;
-        historyBefore(ic, EditHistory.Kind.STEP);
-        sealUndoStep(ic);
-        ic.beginBatchEdit();
-        ic.setSelection(0, et.text.length());
-        boolean ok = ic.commitText(cleaned, 1);
-        ic.endBatchEdit();
-        sealUndoStep(ic);
-        historyAfter(ic, EditHistory.Kind.STEP);
-        return ok;
+        CharSequence whole = field.whole();
+        if (whole == null || !original.contentEquals(whole)) return false;
+        historyBefore(field, EditHistory.Kind.STEP);
+        field.seal();
+        boolean[] ok = new boolean[1];
+        field.batch(() -> {
+            field.select(0, whole.length());
+            ok[0] = field.commit(cleaned);
+        });
+        field.seal();
+        historyAfter(field, EditHistory.Kind.STEP);
+        return ok[0];
     }
 
     /** Inserts a finished dictation (after the optional clean-up), on the main thread. */
@@ -3254,9 +3203,9 @@ public class RustInputMethodService extends InputMethodService {
                 : dictationEvent(Metrics.Result.INSERTED, false);
         dictationEvent = null;
         event.length(text);
-        InputConnection ic = getCurrentInputConnection();
-        if (inputActive && ic != null && isRecordingApp()) {
-            outcomes.start(event, commitTranscribedText(ic, committed));
+        TextField field = field();
+        if (inputActive && field != null && isRecordingApp()) {
+            outcomes.start(event, commitTranscribedText(field, committed));
         } else {
             // No editor is focused right now (common on long transcribes where
             // a web field in Firefox/Gemini dropped focus while we processed
@@ -3280,8 +3229,8 @@ public class RustInputMethodService extends InputMethodService {
 
     // Commits transcribed text into the active input connection.
     /** Inserts a dictation's text; returns how many characters went in. */
-    private int commitTranscribedText(InputConnection ic, String committed) {
-        CharSequence before = ic.getTextBeforeCursor(1, 0);
+    private int commitTranscribedText(TextField field, String committed) {
+        CharSequence before = field.before(1);
         char last = before != null && before.length() > 0 ? before.charAt(before.length() - 1) : 0;
         EditorInfo editor = getCurrentInputEditorInfo();
         if (FieldKind.isEmailField(editor)) {
@@ -3297,12 +3246,11 @@ public class RustInputMethodService extends InputMethodService {
             committed = committed.trim().replaceAll("[.!?…]+$", "");
             // Spaces right before the cursor (typed, or left by an older
             // version) don't count: "hoy land " + "goy land" is two spellings.
-            CharSequence tail = ic.getTextBeforeCursor(100, 0);
-            String text = tail == null ? "" : tail.toString();
+            String text = field.textBefore(100);
             String trimmed = text.replaceAll("\\s+$", "");
             int spaces = text.length() - trimmed.length();
             if (!trimmed.isEmpty() && !trimmed.endsWith(",")) {
-                if (spaces > 0) ic.deleteSurroundingText(spaces, 0);
+                if (spaces > 0) field.deleteBefore(spaces);
                 committed = ", " + committed;
             } else if (trimmed.endsWith(",") && spaces == 0) {
                 committed = " " + committed;
@@ -3312,8 +3260,7 @@ public class RustInputMethodService extends InputMethodService {
             // ("Hello world" + "How are you" = "Hello world how are you"), one
             // that starts a sentence with a capital ("Hello. " + "and then"
             // = "Hello. And then").
-            CharSequence tail = ic.getTextBeforeCursor(100, 0);
-            committed = TextRules.fitSentence(tail == null ? "" : tail.toString(), committed,
+            committed = TextRules.fitSentence(field.textBefore(100), committed,
                     capitalsField(), this::capitalizedDictionaryWords);
             if (last != 0 && !Character.isWhitespace(last)) {
                 // Keep the dictation apart from a word right before the cursor
@@ -3321,17 +3268,17 @@ public class RustInputMethodService extends InputMethodService {
                 committed = " " + committed;
             }
         }
-        CharSequence learnBefore = ic.getTextBeforeCursor(120, 0);
-        historyBefore(ic, EditHistory.Kind.STEP);
-        sealUndoStep(ic);
-        ic.commitText(committed, 1);
-        sealUndoStep(ic);
-        historyAfter(ic, EditHistory.Kind.STEP);
+        String learnBefore = field.textBefore(120);
+        historyBefore(field, EditHistory.Kind.STEP);
+        field.seal();
+        field.commit(committed);
+        field.seal();
+        historyAfter(field, EditHistory.Kind.STEP);
         if (!FieldKind.isRawDictationField(editor) && !FieldKind.isEmailField(editor)) {
             noteDictation(committed);
             // Dictated words are your words too: counted for the suggestions.
-            learnText(learnBefore == null ? "" : learnBefore.toString(), committed);
-            rememberSpoken(ic);
+            learnText(learnBefore, committed);
+            rememberSpoken(field);
         }
         return committed.length();
     }
@@ -3343,10 +3290,9 @@ public class RustInputMethodService extends InputMethodService {
      * theirs). After a space, unless it starts the text.
      */
     private void insertQuickReply(String reply) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence got = ic.getTextBeforeCursor(200, 0);
-        String before = got == null ? "" : got.toString();
+        TextField field = field();
+        if (field == null) return;
+        String before = field.textBefore(200);
         String text = TextRules.atSentenceStart(before) ? TextRules.capitalizeFirst(reply)
                 : TextRules.continueSentence(before, reply, this::capitalizedDictionaryWords);
         boolean spaced = before.isEmpty() || Character.isWhitespace(before.charAt(before.length() - 1));
@@ -3362,22 +3308,6 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         return keys;
-    }
-
-    /**
-     * Ends the editor's current undo step, so that what the keyboard inserts
-     * next (a dictation, a paste, a voice edit) undoes on its own. Android's
-     * text fields merge an insertion that starts where the previous one ended
-     * into the same undo step, so back-to-back dictations would otherwise
-     * undo all at once. A correction report freezes the last step; an empty
-     * one highlights nothing. Editors that don't support it ignore it.
-     */
-    private static void sealUndoStep(InputConnection ic) {
-        try {
-            ic.commitCorrection(new android.view.inputmethod.CorrectionInfo(0, "", ""));
-        } catch (RuntimeException e) {
-            Log.w(TAG, "commitCorrection failed", e);
-        }
     }
 
     // --- Usage metrics --------------------------------------------------------
@@ -3438,10 +3368,10 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void checkFieldEmptied() {
         if (!outcomes.emptiedByApp()) return;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        CharSequence before = ic.getTextBeforeCursor(1, 0);
-        CharSequence after = ic.getTextAfterCursor(1, 0);
+        TextField field = field();
+        if (field == null) return;
+        CharSequence before = field.before(1);
+        CharSequence after = field.after(1);
         // null means the field can't be read (not that it's empty).
         if (before != null && before.length() == 0 && after != null && after.length() == 0) {
             outcomes.onSubmit(Metrics.Via.FIELD_CLEARED);
@@ -3455,9 +3385,9 @@ public class RustInputMethodService extends InputMethodService {
         if (pendingCommitText == null) return;
         // Only into the app it was dictated for; keep holding it otherwise.
         if (!isRecordingApp()) return;
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
-            int inserted = commitTranscribedText(ic, pendingCommitText);
+        TextField field = field();
+        if (field != null) {
+            int inserted = commitTranscribedText(field, pendingCommitText);
             pendingCommitText = null;
             if (pendingCommitEvent != null) outcomes.start(pendingCommitEvent, inserted);
             pendingCommitEvent = null;

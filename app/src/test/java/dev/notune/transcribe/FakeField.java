@@ -4,10 +4,17 @@ package dev.notune.transcribe;
  * A text field for the JVM tests: the text, the cursor and the selection,
  * changed the way an app's editor changes them.
  */
-final class FakeField implements TextField, EditHistory.Field {
+final class FakeField implements TextField {
     private final StringBuilder text = new StringBuilder();
     private int selStart;
     private int selEnd;
+    /** False: an app that doesn't tell its text. */
+    boolean readable = true;
+    /** What the app's own Paste puts in; null: it has none. */
+    String clipboard;
+    /** How often the keyboard ended the app's undo step, and asked for the app's Undo or Redo. */
+    int seals;
+    int appUndos;
 
     FakeField() {}
 
@@ -24,7 +31,8 @@ final class FakeField implements TextField, EditHistory.Field {
         return selEnd;
     }
 
-    void select(int start, int end) {
+    @Override
+    public void select(int start, int end) {
         selStart = start;
         selEnd = end;
     }
@@ -41,12 +49,12 @@ final class FakeField implements TextField, EditHistory.Field {
 
     @Override
     public CharSequence before(int n) {
-        return text.substring(Math.max(0, selStart - n), selStart);
+        return readable ? text.substring(Math.max(0, selStart - n), selStart) : null;
     }
 
     @Override
     public CharSequence after(int n) {
-        return text.substring(selEnd, Math.min(text.length(), selEnd + n));
+        return readable ? text.substring(selEnd, Math.min(text.length(), selEnd + n)) : null;
     }
 
     @Override
@@ -75,8 +83,8 @@ final class FakeField implements TextField, EditHistory.Field {
         text.delete(selEnd, Math.min(text.length(), selEnd + n));
     }
 
-    /** The Delete key: the selection, or the character before the cursor. */
-    void deleteKey() {
+    @Override
+    public void deleteKey() {
         if (selStart != selEnd) {
             commit("");
         } else {
@@ -85,9 +93,52 @@ final class FakeField implements TextField, EditHistory.Field {
     }
 
     @Override
-    public void commit(CharSequence s) {
+    public boolean commit(CharSequence s) {
         text.replace(selStart, selEnd, s.toString());
         selStart = selEnd = selStart + s.length();
+        return true;
+    }
+
+    @Override
+    public CharSequence whole() {
+        return readable ? text.toString() : null;
+    }
+
+    @Override
+    public void enterKey() {
+        commit("\n");
+    }
+
+    @Override
+    public boolean paste() {
+        if (clipboard == null) return false;
+        commit(clipboard);
+        return true;
+    }
+
+    @Override
+    public void batch(Runnable edit) {
+        edit.run();
+    }
+
+    @Override
+    public void seal() {
+        seals++;
+    }
+
+    @Override
+    public boolean selectAll() {
+        return false;
+    }
+
+    @Override
+    public void undoKey(boolean redo) {
+        appUndos++;
+    }
+
+    @Override
+    public void act(int action) {
+        clear();
     }
 
     @Override
