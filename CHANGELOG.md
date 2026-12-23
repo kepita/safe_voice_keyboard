@@ -2,8 +2,8 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.30.9 – 2026-12-23
-_Builds 0.30.0 to 0.30.9._
+## 0.30.10 – 2026-12-23
+_Builds 0.30.0 to 0.30.10._
 - First start: one step per screen, in big type, with Back and a progress bar: what the app is, your languages (the phone's first; each with its letters), the microphone, switching the keyboard on and choosing it (each step comes back to the app), a first dictation with the real keyboard, and three tips. Shown on a fresh install only; *Set up later* skips it.
 - Without a built-in model (F-Droid, test builds): the first start recommends a speech model for your languages, Best version first (Parakeet Ultra Best, 740 MB, for European languages; Parakeet Unified EN Best for English alone; SenseVoice or Whisper beyond), with the others a tap away. Your browser downloads it while you do the microphone and keyboard steps; then you pick the file, and the app copies it and checks it against the published one.
 - The models screen's *Download recommended model* now gets Parakeet Ultra Best (740 MB) instead of Light (486 MB).
@@ -17,6 +17,7 @@ _Builds 0.30.0 to 0.30.9._
 - Nor in 0.30.7: the keyboard's rules on text (sentence capitals, the final full stop), kinds of fields and layouts have classes of their own, with tests for what each kind of field gets.
 - Nor in 0.30.8: the settings' names and defaults are in one place, read and written one way. Yours stay as they are, and so do backups.
 - Nor in 0.30.9: the speech engine tells the keyboard what it is doing with a code, where the keyboard looked for words such as "Waiting" in its messages (while it loaded, an imported model with such a word in its file name made the Speak key look busy).
+- Nor in 0.30.10: every change the keyboard makes to a text goes through one place, which keeps it for Undo. One thing it puts right: in a word's *Also heard as* field, a spelling dictated after a space no longer makes Undo forget the ones before it.
 
 ## 0.29.0 – 2026-12-22
 - Nemotron 3.5 in *Where to get models* as Best (751 MB, new) and Light (496 MB; the list said 473 MB), like Parakeet Ultra; Best is checked on import and comes before Light. On English and French clips, Best wrote 29 of 36 exactly, Light 26.

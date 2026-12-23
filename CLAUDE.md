@@ -9,6 +9,7 @@ this file is the rules and habits on top.
 ## Hard rules
 - **No network code.** The app has no internet permission. `bash .github/audit/scan-sources.sh` must print "No network code found".
 - **Metrics never hold personal data:** no text (typed, said or picked), no app names, no addresses. Only counts, times, lengths and names the app chose (a model's label). See [docs/metrics.md](docs/metrics.md).
+- **Every change to a text field goes through `FieldEditor`** (`change`, `step`), which keeps it for Undo and counts it; the field itself is a `TextField`, never Android's `InputConnection`.
 - **Dictionary words are never written unencrypted** to a file (`SecureStore`).
 - **The signing keystore never comes into a session.** It lives on the owner's computer and in the repository secrets.
 - **Methods the Rust code calls by name** (`"onTextTranscribed"`…) must be in `app/proguard-rules.pro` with the same parameters, or release builds drop them silently. `JniCallbacksTest` checks this. The engine's status is a code (`src/status.rs`, `EngineStatus`): its text is only for showing, never to look for words in.

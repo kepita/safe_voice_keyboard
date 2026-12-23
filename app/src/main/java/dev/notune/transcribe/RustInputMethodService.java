@@ -154,6 +154,8 @@ public class RustInputMethodService extends InputMethodService {
     private String recordingPackage = null;
     // Usage metrics (on the phone only, never text): what becomes of dictations.
     private OutcomeTracker outcomes;
+    /** Every change to the text goes through it: it keeps them for Undo. */
+    private FieldEditor editor;
     // When the last recording stopped (elapsedRealtime), for its timings.
     private long recordingStoppedAt = 0;
     // A stopped dictation (not a voice edit instruction) awaits its transcript.
@@ -167,6 +169,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onCreate();
         mainHandler = new Handler(Looper.getMainLooper());
         outcomes = new OutcomeTracker(this);
+        editor = new FieldEditor(SystemClock::uptimeMillis, outcomes::onEdit);
         Log.d(TAG, "Service onCreate");
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm != null) cm.addPrimaryClipChangedListener(clipListener);
@@ -273,18 +276,14 @@ public class RustInputMethodService extends InputMethodService {
             spaceFix = null;
             CharSequence before = field.before(undo[1].length() + 1);
             if (before != null && before.toString().equals(undo[1] + " ")) {
-                historyBefore(field, EditHistory.Kind.STEP);
-                field.deleteBefore(undo[1].length() + 1);
-                field.commit(undo[0]);
-                historyAfter(field, EditHistory.Kind.STEP);
+                editor.change(field, EditHistory.Kind.STEP, null, () -> {
+                    field.deleteBefore(undo[1].length() + 1);
+                    field.commit(undo[0]);
+                });
                 return;
             }
         }
-        if (field != null) {
-            historyBefore(field, EditHistory.Kind.DELETE);
-            deleteKey(field);
-            historyAfter(field, EditHistory.Kind.DELETE);
-        }
+        if (field != null) editor.change(field, EditHistory.Kind.DELETE, null, () -> deleteKey(field));
     }
 
     /** One Delete key press: the letter before the cursor, or the selection. */
@@ -844,14 +843,13 @@ public class RustInputMethodService extends InputMethodService {
         spaceFix = null;
         boolean dictatedWord = fix.isDictated(t.word);
         if (dictatedWord) unlearnHeard(t.before, t.word);
-        historyBefore(field, EditHistory.Kind.STEP);
-        field.batch(() -> t.replace(field, word));
-        learnFinishedWord(field);
+        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
+            field.batch(() -> t.replace(field, word));
+            learnFinishedWord(field);
+        });
         fixReset();
         lastSpoken = null;
-        outcomes.onEdit(Metrics.Edit.SUGGESTION);
         Metrics.recordSuggestion(this, layout, Metrics.SuggestKind.SPOKEN);
-        historyAfter(field, EditHistory.Kind.STEP);
         if (dictatedWord && fixStrip != null) {
             String language = dictatedLanguage;
             boolean nameLike = Character.isUpperCase(word.codePointAt(0)) && !TextRules.atSentenceStart(t.before);
@@ -887,19 +885,18 @@ public class RustInputMethodService extends InputMethodService {
         }
         String before = field.textBefore(120);
         String heard = speakHeard;
-        historyBefore(field, EditHistory.Kind.STEP);
         if (heard != null && lastSpoken != null && lastSpoken[1].equals(before)) {
             int spaces = before.length() - before.replaceAll("\\s+$", "").length();
             String heardStart = before.substring(0, before.length() - spaces - heard.length());
             unlearnHeard(heardStart, heard);
-            field.deleteBefore(heard.length() + spaces);
-            field.commit(word);
-            learnFinishedWord(field);
-            field.commit(" ");
+            editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
+                field.deleteBefore(heard.length() + spaces);
+                field.commit(word);
+                learnFinishedWord(field);
+                field.commit(" ");
+            });
             lastSpoken = null;
-            outcomes.onEdit(Metrics.Edit.SUGGESTION);
             Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.SPOKEN);
-            historyAfter(field, EditHistory.Kind.STEP);
             String language = dictatedLanguage;
             String trimmed = before.replaceAll("\\s+$", "");
             String start = trimmed.substring(0, trimmed.length() - heard.length());
@@ -908,17 +905,13 @@ public class RustInputMethodService extends InputMethodService {
             if (offer != null && fixStrip != null) fixStrip.show(offer);
             return;
         }
-        String text = word;
-        if (!before.isEmpty()) {
-            char last = before.charAt(before.length() - 1);
-            if (!Character.isWhitespace(last) && "([{\"'«“‘-/".indexOf(last) < 0) text = " " + word;
-        }
-        field.commit(text);
-        learnFinishedWord(field);
-        field.commit(" ");
-        outcomes.onEdit(Metrics.Edit.SUGGESTION);
+        String text = TextRules.nextWord(before, word);
+        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
+            field.commit(text);
+            learnFinishedWord(field);
+            field.commit(" ");
+        });
         Metrics.recordSuggestion(this, Metrics.Layout.VOICE, Metrics.SuggestKind.NEXT);
-        historyAfter(field, EditHistory.Kind.STEP);
     }
 
     /** The dictionary's own words (My words), read again only when the dictionary changes. */
@@ -1064,27 +1057,19 @@ public class RustInputMethodService extends InputMethodService {
             asTyped = TextRules.contextWords(before.substring(0, Math.max(0, before.length() - typed.length())));
         }
         spaceFix = null;
-        historyBefore(field, EditHistory.Kind.STEP);
-        prepareFixForPick(typed, word);
-        if (!typed.isEmpty()) {
-            field.deleteBefore(typed.length());
-        } else {
-            // A next word: apart from the word before it.
-            CharSequence b = field.before(1);
-            if (b != null && b.length() > 0 && !Character.isWhitespace(b.charAt(0))
-                    && "([{\"'«“‘-/".indexOf(b.charAt(0)) < 0) {
-                word = " " + word;
-            }
-        }
-        field.commit(word);
-        // The word is finished: if it fixed a dictated word, the dictionary offer follows.
-        fixBeforeType(field, " ");
-        if (!spaceFollows) field.commit(" ");
-        outcomes.onEdit(Metrics.Edit.SUGGESTION);
+        // A next word: apart from the word before it.
+        String text = typed.isEmpty() ? TextRules.nextWord(field.textBefore(1), word) : word;
+        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.SUGGESTION, () -> {
+            prepareFixForPick(typed, word);
+            if (!typed.isEmpty()) field.deleteBefore(typed.length());
+            field.commit(text);
+            // The word is finished: if it fixed a dictated word, the dictionary offer follows.
+            fixBeforeType(field, " ");
+            if (!spaceFollows) field.commit(" ");
+        });
         Metrics.recordSuggestion(this, layoutMode == KeyboardLayouts.VOICE ? Metrics.Layout.VOICE : Metrics.Layout.LETTERS,
                 typed.isEmpty() ? Metrics.SuggestKind.NEXT : fixPicked(word) ? Metrics.SuggestKind.FIX
                         : Metrics.SuggestKind.COMPLETE);
-        historyAfter(field, EditHistory.Kind.STEP);
         if (asTyped != null) offerWord(typed, asTyped, true);
     }
 
@@ -1101,51 +1086,20 @@ public class RustInputMethodService extends InputMethodService {
     private void deleteLastWord() {
         TextField field = field();
         if (field == null) return;
-        CharSequence selected = field.selected();
-        if (selected != null && selected.length() > 0) {
-            historyBefore(field, EditHistory.Kind.HOLD);
-            deleteKey(field);
-            historyAfter(field, EditHistory.Kind.HOLD);
+        if (field.hasSelection()) {
+            editor.change(field, EditHistory.Kind.HOLD, null, () -> deleteKey(field));
             return;
         }
         CharSequence before = field.before(200);
         if (before == null || before.length() == 0) return;
         java.util.regex.Matcher m = TextRules.LAST_WORD.matcher(before);
         if (m.find()) {
-            historyBefore(field, EditHistory.Kind.HOLD);
             // A dictated word deleted whole: what's typed next may be its fix.
             fix.startOver(before.subSequence(m.start(), before.length()).toString().replaceAll("\\s+$", ""),
                     SystemClock.uptimeMillis());
             outcomes.onDelete(false, false);
-            field.deleteBefore(before.length() - m.start());
-            historyAfter(field, EditHistory.Kind.HOLD);
+            editor.change(field, EditHistory.Kind.HOLD, null, () -> field.deleteBefore(before.length() - m.start()));
         }
-    }
-
-    // --- The keyboard's own Undo / Redo (see EditHistory) --------------------------
-
-    private final EditHistory history = new EditHistory();
-
-    private void historyBefore(TextField field, EditHistory.Kind kind) {
-        history.before(field, kind, SystemClock.uptimeMillis());
-    }
-
-    private void historyAfter(TextField field, EditHistory.Kind kind) {
-        history.after(field, kind, SystemClock.uptimeMillis());
-    }
-
-    /**
-     * What typing {@code text} is to the history: the first letter of a word
-     * starts a step, the next letters and marks join it, and a whole phrase,
-     * address or emoji is a step of its own.
-     */
-    private static EditHistory.Kind typingKind(TextField field, String text) {
-        if (text.codePointCount(0, text.length()) > 1) return EditHistory.Kind.STEP;
-        int cp = text.isEmpty() ? 0 : text.codePointAt(0);
-        if (!Character.isLetterOrDigit(cp)) return EditHistory.Kind.TYPING;
-        CharSequence before = field.before(1);
-        boolean start = before == null || before.length() == 0 || Character.isWhitespace(before.charAt(0));
-        return start ? EditHistory.Kind.WORD : EditHistory.Kind.TYPING;
     }
 
     /** Any typing or action stops reading aloud. */
@@ -1196,10 +1150,7 @@ public class RustInputMethodService extends InputMethodService {
         if (field != null) {
             android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
             if (editorInfo == null) {
-                outcomes.onEdit(Metrics.Edit.KEY);
-                historyBefore(field, EditHistory.Kind.STEP);
-                field.enterKey();
-                historyAfter(field, EditHistory.Kind.STEP);
+                editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.KEY, field::enterKey);
                 return;
             }
             int imeOptions = editorInfo.imeOptions;
@@ -1222,14 +1173,8 @@ public class RustInputMethodService extends InputMethodService {
                 // single-line field submits it (Done, or the app's own action).
                 boolean multiLine = (editorInfo.inputType
                         & android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
-                if (multiLine) {
-                    outcomes.onEdit(Metrics.Edit.KEY);
-                } else {
-                    outcomes.onSubmit(Metrics.Via.ENTER);
-                }
-                historyBefore(field, EditHistory.Kind.STEP);
-                field.enterKey();
-                historyAfter(field, EditHistory.Kind.STEP);
+                if (!multiLine) outcomes.onSubmit(Metrics.Via.ENTER);
+                editor.change(field, EditHistory.Kind.STEP, multiLine ? Metrics.Edit.KEY : null, field::enterKey);
             }
         }
     }
@@ -1475,7 +1420,7 @@ public class RustInputMethodService extends InputMethodService {
         super.onStartInput(attribute, restarting);
         // Another field: its dictations are its own.
         if (!restarting) {
-            history.clear();
+            editor.forget();
             fix.clearField();
             if (fixStrip != null) fixStrip.hide();
         }
@@ -1708,9 +1653,7 @@ public class RustInputMethodService extends InputMethodService {
             commitKey(mark);
             return;
         }
-        outcomes.onEdit(Metrics.Edit.KEY);
-        historyBefore(field, EditHistory.Kind.TYPING);
-        field.batch(() -> {
+        editor.change(field, EditHistory.Kind.TYPING, Metrics.Edit.KEY, () -> field.batch(() -> {
             CharSequence selected = field.selected();
             CharSequence before = field.before(2);
             if ((selected == null || selected.length() == 0) && before != null && before.length() == 2
@@ -1721,8 +1664,7 @@ public class RustInputMethodService extends InputMethodService {
             CharSequence after = field.after(1);
             boolean spaceAfter = after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0));
             field.commit(spaceAfter ? mark : mark + " ");
-        });
-        historyAfter(field, EditHistory.Kind.TYPING);
+        }));
     }
 
     /** The field takes a capital at a sentence's start ({@link FieldKind#capitalsField}). */
@@ -1766,15 +1708,14 @@ public class RustInputMethodService extends InputMethodService {
         spaceFix = null;
         boolean spaceAfter = AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP);
         EmojiSpacing.Edit edit = EmojiSpacing.place(field.textBefore(32), field.textAfter(1), emoji, spaceAfter);
-        historyBefore(field, EditHistory.Kind.STEP);
-        // The word before is finished: learned, and maybe offered for the dictionary.
-        fixBeforeType(field, emoji);
-        field.batch(() -> {
-            if (edit.delete > 0) field.deleteBefore(edit.delete);
-            field.commit(edit.text);
+        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.KEY, () -> {
+            // The word before is finished: learned, and maybe offered for the dictionary.
+            fixBeforeType(field, emoji);
+            field.batch(() -> {
+                if (edit.delete > 0) field.deleteBefore(edit.delete);
+                field.commit(edit.text);
+            });
         });
-        outcomes.onEdit(Metrics.Edit.KEY);
-        historyAfter(field, EditHistory.Kind.STEP);
     }
 
     /** A mark from the full stop's strip: ! ? ; : … spaced like the full stop, ' " - bare. */
@@ -1876,7 +1817,7 @@ public class RustInputMethodService extends InputMethodService {
     private void commitKey(String text) {
         TextField field = field();
         if (field == null) return;
-        commitKey(text, typingKind(field, text));
+        commitKey(text, FieldEditor.typingKind(field, text));
     }
 
     /** As above, as this kind of step for Undo. */
@@ -1891,23 +1832,21 @@ public class RustInputMethodService extends InputMethodService {
             if (slip != null) {
                 // The slip and its fix are one step for Undo; Delete right after puts it back.
                 String fixed = TextRules.caseLike(slip.word, typed);
-                historyBefore(field, EditHistory.Kind.STEP);
-                prepareFixForPick(typed, fixed);
-                field.deleteBefore(typed.length());
-                field.commit(fixed);
-                fixBeforeType(field, text);
-                outcomes.onEdit(Metrics.Edit.KEY);
-                field.commit(text);
-                historyAfter(field, EditHistory.Kind.STEP);
+                editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.KEY, () -> {
+                    prepareFixForPick(typed, fixed);
+                    field.deleteBefore(typed.length());
+                    field.commit(fixed);
+                    fixBeforeType(field, text);
+                    field.commit(text);
+                });
                 spaceFix = new String[]{typed, fixed};
                 return;
             }
         }
-        historyBefore(field, kind);
-        fixBeforeType(field, text);
-        outcomes.onEdit(Metrics.Edit.KEY);
-        field.commit(text);
-        historyAfter(field, kind);
+        editor.change(field, kind, Metrics.Edit.KEY, () -> {
+            fixBeforeType(field, text);
+            field.commit(text);
+        });
     }
 
     // --- Big keys ---------------------------------------------------------------
@@ -1996,9 +1935,7 @@ public class RustInputMethodService extends InputMethodService {
         endWordForMark();
         TextField field = field();
         if (field == null) return;
-        outcomes.onEdit(Metrics.Edit.KEY);
-        historyBefore(field, EditHistory.Kind.TYPING);
-        field.batch(() -> {
+        editor.change(field, EditHistory.Kind.TYPING, Metrics.Edit.KEY, () -> field.batch(() -> {
             CharSequence selected = field.selected();
             CharSequence before = field.before(8);
             boolean wordBefore = false;
@@ -2014,8 +1951,7 @@ public class RustInputMethodService extends InputMethodService {
             boolean spaceAfter = !AppSettings.isOn(this, AppSettings.Switch.SPACE_AFTER_FULL_STOP)
                     || (after != null && after.length() > 0 && Character.isWhitespace(after.charAt(0)));
             field.commit((wordBefore ? "\u202F" : "") + mark + (spaceAfter ? "" : " "));
-        });
-        historyAfter(field, EditHistory.Kind.TYPING);
+        }));
     }
 
     private static boolean isSpace(char c) {
@@ -2106,12 +2042,7 @@ public class RustInputMethodService extends InputMethodService {
         public void insertClip(String text) {
             TextField field = field();
             if (field == null) return;
-            outcomes.onEdit(Metrics.Edit.PASTE);
-            historyBefore(field, EditHistory.Kind.STEP);
-            field.seal();
-            field.commit(text);
-            field.seal();
-            historyAfter(field, EditHistory.Kind.STEP);
+            editor.step(field, Metrics.Edit.PASTE, () -> field.commit(text));
         }
 
         @Override
@@ -2160,13 +2091,10 @@ public class RustInputMethodService extends InputMethodService {
         public void replaceBefore(int count, String text) {
             TextField field = field();
             if (field == null) return;
-            historyBefore(field, EditHistory.Kind.STEP);
-            field.batch(() -> {
+            editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.KEY, () -> field.batch(() -> {
                 if (count > 0) field.deleteBefore(count);
                 field.commit(text);
-            });
-            outcomes.onEdit(Metrics.Edit.KEY);
-            historyAfter(field, EditHistory.Kind.STEP);
+            }));
         }
 
         @Override
@@ -2301,10 +2229,7 @@ public class RustInputMethodService extends InputMethodService {
         if (o == null || field == null) return;
         stopReading();
         spaceFix = null;
-        historyBefore(field, EditHistory.Kind.STEP);
-        field.commit(o.text);
-        historyAfter(field, EditHistory.Kind.STEP);
-        outcomes.onEdit(Metrics.Edit.PASTE);
+        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.PASTE, () -> field.commit(o.text));
         dismissClip(o);
     }
 
@@ -2323,13 +2248,10 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         int typed = before.length() - start - 1;
-        historyBefore(field, EditHistory.Kind.STEP);
-        field.batch(() -> {
+        editor.change(field, EditHistory.Kind.STEP, Metrics.Edit.PASTE, () -> field.batch(() -> {
             if (typed > 0) field.deleteBefore(typed);
             field.commit(o.text);
-        });
-        historyAfter(field, EditHistory.Kind.STEP);
-        outcomes.onEdit(Metrics.Edit.PASTE);
+        }));
         dismissClip(o);
         if (bigKeys != null) bigKeys.refreshEmail();
     }
@@ -2352,29 +2274,18 @@ public class RustInputMethodService extends InputMethodService {
             if (!isRecording) say(R.string.ime_paste_empty);
             return;
         }
-        outcomes.onEdit(Metrics.Edit.PASTE);
-        historyBefore(field, EditHistory.Kind.STEP);
-        field.seal();
-        if (field.paste()) {
-            field.seal();
-            historyAfter(field, EditHistory.Kind.STEP);
-        } else {
+        editor.step(field, Metrics.Edit.PASTE, () -> {
+            if (field.paste()) return;
             // Editors without a paste action: insert the text directly.
             try {
                 android.content.ClipData clip = cm.getPrimaryClip();
-                if (clip != null && clip.getItemCount() > 0) {
-                    CharSequence text = clip.getItemAt(0).coerceToText(this);
-                    if (text != null) {
-                        field.seal();
-                        field.commit(text);
-                        field.seal();
-                    }
-                    historyAfter(field, EditHistory.Kind.STEP);
-                }
+                CharSequence text = clip == null || clip.getItemCount() == 0 ? null
+                        : clip.getItemAt(0).coerceToText(this);
+                if (text != null) field.commit(text);
             } catch (RuntimeException e) {
                 Log.w(TAG, "Paste failed", e);
             }
-        }
+        });
     }
 
     /**
@@ -2387,12 +2298,7 @@ public class RustInputMethodService extends InputMethodService {
         TextField field = field();
         if (field == null) return;
         outcomes.onUndo(redo);
-        // The keyboard's own steps first; the app's undo once the text was changed some other way.
-        if (redo ? history.redo(field) : history.undo(field)) {
-            fixReset();
-            return;
-        }
-        field.undoKey(redo);
+        if (editor.undo(field, redo)) fixReset();
     }
 
     private void openSettings() {
@@ -2537,9 +2443,9 @@ public class RustInputMethodService extends InputMethodService {
     /** A recording's text (A's alone, without transcription A/B): it goes in, as a dictation or an edit. */
     private void handleTranscribed(String transcribed) {
         dictationInFlight = false;
-        EditorInfo editor = getCurrentInputEditorInfo();
+        EditorInfo info = getCurrentInputEditorInfo();
         // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
-        boolean raw = FieldKind.isRawDictationField(editor) || FieldKind.isEmailField(editor);
+        boolean raw = FieldKind.isRawDictationField(info) || FieldKind.isEmailField(info);
         // The language on the key transcribed it (it can't change while transcribing).
         String language = Languages.current(this);
         String heard = voiceEditPending || raw || pendingSwitchBack ? null : otherLanguage(transcribed);
@@ -2571,8 +2477,8 @@ public class RustInputMethodService extends InputMethodService {
     public void onAbTranscribed(int which, String text, float secs) {
         mainHandler.post(() -> {
             if (which == 0) {
-                EditorInfo editor = getCurrentInputEditorInfo();
-                boolean raw = FieldKind.isRawDictationField(editor) || FieldKind.isEmailField(editor);
+                EditorInfo info = getCurrentInputEditorInfo();
+                boolean raw = FieldKind.isRawDictationField(info) || FieldKind.isEmailField(info);
                 if (voiceEditPending || raw || pendingSwitchBack || abPanel == null || bigKeys == null
                         || !windowVisible || !inputActive) {
                     // Nothing to compare here: as without the test.
@@ -2819,7 +2725,7 @@ public class RustInputMethodService extends InputMethodService {
                     dropFullStop ? TextRules.dropFinalFullStop(cleaned).trim() : cleaned.trim(),
                     capitalsField(), this::capitalizedDictionaryWords);
             TextField now = field();
-            if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
+            if (now == null || !editor.replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, fix.put("result", Metrics.Result.CHANGED));
                 say(R.string.ime_cleanup_changed);
                 return;
@@ -2953,7 +2859,7 @@ public class RustInputMethodService extends InputMethodService {
             return;
         }
         TextField now = field();
-        if (now == null || !replaceIfUnchanged(now, run.selection, run.original, fixed)) {
+        if (now == null || !editor.replaceIfUnchanged(now, run.selection, run.original, fixed)) {
             Metrics.record(this, event.put("result", Metrics.Result.CHANGED));
             abPanel.showChanged();
             return;
@@ -3128,7 +3034,7 @@ public class RustInputMethodService extends InputMethodService {
                     dropFullStop ? TextRules.dropFinalFullStop(edited).trim() : edited.trim(),
                     capitalsField(), this::capitalizedDictionaryWords);
             TextField now = field();
-            if (now == null || !replaceIfUnchanged(now, selection, original, fixed)) {
+            if (now == null || !editor.replaceIfUnchanged(now, selection, original, fixed)) {
                 Metrics.record(this, edit.put("result", Metrics.Result.CHANGED));
                 say(R.string.ime_cleanup_changed);
                 return;
@@ -3162,33 +3068,6 @@ public class RustInputMethodService extends InputMethodService {
     private static String textBeforeSelection(TextField field, boolean selection) {
         if (!selection) return "";
         return field.textBefore(100);
-    }
-
-    /** Puts {@code cleaned} in place of {@code original} if it is still there unchanged. */
-    private boolean replaceIfUnchanged(TextField field, boolean selection,
-                                       String original, String cleaned) {
-        if (selection) {
-            CharSequence selected = field.selected();
-            if (selected == null || !original.contentEquals(selected)) return false;
-            historyBefore(field, EditHistory.Kind.STEP);
-            field.seal();
-            boolean ok = field.commit(cleaned);
-            field.seal();
-            historyAfter(field, EditHistory.Kind.STEP);
-            return ok;
-        }
-        CharSequence whole = field.whole();
-        if (whole == null || !original.contentEquals(whole)) return false;
-        historyBefore(field, EditHistory.Kind.STEP);
-        field.seal();
-        boolean[] ok = new boolean[1];
-        field.batch(() -> {
-            field.select(0, whole.length());
-            ok[0] = field.commit(cleaned);
-        });
-        field.seal();
-        historyAfter(field, EditHistory.Kind.STEP);
-        return ok[0];
     }
 
     /** Inserts a finished dictation (after the optional clean-up), on the main thread. */
@@ -3232,14 +3111,16 @@ public class RustInputMethodService extends InputMethodService {
     private int commitTranscribedText(TextField field, String committed) {
         CharSequence before = field.before(1);
         char last = before != null && before.length() > 0 ? before.charAt(before.length() - 1) : 0;
-        EditorInfo editor = getCurrentInputEditorInfo();
-        if (FieldKind.isEmailField(editor)) {
+        EditorInfo info = getCurrentInputEditorInfo();
+        // Spaces before the cursor that go first.
+        int drop = 0;
+        if (FieldKind.isEmailField(info)) {
             // "jean point dupont arobase gmail point com" → jean.dupont@gmail.com,
             // with no space after it; after a comma or semicolon (another
             // recipient), one space.
             committed = EmailAddresses.fromSpeech(committed);
             if (last == ',' || last == ';') committed = " " + committed;
-        } else if (FieldKind.isRawDictationField(editor)) {
+        } else if (FieldKind.isRawDictationField(info)) {
             // A list of spellings (the dictionary's "Also heard as"): one per
             // dictation, without the space or the punctuation after it, and
             // after a comma if the field already has one ("hoy land, goy land").
@@ -3250,7 +3131,7 @@ public class RustInputMethodService extends InputMethodService {
             String trimmed = text.replaceAll("\\s+$", "");
             int spaces = text.length() - trimmed.length();
             if (!trimmed.isEmpty() && !trimmed.endsWith(",")) {
-                if (spaces > 0) field.deleteBefore(spaces);
+                drop = spaces;
                 committed = ", " + committed;
             } else if (trimmed.endsWith(",") && spaces == 0) {
                 committed = " " + committed;
@@ -3269,12 +3150,14 @@ public class RustInputMethodService extends InputMethodService {
             }
         }
         String learnBefore = field.textBefore(120);
-        historyBefore(field, EditHistory.Kind.STEP);
-        field.seal();
-        field.commit(committed);
-        field.seal();
-        historyAfter(field, EditHistory.Kind.STEP);
-        if (!FieldKind.isRawDictationField(editor) && !FieldKind.isEmailField(editor)) {
+        String text = committed;
+        int spaces = drop;
+        // Followed as a dictation, not counted as an edit of one (OutcomeTracker.start).
+        editor.step(field, null, () -> {
+            if (spaces > 0) field.deleteBefore(spaces);
+            field.commit(text);
+        });
+        if (!FieldKind.isRawDictationField(info) && !FieldKind.isEmailField(info)) {
             noteDictation(committed);
             // Dictated words are your words too: counted for the suggestions.
             learnText(learnBefore, committed);

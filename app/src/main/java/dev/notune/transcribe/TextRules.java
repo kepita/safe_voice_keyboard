@@ -178,6 +178,16 @@ final class TextRules {
         return word;
     }
 
+    /**
+     * A word to put in after {@code before}: apart from what is there, with a
+     * space unless there is one, or an opening mark (a quote, a bracket).
+     */
+    static String nextWord(String before, String word) {
+        if (before.isEmpty()) return word;
+        char last = before.charAt(before.length() - 1);
+        return Character.isWhitespace(last) || "([{\"'«“‘-/".indexOf(last) >= 0 ? word : " " + word;
+    }
+
     /** "Hello world." → "Hello world"; an ellipsis, "?" or "!" stays. */
     static String dropFinalFullStop(String text) {
         String t = text.replaceAll("\\s+$", "");
