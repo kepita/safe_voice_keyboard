@@ -124,7 +124,9 @@ public class RustInputMethodService extends InputMethodService {
     private Handler mainHandler;
     private boolean isRecording = false;
     private boolean pendingSwitchBack = false;
-    private String lastStatus = "Initializing...";
+    /** What the speech engine is doing, and its words for it (only for showing). */
+    private EngineStatus engine = EngineStatus.LOADING;
+    private String engineText = "";
     private final AudioFocusPauser audioPauser = new AudioFocusPauser();
     private boolean pauseAudioActive = false;
     // Whether an editor is currently focused/started for input. Tracked via
@@ -1393,10 +1395,7 @@ public class RustInputMethodService extends InputMethodService {
      * start loads it then anyway.
      */
     private void warmUpModel() {
-        if (lastStatus.contains("Transcribing") || lastStatus.contains("Processing")
-                || !ModelStore.hasAnyModel(this)) {
-            return;
-        }
+        if (engine == EngineStatus.TRANSCRIBING || !ModelStore.hasAnyModel(this)) return;
         try {
             Languages.apply(this);
             modelChanged();
@@ -2508,16 +2507,17 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // Called from Rust
-    public void onStatusUpdate(String status) {
+    public void onStatusUpdate(int code, String text) {
         mainHandler.post(() -> {
-            Log.d(TAG, "Status: " + status);
-            lastStatus = status;
+            Log.d(TAG, "Status: " + text);
+            engine = EngineStatus.of(code);
+            engineText = text;
             updateUiState();
-            if (pendingSwitchBack && status.startsWith("Error")) {
+            if (pendingSwitchBack && engine.failed()) {
                 pendingSwitchBack = false;
                 switchAwayFromVoiceKeyboard();
             }
-            if (status != null && status.startsWith("Error")) {
+            if (engine.failed()) {
                 if (dictationInFlight) {
                     dictationInFlight = false;
                     recordDictationEnd(Metrics.Result.ERROR, true);
@@ -2537,41 +2537,22 @@ public class RustInputMethodService extends InputMethodService {
     private boolean dictationBusy() {
         if (dictationCleaning) return true;
         if (isRecording) return false;
-        return lastStatus.contains("Waiting") || lastStatus.contains("Transcribing")
-                || lastStatus.contains("Processing");
+        return engine.busy();
     }
 
     private void updateUiState() {
         updateCleanupKey();
-        boolean isWaiting = lastStatus.contains("Waiting");
-        boolean isTranscribing = lastStatus.contains("Transcribing") || lastStatus.contains("Processing");
-        boolean isError = lastStatus.startsWith("Error");
-        boolean noModel = !isRecording && !ModelStore.hasAnyModel(this);
-
-        // Don't show internal loading states to the user
-        if (!isRecording) {
-            if (isError && !lastStatus.equals(ModelStore.NO_MODEL_STATUS)) {
-                note = SpeakNote.engine(lastStatus);
-            } else if (isTranscribing || isWaiting) {
-                note = SpeakNote.NONE;
-            } else if (lastStatus.equals("Canceled")) {
-                note = SpeakNote.of(R.string.ime_recording_discarded);
-            } else if (noModel) {
-                note = SpeakNote.of(R.string.no_model_title, R.string.ime_no_model_hint);
-            } else {
-                note = SpeakNote.NONE;
-            }
-        }
+        if (!isRecording) note = SpeakNote.after(engine, engineText, ModelStore.hasAnyModel(this));
 
         // Speak is off only while busy. After an error it stays usable:
         // most errors are transient (no audio, storage was full while
         // extracting the model, mic busy), and the next attempt retries.
         // Never while recording: the key is how the user stops, and a
         // model still loading in the background must not block that.
-        speakEnabled = isRecording || !(isTranscribing || isWaiting);
+        speakEnabled = isRecording || !engine.busy();
         // The model can be switched until the recording stops; once the
         // audio is being transcribed, the choice is final.
-        modelSwitchEnabled = isRecording || !(isTranscribing || isWaiting);
+        modelSwitchEnabled = isRecording || !engine.busy();
         refreshBigKeys();
     }
 

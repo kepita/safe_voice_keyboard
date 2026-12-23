@@ -32,6 +32,18 @@ final class SpeakNote {
         return new SpeakNote(text);
     }
 
+    /**
+     * What to say when the engine reports {@code status}, with its
+     * {@code text}: its own words for an error; that a recording was thrown
+     * away; that there is no model, however it came to be; else nothing.
+     */
+    static SpeakNote after(EngineStatus status, String text, boolean hasModel) {
+        if (status == EngineStatus.ERROR) return engine(text);
+        if (status.busy()) return NONE;
+        if (status == EngineStatus.CANCELED) return of(R.string.ime_recording_discarded);
+        return hasModel ? NONE : of(R.string.no_model_title, R.string.ime_no_model_hint);
+    }
+
     /** What to show, in the language of {@code keys}; null for no message. */
     String in(Resources keys) {
         if (text != null) return text;

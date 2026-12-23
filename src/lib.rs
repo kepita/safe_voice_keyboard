@@ -9,4 +9,5 @@ pub mod lead;
 pub mod model_kind;
 pub mod main_activity;
 pub mod models;
+pub mod status;
 pub mod voice_session;

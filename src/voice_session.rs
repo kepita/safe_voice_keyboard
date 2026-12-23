@@ -4,7 +4,8 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use jni::objects::{GlobalRef, JObject};
 use jni::JNIEnv;
 
-use crate::engine;
+use crate::engine::{self, notify_error, notify_status};
+use crate::status::Status;
 
 pub struct SendStream(#[allow(dead_code)] pub cpal::Stream);
 unsafe impl Send for SendStream {}
@@ -60,17 +61,6 @@ fn preload_b(state: &VoiceSessionState) {
     });
 }
 
-fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
-    if let Ok(jmsg) = env.new_string(msg) {
-        let _ = env.call_method(
-            obj,
-            "onStatusUpdate",
-            "(Ljava/lang/String;)V",
-            &[(&jmsg).into()],
-        );
-    }
-}
-
 fn notify_level(env: &mut JNIEnv, obj: &JObject, level: f32) {
     let _ = env.call_method(obj, "onAudioLevel", "(F)V", &[level.into()]);
 }
@@ -122,10 +112,10 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
     let device = match host.default_input_device() {
         Some(d) => d,
         None => {
-            notify_status(
+            notify_error(
                 &mut env,
                 state.target_ref.as_obj(),
-                "Error: no microphone available. Check permissions.",
+                "no microphone available. Check permissions.",
             );
             return;
         }
@@ -176,7 +166,7 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
         Ok(s) => {
             s.play().ok();
             state.stream = Some(SendStream(s));
-            notify_status(&mut env, state.target_ref.as_obj(), "Listening...");
+            notify_status(&mut env, state.target_ref.as_obj(), Status::Listening, "Listening...");
 
             // The chosen model isn't loaded yet, or settings changed in the
             // app since this process loaded it: load while the user speaks
@@ -184,10 +174,10 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
             preload(state);
         }
         Err(e) => {
-            notify_status(
+            notify_error(
                 &mut env,
                 state.target_ref.as_obj(),
-                &format!("Error: failed to open microphone: {}", e),
+                &format!("failed to open microphone: {}", e),
             );
         }
     }
@@ -201,10 +191,10 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
     // Guard against empty buffer (mic permission denied, instant stop, etc.)
     if buffer.is_empty() {
-        notify_status(
+        notify_error(
             &mut env,
             state.target_ref.as_obj(),
-            "Error: no audio recorded. Check microphone permissions.",
+            "no audio recorded. Check microphone permissions.",
         );
         return;
     }
@@ -215,7 +205,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
     // after its lead phrase if it has one.
     let lead = state.lead.clone();
 
-    notify_status(&mut env, target_ref.as_obj(), "Transcribing...");
+    notify_status(&mut env, target_ref.as_obj(), Status::Transcribing, "Transcribing...");
 
     std::thread::spawn(move || {
         let mut env = match jvm.attach_current_thread() {
@@ -249,12 +239,12 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
             match (res, ab) {
                 (Ok(text), None) => {
-                    notify_status(&mut env, obj, "Ready");
+                    notify_status(&mut env, obj, Status::Ready, "Ready");
                     notify_text(&mut env, obj, &text);
                 }
-                (Err(e), None) => notify_status(&mut env, obj, &format!("Error: {}", e)),
+                (Err(e), None) => notify_error(&mut env, obj, &e),
                 (res_a, Some(b)) => {
-                    notify_status(&mut env, obj, "Ready");
+                    notify_status(&mut env, obj, Status::Ready, "Ready");
                     let text_a = res_a.as_deref().unwrap_or("");
                     if !notify_ab(&mut env, obj, 0, text_a, if res_a.is_ok() { secs_a } else { f32::NAN }) {
                         // No A/B on this screen (or this build): A's text goes in as usual.
@@ -267,7 +257,7 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
                 }
             }
         } else {
-            notify_status(&mut env, obj, "Error: model not loaded");
+            notify_error(&mut env, obj, "model not loaded");
         }
     });
 }
@@ -335,5 +325,5 @@ fn notify_ab(env: &mut JNIEnv, obj: &JObject, which: i32, text: &str, secs: f32)
 pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
     state.stream = None;
     state.audio_buffer.lock().unwrap().clear();
-    notify_status(&mut env, state.target_ref.as_obj(), "Canceled");
+    notify_status(&mut env, state.target_ref.as_obj(), Status::Canceled, "Canceled");
 }

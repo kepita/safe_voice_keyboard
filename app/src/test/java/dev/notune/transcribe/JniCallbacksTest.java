@@ -83,6 +83,31 @@ public class JniCallbacksTest {
         }
     }
 
+    /** A class that declares such a method with other parameters would fail on every call. */
+    @Test
+    public void everyClassHasThemAsRustCallsThem() throws IOException {
+        Map<String, String> calls = callbacks();
+        Map<String, Integer> found = new TreeMap<>();
+        Pattern declared = Pattern.compile("void (on[A-Z]\\w+)\\(([^)]*)\\)");
+        try (Stream<Path> files = Files.list(root().resolve("app/src/main/java/dev/notune/transcribe"))) {
+            for (Path p : (Iterable<Path>) files::iterator) {
+                Matcher m = declared.matcher(new String(Files.readAllBytes(p), StandardCharsets.UTF_8));
+                while (m.find()) {
+                    String signature = calls.get(m.group(1));
+                    if (signature == null) continue;
+                    List<String> types = new ArrayList<>();
+                    for (String param : m.group(2).split(",")) types.add(param.trim().replaceAll("\\s+\\w+$", ""));
+                    String expected = String.join(", ", params(signature)).replace("java.lang.String", "String");
+                    assertEquals(p.getFileName() + " " + m.group(1), expected, String.join(", ", types));
+                    found.merge(m.group(1), 1, Integer::sum);
+                }
+            }
+        }
+        // The keyboard, the main screen and the models screen are told the status; the rest has one listener.
+        assertEquals(Map.of("onStatusUpdate", 3, "onAudioLevel", 1, "onTextTranscribed", 1,
+                "onAbTranscribed", 1, "onBenchmarkResult", 1), found);
+    }
+
     @Test
     public void signatures() {
         assertEquals(List.of("int", "java.lang.String", "float"), params("(ILjava/lang/String;F)V"));

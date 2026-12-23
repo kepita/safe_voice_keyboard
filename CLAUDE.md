@@ -11,7 +11,7 @@ this file is the rules and habits on top.
 - **Metrics never hold personal data:** no text (typed, said or picked), no app names, no addresses. Only counts, times, lengths and names the app chose (a model's label). See [docs/metrics.md](docs/metrics.md).
 - **Dictionary words are never written unencrypted** to a file (`SecureStore`).
 - **The signing keystore never comes into a session.** It lives on the owner's computer and in the repository secrets.
-- **Methods the Rust code calls by name** (`"onTextTranscribed"`…) must be in `app/proguard-rules.pro` with the same parameters, or release builds drop them silently. `JniCallbacksTest` checks this.
+- **Methods the Rust code calls by name** (`"onTextTranscribed"`…) must be in `app/proguard-rules.pro` with the same parameters, or release builds drop them silently. `JniCallbacksTest` checks this. The engine's status is a code (`src/status.rs`, `EngineStatus`): its text is only for showing, never to look for words in.
 
 ## A new feature
 1. **Prototype first.** A new screen or anything visible starts as an HTML prototype (an artifact) for the owner to try. Build only when the owner says "build it". Small fixes or changes the owner describes exactly are built directly.
