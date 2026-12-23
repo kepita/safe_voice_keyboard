@@ -31,6 +31,15 @@ org.gradle.java.home=/path/to/jdk17
 
 The build commands are in the [README](../README.md#building).
 
+## Tests
+
+```bash
+./gradlew testFdroidDebugUnitTest   # Java, on the app's own word lists
+tools/rust-tests.sh                 # Rust, in a second or two
+```
+
+Both run on the computer, without a phone, and in the **Build Android App** workflow, which stops if one fails. The Rust script compiles each source file that has tests on its own, so it needs neither the NDK nor the speech and language model engines; those files may use only the standard library.
+
 ## Signing
 
 Release builds are signed with `release.keystore` in the project root. Without it (or with an empty file), release APKs are built **unsigned** instead of failing. The keystore and its password are never committed (`release.keystore` is in `.gitignore`).
@@ -116,6 +125,7 @@ What changed in each version is in [CHANGELOG.md](../CHANGELOG.md): each build a
 │       └── jniLibs/                      # Native .so files (built by cargo-ndk)
 ├── src/                                  # Rust source code (cdylib): speech engine
 ├── llm/                                  # Rust: on-device language model (llama.cpp, own cdylib)
+├── tools/                                # Rust test runner, speech model bench, suggestion data
 ├── Cargo.toml                            # Rust workspace and speech engine manifest
 ├── build.gradle.kts                      # Root Gradle config
 ├── app/build.gradle.kts                  # App module config (AGP 8.13.2)

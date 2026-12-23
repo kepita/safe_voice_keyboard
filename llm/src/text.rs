@@ -1,11 +1,10 @@
 //! The language model's work on plain token lists and text: guessing the next
-//! tokens, finding a prompt's shared start, cleaning the raw answer. Apart
-//! from the model, so it can be tested on a computer.
-
-use llama_cpp_2::token::LlamaToken;
+//! tokens, finding a prompt's shared start, cleaning the raw answer. No
+//! llama.cpp or Android types here (a token is anything that can be compared
+//! and copied), so it can be tested on a computer (tools/rust-tests.sh).
 
 /// How many tokens two token lists share at their start.
-pub fn common_start(a: &[LlamaToken], b: &[LlamaToken]) -> usize {
+pub fn common_start<T: PartialEq>(a: &[T], b: &[T]) -> usize {
     a.iter().zip(b).take_while(|(x, y)| x == y).count()
 }
 
@@ -14,7 +13,7 @@ pub fn common_start(a: &[LlamaToken], b: &[LlamaToken]) -> usize {
 /// answer so far) and proposing what followed it. A clean-up mostly copies
 /// the dictation, so the guesses are often right; wrong ones only cost a bit
 /// of extra work, as every guess is checked against the model's own choice.
-pub fn draft(history: &[LlamaToken], max: usize, min_n: usize) -> Vec<LlamaToken> {
+pub fn draft<T: PartialEq + Copy>(history: &[T], max: usize, min_n: usize) -> Vec<T> {
     for n in (min_n.max(1)..=3).rev() {
         if history.len() <= n {
             continue;
@@ -56,10 +55,9 @@ pub fn clean_output(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{clean_output, common_start, draft};
-    use llama_cpp_2::token::LlamaToken;
 
-    fn t(ids: &[i32]) -> Vec<LlamaToken> {
-        ids.iter().map(|&i| LlamaToken::new(i)).collect()
+    fn t(ids: &[i32]) -> Vec<i32> {
+        ids.to_vec()
     }
 
     #[test]

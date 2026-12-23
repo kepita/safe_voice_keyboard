@@ -124,6 +124,11 @@ jobs:
           echo "::notice::No signing secrets; building unsigned release APKs."
         fi
 
+    # The Rust files' own tests (src, llm/src), without Android or a model:
+    # the phrase before short dictations, the quiet around speech…
+    - name: Rust tests
+      run: tools/rust-tests.sh
+
     # JVM tests (app/src/test): Fix on space, the dictionary offers, on the
     # app's own word lists.
     - name: Unit tests
