@@ -18,6 +18,7 @@ use jni::objects::{GlobalRef, JObject};
 use jni::JNIEnv;
 
 use crate::assets;
+use crate::status::Status;
 
 /// File in filesDir naming the imported GGUF (a file under `models/`) to use
 /// instead of the bundled model: the model of the language on the key.
@@ -551,15 +552,22 @@ pub fn reset() {
     *load = LoadState::Idle;
 }
 
-fn notify_status(env: &mut JNIEnv, obj: &JObject, msg: &str) {
-    if let Ok(jmsg) = env.new_string(msg) {
+/// Tells the app (the keyboard or a screen) what the engine is doing.
+/// `text` is for showing: the app goes by the code.
+pub fn notify_status(env: &mut JNIEnv, obj: &JObject, status: Status, text: &str) {
+    if let Ok(jtext) = env.new_string(text) {
         let _ = env.call_method(
             obj,
             "onStatusUpdate",
-            "(Ljava/lang/String;)V",
-            &[(&jmsg).into()],
+            "(ILjava/lang/String;)V",
+            &[status.code().into(), (&jtext).into()],
         );
     }
+}
+
+/// Something went wrong: `Error: ` and what.
+pub fn notify_error(env: &mut JNIEnv, obj: &JObject, what: &str) {
+    notify_status(env, obj, Status::Error, &format!("Error: {}", what));
 }
 
 /// Ensures the engine is loaded; see [`ensure_loaded_from_thread`]. For JNI
@@ -582,9 +590,9 @@ pub fn ensure_loaded_from_thread(
     jvm: &Arc<jni::JavaVM>,
     target_ref: &GlobalRef,
 ) -> Result<(), String> {
-    let notify = |msg: &str| {
+    let notify = |status: Status, text: &str| {
         if let Ok(mut env) = jvm.attach_current_thread() {
-            notify_status(&mut env, target_ref.as_obj(), msg);
+            notify_status(&mut env, target_ref.as_obj(), status, text);
         }
     };
 
@@ -594,7 +602,7 @@ pub fn ensure_loaded_from_thread(
 
     // Fast path: already loaded
     if is_loaded() {
-        notify("Ready");
+        notify(Status::Ready, "Ready");
         return Ok(());
     }
 
@@ -603,30 +611,30 @@ pub fn ensure_loaded_from_thread(
 
     // Re-check under lock
     if is_loaded() {
-        notify("Ready");
+        notify(Status::Ready, "Ready");
         return Ok(());
     }
 
     match &*state {
         LoadState::Loading => {
             // Another thread is loading — wait for it
-            notify("Waiting for model...");
+            notify(Status::Waiting, "Waiting for model...");
             while *state == LoadState::Loading {
                 state = cvar.wait(state).unwrap();
             }
             drop(state);
 
             if is_loaded() {
-                notify("Ready");
+                notify(Status::Ready, "Ready");
                 Ok(())
             } else {
                 let msg = "Model failed to load".to_string();
-                notify(&format!("Error: {}", msg));
+                notify(Status::Error, &format!("Error: {}", msg));
                 Err(msg)
             }
         }
         LoadState::Done => {
-            notify("Ready");
+            notify(Status::Ready, "Ready");
             Ok(())
         }
         LoadState::Idle | LoadState::Failed(_) => {
@@ -648,7 +656,7 @@ pub fn ensure_loaded_from_thread(
             .unwrap_or_else(|_| {
                 log::error!("model loading panicked; reporting as error");
                 let msg = "model loading failed unexpectedly, please try again".to_string();
-                notify(&format!("Error: {}", msg));
+                notify(Status::Error, &format!("Error: {}", msg));
                 Err(msg)
             });
 
@@ -743,23 +751,18 @@ fn read_config(path: &Path) -> Option<String> {
     }
 }
 
-/// Status reported when there is nothing to load: no imported model is
-/// selected and this build bundles none (F-Droid). The app matches this exact
-/// text (`ModelStore.NO_MODEL_STATUS`) to show its translated hint instead.
-const NO_MODEL_STATUS: &str = "Error: no speech model installed";
-
 /// Performs the model load: the selected imported GGUF if any
 /// (falling back to the bundled model on failure), otherwise the bundled
 /// model.
 fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
     if let Err(msg) = check_cpu_features() {
-        notify_status(env, context, &format!("Error: {}", msg));
+        notify_error(env, context, &msg);
         return Err(msg);
     }
 
     let files_dir = assets::files_dir(env, context).map_err(|e| {
         let msg = format!("Failed to resolve filesDir: {}", e);
-        notify_status(env, context, &format!("Error: {}", msg));
+        notify_error(env, context, &msg);
         msg
     })?;
     let config = EngineConfig::read(&files_dir);
@@ -770,24 +773,25 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
 
     if let Some(name) = config.active_model.clone() {
         let path = files_dir.join("models").join(&name);
-        notify_status(env, context, &format!("Loading model {}...", name));
+        notify_status(env, context, Status::Loading, &format!("Loading model {}...", name));
         match Engine::load(&path, language.clone(), threads) {
             Ok(engine) => {
                 *st.engine.lock().unwrap() = Some(Arc::new(Mutex::new(engine)));
                 *st.loaded_config.lock().unwrap() = Some((files_dir, config));
-                notify_status(env, context, "Ready");
+                notify_status(env, context, Status::Ready, "Ready");
                 return Ok(());
             }
             Err(e) => {
                 log::error!("Imported model {} failed to load: {}", path.display(), e);
                 if !has_builtin {
                     let msg = format!("Error loading {}: {}", name, e);
-                    notify_status(env, context, &msg);
+                    notify_status(env, context, Status::Error, &msg);
                     return Err(msg);
                 }
                 notify_status(
                     env,
                     context,
+                    Status::Error,
                     &format!("Error loading {}: {} — using built-in model", name, e),
                 );
                 // fall through to the bundled model
@@ -796,25 +800,28 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
     }
 
     if !has_builtin {
-        notify_status(env, context, NO_MODEL_STATUS);
-        return Err(NO_MODEL_STATUS.trim_start_matches("Error: ").to_string());
+        // Nothing to load: no imported model is selected and this build
+        // bundles none (F-Droid). The app shows its own, translated hint.
+        let msg = "no speech model installed".to_string();
+        notify_status(env, context, Status::NoModel, &msg);
+        return Err(msg);
     }
 
-    notify_status(env, context, "Checking assets...");
+    notify_status(env, context, Status::Loading, "Checking assets...");
 
     let path = assets::extract_builtin_model(env, context).map_err(|e| {
         let msg = format!("Asset error: {}", e);
-        notify_status(env, context, &format!("Error: {}", msg));
+        notify_error(env, context, &msg);
         msg
     })?;
 
-    notify_status(env, context, "Loading model...");
+    notify_status(env, context, Status::Loading, "Loading model...");
 
     match Engine::load(&path, language, threads) {
         Ok(engine) => {
             *st.engine.lock().unwrap() = Some(Arc::new(Mutex::new(engine)));
             *st.loaded_config.lock().unwrap() = Some((files_dir, config));
-            notify_status(env, context, "Ready");
+            notify_status(env, context, Status::Ready, "Ready");
             Ok(())
         }
         Err(e) => {
@@ -822,7 +829,7 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
             // it so the next attempt re-extracts from the APK.
             assets::invalidate_builtin_model(&path);
             let msg = format!("Model error: {}", e);
-            notify_status(env, context, &format!("Error: {}", msg));
+            notify_error(env, context, &msg);
             Err(msg)
         }
     }

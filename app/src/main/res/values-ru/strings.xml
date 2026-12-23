@@ -77,8 +77,6 @@
 
     <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">Речь не распознана</string>
-    <string name="voice_processing">Обработка…</string>
-    <string name="ime_tap_to_record">Нажмите для записи</string>
     <string name="ime_dot">Точка, удерживайте для других знаков</string>
     <string name="ime_punctuation">Знаки препинания</string>
     <string name="ime_cancel_recording">Отменить запись</string>
@@ -121,11 +119,8 @@
     <string name="llm_test_running">Исправление… В первый раз сначала загружается модель.</string>
     <string name="llm_test_stats">Модель загружена за %1$s с · прочитано %2$d токенов за %3$s с · написано %4$d токенов за %5$s с (%6$s токенов/с)</string>
     <string name="llm_test_error">Auto Fix не сработал: %1$s</string>
-    <string name="voice_cleaning">Исправление…</string>
     <string name="llm_card_desc">Необязательно: Auto Fix исправляет ваши диктовки офлайн (пунктуация, слова-паразиты).</string>
     <string name="btn_llm_manage">Управление языковой моделью</string>
-    <string name="ime_voice_edit_listening">Скажите, как изменить текст…</string>
-    <string name="ime_voice_edit_running">Изменение…</string>
     <string name="ime_voice_edit_quoted">«%1$s»</string>
     <string name="ime_voice_edit_nothing">Нечего изменять</string>
     <string name="ime_voice_edit_failed">Не удалось изменить текст</string>

@@ -2,7 +2,7 @@
 # R8 can't see: they must be neither removed, renamed nor changed in
 # signature. (Native methods and their classes are kept by the default rules.)
 -keepclassmembers class dev.notune.transcribe.** {
-    void onStatusUpdate(java.lang.String);
+    void onStatusUpdate(int, java.lang.String);
     void onAudioLevel(float);
     void onTextTranscribed(java.lang.String);
     void onAbTranscribed(int, java.lang.String, float);

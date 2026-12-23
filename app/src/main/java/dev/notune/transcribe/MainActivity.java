@@ -1178,11 +1178,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // Called from Rust
-    public void onStatusUpdate(String status) {
+    public void onStatusUpdate(int code, String text) {
         runOnUiThread(() -> {
             // No model at all is explained by its own text in the card.
-            statusError = status.startsWith("Error") && !ModelStore.NO_MODEL_STATUS.equals(status);
-            statusText.setText(ModelStore.displayStatus(this, status));
+            statusError = EngineStatus.of(code) == EngineStatus.ERROR;
+            statusText.setText(text);
             statusText.setVisibility(statusError ? View.VISIBLE : View.GONE);
         });
     }

@@ -77,8 +77,6 @@
 
     <!-- Dictation in the keyboard -->
     <string name="voice_no_speech">Aucune parole reconnue</string>
-    <string name="voice_processing">Traitement…</string>
-    <string name="ime_tap_to_record">Touchez pour enregistrer</string>
     <string name="ime_dot">Point, maintenir pour plus de ponctuation</string>
     <string name="ime_punctuation">Ponctuation</string>
     <string name="ime_cancel_recording">Annuler l\'enregistrement</string>
@@ -120,11 +118,8 @@
     <string name="llm_test_running">Correction… La première fois, le modèle est d\'abord chargé.</string>
     <string name="llm_test_stats">Modèle chargé en %1$s s · %2$d jetons lus en %3$s s · %4$d jetons écrits en %5$s s (%6$s jetons/s)</string>
     <string name="llm_test_error">Auto Fix a échoué : %1$s</string>
-    <string name="voice_cleaning">Correction…</string>
     <string name="llm_card_desc">Facultatif : Auto Fix corrige vos dictées hors ligne (ponctuation, mots de remplissage).</string>
     <string name="btn_llm_manage">Gérer le modèle de langage</string>
-    <string name="ime_voice_edit_listening">Dites comment modifier le texte…</string>
-    <string name="ime_voice_edit_running">Modification…</string>
     <string name="ime_voice_edit_quoted">«\u00A0%1$s\u00A0»</string>
     <string name="ime_voice_edit_nothing">Rien à modifier</string>
     <string name="ime_voice_edit_failed">Impossible de modifier le texte</string>

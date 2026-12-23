@@ -595,8 +595,8 @@ public class ModelsActivity extends AppCompatActivity {
 
     // Called from Rust with load progress ("Loading model...", "Ready", "Error: ...").
     // Having no model at all is explained by the no-model hint instead.
-    public void onStatusUpdate(String status) {
-        runOnUiThread(() -> setStatus(ModelStore.NO_MODEL_STATUS.equals(status) ? "" : status));
+    public void onStatusUpdate(int code, String text) {
+        runOnUiThread(() -> setStatus(EngineStatus.of(code) == EngineStatus.NO_MODEL ? "" : text));
     }
 
     private native void reloadModelNative(ModelsActivity activity);

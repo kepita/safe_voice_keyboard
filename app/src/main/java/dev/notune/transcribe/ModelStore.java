@@ -23,9 +23,6 @@ public final class ModelStore {
     /** Asset directory of the bundled model (see src/assets.rs). */
     private static final String BUILTIN_ASSET_DIR = "builtin-model";
 
-    /** Engine status when there is nothing to load (NO_MODEL_STATUS in src/engine.rs). */
-    public static final String NO_MODEL_STATUS = "Error: no speech model installed";
-
     /** The bundled model: the "Download recommended model" button when it isn't bundled. */
     public static final String RECOMMENDED_URL =
             "https://huggingface.co/handy-computer/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf";
@@ -110,10 +107,5 @@ public final class ModelStore {
     static void forgetEnglishModel(Context ctx) {
         AppSettings.write(ctx, AppSettings.Text.OLD_ENGLISH_MODEL, null);
         AppSettings.set(ctx, AppSettings.Switch.OLD_USE_ENGLISH, false);
-    }
-
-    /** An engine status for display, with the no-model error translated. */
-    public static String displayStatus(Context ctx, String status) {
-        return NO_MODEL_STATUS.equals(status) ? ctx.getString(R.string.no_model_short) : status;
     }
 }
