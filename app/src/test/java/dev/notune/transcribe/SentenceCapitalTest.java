@@ -15,7 +15,7 @@ public class SentenceCapitalTest {
     private static final Supplier<Set<String>> NONE = Collections::emptySet;
 
     private static String dictate(String before, String text) {
-        return RustInputMethodService.fitSentence(before, text, true, NONE);
+        return TextRules.fitSentence(before, text, true, NONE);
     }
 
     @Test
@@ -52,28 +52,28 @@ public class SentenceCapitalTest {
 
     @Test
     public void fieldsWithoutCapitalsAreLeftAlone() {
-        assertEquals("whatsapp", RustInputMethodService.fitSentence("", "whatsapp", false, NONE));
-        assertEquals("and then", RustInputMethodService.fitSentence("We ate. ", "and then", false, NONE));
+        assertEquals("whatsapp", TextRules.fitSentence("", "whatsapp", false, NONE));
+        assertEquals("and then", TextRules.fitSentence("We ate. ", "and then", false, NONE));
     }
 
     @Test
     public void upperFirst() {
-        assertEquals("Bonjour", RustInputMethodService.upperFirst("bonjour"));
-        assertEquals("Été", RustInputMethodService.upperFirst("été"));
-        assertEquals("", RustInputMethodService.upperFirst(""));
-        assertEquals("Paris", RustInputMethodService.upperFirst("Paris"));
+        assertEquals("Bonjour", TextRules.upperFirst("bonjour"));
+        assertEquals("Été", TextRules.upperFirst("été"));
+        assertEquals("", TextRules.upperFirst(""));
+        assertEquals("Paris", TextRules.upperFirst("Paris"));
     }
 
     @Test
     public void aWordSelectedOrTappedAfterAFullStopStartsASentence() {
         // Selected: the text before the selection decides.
         TouchedWord selected = TouchedWord.find("We ate. ", "world", " is big", false);
-        assertTrue(RustInputMethodService.atSentenceStart(selected.before));
+        assertTrue(TextRules.atSentenceStart(selected.before));
         // Tapped inside the word.
         TouchedWord tapped = TouchedWord.find("We ate. wo", null, "rld is big", false);
-        assertTrue(RustInputMethodService.atSentenceStart(tapped.before));
+        assertTrue(TextRules.atSentenceStart(tapped.before));
         // Inside a sentence: no capital.
         TouchedWord inside = TouchedWord.find("We ate a wo", null, "rld", false);
-        assertFalse(RustInputMethodService.atSentenceStart(inside.before));
+        assertFalse(TextRules.atSentenceStart(inside.before));
     }
 }

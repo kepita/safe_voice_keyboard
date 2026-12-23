@@ -27,11 +27,11 @@ public class SpaceFixTest {
         if (!m.find()) throw new IllegalArgumentException(text);
         String typed = m.group();
         String upTo = text.substring(0, m.start());
-        String[] context = RustInputMethodService.contextWords(upTo);
-        boolean nameLike = Character.isUpperCase(typed.charAt(0)) && !RustInputMethodService.atSentenceStart(upTo);
+        String[] context = TextRules.contextWords(upTo);
+        boolean nameLike = Character.isUpperCase(typed.charAt(0)) && !TextRules.atSentenceStart(upTo);
         WordSuggest.Suggestion fix = SpaceFix.decide(TestData.words(language), context[0], context[1], typed,
                 qwerty, myWords, mine, Collections.emptySet(), nameLike);
-        return fix == null ? typed : RustInputMethodService.caseLike(fix.word, typed);
+        return fix == null ? typed : TextRules.caseLike(fix.word, typed);
     }
 
     /** Clear slips: each must become its word. */
@@ -176,11 +176,11 @@ public class SpaceFixTest {
         KeyLayout qwerty = "en".equals(language) ? KeyLayout.QWERTY : KeyLayout.AZERTY;
         String typed = text.substring(text.lastIndexOf(' ') + 1);
         String upTo = text.substring(0, text.length() - typed.length());
-        String[] context = RustInputMethodService.contextWords(upTo);
-        boolean nameLike = Character.isUpperCase(typed.charAt(0)) && !RustInputMethodService.atSentenceStart(upTo);
+        String[] context = TextRules.contextWords(upTo);
+        boolean nameLike = Character.isUpperCase(typed.charAt(0)) && !TextRules.atSentenceStart(upTo);
         WordSuggest.Suggestion w = SpaceFix.spaceWord(TestData.words(language), context[0], context[1], typed,
                 qwerty, Collections.emptyList(), null, Collections.emptySet(), nameLike);
-        return w == null ? typed : RustInputMethodService.caseLike(w.word, typed);
+        return w == null ? typed : TextRules.caseLike(w.word, typed);
     }
 
     @Test
@@ -213,15 +213,15 @@ public class SpaceFixTest {
             KeyLayout qwerty = "en".equals(language) ? KeyLayout.QWERTY : KeyLayout.AZERTY;
             String text = c[1];
             String typed = text.substring(text.lastIndexOf(' ') + 1);
-            String[] context = RustInputMethodService.contextWords(text.substring(0, text.length() - typed.length()));
+            String[] context = TextRules.contextWords(text.substring(0, text.length() - typed.length()));
             WordSuggest data = TestData.words(language);
             WordSuggest.Suggestion w = SpaceFix.spaceWord(data, context[0], context[1], typed, qwerty,
                     Collections.emptyList(), null, Collections.emptySet(), false);
-            List<WordSuggest.Suggestion> bar = RustInputMethodService.spaceFirst(
+            List<WordSuggest.Suggestion> bar = SpaceFix.spaceFirst(
                     data.typing(context[0], context[1], typed, qwerty, Collections.emptyList(), null,
                             Collections.emptySet()), typed, w);
             // Index 0 is the middle key, 1 the left one.
-            assertEquals(text, spaceBar(language, text), RustInputMethodService.caseLike(bar.get(0).word, typed));
+            assertEquals(text, spaceBar(language, text), TextRules.caseLike(bar.get(0).word, typed));
             if (w != null) assertEquals(text, typed, bar.get(1).word);
             assertTrue(bar.size() <= WordSuggest.SHOWN);
             for (int i = 0; i < bar.size(); i++) {

@@ -119,11 +119,11 @@ final class BigKeysView extends FrameLayout {
     static final int SPEAK_WRITING = 3;
     static final int SPEAK_EDITING = 4;
 
-    private static final int VOICE = RustInputMethodService.LAYOUT_VOICE;
-    private static final int LETTERS = RustInputMethodService.LAYOUT_LETTERS;
-    private static final int NUMBERS = RustInputMethodService.LAYOUT_NUMBERS;
-    private static final int SYMBOLS = RustInputMethodService.LAYOUT_SYMBOLS;
-    private static final int EMOJI = RustInputMethodService.LAYOUT_EMOJI;
+    private static final int VOICE = KeyboardLayouts.VOICE;
+    private static final int LETTERS = KeyboardLayouts.LETTERS;
+    private static final int NUMBERS = KeyboardLayouts.NUMBERS;
+    private static final int SYMBOLS = KeyboardLayouts.SYMBOLS;
+    private static final int EMOJI = KeyboardLayouts.EMOJI;
 
     private static final String K_SHIFT = "{shift}";
     private static final String K_BACK = "{back}";
@@ -2374,7 +2374,7 @@ final class BigKeysView extends FrameLayout {
             handler.removeCallbacks(showAccents);
             handler.removeCallbacks(openSettings);
             handler.removeCallbacks(layoutMenu);
-            if (RustInputMethodService.ACCENTS.containsKey(values[r][k])
+            if (KeyboardLayouts.ACCENTS.containsKey(values[r][k])
                     || (layout == LETTERS && (".".equals(values[r][k]) || DOT_COM.equals(values[r][k])))
                     || digitFor(r, k) != null || plusHold(r, k)) {
                 // The phone's long-press time
@@ -2405,10 +2405,10 @@ final class BigKeysView extends FrameLayout {
                 openOptions(liftToType ? new String[]{PLUS, base} : new String[]{PLUS}, 0);
                 return;
             }
-            String[] marks = ".".equals(base) ? RustInputMethodService.PUNCTUATION
+            String[] marks = ".".equals(base) ? KeyboardLayouts.PUNCTUATION
                     : DOT_COM.equals(base) ? java.util.Arrays.copyOfRange(EmailAddresses.ENDINGS, 1,
                             EmailAddresses.ENDINGS.length)
-                    : RustInputMethodService.ACCENTS.get(base);
+                    : KeyboardLayouts.ACCENTS.get(base);
             if (marks == null) marks = new String[0];
             if (marks.length == 0 && digit == null) return;
             List<String> list = new java.util.ArrayList<>();

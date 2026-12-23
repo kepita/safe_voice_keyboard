@@ -136,7 +136,7 @@ public class DictionaryActivity extends AppCompatActivity {
         });
 
         TextInputEditText searchEdit = findViewById(R.id.edit_dict_search);
-        searchEdit.setPrivateImeOptions(RustInputMethodService.OPEN_ON_LETTERS);
+        searchEdit.setPrivateImeOptions(FieldKind.OPEN_ON_LETTERS);
         searchEdit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -523,7 +523,7 @@ public class DictionaryActivity extends AppCompatActivity {
         TextInputLayout heardLayout = field(form, R.string.dictionary_heard_as, R.string.dictionary_heard_as_helper);
         // Dictate here to catch how the speech model writes the word: voice
         // first, and kept as transcribed (the dictionary doesn't fix it).
-        heardLayout.getEditText().setPrivateImeOptions(RustInputMethodService.RAW_DICTATION);
+        heardLayout.getEditText().setPrivateImeOptions(FieldKind.RAW_DICTATION);
         List<String> languages = new ArrayList<>(word == null ? new ArrayList<>() : word.languages);
         languagesButton(form, languages);
         if (word != null) {
@@ -656,7 +656,7 @@ public class DictionaryActivity extends AppCompatActivity {
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         edit.setMaxLines(1);
         // Exact spellings are typed: this app's keyboard opens on letters here.
-        edit.setPrivateImeOptions(RustInputMethodService.OPEN_ON_LETTERS);
+        edit.setPrivateImeOptions(FieldKind.OPEN_ON_LETTERS);
         edit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}

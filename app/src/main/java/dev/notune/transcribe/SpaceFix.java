@@ -1,5 +1,6 @@
 package dev.notune.transcribe;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -208,5 +209,28 @@ final class SpaceFix {
     /** Lower case, without accents or apostrophes: apres, après and aprés are the same letters. */
     static String loose(String word) {
         return WordSuggest.norm(word).replace("'", "");
+    }
+
+    /**
+     * With Fix on space: the bar's words in their keys' order (middle, left,
+     * right): what the space bar writes in the middle ({@code spaceWord}, or
+     * the word as typed when it stays), the word as typed on the left when
+     * the space bar would change it (so a new word is one tap away), then
+     * the next best.
+     */
+    static List<WordSuggest.Suggestion> spaceFirst(List<WordSuggest.Suggestion> list, String typed,
+                                                   WordSuggest.Suggestion spaceWord) {
+        WordSuggest.Suggestion asTyped = new WordSuggest.Suggestion(typed, false, 0);
+        List<WordSuggest.Suggestion> out = new ArrayList<>();
+        out.add(spaceWord != null ? spaceWord : asTyped);
+        if (spaceWord != null) out.add(asTyped);
+        for (WordSuggest.Suggestion s : list) {
+            if (out.size() == WordSuggest.SHOWN) break;
+            String key = LearnedWords.lower(s.word);
+            boolean shown = false;
+            for (WordSuggest.Suggestion o : out) shown |= LearnedWords.lower(o.word).equals(key);
+            if (!shown) out.add(s);
+        }
+        return out;
     }
 }

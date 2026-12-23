@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The keyboard as the tests use it: each key does what RustInputMethodService
@@ -24,9 +23,6 @@ final class Keys {
     final KeyLayout qwerty;
     boolean fixOnSpace;
     private long now = 10_000;
-
-    private static final Pattern TYPED_WORD = Pattern.compile("\\p{L}[\\p{L}'\u2019-]*$");
-    private static final Pattern LAST_WORD = Pattern.compile("\\s*\\S+\\s*$");
 
     Keys(String language) {
         this.language = language;
@@ -109,7 +105,7 @@ final class Keys {
             String typed = wordBeforeCursor();
             WordSuggest.Suggestion slip = spaceFix(typed);
             if (slip != null) {
-                String fixed = RustInputMethodService.caseLike(slip.word, typed);
+                String fixed = TextRules.caseLike(slip.word, typed);
                 fix.prepareForPick(typed, fixed, now);
                 field.deleteBefore(typed.length());
                 field.commit(fixed);
@@ -151,7 +147,7 @@ final class Keys {
         tick(600);
         int old = field.cursor();
         String before = field.before(200).toString();
-        Matcher m = LAST_WORD.matcher(before);
+        Matcher m = TextRules.LAST_WORD.matcher(before);
         if (m.find()) {
             fix.startOver(before.substring(m.start()).replaceAll("\\s+$", ""), now);
             field.deleteBefore(before.length() - m.start());
@@ -188,7 +184,7 @@ final class Keys {
         String[] asTyped = null;
         if (fixOnSpace && !typed.isEmpty() && word.equals(typed)) {
             String b = field.before(120).toString();
-            asTyped = RustInputMethodService.contextWords(b.substring(0, b.length() - typed.length()));
+            asTyped = TextRules.contextWords(b.substring(0, b.length() - typed.length()));
         }
         fix.prepareForPick(typed, word, now);
         if (!typed.isEmpty()) field.deleteBefore(typed.length());
@@ -237,7 +233,7 @@ final class Keys {
     private void offerTypedWord(String typedWord) {
         if (typedWord.isEmpty() || !typedWord.equals(wordBeforeCursor())) return;
         String before = field.before(120).toString();
-        String[] context = RustInputMethodService.contextWords(
+        String[] context = TextRules.contextWords(
                 before.substring(0, before.length() - typedWord.length()));
         FixedWords.Offer o = FixedWords.typedWord(lookup, TestData.words(language), context[0], context[1],
                 typedWord, qwerty, myWords(), learned.data(language), learned.hiddenNorms(), language);
@@ -248,8 +244,8 @@ final class Keys {
         if (typed == null || typed.isEmpty()) return null;
         String before = field.before(120).toString();
         String upTo = before.substring(0, before.length() - typed.length());
-        String[] context = RustInputMethodService.contextWords(upTo);
-        boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !RustInputMethodService.atSentenceStart(upTo);
+        String[] context = TextRules.contextWords(upTo);
+        boolean nameLike = Character.isUpperCase(typed.codePointAt(0)) && !TextRules.atSentenceStart(upTo);
         return SpaceFix.spaceWord(TestData.words(language), context[0], context[1], typed, qwerty, myWords(),
                 learned.data(language), learned.hiddenNorms(), nameLike);
     }
@@ -259,7 +255,7 @@ final class Keys {
     private void learnFinishedWord() {
         String before = field.before(120).toString();
         if (before.equals(lastLearned)) return;
-        Matcher m = Pattern.compile("[\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*").matcher(before);
+        Matcher m = TextRules.ANY_WORD.matcher(before);
         String word = null;
         int start = 0;
         while (m.find()) {
@@ -270,13 +266,13 @@ final class Keys {
         }
         if (word == null) return;
         lastLearned = before;
-        String[] c = RustInputMethodService.contextWords(before.substring(0, start));
+        String[] c = TextRules.contextWords(before.substring(0, start));
         WordSuggest data = TestData.words(language);
         learned.learn(language, c[0], c[1], word, "^".equals(c[1]), data::knows);
     }
 
     private void learnText(String text) {
-        Matcher m = Pattern.compile("[\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*").matcher(text);
+        Matcher m = TextRules.ANY_WORD.matcher(text);
         WordSuggest data = TestData.words(language);
         while (m.find()) learned.learn(language, null, null, m.group(), false, data::knows);
     }
@@ -293,7 +289,7 @@ final class Keys {
         if (selected != null && selected.length() > 0) return null;
         CharSequence after = field.after(1);
         if (after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
-        Matcher m = TYPED_WORD.matcher(field.before(48));
+        Matcher m = TextRules.TYPED_WORD.matcher(field.before(48));
         return m.find() ? m.group() : "";
     }
 }

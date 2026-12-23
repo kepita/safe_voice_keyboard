@@ -18,7 +18,7 @@ this file is the rules and habits on top.
 2. **One feature per branch, cut from the latest `origin/main`**, never stacked on an unmerged branch. If the open feature isn't merged yet, wait, or make the change a patch of the open feature.
 3. **Version:** a new feature takes the next minor (`x.y.0`); each build sent to the owner takes the next patch. Set in `app/build.gradle.kts` (`appVersion`).
 4. **CHANGELOG.md:** each build adds its lines under the feature's newest heading (`## x.y.z – date`, then `_Builds x.y.0 to x.y.z._`). The README and `docs/` change when the behaviour they describe changes.
-5. **Tests:** JVM unit tests in `app/src/test/java/dev/notune/transcribe/` (JUnit 4, real word lists from the assets). Logic goes in plain classes that can be tested without Android (`TypingFix`, `SpaceFix`, `ModelMatrix`…); Rust logic that needs no Android goes in its own file (`src/lead.rs`, `src/model_kind.rs`, `llm/src/text.rs`), using only the standard library, with `#[cfg(test)]` tests; `tools/rust-tests.sh` finds and runs them.
+5. **Tests:** JVM unit tests in `app/src/test/java/dev/notune/transcribe/` (JUnit 4, real word lists from the assets). Logic goes in plain classes that can be tested without Android (`TextRules`, `FieldKind`, `TypingFix`, `SpaceFix`…); Rust logic that needs no Android goes in its own file (`src/lead.rs`, `src/model_kind.rs`, `llm/src/text.rs`), using only the standard library, with `#[cfg(test)]` tests; `tools/rust-tests.sh` finds and runs them.
 6. **UI text** goes in `res/values/strings.xml` and the translations (7 languages); developer-only text is `translatable="false"`.
 
 ## Checks before every push
