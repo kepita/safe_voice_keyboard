@@ -197,6 +197,18 @@ final class LlmEngine {
         final int guessesMade;
         /** Words the user's dictionary fixed in the answer. */
         final int dictFixes;
+        /**
+         * Time this request waited behind earlier work on the model before it
+         * started: mostly a warm-up loading the model and reading the
+         * instructions ahead ({@link #warmUp}), which leaves {@link #loadSecs}
+         * at 0 since nothing was loaded by the request itself.
+         */
+        double waitSecs;
+
+        /** How long the model took to be ready for this request: the wait behind a warm-up, plus its own load. */
+        double readySecs() {
+            return waitSecs + loadSecs;
+        }
 
         Result(String text, double[] stats) {
             this(text, stats, 0);
@@ -416,11 +428,15 @@ final class LlmEngine {
     private static void run(Context context, String text, Callback callback) {
         Context app = context.getApplicationContext();
         MAIN.removeCallbacks(UNLOAD);
+        long queuedAt = android.os.SystemClock.elapsedRealtime();
         WORKER.execute(() -> {
             Result result = null;
             Exception error = null;
+            // A warm-up queued before (the screen or the keyboard opening) loads the model meanwhile.
+            double waited = (android.os.SystemClock.elapsedRealtime() - queuedAt) / 1000.0;
             try {
                 result = runCleanup(app, text, true, prompt(app));
+                result.waitSecs = waited;
             } catch (Exception e) {
                 Log.w(TAG, "Clean-up failed", e);
                 error = e;

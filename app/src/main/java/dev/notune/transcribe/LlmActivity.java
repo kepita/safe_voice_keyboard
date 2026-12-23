@@ -70,10 +70,8 @@ public class LlmActivity extends AppCompatActivity {
     // Gemma 4 E4B (4.6 GB, about twice as slow) and Qwen3.5 0.8B (answered
     // questions in the dictation instead of cleaning it up).
     private static final Link[] LINKS = {
-            new Link("Gemma 4 E2B", R.string.llm_desc_gemma4_e2b, "2.8 GB",
-                    "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf"),
-            new Link("Qwen3.5 2B", R.string.llm_desc_qwen35_2b, "1.2 GB",
-                    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf"),
+            new Link(LlmChoice.Model.GEMMA.displayName, R.string.llm_desc_gemma4_e2b, "2.8 GB", LlmChoice.Model.GEMMA.url),
+            new Link(LlmChoice.Model.QWEN.displayName, R.string.llm_desc_qwen35_2b, "1.2 GB", LlmChoice.Model.QWEN.url),
             // The llama.cpp team's GGUF models, where the Gemma file comes from.
             new Link("huggingface.co/ggml-org", R.string.llm_desc_browse, "",
                     "https://huggingface.co/ggml-org"),
@@ -195,7 +193,7 @@ public class LlmActivity extends AppCompatActivity {
             resultText.setText(result.text);
             double tps = result.answerSecs > 0 ? result.answerTokens / result.answerSecs : 0;
             statsText.setText(getString(R.string.llm_test_stats,
-                    fmt(result.loadSecs), result.readTokens(), fmt(result.promptSecs),
+                    fmt(result.readySecs()), result.readTokens(), fmt(result.promptSecs),
                     result.answerTokens, fmt(result.answerSecs), fmt(tps)));
         });
     }
@@ -391,22 +389,32 @@ public class LlmActivity extends AppCompatActivity {
     // --- Download links --------------------------------------------------------
 
     private void showLinksDialog() {
-        ArrayAdapter<Link> adapter = new ArrayAdapter<Link>(this, R.layout.item_model_link, LINKS) {
+        // The model for this phone's memory first (Gemma 4 E2B from 8 GB, Qwen3.5 2B below), saying so.
+        int gb = LlmChoice.phoneGb(this);
+        String recommendedUrl = LlmChoice.recommend(gb).url;
+        java.util.List<Link> ordered = new java.util.ArrayList<>();
+        for (Link l : LINKS) if (l.url.equals(recommendedUrl)) ordered.add(l);
+        for (Link l : LINKS) if (!l.url.equals(recommendedUrl)) ordered.add(l);
+        Link[] links = ordered.toArray(new Link[0]);
+        String why = gb > 0 ? getString(R.string.llm_recommended_for_phone, gb) : getString(R.string.onboarding_recommended);
+        ArrayAdapter<Link> adapter = new ArrayAdapter<Link>(this, R.layout.item_model_link, links) {
             @Override
             public View getView(int position, View convertView, android.view.ViewGroup parent) {
                 View row = convertView != null ? convertView
                         : getLayoutInflater().inflate(R.layout.item_model_link, parent, false);
-                Link link = LINKS[position];
+                Link link = links[position];
                 ((TextView) row.findViewById(R.id.txt_link_name)).setText(link.name);
                 ((TextView) row.findViewById(R.id.txt_link_size)).setText(link.size);
-                ((TextView) row.findViewById(R.id.txt_link_desc)).setText(link.descRes);
+                ((TextView) row.findViewById(R.id.txt_link_desc)).setText(link.url.equals(recommendedUrl)
+                        ? getString(R.string.llm_link_recommended_desc, why, getString(link.descRes))
+                        : getString(link.descRes));
                 ((TextView) row.findViewById(R.id.txt_link_host)).setText(Uri.parse(link.url).getHost());
                 return row;
             }
         };
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.llm_links_title)
-                .setAdapter(adapter, (d, which) -> openInBrowser(LINKS[which].url))
+                .setAdapter(adapter, (d, which) -> openInBrowser(links[which].url))
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
     }

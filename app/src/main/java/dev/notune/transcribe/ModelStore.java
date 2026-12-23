@@ -35,7 +35,7 @@ public final class ModelStore {
 
     /** The bundled model: the "Download recommended model" button when it isn't bundled. */
     public static final String RECOMMENDED_URL =
-            "https://huggingface.co/handy-computer/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q4_K_M.gguf";
+            "https://huggingface.co/handy-computer/parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf";
 
     private static Boolean builtin;
 

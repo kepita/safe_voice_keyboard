@@ -53,7 +53,6 @@ import java.util.Locale;
 public class ModelsActivity extends AppCompatActivity {
     private static final String TAG = "ModelsActivity";
     /** Keep this much free space beyond the model file itself. */
-    private static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
 
     static {
         try {
@@ -397,8 +396,8 @@ public class ModelsActivity extends AppCompatActivity {
         // The display name comes from whichever app provides the file: keep
         // only its last path component so a name like "../x.gguf" can't
         // place the copy outside the models folder.
-        String name = safeFileName(queryDisplayName(uri));
-        long size = querySize(uri);
+        String name = ModelImporter.name(this, uri);
+        long size = ModelImporter.size(this, uri);
 
         if (name == null || !ModelStore.isGguf(name)) {
             new MaterialAlertDialogBuilder(this)
@@ -408,7 +407,7 @@ public class ModelsActivity extends AppCompatActivity {
                     .show();
             return;
         }
-        if (size > 0 && allocatableBytes() < size + FREE_SPACE_MARGIN) {
+        if (!ModelImporter.hasRoom(this, size)) {
             snackbar(getString(R.string.models_import_no_space));
             return;
         }
@@ -424,49 +423,21 @@ public class ModelsActivity extends AppCompatActivity {
         importBar.setProgress(0);
         importText.setText(getString(R.string.models_importing, name));
 
-        File dir = ModelStore.modelsDir(this);
-        File dest = new File(dir, name);
-        File tmp = new File(dir, name + ".part");
-        // Defense in depth on top of safeFileName: the copy must land
-        // directly inside the models folder.
-        try {
-            if (!dir.getCanonicalFile().equals(dest.getCanonicalFile().getParentFile())) {
-                throw new IOException("outside the models folder");
-            }
-        } catch (IOException e) {
-            Log.e(TAG, "Refusing model file name", e);
+        // The copy must land directly inside the models folder.
+        File dest = ModelImporter.destination(this, name);
+        if (dest == null) {
             importButton.setEnabled(true);
             importArea.setVisibility(View.GONE);
             snackbar(getString(R.string.models_import_failed));
             return;
         }
+        File tmp = new File(dest.getParentFile(), name + ".part");
 
         new Thread(() -> {
-            boolean ok = false;
-            String hash = null;
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 OutputStream out = new FileOutputStream(tmp)) {
-                // SHA-256 while copying, to check the file against the published one.
-                MessageDigest digest = MessageDigest.getInstance("SHA-256");
-                byte[] buf = new byte[1024 * 1024];
-                long copied = 0;
-                int read;
-                while (in != null && (read = in.read(buf)) != -1) {
-                    out.write(buf, 0, read);
-                    digest.update(buf, 0, read);
-                    copied += read;
-                    if (size > 0) {
-                        int pct = (int) (copied * 100 / size);
-                        runOnUiThread(() -> importBar.setProgress(pct));
-                    }
-                }
-                ok = in != null;
-                hash = KnownModels.hex(digest.digest());
-            } catch (IOException | NoSuchAlgorithmException e) {
-                Log.e(TAG, "Model import failed", e);
-            }
-
-            boolean copied = ok;
+            // SHA-256 while copying, to check the file against the published one.
+            String hash = ModelImporter.copy(this, uri, tmp, size,
+                    pct -> runOnUiThread(() -> importBar.setProgress(pct)));
+            boolean copied = hash != null;
             String sha256 = hash;
             runOnUiThread(() -> {
                 importButton.setEnabled(true);
@@ -520,51 +491,12 @@ public class ModelsActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Bytes the app can still write to its private storage, including cache
-     * that Android would clear to make room. If that can't be determined, the
-     * check is skipped (a copy that runs out of space still fails cleanly).
-     */
-    private long allocatableBytes() {
-        try {
-            StorageManager sm = getSystemService(StorageManager.class);
-            return sm.getAllocatableBytes(sm.getUuidForPath(getFilesDir()));
-        } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "Failed to query free space", e);
-            return Long.MAX_VALUE;
-        }
-    }
-
     /** The bare file name, or null if it is empty or a hidden/dot name. */
     static String safeFileName(String name) {
         if (name == null) return null;
         String base = new File(name.replace('\\', '/')).getName().trim();
         if (base.isEmpty() || base.startsWith(".")) return null;
         return base;
-    }
-
-    private String queryDisplayName(Uri uri) {
-        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (idx >= 0) return c.getString(idx);
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to query display name", e);
-        }
-        return uri.getLastPathSegment();
-    }
-
-    private long querySize(Uri uri) {
-        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                int idx = c.getColumnIndex(OpenableColumns.SIZE);
-                if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx);
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to query size", e);
-        }
-        return -1;
     }
 
     // --- Benchmark ----------------------------------------------------------

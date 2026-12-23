@@ -54,8 +54,8 @@
     <!-- No model available (F-Droid builds start without one) -->
     <string name="no_model_title">No speech model installed</string>
     <string name="no_model_main">Voice input and file transcription need a speech model. Tap “Add a speech model” to download one in your browser and import it.</string>
-    <string name="no_model_steps">1. Tap “Download recommended model”. Your browser downloads Parakeet Ultra (486 MB, 25 European languages).\n2. When the download has finished, tap “Import model file” below and pick the downloaded .gguf file (usually in Downloads).\n\nThe app itself stays offline; only your browser downloads the file. You can delete it from Downloads after importing.</string>
-    <string name="btn_download_recommended">Download recommended model (486 MB)</string>
+    <string name="no_model_steps">1. Tap “Download recommended model”. Your browser downloads Parakeet Ultra (740 MB, 25 European languages).\n2. When the download has finished, tap “Import model file” below and pick the downloaded .gguf file (usually in Downloads).\n\nThe app itself stays offline; only your browser downloads the file. You can delete it from Downloads after importing.</string>
+    <string name="btn_download_recommended">Download recommended model (740 MB)</string>
     <string name="btn_add_model">Add a speech model</string>
     <string name="models_desc_no_builtin">Import any transcribe.cpp GGUF model you\'ve downloaded. The app stays fully offline; downloads happen in your browser.</string>
     <string name="no_model_short">No speech model installed. Open Safe Voice Keyboard to add one.</string>
@@ -116,7 +116,7 @@
     <string name="llm_btn_import">Import language model file (.gguf)</string>
     <string name="llm_links_title">Language model downloads (open in browser)</string>
     <string name="llm_desc_browse">Browse more llama.cpp (GGUF) models; pick a Q4_0 file of a 1–4B model</string>
-    <string name="llm_desc_gemma4_e2b">Recommended: the most accurate</string>
+    <string name="llm_desc_gemma4_e2b">The most accurate, for phones with 8 GB of memory or more</string>
     <string name="llm_desc_qwen35_2b">Needs less memory, but makes more mistakes (leftover filler words, wrong numbers)</string>
     <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
     <string name="llm_auto_note">Dictations are inserted as they were transcribed. To fix a text (punctuation, filler words, small mistakes), use the Auto Fix key ✨ on the keyboard: it fixes the selection, or the whole field.</string>
@@ -536,4 +536,128 @@
     <string name="tab_title_same" translatable="false">Transcription A/B: same text</string>
     <string name="tab_hint_same" translatable="false">A and B wrote the same text · tap it to use it</string>
     <string name="tab_applied" translatable="false">%1$s went in</string>
+    <!-- First start (OnboardingActivity) -->
+    <string name="onboarding_step">%1$d of %2$d</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_welcome_sub">Speak instead of typing. Fully offline, private and fast.</string>
+    <string name="onboarding_point_1">Your words are turned into text on this phone.</string>
+    <string name="onboarding_point_2">Big keys that are easy to hit.</string>
+    <string name="onboarding_point_3">No internet access: nothing you say or type leaves the phone.</string>
+    <string name="onboarding_model_included">Speech model included and ready: Parakeet Ultra, 25 European languages.</string>
+    <string name="onboarding_model_installed">A speech model is installed and ready.</string>
+    <string name="onboarding_model_missing">One more thing to get: the speech model, about 750 MB. Your browser downloads it (the app itself never goes online), and we set up the rest while it does.</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_later">Set up later</string>
+    <string name="onboarding_languages_title">Which languages do you speak?</string>
+    <string name="onboarding_languages_body">Pick one or more. The language key on the keyboard switches between them, and each gets its own letters.</string>
+    <string name="onboarding_languages_body_no_model">Pick one or more. They decide which speech model you need.</string>
+    <string name="onboarding_languages_more">More languages</string>
+    <string name="onboarding_model_title">Get the speech model</string>
+    <string name="onboarding_model_body">This one writes %1$s. Your browser downloads it; leave it running.</string>
+    <string name="onboarding_and">and</string>
+    <string name="onboarding_recommended">Recommended</string>
+    <string name="onboarding_model_download">Download in my browser</string>
+    <string name="onboarding_model_downloading">Downloading in your browser</string>
+    <string name="onboarding_model_have_file">I already have the file</string>
+    <string name="onboarding_model_pick_later">You pick the file in a moment</string>
+    <string name="onboarding_model_wifi">Use Wi-Fi if you can: it\'s %1$s.</string>
+    <string name="onboarding_model_others">Other models</string>
+    <string name="onboarding_model_others_hide">Hide the other models</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_continue_downloading">Continue while it downloads</string>
+    <string name="onboarding_skip">Skip for now</string>
+    <string name="onboarding_downloading_banner">Your browser is downloading %1$s (%2$s).</string>
+    <string name="onboarding_mic_title">Let the keyboard hear you</string>
+    <string name="onboarding_mic_body">It listens only while the microphone button is on. The sound is turned into text on this phone and then thrown away.</string>
+    <string name="onboarding_mic_allow">Allow the microphone</string>
+    <string name="onboarding_mic_allowed">Microphone allowed</string>
+    <string name="onboarding_mic_denied">Without it, the keyboard can\'t hear you. You can still type, and allow it later.</string>
+    <string name="onboarding_mic_settings">Open the app\'s settings</string>
+    <string name="onboarding_keyboard_title">Make it your keyboard</string>
+    <string name="onboarding_keyboard_body">Two steps in the phone\'s settings. You come back here after each.</string>
+    <string name="onboarding_keyboard_on_title">Turn it on</string>
+    <string name="onboarding_keyboard_on_body">Switch on Safe Voice Keyboard. Android warns that a keyboard can see what you type: this one has no internet access, so nothing can leave the phone.</string>
+    <string name="onboarding_keyboard_on_button">Open keyboard settings</string>
+    <string name="onboarding_keyboard_choose_title">Choose it</string>
+    <string name="onboarding_keyboard_choose_body">Pick Safe Voice Keyboard in the list, so it opens whenever you write.</string>
+    <string name="onboarding_keyboard_choose_button">Choose keyboard</string>
+    <string name="onboarding_import_title">Add the speech model</string>
+    <string name="onboarding_import_body_downloading">Has the download finished? Your browser shows it in its notifications. Then pick the file: the app copies it and checks it.</string>
+    <string name="onboarding_import_body">Pick the model file: the app copies it and checks it.</string>
+    <string name="onboarding_import_pick">Pick the downloaded file</string>
+    <string name="onboarding_import_copying">Copying %1$s… %2$d%%</string>
+    <string name="onboarding_import_wrong">That\'s not a speech model. Pick the file whose name ends in .gguf.</string>
+    <string name="onboarding_import_ready_checked">%1$s is ready, and checked: identical to the published file. You can delete the download from your Downloads folder.</string>
+    <string name="onboarding_import_ready">%1$s is ready. You can delete the download from your Downloads folder.</string>
+    <string name="onboarding_try_title">Try it</string>
+    <string name="onboarding_try_body">Tap the box: your keyboard opens. Tap its microphone, say a sentence, then tap it again.</string>
+    <string name="onboarding_try_hint">Your text appears here</string>
+    <string name="onboarding_try_other">Another keyboard opened? Go back one step and choose Safe Voice Keyboard.</string>
+    <string name="onboarding_done_title">You\'re ready</string>
+    <string name="onboarding_tip_language">Another language: tap the language key (%1$s) on the keyboard.</string>
+    <string name="onboarding_tip_word">A wrong word: tap it and type, or pick one of the suggestions.</string>
+    <string name="onboarding_tip_words">Names and places: add them to My words, so they\'re written right.</string>
+    <string name="onboarding_done_button">Start writing</string>
+    <!-- First start: restoring a backup -->
+    <string name="onboarding_restore_title">Used Safe Voice Keyboard before?</string>
+    <string name="onboarding_restore_body">On another phone, or before reinstalling it here.</string>
+    <string name="onboarding_restore_new">I\'m new here</string>
+    <string name="onboarding_restore_new_body">Set everything up from the start.</string>
+    <string name="onboarding_restore_yes">Bring back my backup</string>
+    <string name="onboarding_restore_yes_body">Your languages, My words, what it learned from your typing, and your settings.</string>
+    <string name="onboarding_restore_where">A backup is the file made in Settings › Advanced › Settings and data (safe-voice-keyboard-….zip).</string>
+    <string name="onboarding_restore_wrong">That\'s not a Safe Voice Keyboard backup. Nothing was changed: pick the file whose name starts with safe-voice-keyboard.</string>
+    <string name="onboarding_preview_title">What\'s in your backup</string>
+    <string name="onboarding_preview_made">Made on %1$s, with version %2$s. Nothing is changed until you tap Bring it back.</string>
+    <string name="onboarding_preview_made_unknown">Nothing is changed until you tap Bring it back.</string>
+    <string name="onboarding_preview_languages">Your languages: %1$s</string>
+    <string name="onboarding_preview_settings">Settings: keyboard, Speak screen, Auto Fix and the rest</string>
+    <string name="onboarding_preview_not">Not in a backup: speech models (too big), the clipboard, and the microphone and keyboard settings, which belong to each phone.</string>
+    <string name="onboarding_preview_restore">Bring it back</string>
+    <string name="onboarding_preview_other">Pick another file</string>
+    <string name="onboarding_restoring">Bringing it back…</string>
+    <string name="onboarding_restored_title">Your things are back</string>
+    <string name="onboarding_restored_body">A few steps are left that only this phone can do.</string>
+    <string name="onboarding_restored_file">You can delete the backup file now, or keep it somewhere safe: it holds your words in readable form.</string>
+    <string name="onboarding_languages_from_backup">From your backup. Change them if you like.</string>
+    <plurals name="onboarding_preview_words">
+        <item quantity="one">My words: %d word</item>
+        <item quantity="other">My words: %d words</item>
+    </plurals>
+    <plurals name="onboarding_preview_never">
+        <item quantity="one">Never write: %d phrase</item>
+        <item quantity="other">Never write: %d phrases</item>
+    </plurals>
+    <plurals name="onboarding_preview_learned">
+        <item quantity="one">Learned from your typing: %d word</item>
+        <item quantity="other">Learned from your typing: %d words</item>
+    </plurals>
+    <!-- First start: the optional language model -->
+    <string name="llm_recommended_for_phone">Recommended for this phone (%1$d GB of memory)</string>
+    <string name="onboarding_downloading_banner_two">Your browser is downloading %1$s and %2$s.</string>
+    <string name="onboarding_llm_title">Fix and edit with your voice</string>
+    <string name="onboarding_llm_optional">Optional</string>
+    <string name="onboarding_llm_body">Two more keys, run by a language model on this phone. Nothing leaves it.</string>
+    <string name="onboarding_llm_fix_title">Auto Fix</string>
+    <string name="onboarding_llm_fix_before">euh so the plain was delayed we land at six</string>
+    <string name="onboarding_llm_fix_after">So the plane was delayed, we land at six.</string>
+    <string name="onboarding_llm_fix_body">Punctuation, capitals, filler words and words heard wrong. Tap the ✨ key when you want it.</string>
+    <string name="onboarding_llm_edit_title">Voice edit</string>
+    <string name="onboarding_llm_edit_body">Tap its key and say “replace six with seven”, “remove the last sentence” or “make it more polite”.</string>
+    <string name="onboarding_llm_instead">Instead: %1$s (%2$s)</string>
+    <string name="onboarding_llm_wifi">Use Wi-Fi: it\'s %1$s. A fix takes a few seconds; you can dictate without it.</string>
+    <string name="onboarding_llm_not_now">Not now</string>
+    <string name="onboarding_import_files_title">Add the downloaded files</string>
+    <string name="onboarding_import_llm_title">Add the language model</string>
+    <string name="onboarding_import_speech">Speech model</string>
+    <string name="onboarding_import_llm">Language model</string>
+    <string name="onboarding_import_llm_body">When %1$s has finished downloading, pick its file: the app copies it and checks it.</string>
+    <string name="onboarding_import_llm_wrong">That\'s not a language model. Pick the Gemma or Qwen file you downloaded (its name ends in .gguf).</string>
+    <string name="onboarding_import_llm_ready">%1$s is ready: the ✨ and voice edit keys are on the keyboard.</string>
+    <string name="onboarding_import_later">Not finished yet? Add it later</string>
+    <string name="onboarding_try_llm">With the language model: tap ✨ to tidy your text, or the voice edit key to change it by voice.</string>
+    <string name="onboarding_tip_fix">Tidy a text: tap the ✨ key. Undo brings back what you had.</string>
+    <string name="onboarding_tip_edit">Change it by voice: tap the voice edit key and say how.</string>
+    <string name="onboarding_tip_llm_later">Auto Fix and voice edit: Settings › Language model, any time.</string>
+    <string name="llm_link_recommended_desc" translatable="false">%1$s\n%2$s</string>
 </resources>

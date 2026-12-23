@@ -423,6 +423,8 @@ pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Resu
 /// language of a word or two; longer dictations are left as they are, and
 /// don't pay for the phrase's extra audio (about 2 s).
 const LEAD_MAX_SAMPLES: usize = 4 * 16_000;
+/// Room kept around the speech when the lead phrase goes before it.
+const LEAD_MARGIN: usize = 16_000 * 3 / 10;
 
 /// [`transcribe_shared`] for a recording: long quiet stretches before and
 /// after the speech are left out (see [`crate::endpoint::speech_range`]).
@@ -449,11 +451,15 @@ pub fn transcribe_speech(
     } else {
         samples
     };
-    // Only for a model that ignores the language hint.
+    // Only for a model that ignores the language hint, and only for a short
+    // dictation: the speech itself, not the quiet kept around it, counts.
     let needs_lead = engine.lock().map(|e| e.needs_lead()).unwrap_or(false);
-    if let Some(lead) = lead.filter(|_| needs_lead && samples.len() <= LEAD_MAX_SAMPLES) {
-        if let Some(text) = transcribe_led(engine, &samples, lead) {
-            return Ok(text);
+    if let Some(lead) = lead.filter(|_| needs_lead) {
+        if let Some(around) = crate::endpoint::short_speech(&samples, LEAD_MAX_SAMPLES, LEAD_MARGIN) {
+            log::info!("lead phrase: {:.1}s of speech", around.len() as f64 / 16_000.0);
+            if let Some(text) = transcribe_led(engine, &samples[around], lead) {
+                return Ok(text);
+            }
         }
     }
     transcribe_shared(engine, samples)

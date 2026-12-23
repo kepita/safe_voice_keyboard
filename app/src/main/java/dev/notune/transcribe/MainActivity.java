@@ -74,6 +74,21 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        // A fresh install starts with the first-start steps; someone who already
+        // has the keyboard on (an update) doesn't, and isn't asked again.
+        File onboarded = new File(getFilesDir(), Onboarding.DONE_FILE);
+        if (savedInstanceState == null && !onboarded.exists()) {
+            if (Onboarding.shouldShow(false, isOurKeyboardEnabled())) {
+                startActivity(new Intent(this, OnboardingActivity.class));
+            } else {
+                try {
+                    if (!onboarded.createNewFile()) Log.w(TAG, "Could not mark the first start done");
+                } catch (java.io.IOException e) {
+                    Log.w(TAG, "Could not mark the first start done", e);
+                }
+            }
+        }
+
         statusText = findViewById(R.id.text_status);
         imeSettingsButton = findViewById(R.id.btn_ime_settings);
         imeStatusIcon = findViewById(R.id.img_ime_status);

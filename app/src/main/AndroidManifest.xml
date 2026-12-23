@@ -38,6 +38,13 @@
         </activity>
 
         <!-- Speech model management -->
+        <!-- The first start: languages, model, microphone, keyboard, a first dictation -->
+        <activity
+            android:name=".OnboardingActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false" />
+
         <activity
             android:name=".ModelsActivity"
             android:label="@string/models_title"

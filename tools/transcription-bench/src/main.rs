@@ -17,6 +17,9 @@
 mod lead;
 #[path = "../../../src/model_kind.rs"]
 mod model_kind;
+#[path = "../../../src/endpoint.rs"]
+#[allow(dead_code)]
+mod endpoint;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -200,10 +203,14 @@ fn main() {
             let opts = RunOptions { task: Task::Transcribe, language: (!no_hint).then_some(language), ..Default::default() };
             let started = Instant::now();
             let mut text = None;
-            if needs_lead && clip.samples.len() <= 4 * 16_000 {
+            // As the app: long quiet stretches trimmed, then the phrase before a
+            // short dictation (its speech alone counted), close around the speech.
+            let kept = &clip.samples[endpoint::speech_range(&clip.samples)];
+            let short = endpoint::short_speech(kept, 4 * 16_000, 16_000 * 3 / 10);
+            if let (true, Some(around)) = (needs_lead, short) {
                 if let Some(l) = leads.get(&clip.language) {
                     let timed = RunOptions { timestamps: TimestampKind::Word, ..opts.clone() };
-                    if let Ok(t) = session.run(&l.before(&clip.samples), &timed) {
+                    if let Ok(t) = session.run(&l.before(&kept[around]), &timed) {
                         let times: Vec<(i64, i64)> = t.words.iter().map(|w| (w.t0_ms, w.t1_ms)).collect();
                         let (out, found) = lead::strip(&t.text, &times, l.boundary_ms(), &l.text);
                         if found && !out.trim().is_empty() {
@@ -212,7 +219,7 @@ fn main() {
                     }
                 }
             }
-            let text = text.unwrap_or_else(|| match session.run(&clip.samples, &opts) {
+            let text = text.unwrap_or_else(|| match session.run(kept, &opts) {
                 Ok(t) => t.text,
                 Err(e) => {
                     eprintln!("  {} failed on {}: {}", name, clip.name, e);
