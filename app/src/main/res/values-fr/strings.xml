@@ -109,7 +109,7 @@
     <string name="llm_btn_import">Importer un modèle de langage (.gguf)</string>
     <string name="llm_links_title">Modèles de langage à télécharger (dans le navigateur)</string>
     <string name="llm_desc_browse">Parcourir d\'autres modèles llama.cpp (GGUF) ; choisissez un fichier Q4_0 d\'un modèle de 1 à 4 B</string>
-    <string name="llm_desc_gemma4_e2b">Recommandé : le plus précis</string>
+    <string name="llm_desc_gemma4_e2b">Le plus précis, pour les téléphones de 8 Go de mémoire ou plus</string>
     <string name="llm_desc_qwen35_2b">Demande moins de mémoire, mais fait plus d\'erreurs (mots de remplissage oubliés, nombres erronés)</string>
     <string name="llm_import_bad_body">Veuillez choisir un fichier de modèle de langage .gguf. Touchez « Télécharger un modèle de langage » pour les liens.</string>
     <string name="llm_auto_note">Les dictées sont insérées telles qu\'elles ont été transcrites. Pour corriger un texte (ponctuation, mots de remplissage, petites erreurs), utilisez la touche Auto Fix ✨ du clavier : elle corrige la sélection, ou tout le champ.</string>
@@ -558,4 +558,31 @@
         <item quantity="other">Appris de votre frappe : %d mots</item>
         <item quantity="many">Appris de votre frappe : %d mots</item>
     </plurals>
+    <!-- First start: the optional language model -->
+    <string name="llm_recommended_for_phone">Recommandé pour ce téléphone (%1$d Go de mémoire)</string>
+    <string name="onboarding_downloading_banner_two">Votre navigateur télécharge %1$s et %2$s.</string>
+    <string name="onboarding_llm_title">Corriger et modifier à la voix</string>
+    <string name="onboarding_llm_optional">Facultatif</string>
+    <string name="onboarding_llm_body">Deux touches de plus, animées par un modèle de langage sur ce téléphone. Rien n\'en sort.</string>
+    <string name="onboarding_llm_fix_title">Auto Fix</string>
+    <string name="onboarding_llm_fix_before">euh donc le train a du retard on arrive vers six heures</string>
+    <string name="onboarding_llm_fix_after">Donc le train a du retard, on arrive vers six heures.</string>
+    <string name="onboarding_llm_fix_body">Ponctuation, majuscules, mots de remplissage et mots mal entendus. Touchez la touche ✨ quand vous le voulez.</string>
+    <string name="onboarding_llm_edit_title">Édition vocale</string>
+    <string name="onboarding_llm_edit_body">Touchez sa touche et dites « remplace six par sept », « supprime la dernière phrase » ou « rends-le plus poli ».</string>
+    <string name="onboarding_llm_instead">À la place : %1$s (%2$s)</string>
+    <string name="onboarding_llm_wifi">Utilisez le Wi-Fi : il fait %1$s. Une correction prend quelques secondes ; vous pouvez dicter sans.</string>
+    <string name="onboarding_llm_not_now">Pas maintenant</string>
+    <string name="onboarding_import_files_title">Ajouter les fichiers téléchargés</string>
+    <string name="onboarding_import_llm_title">Ajouter le modèle de langage</string>
+    <string name="onboarding_import_speech">Modèle vocal</string>
+    <string name="onboarding_import_llm">Modèle de langage</string>
+    <string name="onboarding_import_llm_body">Quand %1$s a fini de se télécharger, choisissez son fichier : l\'application le copie et le vérifie.</string>
+    <string name="onboarding_import_llm_wrong">Ce n\'est pas un modèle de langage. Choisissez le fichier Gemma ou Qwen téléchargé (son nom finit par .gguf).</string>
+    <string name="onboarding_import_llm_ready">%1$s est prêt : les touches ✨ et édition vocale sont sur le clavier.</string>
+    <string name="onboarding_import_later">Pas encore fini ? Ajoutez-le plus tard</string>
+    <string name="onboarding_try_llm">Avec le modèle de langage : touchez ✨ pour mettre votre texte au propre, ou la touche d\'édition vocale pour le modifier à la voix.</string>
+    <string name="onboarding_tip_fix">Mettre un texte au propre : touchez la touche ✨. Annuler rend ce que vous aviez.</string>
+    <string name="onboarding_tip_edit">Le modifier à la voix : touchez la touche d\'édition vocale et dites comment.</string>
+    <string name="onboarding_tip_llm_later">Auto Fix et édition vocale : Paramètres › Modèle de langage, quand vous voulez.</string>
 </resources>

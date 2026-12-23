@@ -16,7 +16,7 @@ final class Onboarding {
     /** In filesDir once the first start is done or put off: it isn't shown again. */
     static final String DONE_FILE = "onboarding_done";
 
-    enum Step { WELCOME, RESTORE, LANGUAGES, MODEL, MIC, KEYBOARD, IMPORT, TRY, DONE }
+    enum Step { WELCOME, RESTORE, LANGUAGES, MODEL, LLM, MIC, KEYBOARD, IMPORT, TRY, DONE }
 
     private Onboarding() {}
 
@@ -28,14 +28,36 @@ final class Onboarding {
      * after the microphone and keyboard steps, which fill the wait.
      */
     static List<Step> steps(boolean hasModel) {
+        return steps(hasModel, false, false);
+    }
+
+    /**
+     * The steps, with the optional language model (Auto Fix and voice edit):
+     * offered right after the speech model ({@code offerLlm}: none
+     * installed yet), so its download runs during the microphone and keyboard
+     * steps too; its file is picked at the import step ({@code llmFile}: a
+     * download was started or the file is at hand).
+     */
+    static List<Step> steps(boolean hasModel, boolean offerLlm, boolean llmFile) {
         List<Step> s = new ArrayList<>(Arrays.asList(Step.WELCOME, Step.RESTORE, Step.LANGUAGES));
         if (!hasModel) s.add(Step.MODEL);
+        if (offerLlm) s.add(Step.LLM);
         s.add(Step.MIC);
         s.add(Step.KEYBOARD);
-        if (!hasModel) s.add(Step.IMPORT);
+        if (!hasModel || (offerLlm && llmFile)) s.add(Step.IMPORT);
         s.add(Step.TRY);
         s.add(Step.DONE);
         return s;
+    }
+
+    /**
+     * True for a speech model's file (picked where the language model was
+     * asked for): the families transcribe.cpp runs. Qwen3-ASR is a speech
+     * model; Qwen3.5 is a language model.
+     */
+    static boolean looksLikeSpeechModel(String fileName) {
+        String n = fileName.toLowerCase(java.util.Locale.ROOT);
+        return n.matches(".*(parakeet|whisper|nemotron|sensevoice|canary|voxtral|cohere|funasr|qwen3[-_]?asr).*");
     }
 
     /**

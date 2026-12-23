@@ -108,7 +108,7 @@
     <string name="llm_btn_import">Sprachmodell-Datei importieren (.gguf)</string>
     <string name="llm_links_title">Sprachmodelle zum Herunterladen (im Browser)</string>
     <string name="llm_desc_browse">Weitere llama.cpp-Modelle (GGUF) durchstöbern; wähle eine Q4_0-Datei eines 1–4B-Modells</string>
-    <string name="llm_desc_gemma4_e2b">Empfohlen: am genauesten</string>
+    <string name="llm_desc_gemma4_e2b">Am genauesten, für Telefone mit 8 GB Arbeitsspeicher oder mehr</string>
     <string name="llm_desc_qwen35_2b">Braucht weniger Arbeitsspeicher, aber mehr Fehler (übrig gebliebene Füllwörter, falsche Zahlen)</string>
     <string name="llm_import_bad_body">Bitte wähle eine .gguf-Sprachmodelldatei. Tippe auf „Sprachmodell herunterladen“ für Links.</string>
     <string name="llm_auto_note">Diktate werden so eingefügt, wie sie transkribiert wurden. Um einen Text zu korrigieren (Satzzeichen, Füllwörter, kleine Fehler), nutze die Auto-Fix-Taste ✨ auf der Tastatur: Sie korrigiert die Auswahl oder das ganze Feld.</string>
@@ -550,4 +550,31 @@
         <item quantity="one">Aus deinem Tippen gelernt: %d Wort</item>
         <item quantity="other">Aus deinem Tippen gelernt: %d Wörter</item>
     </plurals>
+    <!-- First start: the optional language model -->
+    <string name="llm_recommended_for_phone">Empfohlen für dieses Telefon (%1$d GB Arbeitsspeicher)</string>
+    <string name="onboarding_downloading_banner_two">Dein Browser lädt %1$s und %2$s herunter.</string>
+    <string name="onboarding_llm_title">Mit der Stimme korrigieren und ändern</string>
+    <string name="onboarding_llm_optional">Optional</string>
+    <string name="onboarding_llm_body">Zwei Tasten mehr, betrieben von einem Sprachmodell auf diesem Telefon. Nichts verlässt es.</string>
+    <string name="onboarding_llm_fix_title">Auto Fix</string>
+    <string name="onboarding_llm_fix_before">äh also der Zug hat Verspätung wir kommen gegen sechs an</string>
+    <string name="onboarding_llm_fix_after">Also, der Zug hat Verspätung, wir kommen gegen sechs an.</string>
+    <string name="onboarding_llm_fix_body">Satzzeichen, Großschreibung, Füllwörter und falsch gehörte Wörter. Tippe auf die ✨-Taste, wenn du willst.</string>
+    <string name="onboarding_llm_edit_title">Sprachbearbeitung</string>
+    <string name="onboarding_llm_edit_body">Tippe auf ihre Taste und sag „ersetze sechs durch sieben“, „lösch den letzten Satz“ oder „mach es höflicher“.</string>
+    <string name="onboarding_llm_instead">Stattdessen: %1$s (%2$s)</string>
+    <string name="onboarding_llm_wifi">Nimm WLAN: Es sind %1$s. Eine Korrektur dauert ein paar Sekunden; diktieren geht auch ohne.</string>
+    <string name="onboarding_llm_not_now">Nicht jetzt</string>
+    <string name="onboarding_import_files_title">Heruntergeladene Dateien hinzufügen</string>
+    <string name="onboarding_import_llm_title">Das Sprachmodell hinzufügen</string>
+    <string name="onboarding_import_speech">Spracherkennungsmodell</string>
+    <string name="onboarding_import_llm">Sprachmodell</string>
+    <string name="onboarding_import_llm_body">Wenn %1$s fertig heruntergeladen ist, wähle die Datei: Die App kopiert und prüft sie.</string>
+    <string name="onboarding_import_llm_wrong">Das ist kein Sprachmodell. Wähle die heruntergeladene Gemma- oder Qwen-Datei (ihr Name endet auf .gguf).</string>
+    <string name="onboarding_import_llm_ready">%1$s ist bereit: Die Tasten ✨ und Sprachbearbeitung sind auf der Tastatur.</string>
+    <string name="onboarding_import_later">Noch nicht fertig? Später hinzufügen</string>
+    <string name="onboarding_try_llm">Mit dem Sprachmodell: Tippe auf ✨, um deinen Text aufzuräumen, oder auf die Taste für Sprachbearbeitung, um ihn mit der Stimme zu ändern.</string>
+    <string name="onboarding_tip_fix">Einen Text aufräumen: Tippe auf die ✨-Taste. Rückgängig holt zurück, was du hattest.</string>
+    <string name="onboarding_tip_edit">Mit der Stimme ändern: Tippe auf die Taste für Sprachbearbeitung und sag, wie.</string>
+    <string name="onboarding_tip_llm_later">Auto Fix und Sprachbearbeitung: Einstellungen › Sprachmodell, jederzeit.</string>
 </resources>

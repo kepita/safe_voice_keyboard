@@ -48,6 +48,34 @@ public class OnboardingTest {
     }
 
     @Test
+    public void theLanguageModelIsOfferedEarlyAndPickedWithTheSpeechModel() {
+        // Built-in speech model, language model offered and downloading: an import step for it.
+        assertEquals(Arrays.asList(Onboarding.Step.WELCOME, Onboarding.Step.RESTORE, Onboarding.Step.LANGUAGES,
+                Onboarding.Step.LLM, Onboarding.Step.MIC, Onboarding.Step.KEYBOARD, Onboarding.Step.IMPORT,
+                Onboarding.Step.TRY, Onboarding.Step.DONE), Onboarding.steps(true, true, true));
+        // Not now: no import step with the built-in model.
+        assertFalse(Onboarding.steps(true, true, false).contains(Onboarding.Step.IMPORT));
+        // Already has a language model: not offered.
+        assertFalse(Onboarding.steps(true, false, false).contains(Onboarding.Step.LLM));
+        // No speech model: offered right after it, so both downloads run during the next steps.
+        List<Onboarding.Step> s = Onboarding.steps(false, true, true);
+        assertEquals(s.indexOf(Onboarding.Step.MODEL) + 1, s.indexOf(Onboarding.Step.LLM));
+        assertTrue(s.indexOf(Onboarding.Step.LLM) < s.indexOf(Onboarding.Step.MIC));
+        assertEquals(1, Collections.frequency(s, Onboarding.Step.IMPORT));
+        assertEquals(Onboarding.steps(false), Onboarding.steps(false, false, false));
+    }
+
+    @Test
+    public void aSpeechModelIsNotALanguageModel() {
+        assertTrue(Onboarding.looksLikeSpeechModel("parakeet-ultra-Q8_0.gguf"));
+        assertTrue(Onboarding.looksLikeSpeechModel("whisper-small-Q8_0.gguf"));
+        assertTrue(Onboarding.looksLikeSpeechModel("nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"));
+        assertTrue(Onboarding.looksLikeSpeechModel("Qwen3-ASR-0.6B-Q8_0.gguf"));
+        assertFalse(Onboarding.looksLikeSpeechModel("gemma-4-E2B-it-Q4_0.gguf"));
+        assertFalse(Onboarding.looksLikeSpeechModel("Qwen3.5-2B-Q4_0.gguf"));
+    }
+
+    @Test
     public void onAFreshInstallOnly() {
         assertTrue(Onboarding.shouldShow(false, false));
         // Done or put off.

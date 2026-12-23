@@ -81,12 +81,32 @@ public class OnboardingActivity extends AppCompatActivity {
     /** Your languages and words came from a backup. */
     private boolean restored;
 
+    /** The optional language model (Auto Fix and voice edit): not decided, downloading, file at hand, not now. */
+    private enum Llm { NONE, DOWNLOADING, HAVE_FILE, SKIPPED }
+    private boolean hasSpeechAtStart, offerLlm;
+    private Llm llm = Llm.NONE;
+    /** This phone's memory as sold (0: unknown), and the model recommended for it. */
+    private int phoneGb;
+    private LlmChoice.Model llmRecommended, llmModel;
+    private String llmImporting;
+    private int llmPercent = -1;
+    private boolean llmWrong, llmFailed, llmChecked;
+    private String llmImported;
+
     private LinearLayout content;
     private MaterialButton next, skip;
 
     private final ActivityResultLauncher<String[]> pickBackup = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri != null) readBackup(uri);
+            });
+
+    private final ActivityResultLauncher<Intent> pickLlm = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                    importLlm(result.getData().getData());
+                }
             });
 
     private final ActivityResultLauncher<Intent> pickModel = registerForActivityResult(
@@ -104,7 +124,12 @@ public class OnboardingActivity extends AppCompatActivity {
         content = findViewById(R.id.onboarding_content);
         next = findViewById(R.id.onboarding_next);
         skip = findViewById(R.id.onboarding_skip);
-        steps = Onboarding.steps(ModelStore.hasAnyModel(this));
+        hasSpeechAtStart = ModelStore.hasAnyModel(this);
+        offerLlm = !LlmStore.hasModel(this);
+        phoneGb = LlmChoice.phoneGb(this);
+        llmRecommended = LlmChoice.recommend(phoneGb);
+        llmModel = llmRecommended;
+        steps = Onboarding.steps(hasSpeechAtStart, offerLlm, false);
         selected.addAll(Languages.chosen(this));
         if (savedInstanceState != null) {
             index = Math.min(savedInstanceState.getInt("index"), steps.size() - 1);
@@ -116,6 +141,12 @@ public class OnboardingActivity extends AppCompatActivity {
             download = Download.values()[savedInstanceState.getInt("download")];
             choice = savedInstanceState.getInt("choice");
             micAsked = savedInstanceState.getBoolean("micAsked");
+            llm = Llm.values()[savedInstanceState.getInt("llm")];
+            llmModel = LlmChoice.Model.values()[savedInstanceState.getInt("llmModel", llmRecommended.ordinal())];
+            List<Onboarding.Step> before = steps;
+            steps = Onboarding.steps(hasSpeechAtStart, offerLlm, llmFile());
+            int at = steps.indexOf(before.get(Math.min(savedInstanceState.getInt("index"), before.size() - 1)));
+            if (at >= 0) index = at;
             restored = savedInstanceState.getBoolean("restored");
             restore = Restore.values()[savedInstanceState.getInt("restore")];
             if (restore == Restore.PREVIEW || restore == Restore.RESTORING) restore = Restore.CHOOSE;
@@ -150,6 +181,8 @@ public class OnboardingActivity extends AppCompatActivity {
         out.putInt("choice", choice);
         out.putBoolean("micAsked", micAsked);
         out.putBoolean("restored", restored);
+        out.putInt("llm", llm.ordinal());
+        out.putInt("llmModel", llmModel.ordinal());
         out.putInt("restore", restore.ordinal());
     }
 
@@ -247,9 +280,17 @@ public class OnboardingActivity extends AppCompatActivity {
         ((LinearProgressIndicator) findViewById(R.id.onboarding_progress)).setProgressCompat(index * 100 / total, false);
         ((TextView) findViewById(R.id.onboarding_step)).setText(getString(R.string.onboarding_step, index, total));
         TextView banner = findViewById(R.id.onboarding_banner);
-        boolean downloading = download == Download.DOWNLOADING && (at == Onboarding.Step.MIC || at == Onboarding.Step.KEYBOARD);
-        banner.setVisibility(downloading ? View.VISIBLE : View.GONE);
-        if (downloading) banner.setText(getString(R.string.onboarding_downloading_banner, current().name, size(current())));
+        boolean waiting = at == Onboarding.Step.MIC || at == Onboarding.Step.KEYBOARD;
+        boolean speechDl = waiting && download == Download.DOWNLOADING;
+        boolean llmDl = waiting && llm == Llm.DOWNLOADING;
+        banner.setVisibility(speechDl || llmDl ? View.VISIBLE : View.GONE);
+        if (speechDl && llmDl) {
+            banner.setText(getString(R.string.onboarding_downloading_banner_two, current().name, llmModel.displayName));
+        } else if (speechDl) {
+            banner.setText(getString(R.string.onboarding_downloading_banner, current().name, size(current())));
+        } else if (llmDl) {
+            banner.setText(getString(R.string.onboarding_downloading_banner, llmModel.displayName, size(llmModel.size())));
+        }
         skip.setVisibility(View.GONE);
         skip.setOnClickListener(v -> go(index + 1));
         next.setVisibility(View.VISIBLE);
@@ -258,6 +299,7 @@ public class OnboardingActivity extends AppCompatActivity {
             case WELCOME: showWelcome(); break;
             case RESTORE: showRestore(); break;
             case LANGUAGES: showLanguages(); break;
+            case LLM: showLlm(); break;
             case MODEL: showModel(); break;
             case MIC: showMic(); break;
             case KEYBOARD: showKeyboard(); break;
@@ -552,7 +594,10 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private String size(Onboarding.Choice c) {
-        long bytes = c.size();
+        return size(c.size());
+    }
+
+    private String size(long bytes) {
         return bytes > 0 ? Formatter.formatShortFileSize(this, bytes) : "";
     }
 
@@ -741,9 +786,242 @@ public class OnboardingActivity extends AppCompatActivity {
         return card;
     }
 
+    private boolean llmFile() {
+        return llm == Llm.DOWNLOADING || llm == Llm.HAVE_FILE;
+    }
+
+    /** The steps again after the language model choice changed, staying on the step shown. */
+    private void refreshSteps() {
+        Onboarding.Step at = step();
+        steps = Onboarding.steps(hasSpeechAtStart, offerLlm, llmFile());
+        int i = steps.indexOf(at);
+        index = i >= 0 ? i : Math.min(index, steps.size() - 1);
+    }
+
+    // --- The language model: Auto Fix and voice edit (optional) -----------------------
+
+    private void showLlm() {
+        add(title(getString(R.string.onboarding_llm_title), 28));
+        TextView optional = text(getString(R.string.onboarding_llm_optional), 14);
+        optional.setTypeface(Typeface.DEFAULT_BOLD);
+        optional.setBackgroundResource(R.drawable.bg_callout);
+        optional.setTextColor(MaterialColors.getColor(content, com.google.android.material.R.attr.colorOnSecondaryContainer));
+        optional.setPadding(dp(10), dp(4), dp(10), dp(4));
+        optional.setLayoutParams(wrap());
+        add(optional, 10);
+        add(body(getString(R.string.onboarding_llm_body), 18), 12);
+
+        MaterialCardView fix = card(false);
+        LinearLayout fixBox = column(dp(16));
+        TextView fixTitle = text(getString(R.string.onboarding_llm_fix_title), 18);
+        fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        fixBox.addView(fixTitle);
+        TextView before = body(getString(R.string.onboarding_llm_fix_before), 15);
+        before.setPaintFlags(before.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+        fixBox.addView(before, marginTop(match(), 8));
+        fixBox.addView(text(getString(R.string.onboarding_llm_fix_after), 16), marginTop(match(), 4));
+        fixBox.addView(note(getString(R.string.onboarding_llm_fix_body)), marginTop(match(), 8));
+        fix.addView(fixBox);
+        add(fix, 16);
+
+        MaterialCardView edit = card(false);
+        LinearLayout editBox = column(dp(16));
+        TextView editTitle = text(getString(R.string.onboarding_llm_edit_title), 18);
+        editTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        editBox.addView(editTitle);
+        editBox.addView(text(getString(R.string.onboarding_llm_edit_body), 16), marginTop(match(), 8));
+        edit.addView(editBox);
+        add(edit, 12);
+
+        MaterialCardView card = card(true);
+        LinearLayout box = column(dp(16));
+        TextView name = text(llmModel.displayName, 20);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(name);
+        if (llmModel == llmRecommended) {
+            TextView tag = text(phoneGb > 0 ? getString(R.string.llm_recommended_for_phone, phoneGb)
+                    : getString(R.string.onboarding_recommended), 15);
+            tag.setTextColor(MaterialColors.getColor(content, androidx.appcompat.R.attr.colorPrimary));
+            box.addView(tag);
+        }
+        box.addView(body(size(llmModel.size()) + " · " + getString(llmModel == LlmChoice.Model.GEMMA
+                ? R.string.llm_desc_gemma4_e2b : R.string.llm_desc_qwen35_2b), 16));
+        if (llm == Llm.NONE || llm == Llm.SKIPPED) {
+            MaterialButton get = filledButton(getString(R.string.onboarding_model_download));
+            get.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(llmModel.url)));
+                    llm = Llm.DOWNLOADING;
+                    refreshSteps();
+                    go(index + 1);
+                } catch (android.content.ActivityNotFoundException e) {
+                    com.google.android.material.snackbar.Snackbar.make(content, R.string.models_no_browser,
+                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+                }
+            });
+            box.addView(get, marginTop(match(), 12));
+        } else {
+            box.addView(okRow(getString(llm == Llm.DOWNLOADING
+                    ? R.string.onboarding_model_downloading : R.string.onboarding_model_pick_later)), marginTop(match(), 12));
+        }
+        card.addView(box);
+        add(card, 16);
+
+        if (llm == Llm.NONE || llm == Llm.SKIPPED) {
+            LlmChoice.Model other = llmModel.other();
+            MaterialButton instead = textButton(getString(R.string.onboarding_llm_instead, other.displayName, size(other.size())));
+            instead.setOnClickListener(v -> {
+                llmModel = other;
+                show();
+            });
+            add(instead, 4);
+            MaterialButton have = textButton(getString(R.string.onboarding_model_have_file));
+            have.setOnClickListener(v -> {
+                llm = Llm.HAVE_FILE;
+                refreshSteps();
+                go(index + 1);
+            });
+            add(have, 0);
+            add(note(getString(R.string.onboarding_llm_wifi, size(llmModel.size()))), 8);
+            // Download, I have the file, or Not now: the step's own buttons.
+            next.setVisibility(View.GONE);
+            skip.setText(R.string.onboarding_llm_not_now);
+            skip.setVisibility(View.VISIBLE);
+            skip.setOnClickListener(v -> {
+                llm = Llm.SKIPPED;
+                refreshSteps();
+                go(index + 1);
+            });
+        } else {
+            next.setText(llm == Llm.DOWNLOADING ? R.string.onboarding_continue_downloading : R.string.onboarding_continue);
+            next.setEnabled(true);
+        }
+    }
+
     private void showImport() {
-        add(title(getString(R.string.onboarding_import_title), 28));
-        boolean ready = ModelStore.hasAnyModel(this) && importing == null;
+        boolean needSpeech = !hasSpeechAtStart;
+        boolean wantLlm = offerLlm && llmFile();
+        add(title(getString(needSpeech && wantLlm ? R.string.onboarding_import_files_title
+                : needSpeech ? R.string.onboarding_import_title : R.string.onboarding_import_llm_title), 28));
+        boolean speechReady = ModelStore.hasAnyModel(this) && importing == null;
+        if (needSpeech) {
+            if (wantLlm) add(sectionLabel(getString(R.string.onboarding_import_speech)), 20);
+            showSpeechImport(speechReady);
+        }
+        if (wantLlm) {
+            if (needSpeech) add(sectionLabel(getString(R.string.onboarding_import_llm)), 28);
+            showLlmImport();
+        }
+        next.setEnabled((!needSpeech || speechReady) && importing == null && llmImporting == null);
+    }
+
+    private TextView sectionLabel(String s) {
+        TextView t = text(s, 15);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(MaterialColors.getColor(content, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        return t;
+    }
+
+    private void showLlmImport() {
+        if (llmImporting != null) {
+            LinearProgressIndicator bar = new LinearProgressIndicator(this);
+            bar.setIndeterminate(llmPercent < 0);
+            if (llmPercent >= 0) bar.setProgressCompat(llmPercent, false);
+            add(bar, 16);
+            add(body(getString(R.string.onboarding_import_copying, llmImporting, Math.max(0, llmPercent)), 17), 8);
+        } else if (LlmStore.hasModel(this)) {
+            add(okRow(getString(R.string.onboarding_import_llm_ready, llmImported != null ? llmImported : llmModel.displayName)), 16);
+        } else {
+            add(body(getString(R.string.onboarding_import_llm_body, llmModel.displayName), 17), 8);
+            MaterialButton pick = filledButton(getString(R.string.onboarding_import_pick));
+            pick.setOnClickListener(v -> {
+                llmWrong = false;
+                llmFailed = false;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                pickLlm.launch(intent);
+            });
+            add(pick, 16);
+            if (llmWrong) add(warning(getString(R.string.onboarding_import_llm_wrong)), 12);
+            if (llmFailed) add(warning(getString(R.string.models_import_failed)), 12);
+            MaterialButton later = textButton(getString(R.string.onboarding_import_later));
+            later.setOnClickListener(v -> {
+                llm = Llm.SKIPPED;
+                refreshSteps();
+                show();
+            });
+            add(later, 4);
+        }
+    }
+
+    /** Copies the picked language model in, checks it against the published one, then selects it. */
+    private void importLlm(Uri uri) {
+        String name = ModelImporter.name(this, uri);
+        long size = ModelImporter.size(this, uri);
+        if (name == null || !ModelStore.isGguf(name) || Onboarding.looksLikeSpeechModel(name)) {
+            llmWrong = true;
+            show();
+            return;
+        }
+        if (!ModelImporter.hasRoom(this, size)) {
+            com.google.android.material.snackbar.Snackbar.make(content, R.string.models_import_no_space,
+                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        File dest = ModelImporter.destination(LlmStore.dir(this), name);
+        if (dest == null) {
+            llmFailed = true;
+            show();
+            return;
+        }
+        File tmp = new File(dest.getParentFile(), name + ".part");
+        llmImporting = name;
+        llmPercent = size > 0 ? 0 : -1;
+        show();
+        new Thread(() -> {
+            String sha256 = ModelImporter.copy(this, uri, tmp, size, pct -> runOnUiThread(() -> {
+                llmPercent = pct;
+                if (step() == Onboarding.Step.IMPORT) show();
+            }));
+            runOnUiThread(() -> {
+                llmImporting = null;
+                if (sha256 == null) {
+                    tmp.delete();
+                    llmFailed = true;
+                    show();
+                    return;
+                }
+                KnownModels.Known known = KnownModels.find(name);
+                if (known != null && !known.matches(tmp.length(), sha256)) {
+                    ModelsActivity.confirmChecksumMismatch(this, name,
+                            () -> installLlm(tmp, dest, name, false),
+                            () -> {
+                                tmp.delete();
+                                show();
+                            });
+                } else {
+                    installLlm(tmp, dest, name, known != null);
+                }
+            });
+        }, "onboarding-llm-import").start();
+    }
+
+    private void installLlm(File tmp, File dest, String name, boolean checked) {
+        if (!tmp.renameTo(dest)) {
+            tmp.delete();
+            llmFailed = true;
+        } else {
+            llmImported = name.substring(0, name.length() - 5);
+            llmChecked = checked;
+            // The keyboard's ✨ and voice edit keys use it from now on.
+            LlmStore.setSelected(this, name);
+            LlmEngine.warmUp(this);
+        }
+        show();
+    }
+
+    private void showSpeechImport(boolean ready) {
         if (!ready) {
             add(body(getString(download == Download.DOWNLOADING
                     ? R.string.onboarding_import_body_downloading : R.string.onboarding_import_body), 18));
@@ -772,7 +1050,6 @@ public class OnboardingActivity extends AppCompatActivity {
             if (importWrong) add(warning(getString(R.string.onboarding_import_wrong)), 12);
             if (importFailed) add(warning(getString(R.string.models_import_failed)), 12);
         }
-        next.setEnabled(ready);
     }
 
     /** Copies the picked model in, checks it against the published one, then hands it to your languages. */
@@ -865,6 +1142,7 @@ public class OnboardingActivity extends AppCompatActivity {
         });
         add(field, 20);
         add(note(getString(R.string.onboarding_try_other)), 12);
+        if (LlmStore.hasModel(this)) add(callout(getString(R.string.onboarding_try_llm), false), 12);
         next.setEnabled(typedSomething);
         skip.setText(R.string.onboarding_skip);
         skip.setVisibility(typedSomething ? View.GONE : View.VISIBLE);
@@ -877,6 +1155,12 @@ public class OnboardingActivity extends AppCompatActivity {
         add(tip(getString(R.string.onboarding_tip_language, key)), 16);
         add(tip(getString(R.string.onboarding_tip_word)), 12);
         add(tip(getString(R.string.onboarding_tip_words)), 12);
+        if (LlmStore.hasModel(this)) {
+            add(tip(getString(R.string.onboarding_tip_fix)), 12);
+            add(tip(getString(R.string.onboarding_tip_edit)), 12);
+        } else if (offerLlm) {
+            add(tip(getString(R.string.onboarding_tip_llm_later)), 12);
+        }
         next.setText(R.string.onboarding_done_button);
         next.setEnabled(true);
     }

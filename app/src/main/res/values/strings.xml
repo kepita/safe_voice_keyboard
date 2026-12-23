@@ -116,7 +116,7 @@
     <string name="llm_btn_import">Import language model file (.gguf)</string>
     <string name="llm_links_title">Language model downloads (open in browser)</string>
     <string name="llm_desc_browse">Browse more llama.cpp (GGUF) models; pick a Q4_0 file of a 1–4B model</string>
-    <string name="llm_desc_gemma4_e2b">Recommended: the most accurate</string>
+    <string name="llm_desc_gemma4_e2b">The most accurate, for phones with 8 GB of memory or more</string>
     <string name="llm_desc_qwen35_2b">Needs less memory, but makes more mistakes (leftover filler words, wrong numbers)</string>
     <string name="llm_import_bad_body">Please select a .gguf language model file. Tap “Download a language model” for links.</string>
     <string name="llm_auto_note">Dictations are inserted as they were transcribed. To fix a text (punctuation, filler words, small mistakes), use the Auto Fix key ✨ on the keyboard: it fixes the selection, or the whole field.</string>
@@ -632,4 +632,32 @@
         <item quantity="one">Learned from your typing: %d word</item>
         <item quantity="other">Learned from your typing: %d words</item>
     </plurals>
+    <!-- First start: the optional language model -->
+    <string name="llm_recommended_for_phone">Recommended for this phone (%1$d GB of memory)</string>
+    <string name="onboarding_downloading_banner_two">Your browser is downloading %1$s and %2$s.</string>
+    <string name="onboarding_llm_title">Fix and edit with your voice</string>
+    <string name="onboarding_llm_optional">Optional</string>
+    <string name="onboarding_llm_body">Two more keys, run by a language model on this phone. Nothing leaves it.</string>
+    <string name="onboarding_llm_fix_title">Auto Fix</string>
+    <string name="onboarding_llm_fix_before">euh so the plain was delayed we land at six</string>
+    <string name="onboarding_llm_fix_after">So the plane was delayed, we land at six.</string>
+    <string name="onboarding_llm_fix_body">Punctuation, capitals, filler words and words heard wrong. Tap the ✨ key when you want it.</string>
+    <string name="onboarding_llm_edit_title">Voice edit</string>
+    <string name="onboarding_llm_edit_body">Tap its key and say “replace six with seven”, “remove the last sentence” or “make it more polite”.</string>
+    <string name="onboarding_llm_instead">Instead: %1$s (%2$s)</string>
+    <string name="onboarding_llm_wifi">Use Wi-Fi: it\'s %1$s. A fix takes a few seconds; you can dictate without it.</string>
+    <string name="onboarding_llm_not_now">Not now</string>
+    <string name="onboarding_import_files_title">Add the downloaded files</string>
+    <string name="onboarding_import_llm_title">Add the language model</string>
+    <string name="onboarding_import_speech">Speech model</string>
+    <string name="onboarding_import_llm">Language model</string>
+    <string name="onboarding_import_llm_body">When %1$s has finished downloading, pick its file: the app copies it and checks it.</string>
+    <string name="onboarding_import_llm_wrong">That\'s not a language model. Pick the Gemma or Qwen file you downloaded (its name ends in .gguf).</string>
+    <string name="onboarding_import_llm_ready">%1$s is ready: the ✨ and voice edit keys are on the keyboard.</string>
+    <string name="onboarding_import_later">Not finished yet? Add it later</string>
+    <string name="onboarding_try_llm">With the language model: tap ✨ to tidy your text, or the voice edit key to change it by voice.</string>
+    <string name="onboarding_tip_fix">Tidy a text: tap the ✨ key. Undo brings back what you had.</string>
+    <string name="onboarding_tip_edit">Change it by voice: tap the voice edit key and say how.</string>
+    <string name="onboarding_tip_llm_later">Auto Fix and voice edit: Settings › Language model, any time.</string>
+    <string name="llm_link_recommended_desc" translatable="false">%1$s\n%2$s</string>
 </resources>

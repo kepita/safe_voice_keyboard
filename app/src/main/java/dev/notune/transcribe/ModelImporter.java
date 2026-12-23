@@ -75,7 +75,11 @@ final class ModelImporter {
 
     /** Where {@code name} goes in the models folder; null if that would be anywhere else. */
     static File destination(Context c, String name) {
-        File dir = ModelStore.modelsDir(c);
+        return destination(ModelStore.modelsDir(c), name);
+    }
+
+    /** Where {@code name} goes in {@code dir}; null if that would be anywhere else. */
+    static File destination(File dir, String name) {
         File dest = new File(dir, name);
         try {
             return dir.getCanonicalFile().equals(dest.getCanonicalFile().getParentFile()) ? dest : null;

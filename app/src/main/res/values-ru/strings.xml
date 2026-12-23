@@ -110,7 +110,7 @@
     <string name="llm_btn_import">Импортировать языковую модель (.gguf)</string>
     <string name="llm_links_title">Языковые модели для загрузки (в браузере)</string>
     <string name="llm_desc_browse">Другие модели llama.cpp (GGUF); выберите файл Q4_0 модели на 1–4B</string>
-    <string name="llm_desc_gemma4_e2b">Рекомендуется: самая точная</string>
+    <string name="llm_desc_gemma4_e2b">Самая точная, для телефонов с памятью от 8 ГБ</string>
     <string name="llm_desc_qwen35_2b">Требует меньше памяти, но больше ошибок (оставшиеся слова-паразиты, неверные числа)</string>
     <string name="llm_import_bad_body">Выберите файл языковой модели .gguf. Нажмите «Скачать языковую модель», чтобы увидеть ссылки.</string>
     <string name="llm_auto_note">Диктовка вставляется так, как была распознана. Чтобы исправить текст (пунктуация, слова-паразиты, мелкие ошибки), используйте клавишу Auto Fix ✨ на клавиатуре: она исправляет выделенный фрагмент или всё поле.</string>
@@ -566,4 +566,31 @@
         <item quantity="many">Выучено из вашего ввода: %d слов</item>
         <item quantity="other">Выучено из вашего ввода: %d слова</item>
     </plurals>
+    <!-- First start: the optional language model -->
+    <string name="llm_recommended_for_phone">Рекомендуется для этого телефона (%1$d ГБ памяти)</string>
+    <string name="onboarding_downloading_banner_two">Браузер скачивает %1$s и %2$s.</string>
+    <string name="onboarding_llm_title">Исправляйте и правьте голосом</string>
+    <string name="onboarding_llm_optional">Необязательно</string>
+    <string name="onboarding_llm_body">Ещё две клавиши, их работу выполняет языковая модель на этом телефоне. Ничего не покидает его.</string>
+    <string name="onboarding_llm_fix_title">Auto Fix</string>
+    <string name="onboarding_llm_fix_before">э ну поезд опаздывает мы приедем часов в шесть</string>
+    <string name="onboarding_llm_fix_after">Ну, поезд опаздывает, мы приедем часов в шесть.</string>
+    <string name="onboarding_llm_fix_body">Знаки препинания, заглавные буквы, слова-паразиты и неверно услышанные слова. Нажимайте клавишу ✨, когда нужно.</string>
+    <string name="onboarding_llm_edit_title">Голосовая правка</string>
+    <string name="onboarding_llm_edit_body">Нажмите её клавишу и скажите «замени шесть на семь», «удали последнее предложение» или «сделай вежливее».</string>
+    <string name="onboarding_llm_instead">Вместо этого: %1$s (%2$s)</string>
+    <string name="onboarding_llm_wifi">Лучше через Wi-Fi: это %1$s. Исправление занимает несколько секунд; диктовать можно и без неё.</string>
+    <string name="onboarding_llm_not_now">Не сейчас</string>
+    <string name="onboarding_import_files_title">Добавьте скачанные файлы</string>
+    <string name="onboarding_import_llm_title">Добавьте языковую модель</string>
+    <string name="onboarding_import_speech">Речевая модель</string>
+    <string name="onboarding_import_llm">Языковая модель</string>
+    <string name="onboarding_import_llm_body">Когда %1$s скачается, выберите её файл: приложение скопирует и проверит его.</string>
+    <string name="onboarding_import_llm_wrong">Это не языковая модель. Выберите скачанный файл Gemma или Qwen (имя заканчивается на .gguf).</string>
+    <string name="onboarding_import_llm_ready">%1$s готова: клавиши ✨ и голосовой правки уже на клавиатуре.</string>
+    <string name="onboarding_import_later">Ещё не скачалось? Добавьте позже</string>
+    <string name="onboarding_try_llm">С языковой моделью: нажмите ✨, чтобы привести текст в порядок, или клавишу голосовой правки, чтобы изменить его голосом.</string>
+    <string name="onboarding_tip_fix">Привести текст в порядок: нажмите клавишу ✨. «Отменить» вернёт то, что было.</string>
+    <string name="onboarding_tip_edit">Изменить голосом: нажмите клавишу голосовой правки и скажите как.</string>
+    <string name="onboarding_tip_llm_later">Auto Fix и голосовая правка: Настройки › Языковая модель, в любое время.</string>
 </resources>

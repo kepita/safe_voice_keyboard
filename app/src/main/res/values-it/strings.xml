@@ -109,7 +109,7 @@
     <string name="llm_btn_import">Importa modello linguistico (.gguf)</string>
     <string name="llm_links_title">Modelli linguistici da scaricare (nel browser)</string>
     <string name="llm_desc_browse">Sfoglia altri modelli llama.cpp (GGUF); scegli un file Q4_0 di un modello da 1–4B</string>
-    <string name="llm_desc_gemma4_e2b">Consigliato: il più preciso</string>
+    <string name="llm_desc_gemma4_e2b">Il più preciso, per telefoni con 8 GB di memoria o più</string>
     <string name="llm_desc_qwen35_2b">Richiede meno memoria, ma fa più errori (intercalari rimasti, numeri sbagliati)</string>
     <string name="llm_import_bad_body">Seleziona un file di modello linguistico .gguf. Tocca «Scarica un modello linguistico» per i link.</string>
     <string name="llm_auto_note">I dettati vengono inseriti così come sono stati trascritti. Per correggere un testo (punteggiatura, intercalari, piccoli errori), usa il tasto Auto Fix ✨ della tastiera: corregge la selezione o l\'intero campo.</string>
@@ -558,4 +558,31 @@
         <item quantity="other">Imparate da come scrivi: %d parole</item>
         <item quantity="many">Imparate da come scrivi: %d parole</item>
     </plurals>
+    <!-- First start: the optional language model -->
+    <string name="llm_recommended_for_phone">Consigliato per questo telefono (%1$d GB di memoria)</string>
+    <string name="onboarding_downloading_banner_two">Il tuo browser sta scaricando %1$s e %2$s.</string>
+    <string name="onboarding_llm_title">Correggi e modifica con la voce</string>
+    <string name="onboarding_llm_optional">Facoltativo</string>
+    <string name="onboarding_llm_body">Due tasti in più, mossi da un modello linguistico su questo telefono. Niente ne esce.</string>
+    <string name="onboarding_llm_fix_title">Auto Fix</string>
+    <string name="onboarding_llm_fix_before">ehm allora il treno è in ritardo arriviamo verso le sei</string>
+    <string name="onboarding_llm_fix_after">Allora, il treno è in ritardo, arriviamo verso le sei.</string>
+    <string name="onboarding_llm_fix_body">Punteggiatura, maiuscole, intercalari e parole sentite male. Tocca il tasto ✨ quando vuoi.</string>
+    <string name="onboarding_llm_edit_title">Modifica vocale</string>
+    <string name="onboarding_llm_edit_body">Tocca il suo tasto e di\' «sostituisci sei con sette», «elimina l\'ultima frase» o «rendilo più cortese».</string>
+    <string name="onboarding_llm_instead">Invece: %1$s (%2$s)</string>
+    <string name="onboarding_llm_wifi">Usa il Wi-Fi: sono %1$s. Una correzione richiede qualche secondo; puoi dettare anche senza.</string>
+    <string name="onboarding_llm_not_now">Non ora</string>
+    <string name="onboarding_import_files_title">Aggiungi i file scaricati</string>
+    <string name="onboarding_import_llm_title">Aggiungi il modello linguistico</string>
+    <string name="onboarding_import_speech">Modello vocale</string>
+    <string name="onboarding_import_llm">Modello linguistico</string>
+    <string name="onboarding_import_llm_body">Quando %1$s ha finito di scaricarsi, scegli il suo file: l\'app lo copia e lo controlla.</string>
+    <string name="onboarding_import_llm_wrong">Non è un modello linguistico. Scegli il file Gemma o Qwen che hai scaricato (il nome finisce con .gguf).</string>
+    <string name="onboarding_import_llm_ready">%1$s è pronto: i tasti ✨ e modifica vocale sono sulla tastiera.</string>
+    <string name="onboarding_import_later">Non ha ancora finito? Aggiungilo più tardi</string>
+    <string name="onboarding_try_llm">Con il modello linguistico: tocca ✨ per sistemare il testo, o il tasto di modifica vocale per cambiarlo con la voce.</string>
+    <string name="onboarding_tip_fix">Sistemare un testo: tocca il tasto ✨. Annulla riporta quello che avevi.</string>
+    <string name="onboarding_tip_edit">Cambiarlo con la voce: tocca il tasto di modifica vocale e di\' come.</string>
+    <string name="onboarding_tip_llm_later">Auto Fix e modifica vocale: Impostazioni › Modello linguistico, quando vuoi.</string>
 </resources>
