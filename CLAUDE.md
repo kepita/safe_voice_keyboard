@@ -38,7 +38,7 @@ ANDROID_HOME=/opt/android-sdk ANDROID_NDK_HOME=/opt/android-sdk/ndk/28.0.1300410
 - The owner deletes merged branches.
 
 ## The to-do list
-The owner's to-do list for the app is the Todoist project "Perso", section "Keyboard" (`.claude/hooks/todoist_keyboard_section.py` approves calls that stay in it). Close a task there when its feature is merged.
+The owner's to-do list for the app is the Todoist project "Keyboard", with a section per area (Typing, Auto Fix, Dictionary…; refactoring goes in "Tech Debt"). `.claude/hooks/todoist_keyboard_section.py` approves listing, adding, editing, rescheduling, completing and reopening tasks anywhere in that project; list its tasks or sections first, so their IDs are known. Close a task there when its feature is merged.
 
 ## Tools
 - `tools/transcription-bench`: compares speech models on a computer over clips with known text, with the app's own rules (see its README). Use it before claiming one model or setting is better than another.
