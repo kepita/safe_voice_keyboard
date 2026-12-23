@@ -376,8 +376,7 @@ public class RustInputMethodService extends InputMethodService {
     private void offerTypedWord(InputConnection ic, String typedWord) {
         if (typedWord == null || typedWord.isEmpty() || fixStrip == null || !suggestionsWanted()) return;
         EditorInfo info = getCurrentInputEditorInfo();
-        if (info == null || FieldKind.RAW_DICTATION.equals(info.privateImeOptions)
-                || FieldKind.isWebAddressField(info)
+        if (info == null || FieldKind.isRawDictationField(info) || FieldKind.isWebAddressField(info)
                 || (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
             return;
         }
@@ -565,13 +564,8 @@ public class RustInputMethodService extends InputMethodService {
 
     /** On the letters, in a text field that isn't for an e-mail address, a password or numbers. */
     private boolean suggestionsWanted() {
-        if (bigKeys == null || layoutMode != KeyboardLayouts.LETTERS) return false;
-        EditorInfo info = getCurrentInputEditorInfo();
-        // Also where the app asks for none (many apps say it on ordinary text,
-        // such as Gemini's prompt box), and in a web address field (search
-        // words; see FieldKind.isWebAddressField).
-        return info != null && (!plainPunctuationField() || FieldKind.isWebAddressField(info))
-                && !FieldKind.isEmailField(info);
+        return bigKeys != null && layoutMode == KeyboardLayouts.LETTERS
+                && FieldKind.suggestsWords(getCurrentInputEditorInfo());
     }
 
     /** The word right before the cursor ("" if none); null with a selection or inside a word. */
@@ -652,11 +646,8 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The Speak screen's keys can show suggestions here: not an address, password, number or no-suggestion field. */
     private boolean speakSuggestionsWanted() {
-        if (bigKeys == null || layoutMode != KeyboardLayouts.VOICE) return false;
-        EditorInfo info = getCurrentInputEditorInfo();
-        // Also where the app asks for none, and in a web address field (see suggestionsWanted).
-        return info != null && !FieldKind.isEmailField(info)
-                && (!plainPunctuationField() || FieldKind.isWebAddressField(info));
+        return bigKeys != null && layoutMode == KeyboardLayouts.VOICE
+                && FieldKind.suggestsWords(getCurrentInputEditorInfo());
     }
 
     private void refreshSuggestions() {
@@ -1002,7 +993,7 @@ public class RustInputMethodService extends InputMethodService {
         if (!BigKeysPrefs.learnTyping(this) || suggestLanguage() == null) return false;
         EditorInfo info = getCurrentInputEditorInfo();
         if (info == null || plainPunctuationField() || FieldKind.isEmailField(info)) return false;
-        if (FieldKind.RAW_DICTATION.equals(info.privateImeOptions)) return false;
+        if (FieldKind.isRawDictationField(info)) return false;
         return (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
     }
 
@@ -1590,16 +1581,13 @@ public class RustInputMethodService extends InputMethodService {
         // An e-mail address field: addresses, @ . .com and the endings strip.
         if (bigKeys != null) bigKeys.setEmailMode(FieldKind.isEmailField(info));
         // A phone number field: + in the number pad's comma place.
-        if (bigKeys != null) bigKeys.setPhoneMode(info != null
-                && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_PHONE);
+        if (bigKeys != null) bigKeys.setPhoneMode(FieldKind.isPhoneField(info));
         // Number and phone fields start on the number pad; fields that ask
         // for letters (the dictionary's), search and filter boxes (an app
         // list, a contact list), web addresses and passwords on letters;
         // others on voice.
         if (!restarting && !isRecording) {
-            int inputClass = info == null ? 0 : info.inputType & EditorInfo.TYPE_MASK_CLASS;
-            int layout = inputClass == EditorInfo.TYPE_CLASS_NUMBER
-                    || inputClass == EditorInfo.TYPE_CLASS_PHONE ? KeyboardLayouts.NUMBERS
+            int layout = FieldKind.opensOnNumbers(info) ? KeyboardLayouts.NUMBERS
                     : FieldKind.opensOnLetters(info) ? KeyboardLayouts.LETTERS
                     : !BigKeysPrefs.startOnSpeak(this) ? KeyboardLayouts.LETTERS
                     : KeyboardLayouts.VOICE;
@@ -2676,8 +2664,7 @@ public class RustInputMethodService extends InputMethodService {
         dictationInFlight = false;
         EditorInfo editor = getCurrentInputEditorInfo();
         // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
-        boolean raw = editor != null && FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)
-                || FieldKind.isEmailField(editor);
+        boolean raw = FieldKind.isRawDictationField(editor) || FieldKind.isEmailField(editor);
         // The language on the key transcribed it (it can't change while transcribing).
         String language = Languages.current(this);
         String heard = voiceEditPending || raw || pendingSwitchBack ? null : otherLanguage(transcribed);
@@ -2710,8 +2697,7 @@ public class RustInputMethodService extends InputMethodService {
         mainHandler.post(() -> {
             if (which == 0) {
                 EditorInfo editor = getCurrentInputEditorInfo();
-                boolean raw = editor != null && FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)
-                        || FieldKind.isEmailField(editor);
+                boolean raw = FieldKind.isRawDictationField(editor) || FieldKind.isEmailField(editor);
                 if (voiceEditPending || raw || pendingSwitchBack || abPanel == null || bigKeys == null
                         || !windowVisible || !inputActive) {
                     // Nothing to compare here: as without the test.
@@ -3402,7 +3388,7 @@ public class RustInputMethodService extends InputMethodService {
             // recipient), one space.
             committed = EmailAddresses.fromSpeech(committed);
             if (last == ',' || last == ';') committed = " " + committed;
-        } else if (editor != null && FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)) {
+        } else if (FieldKind.isRawDictationField(editor)) {
             // A list of spellings (the dictionary's "Also heard as"): one per
             // dictation, without the space or the punctuation after it, and
             // after a comma if the field already has one ("hoy land, goy land").
@@ -3439,8 +3425,7 @@ public class RustInputMethodService extends InputMethodService {
         ic.commitText(committed, 1);
         sealUndoStep(ic);
         historyAfter(ic, EditHistory.Kind.STEP);
-        if (editor == null || !FieldKind.RAW_DICTATION.equals(editor.privateImeOptions)
-                && !FieldKind.isEmailField(editor)) {
+        if (!FieldKind.isRawDictationField(editor) && !FieldKind.isEmailField(editor)) {
             noteDictation(committed);
             // Dictated words are your words too: counted for the suggestions.
             learnText(learnBefore == null ? "" : learnBefore.toString(), committed);

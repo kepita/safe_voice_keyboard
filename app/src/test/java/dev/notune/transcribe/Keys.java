@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The keyboard as the tests use it: each key does what RustInputMethodService
@@ -24,9 +23,6 @@ final class Keys {
     final KeyLayout qwerty;
     boolean fixOnSpace;
     private long now = 10_000;
-
-    private static final Pattern TYPED_WORD = Pattern.compile("\\p{L}[\\p{L}'\u2019-]*$");
-    private static final Pattern LAST_WORD = Pattern.compile("\\s*\\S+\\s*$");
 
     Keys(String language) {
         this.language = language;
@@ -151,7 +147,7 @@ final class Keys {
         tick(600);
         int old = field.cursor();
         String before = field.before(200).toString();
-        Matcher m = LAST_WORD.matcher(before);
+        Matcher m = TextRules.LAST_WORD.matcher(before);
         if (m.find()) {
             fix.startOver(before.substring(m.start()).replaceAll("\\s+$", ""), now);
             field.deleteBefore(before.length() - m.start());
@@ -259,7 +255,7 @@ final class Keys {
     private void learnFinishedWord() {
         String before = field.before(120).toString();
         if (before.equals(lastLearned)) return;
-        Matcher m = Pattern.compile("[\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*").matcher(before);
+        Matcher m = TextRules.ANY_WORD.matcher(before);
         String word = null;
         int start = 0;
         while (m.find()) {
@@ -276,7 +272,7 @@ final class Keys {
     }
 
     private void learnText(String text) {
-        Matcher m = Pattern.compile("[\\p{L}\\p{N}@][\\p{L}\\p{N}@'\u2019-]*").matcher(text);
+        Matcher m = TextRules.ANY_WORD.matcher(text);
         WordSuggest data = TestData.words(language);
         while (m.find()) learned.learn(language, null, null, m.group(), false, data::knows);
     }
@@ -293,7 +289,7 @@ final class Keys {
         if (selected != null && selected.length() > 0) return null;
         CharSequence after = field.after(1);
         if (after.length() > 0 && Character.isLetterOrDigit(after.charAt(0))) return null;
-        Matcher m = TYPED_WORD.matcher(field.before(48));
+        Matcher m = TextRules.TYPED_WORD.matcher(field.before(48));
         return m.find() ? m.group() : "";
     }
 }

@@ -57,6 +57,32 @@ final class FieldKind {
                 && (info.inputType & EditorInfo.TYPE_MASK_VARIATION) == EditorInfo.TYPE_TEXT_VARIATION_URI;
     }
 
+    /** The dictionary's "Also heard as" field: dictations go in as transcribed ({@link #RAW_DICTATION}). */
+    static boolean isRawDictationField(EditorInfo info) {
+        return info != null && RAW_DICTATION.equals(info.privateImeOptions);
+    }
+
+    /** A phone number field: the number pad has + in the comma's place. */
+    static boolean isPhoneField(EditorInfo info) {
+        return info != null && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_PHONE;
+    }
+
+    /** A number or phone number field: it opens on the number pad. */
+    static boolean opensOnNumbers(EditorInfo info) {
+        return isPhoneField(info) || info != null
+                && (info.inputType & EditorInfo.TYPE_MASK_CLASS) == EditorInfo.TYPE_CLASS_NUMBER;
+    }
+
+    /**
+     * A field where the keys suggest words: not an e-mail address, a password
+     * or numbers. Also where the app asks for none (many apps say it on
+     * ordinary text, such as Gemini's prompt box), and in a web address field
+     * (search words; see {@link #isWebAddressField}).
+     */
+    static boolean suggestsWords(EditorInfo info) {
+        return info != null && !isEmailField(info) && (!plainPunctuationField(info) || isWebAddressField(info));
+    }
+
     /** A search box: the Search action on the enter key. */
     static boolean isSearchField(EditorInfo info) {
         return (info.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEARCH;
