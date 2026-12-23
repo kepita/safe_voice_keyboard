@@ -40,6 +40,10 @@ public class RustInputMethodService extends InputMethodService {
 
     /** The message under the Speak key while it waits. */
     private SpeakNote note = SpeakNote.NONE;
+    /** The Speak key says that the microphone gives no sound. */
+    private boolean silentShown;
+    /** How often that is looked at while recording. */
+    private static final long SOUND_CHECK_MS = 500;
     /** The strip above the keys that offers to add a word ("Add to my words?"), and asks other questions. */
     private FixOfferStrip fixStrip;
 
@@ -667,10 +671,6 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void startCapture(TextJob edit) {
         if (AppSettings.isOn(this, AppSettings.Switch.PAUSE_AUDIO)) audioPauser.request(this);
-        // Now, while the keyboard is on screen: the only moment Android lets
-        // us start the microphone foreground service that keeps capturing
-        // after an app switch.
-        if (AppSettings.isOn(this, AppSettings.Switch.RECORD_IN_BACKGROUND)) BackgroundRecordingService.start(this);
         stopReading();
         wordKeys.fixes.finish(field(), -1);
         // In case it was freed since the keyboard opened (idle for 5 minutes).
@@ -679,11 +679,33 @@ public class RustInputMethodService extends InputMethodService {
         modelChanged();
         sendLeadPhrase();
         sendDictionaryHint();
-        startRecording();
+        boolean opened = startRecording();
         EditorInfo info = getCurrentInputEditorInfo();
         voice.listen(edit, info != null ? info.packageName : null, SystemClock.elapsedRealtime());
+        if (!opened) {
+            dropCapture(Metrics.Result.ERROR);
+            captureEnded(R.string.ime_mic_busy);
+            return;
+        }
+        // Now, while the keyboard is on screen: the only moment Android lets
+        // us start the microphone foreground service that keeps capturing
+        // after an app switch. Only once it records: a service stopped right
+        // after its start, before it could show its notification, is a crash.
+        if (AppSettings.isOn(this, AppSettings.Switch.RECORD_IN_BACKGROUND)) BackgroundRecordingService.start(this);
         showRecording();
+        mainHandler.removeCallbacks(checkSound);
+        mainHandler.postDelayed(checkSound, SOUND_CHECK_MS);
     }
+
+    /** While it records: shows when the microphone gives no sound, and when it does again. */
+    private final Runnable checkSound = new Runnable() {
+        @Override
+        public void run() {
+            if (!voice.isRecording()) return;
+            if (voice.isSilent(SystemClock.elapsedRealtime()) != silentShown) refreshBigKeys();
+            mainHandler.postDelayed(this, SOUND_CHECK_MS);
+        }
+    };
 
     /**
      * Whether the focused field belongs to {@code app}, which a dictation was
@@ -1147,8 +1169,10 @@ public class RustInputMethodService extends InputMethodService {
     private void refreshBigKeys() {
         if (bigKeys == null) return;
         VoiceState.Phase phase = voice.phase();
-        bigKeys.setSpeak(speakFace(phase),
-                phase == VoiceState.Phase.IDLE ? note.in(bigKeys.getResources()) : null);
+        silentShown = voice.isSilent(SystemClock.elapsedRealtime());
+        SpeakNote under = phase == VoiceState.Phase.IDLE ? note
+                : silentShown ? SpeakNote.of(R.string.ime_mic_busy) : SpeakNote.NONE;
+        bigKeys.setSpeak(speakFace(phase), under.in(bigKeys.getResources()));
         // While recording, Big keys' delete key is Cancel.
         bigKeys.setRecording(voice.isRecording());
         bigKeys.setSpeakEnabled(voice.speakOn());
@@ -1592,10 +1616,7 @@ public class RustInputMethodService extends InputMethodService {
 
     /** Throws the running recording away, and says {@code message}, or nothing. */
     private void discardCapture(int... message) {
-        VoiceState.Take take = voice.cancel(SystemClock.elapsedRealtime());
-        voice.takeLeave();
-        if (take.isEdit()) recordVoiceEditEnd(Metrics.Result.CANCELLED, false, take.edit);
-        else recordDictationEnd(Metrics.Result.CANCELLED, false);
+        dropCapture(Metrics.Result.CANCELLED);
         try {
             cancelRecording();
         } catch (Throwable t) {
@@ -1605,6 +1626,19 @@ public class RustInputMethodService extends InputMethodService {
         captureEnded(message);
     }
 
+    /** The running recording comes to nothing, and is counted as that. */
+    private void dropCapture(Metrics.Result result) {
+        VoiceState.Take take = voice.cancel(SystemClock.elapsedRealtime());
+        voice.takeLeave();
+        if (take.isEdit()) recordVoiceEditEnd(result, false, take.edit);
+        else recordDictationEnd(result, false);
+    }
+
+    /** Why nothing was heard: the microphone gave no sound, or there was no speech in it. */
+    private int nothingHeard() {
+        return voice.wasSilent() ? R.string.ime_mic_busy : R.string.voice_no_speech;
+    }
+
     @Override
     public void onDestroy() {
         super.onDestroy();
@@ -1612,6 +1646,7 @@ public class RustInputMethodService extends InputMethodService {
         android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
         if (cm != null) cm.removePrimaryClipChangedListener(clipListener);
         BackgroundRecordingService.stop(this);
+        mainHandler.removeCallbacks(checkSound);
         cleanupNative(this);
         audioPauser.abandon(this);
     }
@@ -1619,7 +1654,8 @@ public class RustInputMethodService extends InputMethodService {
     // Native methods
     private native void initNative(RustInputMethodService service);
     private native void cleanupNative(RustInputMethodService self);
-    private native void startRecording();
+    /** False when the microphone can't be opened: nothing is being recorded. */
+    private native boolean startRecording();
     private native void stopRecording();
     private native void cancelRecording();
     /** The language on the key (and maybe its model) changed: load its model now. */
@@ -1831,7 +1867,7 @@ public class RustInputMethodService extends InputMethodService {
         if (text == null || text.trim().isEmpty()) {
             // Nothing recognized — don't insert a stray space.
             recordDictationEnd(Metrics.Result.EMPTY, true);
-            dictationDone(R.string.voice_no_speech);
+            dictationDone(nothingHeard());
             return;
         }
         dictationEvent = (event != null ? event : dictationEvent(Metrics.Result.INSERTED, true))
@@ -2017,7 +2053,7 @@ public class RustInputMethodService extends InputMethodService {
         captureEnded();
         if (instruction == null || instruction.trim().isEmpty()) {
             recordVoiceEditEnd(Metrics.Result.EMPTY, true, job);
-            say(R.string.voice_no_speech);
+            say(nothingHeard());
             return;
         }
         // The instruction's recording and transcription; the model's part follows.
@@ -2224,8 +2260,10 @@ public class RustInputMethodService extends InputMethodService {
             pendingCommitEvent = null;
         }
     }
+    // Called from Rust: how loud it is, 0 to 1, about 20 times a second.
     public void onAudioLevel(float level) {
         mainHandler.post(() -> {
+            voice.level(level, SystemClock.elapsedRealtime());
             if (bigKeys != null) bigKeys.setMicLevel(level);
         });
     }

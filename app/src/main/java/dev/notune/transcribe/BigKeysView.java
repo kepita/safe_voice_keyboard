@@ -1510,15 +1510,15 @@ final class BigKeysView extends FrameLayout {
                 bg = colorAttr(androidx.appcompat.R.attr.colorError);
                 fg = colorAttr(com.google.android.material.R.attr.colorOnError);
                 icon = R.drawable.ic_stop;
-                label = getResources().getString(R.string.big_listening);
-                note = getResources().getString(R.string.big_tap_to_stop);
+                label = getResources().getString(speakNote == null ? R.string.big_listening : R.string.big_no_sound);
+                note = speakNote != null ? speakNote : getResources().getString(R.string.big_tap_to_stop);
                 break;
             case SPEAK_EDIT_LISTENING:
                 bg = colorAttr(androidx.appcompat.R.attr.colorError);
                 fg = colorAttr(com.google.android.material.R.attr.colorOnError);
                 icon = R.drawable.ic_stop;
-                label = getResources().getString(R.string.big_edit_listening);
-                note = getResources().getString(R.string.big_edit_then_tap);
+                label = getResources().getString(speakNote == null ? R.string.big_edit_listening : R.string.big_no_sound);
+                note = speakNote != null ? speakNote : getResources().getString(R.string.big_edit_then_tap);
                 break;
             case SPEAK_WRITING:
                 bg = colorAttr(com.google.android.material.R.attr.colorPrimaryContainer);

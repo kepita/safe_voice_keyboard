@@ -16,6 +16,13 @@ import java.util.function.Predicate;
  */
 final class VoiceState {
 
+    /**
+     * This long without any sound at all is no pause in speaking: even a
+     * quiet room gives some. Longer than a microphone takes to start (many
+     * phones give nothing at first).
+     */
+    static final long SILENT_MS = 2_000;
+
     /** What the Speak key shows. */
     enum Phase {
         IDLE,
@@ -37,6 +44,8 @@ final class VoiceState {
         final TextJob edit;
         /** The app it was started in; null if unknown. */
         final String app;
+        /** The microphone gave no sound when it stopped (see {@link #isSilent}). */
+        private boolean silent;
 
         private Take(TextJob edit, String app) {
             this.edit = edit;
@@ -63,6 +72,10 @@ final class VoiceState {
     private boolean leaving;
     private long startedAt;
     private long stoppedAt;
+    /** When the microphone last gave any sound in this recording (its start, at first). */
+    private long soundAt;
+    /** The recording whose text came last gave no sound at its end. */
+    private boolean lastSilent;
 
     VoiceState(Predicate<TextJob.Kind> running) {
         this.running = running;
@@ -78,11 +91,18 @@ final class VoiceState {
         leaving = false;
         recording = new Take(edit, app);
         startedAt = now;
+        soundAt = now;
+    }
+
+    /** The microphone's level, 0 to 1: exactly 0 is no sound at all, not a quiet one. */
+    void level(float level, long now) {
+        if (level > 0) soundAt = now;
     }
 
     /** The recording stops, to be transcribed. */
     void stop(long now) {
         if (recording == null) return;
+        recording.silent = isSilent(now);
         awaited.add(recording);
         recording = null;
         stoppedAt = now;
@@ -101,6 +121,7 @@ final class VoiceState {
     Take transcribed() {
         Take take = awaited.poll();
         if (awaited.isEmpty()) failed = false;
+        lastSilent = take != null && take.silent;
         return take != null ? take : new Take(null, null);
     }
 
@@ -142,6 +163,20 @@ final class VoiceState {
 
     boolean isRecordingEdit() {
         return recording != null && recording.isEdit();
+    }
+
+    /**
+     * It is recording, but nothing comes from the microphone: a call or
+     * another app has it. Android (10 and later) then lets us record, and
+     * gives digital silence. The sound may come back, so it goes on.
+     */
+    boolean isSilent(long now) {
+        return recording != null && now - soundAt >= SILENT_MS;
+    }
+
+    /** The same, at the end of the recording whose text came last: why it is empty. */
+    boolean wasSilent() {
+        return lastSilent;
     }
 
     /** The next text to arrive is how to change a text. */

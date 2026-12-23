@@ -93,6 +93,7 @@
     <string name="ime_paste_empty">Die Zwischenablage ist leer</string>
     <string name="ime_need_mic">Keine Mikrofonberechtigung</string>
     <string name="ime_need_mic_hint">Öffne die App, um sie zu erteilen</string>
+    <string name="ime_mic_busy">Anruf oder andere App nutzt evtl. das Mikrofon</string>
     <string name="ime_enter">Eingabe</string>
     <string name="ime_select_all">Alles auswählen</string>
     <string name="bg_recording_channel">Aufnahme im Hintergrund</string>
@@ -333,6 +334,7 @@
     <string name="big_speak">Sprechen</string>
     <string name="big_listening">Ich höre…</string>
     <string name="big_tap_to_stop">Tippen zum Beenden</string>
+    <string name="big_no_sound">Kein Ton</string>
     <string name="big_writing">Ich schreibe…</string>
     <string name="big_edit_listening">Sagen, was ändern</string>
     <string name="big_edit_then_tap">dann Ändern tippen</string>

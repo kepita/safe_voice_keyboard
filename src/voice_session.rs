@@ -106,19 +106,19 @@ pub fn model_changed(state: &mut VoiceSessionState) {
     preload(state);
 }
 
-/// Begin microphone capture, until the user taps to stop.
-pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
+/// Begin microphone capture, until the user taps to stop. False when the
+/// microphone can't be opened: nothing is being recorded, and the keyboard
+/// says so (it isn't an error of the engine, so no status either).
+///
+/// Another app or a call using it is an error here up to Android 9 only.
+/// From Android 10 it opens all the same, and hears digital silence: the
+/// keyboard sees that by the levels (`VoiceState.isSilent`).
+pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) -> bool {
+    state.stream = None;
     let host = cpal::default_host();
-    let device = match host.default_input_device() {
-        Some(d) => d,
-        None => {
-            notify_error(
-                &mut env,
-                state.target_ref.as_obj(),
-                "no microphone available. Check permissions.",
-            );
-            return;
-        }
+    let Some(device) = host.default_input_device() else {
+        log::error!("no microphone available");
+        return false;
     };
 
     let config = cpal::StreamConfig {
@@ -162,9 +162,12 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
         None,
     );
 
-    match stream {
+    let playing = stream.map_err(|e| e.to_string()).and_then(|s| match s.play() {
+        Ok(()) => Ok(s),
+        Err(e) => Err(e.to_string()),
+    });
+    match playing {
         Ok(s) => {
-            s.play().ok();
             state.stream = Some(SendStream(s));
             notify_status(&mut env, state.target_ref.as_obj(), Status::Listening, "Listening...");
 
@@ -172,13 +175,11 @@ pub fn start_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
             // app since this process loaded it: load while the user speaks
             // rather than after.
             preload(state);
+            true
         }
         Err(e) => {
-            notify_error(
-                &mut env,
-                state.target_ref.as_obj(),
-                &format!("failed to open microphone: {}", e),
-            );
+            log::error!("failed to open microphone: {}", e);
+            false
         }
     }
 }
