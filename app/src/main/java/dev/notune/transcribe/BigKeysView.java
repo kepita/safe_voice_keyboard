@@ -855,7 +855,7 @@ final class BigKeysView extends FrameLayout {
         clipPanel.addView(clipConfirmBar, confirmParams);
         addView(clipPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        // --- Auto Fix A/B (debug mode), over the speak screen ----------------
+        // --- The A/B panel (developer mode), over the speak screen -----------
         abScroll = new ScrollView(ctx);
         abScroll.setBackground(keyBackground(colorAttr(com.google.android.material.R.attr.colorSecondaryContainer), 20));
         abScroll.setClickable(true);
@@ -887,7 +887,6 @@ final class BigKeysView extends FrameLayout {
 
     // --- What the service shows ----------------------------------------------
 
-    /** Shows a layout: the speak screen or one of the boards. */
     /** The letters' rows: in an e-mail field, @ . .com in place of comma and space. */
     private String[][] lettersRows() {
         if (!email) return letterRows;
@@ -897,12 +896,6 @@ final class BigKeysView extends FrameLayout {
         return rows;
     }
 
-    /**
-     * An e-mail address field (or not): the reply keys show the user's and
-     * remembered addresses, the emoji keys @ . .com .fr, ? and ! become - and
-     * _, Speak says "Say the address", and the letters get @ . .com and the
-     * endings strip. Everything stays in its place.
-     */
     /** A phone number field (or not): the number pad's comma becomes + there. */
     void setPhoneMode(boolean on) {
         if (phone == on) return;
@@ -947,6 +940,12 @@ final class BigKeysView extends FrameLayout {
         }
     }
 
+    /**
+     * An e-mail address field (or not): the reply keys show the user's and
+     * remembered addresses, the emoji keys @ . .com .fr, ? and ! become - and
+     * _, Speak says "Say the address", and the letters get @ . .com and the
+     * endings strip. Everything stays in its place.
+     */
     void setEmailMode(boolean on) {
         email = on;
         speakSuggest = false;
@@ -1285,6 +1284,7 @@ final class BigKeysView extends FrameLayout {
         }
     }
 
+    /** Shows a layout: the speak screen or one of the boards. */
     void show(int mode) {
         if (mode != LETTERS && mode != NUMBERS && mode != SYMBOLS && mode != EMOJI) mode = VOICE;
         if (mode != VOICE) {

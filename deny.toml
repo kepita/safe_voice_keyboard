@@ -1,6 +1,6 @@
 # Rust dependency policy, checked by `cargo deny check` in the Security audit
 # workflow (.github/workflows/security_audit.yml) for the whole workspace,
-# llm/ included. README → "Privacy and security checks".
+# llm/ included. See docs/privacy.md.
 
 [graph]
 # Only the target the app ships for.

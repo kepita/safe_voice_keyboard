@@ -35,8 +35,8 @@ import java.util.function.Predicate;
  * isn't linked to its neighbours.</li>
  * <li>Every month all counts are halved and those below 1 dropped, so
  * what was written once is gone within a month.</li>
- * <li>At most 5,000 words, 20,000 pairs and 20,000 triples per data set
- * (EN and MULTI): the least used go first.</li>
+ * <li>At most 5,000 words, 20,000 pairs and 20,000 triples per
+ * language: the least used go first.</li>
  * <li>Hidden words (held on a suggestion: "Don't suggest") are never
  * suggested or learned again until brought back in Settings.</li>
  * </ul>
@@ -54,7 +54,7 @@ final class LearnedWords {
     /** A new word is offered, and linked to its neighbours, once written this often. */
     static final int KNOWN_AFTER = 2;
 
-    /** One data set's counters (EN, or the MULTI language). */
+    /** One language's counters. */
     static final class Data {
         /** Lower case → times written. */
         final Map<String, Integer> words = new HashMap<>();
@@ -140,10 +140,6 @@ final class LearnedWords {
 
     synchronized Data data(String language) {
         return sets.computeIfAbsent(language, k -> new Data());
-    }
-
-    synchronized boolean isHidden(String word) {
-        return hidden.contains(WordSuggest.norm(word));
     }
 
     synchronized Set<String> hiddenNorms() {

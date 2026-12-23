@@ -44,7 +44,6 @@ final class FixOfferStrip extends LinearLayout {
 
     private final boolean big;
     private final float dp;
-    private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final TextView text;
     private final LinearLayout buttons;
@@ -60,7 +59,6 @@ final class FixOfferStrip extends LinearLayout {
     FixOfferStrip(Context ctx, boolean big, Listener listener) {
         super(ctx);
         this.big = big;
-        this.listener = listener;
         dp = getResources().getDisplayMetrics().density;
         setOrientation(big ? VERTICAL : HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
@@ -257,11 +255,6 @@ final class FixOfferStrip extends LinearLayout {
         buttons.setVisibility(VISIBLE);
         setBackgroundColor(color(com.google.android.material.R.attr.colorPrimaryContainer));
         setVisibility(VISIBLE);
-    }
-
-    /** True while a question ({@link #ask}) is showing. */
-    boolean asking() {
-        return onYes != null && getVisibility() == VISIBLE;
     }
 
     /** Back to the offer's buttons. */

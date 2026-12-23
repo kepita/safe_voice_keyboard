@@ -265,7 +265,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Settings, debug builds only: guessing (prompt lookup) -->
+            <!-- Settings, developer mode only: guessing (prompt lookup) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_llm_debug"
                 android:layout_width="match_parent"

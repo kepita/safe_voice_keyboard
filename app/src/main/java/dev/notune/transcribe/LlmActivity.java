@@ -344,7 +344,7 @@ public class LlmActivity extends AppCompatActivity {
         setupDebugLookup();
     }
 
-    /** Debug builds only: how many tokens the engine guesses per step. */
+    /** Developer mode only: how many tokens the engine guesses per step. */
     private void setupDebugLookup() {
         Spinner spinner = findViewById(R.id.spinner_llm_lookup);
         int[][] choices = LlmEngine.LOOKUP_CHOICES;

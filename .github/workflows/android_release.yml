@@ -160,7 +160,7 @@ jobs:
         echo "Detected Version: $VERSION_NAME"
         # A release tag must name the version the build carries.
         if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$VERSION_NAME" ]]; then
-          echo "::error::Tag $GITHUB_REF_NAME doesn't match the version v$VERSION_NAME in app/build.gradle.kts (README \"Versioning\")."
+          echo "::error::Tag $GITHUB_REF_NAME doesn't match the version v$VERSION_NAME in app/build.gradle.kts (docs/development.md \"Versioning\")."
           exit 1
         fi
         echo "VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV

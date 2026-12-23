@@ -27,12 +27,12 @@ const ACTIVE_MODEL_FILE: &str = "active_model";
 /// key, like `fr`, or `auto`. Absent or empty = let the model autodetect.
 const MODEL_LANGUAGE_FILE: &str = "model_language";
 /// Optional file in filesDir with the CPU thread count for inference.
-/// Absent/invalid/0 = default (all cores).
+/// Absent/invalid/0 = default (the performance cores, up to 4).
 const MODEL_THREADS_FILE: &str = "model_threads";
 
 /// Longest audio passed to the model in one run (60 s). Offline conformer
 /// models use full self-attention, whose cost grows quadratically with input
-/// length — an unbounded shared audio file would exhaust memory on a phone.
+/// length — a very long recording would exhaust memory on a phone.
 /// Longer input is split at quiet points and the texts joined.
 const MAX_RUN_SAMPLES: usize = 60 * 16_000;
 /// When splitting, search this far back from the hard boundary for the
@@ -676,7 +676,7 @@ pub fn ensure_loaded_from_thread(
 /// 4 threads the matmuls are memory-bound on phone-class SoCs anyway, and
 /// more threads mainly build up heat. If sysfs is unreadable, falls back
 /// to a conservative 4. The `model_threads` config file (user-settable in
-/// the Models screen) overrides the heuristic.
+/// Settings › Advanced) overrides the heuristic.
 fn performance_core_count() -> i32 {
     let mut freqs: Vec<u64> = Vec::new();
     for i in 0..64 {

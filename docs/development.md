@@ -18,7 +18,7 @@ Create a `local.properties` file in the project root (this file is gitignored):
 sdk.dir=/path/to/your/Android/Sdk
 ```
 
-Gradle uses `JAVA_HOME`. If your default Java is not JDK 17 (Gradle 8.9 can't run on JDK 22+), point Gradle at one in your user-level `~/.gradle/gradle.properties` instead of the project file:
+Gradle uses `JAVA_HOME`. If your default Java isn't JDK 17 to 24 (Gradle 8.14 can't run on newer ones), point Gradle at one in your user-level `~/.gradle/gradle.properties` instead of the project file:
 
 ```properties
 org.gradle.java.home=/path/to/jdk17
@@ -103,7 +103,6 @@ The version is set by hand in `app/build.gradle.kts` (`appVersion`):
 
 - **Every new feature gets the next MINOR**: 0.4, 0.5, … up to 0.99.
 - **Every build of that feature gets the next PATCH**: 0.4.0, 0.4.1, … Raise it for each build that goes to the phone, with that build's changes.
-
 
 What changed in each version is in [CHANGELOG.md](../CHANGELOG.md): each build adds its lines there, under its feature's newest version. Earlier versions followed upstream: `0.2.3-ultra.N` up to `ultra.96`, then `0.2.3-svk.N` after the rename to Safe Voice Keyboard. From 0.3.1 the app has its own numbers.
 

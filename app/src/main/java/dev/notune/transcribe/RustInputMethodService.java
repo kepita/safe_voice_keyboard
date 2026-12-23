@@ -69,7 +69,7 @@ public class RustInputMethodService extends InputMethodService {
     private String bigKeysLanguage = "en";
     /** The Big keys' language. */
     private Locale bigKeysLocale;
-    /** Auto Fix A/B (debug mode): both answers over the keys. */
+    /** Auto Fix A/B (developer mode): both answers over the keys. */
     private AbPanel abPanel;
     /** What the A/B panel's picks do. */
     private final AbPanel.Listener abListener = new AbPanel.Listener() {
@@ -1314,12 +1314,6 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     /**
-     * Leaves the voice keyboard. There is no previous keyboard when ours was
-     * picked in the system settings (common on Android TV) or after the input
-     * method history was reset; then fall back to the next enabled keyboard,
-     * and finally to the system picker, so the button never does nothing.
-     */
-    /**
      * The enter key: the editor's action (Go, Search, Send, Next), or a new
      * line where there's none or the editor asks for new lines.
      */
@@ -1382,6 +1376,12 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
+    /**
+     * Leaves the voice keyboard. There is no previous keyboard when ours was
+     * picked in the system settings (common on Android TV) or after the input
+     * method history was reset; then fall back to the next enabled keyboard,
+     * and finally to the system picker, so the button never does nothing.
+     */
     private void switchAwayFromVoiceKeyboard() {
         // Only that it happened: never which keyboard.
         Metrics.recordSwitch(this, shownLayout(), Metrics.Layout.OTHER_KEYBOARD, Metrics.SwitchedBy.KEY);
@@ -1625,13 +1625,6 @@ public class RustInputMethodService extends InputMethodService {
         }
     }
 
-    /**
-     * Since Android 11 the keyboard also gets onStartInput for windows without
-     * any text field (e.g. the launcher after pressing Home, or a browser
-     * between page focus changes), with a placeholder EditorInfo. Text
-     * committed there is silently lost, so it doesn't count as an editor.
-     * Terminal-style views that really use TYPE_NULL still have a view id.
-     */
     /** A field that asks for an e-mail address (a mail app's To field, a sign-in form). */
     static boolean isEmailField(EditorInfo info) {
         if (info == null) return false;
@@ -1658,6 +1651,13 @@ public class RustInputMethodService extends InputMethodService {
         super.onFinishInputView(finishingInput);
     }
 
+    /**
+     * Since Android 11 the keyboard also gets onStartInput for windows without
+     * any text field (e.g. the launcher after pressing Home, or a browser
+     * between page focus changes), with a placeholder EditorInfo. Text
+     * committed there is silently lost, so it doesn't count as an editor.
+     * Terminal-style views that really use TYPE_NULL still have a view id.
+     */
     private static boolean isTextEditor(EditorInfo info) {
         return info != null && !(info.inputType == android.text.InputType.TYPE_NULL
                 && info.initialSelStart < 0 && info.fieldId == 0);
@@ -1850,16 +1850,6 @@ public class RustInputMethodService extends InputMethodService {
     static final int LAYOUT_SYMBOLS = 3;
     static final int LAYOUT_EMOJI = 4;
 
-;
-
-;
-
-;
-
-;
-
-;
-
     /** What the full stop's long press offers. */
     static final String[] PUNCTUATION = {"!", "?", ";", ":", "…", "'", "\"", "-"};
     /** Marks of the hold strip that get a space after them, like the full stop. */
@@ -1919,7 +1909,6 @@ public class RustInputMethodService extends InputMethodService {
         scheduleSuggestions();
     }
 
-    /** Emoji: a scrolling grid, with a row of keys below it. */
     /** Marker file: keep the full stop that ends a dictation (off by default). */
     static final String FINAL_FULL_STOP = "final_full_stop";
     /** Marker file: the full stop and comma keys type a bare mark (the space after it is on by default). */
@@ -1959,7 +1948,6 @@ public class RustInputMethodService extends InputMethodService {
         historyAfter(ic, EditHistory.Kind.TYPING);
     }
 
-    /** True for fields where a full stop is part of the text: web addresses, e-mail, passwords. */
     /**
      * The letters' shift turns on by itself: in a text field that takes
      * capitals (not an address, a password or one asking for none), with
@@ -2008,6 +1996,7 @@ public class RustInputMethodService extends InputMethodService {
         return (info.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEARCH;
     }
 
+    /** True for fields where a full stop is part of the text: web addresses, e-mail, passwords. */
     private boolean plainPunctuationField() {
         EditorInfo info = getCurrentInputEditorInfo();
         if (info == null) return false;
@@ -2207,7 +2196,7 @@ public class RustInputMethodService extends InputMethodService {
         bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysLanguage, height);
         bigKeys.setEnterLabel(bigEnterLabel(getCurrentInputEditorInfo()));
         root.addView(bigKeys);
-        // Auto Fix A/B (debug mode) shows over the Speak screen.
+        // Auto Fix A/B (developer mode) shows over the Speak screen.
         abPanel = new AbPanel(bigKeys.abPanelView(), bigKeys.abPanelContent(), true, abListener);
     }
 
@@ -2834,11 +2823,9 @@ public class RustInputMethodService extends InputMethodService {
 
     private void updateUiState() {
         updateCleanupKey();
-        boolean isLoading = lastStatus.contains("Loading") || lastStatus.contains("Initializing");
         boolean isWaiting = lastStatus.contains("Waiting");
         boolean isTranscribing = lastStatus.contains("Transcribing") || lastStatus.contains("Processing");
         boolean isError = lastStatus.startsWith("Error");
-        boolean isReady = lastStatus.equals("Ready");
         boolean noModel = !isRecording && !ModelStore.hasAnyModel(this);
 
         // Don't show internal loading states to the user
@@ -2876,21 +2863,19 @@ public class RustInputMethodService extends InputMethodService {
 
     /** A recording's text (A's alone, without transcription A/B): it goes in, as a dictation or an edit. */
     private void handleTranscribed(String transcribed) {
-        {
-            dictationInFlight = false;
-            EditorInfo editor = getCurrentInputEditorInfo();
-            // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
-            boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions)
-                    || isEmailField(editor);
-            // The language on the key transcribed it (it can't change while transcribing).
-            String language = Languages.current(this);
-            String heard = voiceEditPending || raw || pendingSwitchBack ? null : otherLanguage(transcribed);
-            if (heard != null) {
-                askOtherLanguage(transcribed, heard, language);
-                return;
-            }
-            takeDictation(transcribed, raw, language, null);
+        dictationInFlight = false;
+        EditorInfo editor = getCurrentInputEditorInfo();
+        // An e-mail field's dictation becomes an address: no dictionary, no Auto Fix.
+        boolean raw = editor != null && RAW_DICTATION.equals(editor.privateImeOptions)
+                || isEmailField(editor);
+        // The language on the key transcribed it (it can't change while transcribing).
+        String language = Languages.current(this);
+        String heard = voiceEditPending || raw || pendingSwitchBack ? null : otherLanguage(transcribed);
+        if (heard != null) {
+            askOtherLanguage(transcribed, heard, language);
+            return;
         }
+        takeDictation(transcribed, raw, language, null);
     }
 
     // --- Transcription A/B (developer mode) -------------------------------------------
@@ -3186,7 +3171,7 @@ public class RustInputMethodService extends InputMethodService {
         });
     }
 
-    // --- Auto Fix A/B (debug mode) -----------------------------------------------------
+    // --- Auto Fix A/B (developer mode) -------------------------------------------------
 
     /** One A/B Auto Fix: what it works on, and the two answers as they arrive. */
     private static final class AbRun {

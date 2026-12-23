@@ -39,7 +39,7 @@ const MAX_CTX: usize = 4096;
 const MAX_DRAFT: usize = 8;
 /// Tuning knobs for `draft` (max guesses, min n-gram length). The defaults,
 /// 3 guesses after a 2-token match, were the fastest on Qwen3.5 2B and
-/// Gemma 4 E2B; debug builds can change them (LlmEngine).
+/// Gemma 4 E2B; developer mode can change them (LlmEngine).
 static DRAFT_MAX: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(3);
 static DRAFT_MIN_N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(2);
 

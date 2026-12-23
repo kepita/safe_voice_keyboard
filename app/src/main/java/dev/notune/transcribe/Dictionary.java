@@ -13,7 +13,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,15 +37,12 @@ import java.util.regex.Pattern;
  * <p>{@link #apply} runs after every transcription as one find-and-replace:
  * matching ignores capitals and the spaces or hyphens between words ("Hoy
  * land", "Hoy-land" and "Hoyland" are the same), whole words only, longest
- * first. Each entry stores its languages (none = all languages); until voice
- * input has a language selection, the EN / MULTI switch picks the entries:
- * EN uses shared and English ones, MULTI shared ones and any entry that is
- * not English-only.
+ * first. Each entry stores its languages (none = all languages): the language
+ * on the key gets its own entries and those for all languages.
  */
 final class Dictionary {
     private static final String TAG = "Dictionary";
     static final String FILE = "dictionary.json";
-    static final String ENGLISH = "en";
 
     /** The choices for an entry's languages: the languages you can choose. */
     static final String[] LANGUAGES = Languages.OFFERED;

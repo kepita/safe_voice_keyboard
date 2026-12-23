@@ -190,7 +190,7 @@ final class WordSuggest {
         }
     }
 
-    /** The data set for EN or the MULTI language, or null (not loaded yet, or no data for it). */
+    /** A language's data set, or null (not loaded yet, or no data for it: only English and French have some). */
     static WordSuggest get(Context ctx, String language) {
         if (!"en".equals(language) && !"fr".equals(language)) return null;
         synchronized (loaded) {

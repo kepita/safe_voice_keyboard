@@ -90,7 +90,7 @@ public class OnboardingActivity extends AppCompatActivity {
     private LlmChoice.Model llmRecommended, llmModel;
     private String llmImporting;
     private int llmPercent = -1;
-    private boolean llmWrong, llmFailed, llmChecked;
+    private boolean llmWrong, llmFailed;
     private String llmImported;
 
     private LinearLayout content;
@@ -995,25 +995,24 @@ public class OnboardingActivity extends AppCompatActivity {
                 KnownModels.Known known = KnownModels.find(name);
                 if (known != null && !known.matches(tmp.length(), sha256)) {
                     ModelsActivity.confirmChecksumMismatch(this, name,
-                            () -> installLlm(tmp, dest, name, false),
+                            () -> installLlm(tmp, dest, name),
                             () -> {
                                 tmp.delete();
                                 show();
                             });
                 } else {
-                    installLlm(tmp, dest, name, known != null);
+                    installLlm(tmp, dest, name);
                 }
             });
         }, "onboarding-llm-import").start();
     }
 
-    private void installLlm(File tmp, File dest, String name, boolean checked) {
+    private void installLlm(File tmp, File dest, String name) {
         if (!tmp.renameTo(dest)) {
             tmp.delete();
             llmFailed = true;
         } else {
             llmImported = name.substring(0, name.length() - 5);
-            llmChecked = checked;
             // The keyboard's ✨ and voice edit keys use it from now on.
             LlmStore.setSelected(this, name);
             LlmEngine.warmUp(this);
