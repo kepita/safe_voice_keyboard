@@ -21,7 +21,8 @@ this file is the rules and habits on top.
 4. **CHANGELOG.md:** each build adds its lines under the feature's newest heading (`## x.y.z – date`, then `_Builds x.y.0 to x.y.z._`). The README and `docs/` change when the behaviour they describe changes.
 5. **Tests:** JVM unit tests in `app/src/test/java/dev/notune/transcribe/` (JUnit 4, real word lists from the assets). Logic goes in plain classes that can be tested without Android (`TextRules`, `FieldKind`, `TypingFix`, `SpaceFix`…); Rust logic that needs no Android goes in its own file (`src/lead.rs`, `src/model_kind.rs`, `llm/src/text.rs`), using only the standard library, with `#[cfg(test)]` tests; `tools/rust-tests.sh` finds and runs them.
 6. **Settings** that are a file each go in `AppSettings` (name, default) and in its test's list. A released file name or default never changes: phones and backups have them.
-7. **UI text** goes in `res/values/strings.xml` and the translations (7 languages); developer-only text is `translatable="false"`.
+7. **The keys:** each panel is a class of its own (`SpeakScreen`, `KeyBoard`, `EmojiPanel`…), and `BigKeysView` only shows and hides them. Colours, corners and sizes come from `KeyStyle`, the keys of each layout from `KeyboardLayouts`.
+8. **UI text** goes in `res/values/strings.xml` and the translations (7 languages); developer-only text is `translatable="false"`.
 
 ## Checks before every push
 ```bash
