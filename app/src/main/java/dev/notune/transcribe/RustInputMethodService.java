@@ -1186,12 +1186,12 @@ public class RustInputMethodService extends InputMethodService {
     /** The Speak key's face for what the keyboard is doing. */
     private static int speakFace(VoiceState.Phase phase) {
         switch (phase) {
-            case LISTENING: return BigKeysView.SPEAK_LISTENING;
-            case LISTENING_FOR_EDIT: return BigKeysView.SPEAK_EDIT_LISTENING;
+            case LISTENING: return SpeakScreen.LISTENING;
+            case LISTENING_FOR_EDIT: return SpeakScreen.EDIT_LISTENING;
             case WRITING:
-            case FIXING: return BigKeysView.SPEAK_WRITING;
-            case EDITING: return BigKeysView.SPEAK_EDITING;
-            default: return BigKeysView.SPEAK_IDLE;
+            case FIXING: return SpeakScreen.WRITING;
+            case EDITING: return SpeakScreen.EDITING;
+            default: return SpeakScreen.IDLE;
         }
     }
 
