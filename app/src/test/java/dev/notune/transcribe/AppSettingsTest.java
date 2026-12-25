@@ -53,6 +53,7 @@ public class AppSettingsTest {
         expected.put("full_stop_space_off", "SPACE_AFTER_FULL_STOP off");
         expected.put("metrics_off", "METRICS off");
         expected.put("llm_ab", "AUTO_FIX_AB on");
+        expected.put("tap_select_off", "TAP_SELECT off");
         expected.put("developer_field_info", "FIELD_INFO on");
         expected.put("developer_mode", "DEVELOPER_MODE_ON on");
         expected.put("debug_mode_off", "DEVELOPER_MODE_OFF on");

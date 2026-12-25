@@ -64,6 +64,9 @@ public class BigKeysActivity extends AppCompatActivity {
         }
         buildReplies();
         buildEmoji(findViewById(R.id.big_emoji));
+        MaterialSwitch tapSelect = findViewById(R.id.switch_tap_select);
+        tapSelect.setChecked(AppSettings.isOn(this, AppSettings.Switch.TAP_SELECT));
+        tapSelect.setOnCheckedChangeListener((b, on) -> AppSettings.set(this, AppSettings.Switch.TAP_SELECT, on));
         setUpEmailAddresses();
         if (getIntent().getBooleanExtra(EXTRA_EMAIL, false)) showEmailCard();
     }

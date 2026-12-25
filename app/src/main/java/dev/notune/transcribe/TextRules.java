@@ -2,6 +2,7 @@ package dev.notune.transcribe;
 
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -140,6 +141,105 @@ final class TextRules {
         return dictation.substring(0, start)
                 + new String(Character.toChars(Character.toLowerCase(first)))
                 + dictation.substring(start + Character.charCount(first));
+    }
+
+    /**
+     * A dictation that takes the place of {@code replaced}, selected text
+     * after {@code before}, cased for there: as {@link #fitSentence}, but a
+     * first word that is a name keeps its capital inside a sentence (Monday →
+     * Tuesday). {@code isName} tells which are; where it doesn't know (null),
+     * the word in the place of one with a capital keeps its own.
+     */
+    static String fitReplaced(String before, String replaced, String text, boolean capitals,
+                              Supplier<Set<String>> keep, Function<String, Boolean> isName) {
+        String fitted = fitSentence(before, text, capitals, keep);
+        if (atSentenceStart(before) || fitted.equals(text)) return fitted;
+        Matcher first = ANY_WORD.matcher(text);
+        if (!first.find()) return fitted;
+        Boolean name = isName.apply(first.group());
+        return (name != null ? name : startsLikeName(replaced)) ? text : fitted;
+    }
+
+    /**
+     * The end of a dictation that takes the place of {@code replaced}, where
+     * the text goes on ({@code after}): a full stop only if the text before
+     * had an end there too, but then always.
+     */
+    static String endReplaced(String replaced, String text, String after) {
+        if (after.trim().isEmpty()) return text;
+        String t = text.trim();
+        if (!endsSentence(replaced.trim())) return dropFinalFullStop(t);
+        return endsSentence(t) || t.isEmpty() ? t : t + ".";
+    }
+
+    private static boolean endsSentence(String text) {
+        return !text.isEmpty() && ".!?\u2026".indexOf(text.charAt(text.length() - 1)) >= 0;
+    }
+
+    /** A capital, then none in the same word: Monday, not I, PDF or iPhone. */
+    private static boolean startsLikeName(String text) {
+        Matcher m = ANY_WORD.matcher(text);
+        if (!m.find()) return false;
+        String word = m.group();
+        int rest = Character.charCount(word.codePointAt(0));
+        return Character.isUpperCase(word.codePointAt(0)) && rest < word.length()
+                && Character.isLowerCase(word.codePointAt(rest))
+                && word.substring(rest).equals(word.substring(rest).toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * A dictation, apart from the text around it: with a space before it
+     * after a word or a mark ({@code before}), and the space after it left
+     * out where the text goes on ({@code after}) with a space or a mark of
+     * its own. In the place of selected text ({@code replaces}), an opening
+     * mark before it keeps it close, as it did the text before.
+     */
+    static String apart(String before, String text, String after, boolean replaces) {
+        String out = text;
+        if (!after.isEmpty() && (isBlank(after.charAt(0)) || FOLLOWS.indexOf(after.charAt(0)) >= 0)) {
+            out = out.replaceAll("\\s+$", "");
+        }
+        if (before.isEmpty()) return out;
+        char last = before.charAt(before.length() - 1);
+        boolean close = isBlank(last) || replaces && OPENING.indexOf(last) >= 0;
+        return close ? out : " " + out;
+    }
+
+    /**
+     * What Delete also takes when it removes selected words between
+     * {@code before} and {@code after}, so that no two spaces are left, nor
+     * one before a mark: -1 for the space before, 1 for the one after, or 0.
+     */
+    static int spaceLeftOver(String before, String after) {
+        if (after.isEmpty()) return 0;
+        boolean spaceBefore = before.endsWith(" ");
+        if (after.charAt(0) == ' ' && (before.isEmpty() || isBlank(before.charAt(before.length() - 1)))) return 1;
+        boolean mark = FOLLOWS.indexOf(after.charAt(0)) >= 0 || after.charAt(0) != ' ' && isBlank(after.charAt(0));
+        return spaceBefore && mark ? -1 : 0;
+    }
+
+    /** Marks that follow a word without a space (« ? » has its own narrow one). */
+    private static final String FOLLOWS = ".,;:!?\u2026)]}\u00BB\u201D";
+    /** Marks a word follows without a space. */
+    private static final String OPENING = "([{\"'\u201C\u201E\u2018\u2019\u00AB/-\u2013\u2014@#";
+
+    /** Any space, the ones that don't break included. */
+    private static boolean isBlank(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
+    }
+
+    /**
+     * A text to name in a small place: its first and last two words when it
+     * is longer than five ("Monday at … the kids"), on one line, and a very
+     * long word cut short.
+     */
+    static String shorten(String text) {
+        String[] words = text.trim().split("\\s+");
+        for (int i = 0; i < words.length; i++) {
+            if (words[i].length() > 24) words[i] = words[i].substring(0, words[i].offsetByCodePoints(0, 11)) + "\u2026";
+        }
+        if (words.length <= 5) return String.join(" ", words);
+        return words[0] + " " + words[1] + " \u2026 " + words[words.length - 2] + " " + words[words.length - 1];
     }
 
     /** The first letter (after any opening quote or bracket) in capitals. */

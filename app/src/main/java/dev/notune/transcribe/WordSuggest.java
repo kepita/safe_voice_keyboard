@@ -242,6 +242,15 @@ final class WordSuggest {
         return i == null ? -1 : zipf[i] / 10.0;
     }
 
+    /**
+     * Whether the list writes {@code word} with a capital (Tuesday, London):
+     * null if it doesn't have it.
+     */
+    Boolean isName(String word) {
+        Integer i = byLower.get(LearnedWords.lower(word));
+        return i == null ? null : Character.isUpperCase(words[i].codePointAt(0));
+    }
+
     /** True if {@code word} is in the list (any case and accents). */
     boolean knows(String word) {
         return byNorm.containsKey(norm(word));

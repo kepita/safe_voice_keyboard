@@ -395,7 +395,10 @@
     <string name="big_keys_emoji">Favourite emoji</string>
     <string name="big_keys_emoji_hint">Tap one to change it.</string>
     <string name="big_keys_emoji_n">Favourite emoji %1$d</string>
+    <string name="tap_select">Tap a word to select it</string>
+    <string name="tap_select_desc">On the Speak screen, tap a word of your text, then another one: everything from the first to the second is selected. What you say next takes its place.</string>
     <string name="big_speak">Speak</string>
+    <string name="big_speak_replaces">replaces “%1$s”</string>
     <string name="big_listening">Listening…</string>
     <string name="big_tap_to_stop">Tap to stop</string>
     <string name="big_no_sound">No sound</string>

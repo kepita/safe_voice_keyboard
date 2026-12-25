@@ -13,6 +13,8 @@ final class FieldEditor {
     private final EditHistory history = new EditHistory();
     private final LongSupplier clock;
     private final Consumer<Metrics.Edit> counter;
+    /** When the last change was made. */
+    private long changedAt = Long.MIN_VALUE / 2;
 
     /**
      * @param clock   the time in ms, for grouping what is typed in one go
@@ -32,7 +34,8 @@ final class FieldEditor {
     void change(TextField field, EditHistory.Kind kind, Metrics.Edit counted, Runnable edit) {
         history.before(field, kind, clock.getAsLong());
         edit.run();
-        history.after(field, kind, clock.getAsLong());
+        changedAt = clock.getAsLong();
+        history.after(field, kind, changedAt);
         if (counted != null) counter.accept(counted);
     }
 
@@ -75,9 +78,15 @@ final class FieldEditor {
      * was changed some other way. True if it was one of the keyboard's.
      */
     boolean undo(TextField field, boolean redo) {
+        changedAt = clock.getAsLong();
         if (redo ? history.redo(field) : history.undo(field)) return true;
         field.undoKey(redo);
         return false;
+    }
+
+    /** When the keyboard last changed a text, by the clock given. */
+    long changedAt() {
+        return changedAt;
     }
 
     /** Another field: its changes are its own. */

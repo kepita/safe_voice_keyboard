@@ -335,7 +335,10 @@
     <string name="big_keys_emoji">Emojis favoritos</string>
     <string name="big_keys_emoji_hint">Toque num para o mudar.</string>
     <string name="big_keys_emoji_n">Emoji favorito %1$d</string>
+    <string name="tap_select">Tocar numa palavra para a selecionar</string>
+    <string name="tap_select_desc">No ecrã Falar, toque numa palavra do texto e depois noutra: tudo fica selecionado, da primeira à segunda. O que disser a seguir toma o seu lugar.</string>
     <string name="big_speak">Falar</string>
+    <string name="big_speak_replaces">substitui “%1$s”</string>
     <string name="big_listening">A ouvir…</string>
     <string name="big_tap_to_stop">Toque para parar</string>
     <string name="big_no_sound">Sem som</string>

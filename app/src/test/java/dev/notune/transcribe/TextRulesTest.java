@@ -76,4 +76,92 @@ public class TextRulesTest {
         assertEquals("New York is big", TextRules.continueSentence("I think ", "New York is big", () -> mine));
         assertEquals("new shoes", TextRules.continueSentence("I want ", "New shoes", () -> mine));
     }
+
+    // --- In the place of selected words ------------------------------------------------
+
+    private static String replaced(String language, String before, String selected, String said) {
+        WordSuggest list = language == null ? null : TestData.words(language);
+        return TextRules.fitReplaced(before, selected, said, true, Collections::emptySet,
+                w -> list == null ? null : list.isName(w));
+    }
+
+    @Test
+    public void namesKeepTheirCapitalInThePlaceOfWords() {
+        assertEquals("Tuesday", replaced("en", "We arrive on ", "Monday", "Tuesday"));
+        // The word list knows which are names, whatever they replace.
+        assertEquals("tomorrow", replaced("en", "We arrive ", "Monday", "Tomorrow"));
+        assertEquals("London", replaced("en", "We go to ", "the sea", "London"));
+        assertEquals("around noon", replaced("en", "We arrive ", "Monday at six", "Around noon"));
+        assertEquals("mardi", replaced("fr", "On arrive ", "lundi", "Mardi"));
+        // A word it doesn't have: as the one before it.
+        assertEquals("Zorblax", replaced("en", "I saw ", "Anna", "Zorblax"));
+        assertEquals("zorblax", replaced("en", "I saw ", "her", "Zorblax"));
+    }
+
+    @Test
+    public void withoutAWordListAsTheWordBefore() {
+        assertEquals("Dienstag", replaced(null, "Wir kommen am ", "Montag", "Dienstag"));
+        assertEquals("bald", replaced(null, "Wir kommen ", "morgen", "Bald"));
+        // I and abbreviations say nothing about the next word.
+        assertEquals("we", replaced(null, "Then ", "I", "We"));
+        assertEquals("the document", replaced(null, "Open ", "PDF", "The document"));
+    }
+
+    @Test
+    public void aSentencesStartHasItsCapital() {
+        assertEquals("Tomorrow", replaced("en", "", "Monday", "tomorrow"));
+        assertEquals("Tomorrow", replaced("en", "Good. ", "monday", "tomorrow"));
+    }
+
+    @Test
+    public void apartFromTheTextAround() {
+        // In the place of a word: no second space, none before a mark.
+        assertEquals("Tuesday", TextRules.apart(" ", "Tuesday ", " ", true));
+        assertEquals("parents", TextRules.apart(" ", "parents ", ".", true));
+        assertEquals("enfants", TextRules.apart(" ", "enfants ", "\u202F", true));
+        // At the end of the text the space stays, ready for the next words.
+        assertEquals("Tuesday ", TextRules.apart(" ", "Tuesday ", "", true));
+        // Before a word, a space is needed.
+        assertEquals("Tuesday ", TextRules.apart(" ", "Tuesday ", "a", true));
+        // As close to a quote or a bracket as the word it replaces.
+        assertEquals("Tuesday", TextRules.apart("(", "Tuesday ", ")", true));
+        // Nothing replaced: apart from the word before, as ever.
+        assertEquals(" Weather ", TextRules.apart("r", "Weather ", "", false));
+        assertEquals(" and", TextRules.apart("o", "and ", " ", false));
+        assertEquals("Hello ", TextRules.apart("", "Hello ", "", false));
+        assertEquals("Hello ", TextRules.apart("\n", "Hello ", "", false));
+    }
+
+    @Test
+    public void theEndOfWhatTakesTheirPlace() {
+        assertEquals("around noon", TextRules.endReplaced("Monday at six", "around noon. ", " with"));
+        assertEquals("really?", TextRules.endReplaced("six", "really? ", " with"));
+        // A whole sentence, with its full stop: so has the new one.
+        assertEquals("We come by car.", TextRules.endReplaced("We take the train.", "We come by car ", " Can"));
+        assertEquals("Do we?", TextRules.endReplaced("We do.", "Do we?", " Can"));
+        // At the end of the text: as any dictation.
+        assertEquals("by car ", TextRules.endReplaced("by train.", "by car ", " "));
+    }
+
+    @Test
+    public void theSpaceLeftOverByADelete() {
+        assertEquals(1, TextRules.spaceLeftOver(" ", " "));
+        assertEquals(1, TextRules.spaceLeftOver("", " "));
+        assertEquals(1, TextRules.spaceLeftOver("\n", " "));
+        assertEquals(-1, TextRules.spaceLeftOver(" ", "."));
+        assertEquals(-1, TextRules.spaceLeftOver(" ", "\u202F"));
+        // At the end of the text, inside a word, or in brackets: nothing.
+        assertEquals(0, TextRules.spaceLeftOver(" ", ""));
+        assertEquals(0, TextRules.spaceLeftOver("a", "b"));
+        assertEquals(0, TextRules.spaceLeftOver("a", " "));
+        assertEquals(0, TextRules.spaceLeftOver("(", ")"));
+    }
+
+    @Test
+    public void aTextInAFewWords() {
+        assertEquals("Monday", TextRules.shorten("Monday"));
+        assertEquals("Monday at six with them", TextRules.shorten(" Monday at\nsix with them "));
+        assertEquals("Monday at … the kids", TextRules.shorten("Monday at six with all the kids"));
+        assertEquals("see https://exa…", TextRules.shorten("see https://example.org/a/long/address"));
+    }
 }

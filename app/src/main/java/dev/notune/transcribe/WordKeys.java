@@ -120,7 +120,18 @@ final class WordKeys {
     private void press(TextField field) {
         fixes.beforeDelete(field);
         host.deletes(field);
-        field.deleteKey();
+        // On the Speak screen whole words are taken out, and no letters put back: not two spaces in their place.
+        int space = host.layout() == KeyboardLayouts.VOICE && field.hasSelection()
+                ? TextRules.spaceLeftOver(field.textBefore(1), field.textAfter(1)) : 0;
+        if (space == 0) {
+            field.deleteKey();
+            return;
+        }
+        field.batch(() -> {
+            field.commit("");
+            if (space < 0) field.deleteBefore(1);
+            else field.deleteAfter(1);
+        });
     }
 
     /** Delete held: the last word before the cursor, with the spaces around it; or the selection. */

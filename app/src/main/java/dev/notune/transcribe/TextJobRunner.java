@@ -72,6 +72,11 @@ final class TextJobRunner {
         return running.contains(kind);
     }
 
+    /** Two texts to choose from are shown, or on their way (Auto Fix A/B). */
+    boolean isOpen() {
+        return open != null;
+    }
+
     private void started(TextJob job) {
         running.add(job.kind);
         host.runningChanged();

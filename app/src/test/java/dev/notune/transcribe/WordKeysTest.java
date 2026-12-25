@@ -13,6 +13,28 @@ import java.util.Collections;
 /** What the keys do to words: Fix on space, Delete, the suggestions picked, each with its Undo. */
 public class WordKeysTest {
 
+    // --- Delete, with words selected ----------------------------------------------------
+
+    @Test
+    public void selectedWordsGoWithTheirSpace() {
+        Keys k = new Keys("en", "We arrive on Monday at six with the kids. Bye");
+        k.layout = KeyboardLayouts.VOICE;
+        k.field.select(13, 19);
+        k.keys.delete(k.field);
+        assertEquals("We arrive on at six with the kids. Bye", k.text());
+        k.undo();
+        assertEquals("We arrive on Monday at six with the kids. Bye", k.text());
+        // Before a full stop.
+        k.field.select(27, 40);
+        k.keys.deleteWord(k.field);
+        assertEquals("We arrive on Monday at six. Bye", k.text());
+        // On the letters another word may be typed there: only what is selected.
+        k.layout = KeyboardLayouts.LETTERS;
+        k.field.select(13, 19);
+        k.keys.delete(k.field);
+        assertEquals("We arrive on  at six. Bye", k.text());
+    }
+
     // --- Fix on space -----------------------------------------------------------------
 
     @Test

@@ -335,7 +335,10 @@
     <string name="big_keys_emoji">Emojis favoritos</string>
     <string name="big_keys_emoji_hint">Toque uno para cambiarlo.</string>
     <string name="big_keys_emoji_n">Emoji favorito %1$d</string>
+    <string name="tap_select">Tocar una palabra para seleccionarla</string>
+    <string name="tap_select_desc">En la pantalla Hablar, toque una palabra de su texto y luego otra: se selecciona todo, de la primera a la segunda. Lo que diga después ocupa su lugar.</string>
     <string name="big_speak">Hablar</string>
+    <string name="big_speak_replaces">reemplaza «%1$s»</string>
     <string name="big_listening">Escucho…</string>
     <string name="big_tap_to_stop">Toque para parar</string>
     <string name="big_no_sound">Sin sonido</string>

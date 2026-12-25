@@ -102,6 +102,8 @@ final class SpeakScreen extends FrameLayout {
 
     private int state = IDLE;
     private CharSequence note;
+    /** What is selected in the text, shortened: what is said next takes its place. Null for nothing. */
+    private CharSequence replaces;
     private CharSequence editInstruction;
     private long editedUntil;
     /** True while the delete key is the Cancel key (a recording is running). */
@@ -358,7 +360,8 @@ final class SpeakScreen extends FrameLayout {
         if (email) return;
         if (question.isOpen() && !words.equals(suggestions)) question.close();
         boolean before = suggesting;
-        suggesting = !words.isEmpty();
+        // With a selection, no replies: a tap on one would take its place.
+        suggesting = !words.isEmpty() || replaces != null;
         suggestions.clear();
         suggestions.addAll(words);
         if (!suggesting) {
@@ -408,6 +411,8 @@ final class SpeakScreen extends FrameLayout {
         }
         questionKey.setLabel(on ? "-" : "?");
         exclaimKey.setLabel(on ? "_" : "!");
+        // Nothing about an address left on the Speak key in another field.
+        refreshSpeak();
     }
 
     private void loadAddresses() {
@@ -503,6 +508,13 @@ final class SpeakScreen extends FrameLayout {
         sayKey.setAlpha(enabled || !isIdle() ? 1f : 0.6f);
     }
 
+    /** What is selected in the text, shortened, or null: the Speak key says that it will be replaced. */
+    void setReplaces(CharSequence text) {
+        if (TextUtils.equals(text, replaces)) return;
+        replaces = text;
+        refreshSpeak();
+    }
+
     /** The instruction being applied, shown while the voice edit runs. */
     void setEditInstruction(CharSequence instruction) {
         editInstruction = instruction;
@@ -562,7 +574,8 @@ final class SpeakScreen extends FrameLayout {
                 } else {
                     icon = R.drawable.ic_mic;
                     label = R.string.big_speak;
-                    under = note != null || !email ? note : emailNote;
+                    under = note != null ? note : email ? emailNote : replaces == null ? null
+                            : getContext().getString(R.string.big_speak_replaces, replaces);
                 }
                 break;
         }

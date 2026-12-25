@@ -339,7 +339,10 @@
     <string name="big_keys_emoji">Любимые эмодзи</string>
     <string name="big_keys_emoji_hint">Нажмите, чтобы сменить.</string>
     <string name="big_keys_emoji_n">Любимый эмодзи %1$d</string>
+    <string name="tap_select">Касание выделяет слово</string>
+    <string name="tap_select_desc">На экране «Говорить» коснитесь слова в тексте, затем другого: выделится всё от первого до второго. То, что вы скажете дальше, займёт его место.</string>
     <string name="big_speak">Говорить</string>
+    <string name="big_speak_replaces">заменит «%1$s»</string>
     <string name="big_listening">Слушаю…</string>
     <string name="big_tap_to_stop">Нажмите, чтобы остановить</string>
     <string name="big_no_sound">Нет звука</string>
