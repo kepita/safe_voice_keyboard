@@ -24,6 +24,17 @@ final class FitTextView extends AppCompatTextView {
         setTextSize(TypedValue.COMPLEX_UNIT_PX, maxPx);
     }
 
+    /**
+     * Another text, another size: measured again. By itself a TextView of a
+     * fixed width isn't when its new text is as high as the old one, and a
+     * long word then keeps the size of the short one before it, cut off.
+     */
+    @Override
+    protected void onTextChanged(CharSequence text, int start, int before, int after) {
+        super.onTextChanged(text, start, before, after);
+        requestLayout();
+    }
+
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int w = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();

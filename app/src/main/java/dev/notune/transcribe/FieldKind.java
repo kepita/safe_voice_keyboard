@@ -25,6 +25,13 @@ final class FieldKind {
     static final String RAW_DICTATION = "dev.notune.transcribe.rawDictation";
 
     /**
+     * NordPass (a password manager). Its filter box doesn't say that it is one:
+     * it asks for what any one-line field asks for (text, auto-correct, Done),
+     * so its app is how it is known.
+     */
+    private static final String NORDPASS = "com.nordpass.android.app.password.manager";
+
+    /**
      * Since Android 11 the keyboard also gets onStartInput for windows without
      * any text field (e.g. the launcher after pressing Home, or a browser
      * between page focus changes), with a placeholder EditorInfo. Text
@@ -94,6 +101,19 @@ final class FieldKind {
         return (info.imeOptions & EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEARCH;
     }
 
+    /**
+     * A box to filter a list: it says so, or it is one of NordPass's plain
+     * one-line fields, which are all better typed ({@link #NORDPASS}).
+     */
+    static boolean isFilterField(EditorInfo info) {
+        if (info == null || (info.inputType & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
+        int variation = info.inputType & EditorInfo.TYPE_MASK_VARIATION;
+        if (variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER) return true;
+        int more = EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE | EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES;
+        return NORDPASS.equals(info.packageName) && variation == EditorInfo.TYPE_TEXT_VARIATION_NORMAL
+                && (info.inputType & more) == 0;
+    }
+
     /** Fields better typed than spoken: a few letters to search or filter, an address, a password. */
     static boolean opensOnLetters(EditorInfo info) {
         if (info == null) return false;
@@ -101,7 +121,7 @@ final class FieldKind {
         int type = info.inputType;
         if ((type & EditorInfo.TYPE_MASK_CLASS) != EditorInfo.TYPE_CLASS_TEXT) return false;
         int variation = type & EditorInfo.TYPE_MASK_VARIATION;
-        return variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER
+        return isFilterField(info)
                 || variation == EditorInfo.TYPE_TEXT_VARIATION_URI
                 || variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD
                 || variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
@@ -128,9 +148,7 @@ final class FieldKind {
      * password, a filter, or a search box that doesn't ask for capitals.
      */
     static boolean capitalsField(EditorInfo info) {
-        if (info == null || plainPunctuationField(info)) return false;
-        int variation = info.inputType & EditorInfo.TYPE_MASK_VARIATION;
-        if (variation == EditorInfo.TYPE_TEXT_VARIATION_FILTER) return false;
+        if (info == null || plainPunctuationField(info) || isFilterField(info)) return false;
         // A search box ("whatsapp", "mar") only if it asks for capitals itself.
         return !isSearchField(info) || (info.inputType & EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0;
     }
