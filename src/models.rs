@@ -1,4 +1,5 @@
-use crate::engine;
+use crate::callbacks::deliver_benchmark_result;
+use crate::{engine, loader};
 use jni::objects::{JClass, JObject};
 use jni::JNIEnv;
 use std::sync::Arc;
@@ -38,28 +39,9 @@ fn reload_main_model(env: JNIEnv, activity: JObject) {
         Err(_) => return,
     };
     std::thread::spawn(move || {
-        engine::reset();
-        let _ = engine::ensure_loaded_from_thread(&vm, &activity_ref);
+        loader::reset();
+        let _ = loader::ensure_loaded_from_thread(&vm, &activity_ref);
     });
-}
-
-/// Reports a finished benchmark run back to `ModelsActivity.onBenchmarkResult`.
-/// `error` is empty on success.
-fn deliver_benchmark_result(
-    env: &mut JNIEnv,
-    activity: &JObject,
-    audio_secs: f32,
-    compute_secs: f32,
-    error: &str,
-) {
-    if let Ok(jerr) = env.new_string(error) {
-        let _ = env.call_method(
-            activity,
-            "onBenchmarkResult",
-            "(FFLjava/lang/String;)V",
-            &[audio_secs.into(), compute_secs.into(), (&jerr).into()],
-        );
-    }
 }
 
 /// Benchmark: transcribes the given samples once on a worker thread with the
@@ -96,12 +78,12 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_ModelsActivity_benchmar
         };
         let audio_secs = buffer.len() as f32 / 16_000.0;
 
-        if let Err(e) = engine::ensure_loaded_from_thread(&vm, &activity_ref) {
+        if let Err(e) = loader::ensure_loaded_from_thread(&vm, &activity_ref) {
             deliver_benchmark_result(&mut env, &activity_ref.as_obj(), audio_secs, 0.0, &e);
             return;
         }
-        engine::apply_language(false);
-        let engine_arc = match engine::get_engine() {
+        loader::apply_language(false);
+        let engine_arc = match loader::get_engine() {
             Some(e) => e,
             None => {
                 deliver_benchmark_result(

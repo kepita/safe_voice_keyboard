@@ -15,7 +15,8 @@ use jni::objects::JObject;
 use jni::JNIEnv;
 use once_cell::sync::Lazy;
 
-use crate::engine::{self, Engine};
+use crate::engine::Engine;
+use crate::loader;
 
 const AB_FILE: &str = "ab_transcribe";
 
@@ -52,7 +53,7 @@ pub fn engine_for(env: &mut JNIEnv, context: &JObject, files_dir: &Path, model: 
         None => crate::assets::extract_builtin_model(env, context).map_err(|e| e.to_string())?,
     };
     let started = std::time::Instant::now();
-    let e = Arc::new(Mutex::new(engine::load_other(&path, files_dir)?));
+    let e = Arc::new(Mutex::new(loader::load_other(&path, files_dir)?));
     log::info!("transcription A/B: B's model loaded in {:.1}s", started.elapsed().as_secs_f64());
     *B_ENGINE.lock().unwrap() = Some((model.clone(), e.clone()));
     Ok(e)

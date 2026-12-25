@@ -4,7 +4,9 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use jni::objects::{GlobalRef, JObject};
 use jni::JNIEnv;
 
-use crate::engine::{self, notify_error, notify_status};
+use crate::callbacks::{notify_ab, notify_error, notify_level, notify_status, notify_text};
+use crate::engine;
+use crate::loader;
 use crate::status::Status;
 
 pub struct SendStream(#[allow(dead_code)] pub cpal::Stream);
@@ -30,13 +32,13 @@ pub struct VoiceSessionState {
 /// which the keyboard shows as busy in the middle of the recording.
 fn preload(state: &VoiceSessionState) {
     preload_b(state);
-    if engine::is_current() || engine::is_loading() {
+    if loader::is_current() || loader::is_loading() {
         return;
     }
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
     std::thread::spawn(move || {
-        let _ = engine::ensure_loaded_from_thread(&jvm, &target_ref);
+        let _ = loader::ensure_loaded_from_thread(&jvm, &target_ref);
     });
 }
 
@@ -59,21 +61,6 @@ fn preload_b(state: &VoiceSessionState) {
             None => crate::ab::release(),
         }
     });
-}
-
-fn notify_level(env: &mut JNIEnv, obj: &JObject, level: f32) {
-    let _ = env.call_method(obj, "onAudioLevel", "(F)V", &[level.into()]);
-}
-
-fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
-    if let Ok(jtxt) = env.new_string(text) {
-        let _ = env.call_method(
-            obj,
-            "onTextTranscribed",
-            "(Ljava/lang/String;)V",
-            &[(&jtxt).into()],
-        );
-    }
 }
 
 /// Sets up a session and loads the model in the background.
@@ -217,14 +204,14 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
         // Wait for the engine if it is still loading, or reload it if the
         // model settings changed since it was loaded.
-        if !engine::is_current() {
-            if let Err(_) = engine::ensure_loaded(&mut env, obj) {
+        if !loader::is_current() {
+            if let Err(_) = loader::ensure_loaded(&mut env, obj) {
                 return;
             }
         }
 
-        if let Some(eng_arc) = engine::get_engine() {
-            engine::apply_language(true);
+        if let Some(eng_arc) = loader::get_engine() {
+            loader::apply_language(true);
             // Developer mode's transcription A/B: B as well, on the same audio.
             let files_dir = crate::assets::files_dir(&mut env, obj).ok();
             let ab = files_dir.as_deref().and_then(crate::ab::config);
@@ -282,7 +269,7 @@ fn transcribe_b(
             let Some(dir) = files_dir else { return (String::new(), f32::NAN) };
             match crate::ab::engine_for(env, obj, dir, model) {
                 Ok(e) => {
-                    engine::apply_language_to(&e, dir);
+                    loader::apply_language_to(&e, dir);
                     (e, lead, true)
                 }
                 Err(err) => {
@@ -306,21 +293,6 @@ fn transcribe_b(
             (String::new(), f32::NAN)
         }
     }
-}
-
-/// One side of transcription A/B: `which` 0 for A, 1 for B, its text and
-/// time (NaN: failed). False when the keyboard didn't take it.
-fn notify_ab(env: &mut JNIEnv, obj: &JObject, which: i32, text: &str, secs: f32) -> bool {
-    let Ok(jtxt) = env.new_string(text) else { return false };
-    let ok = env
-        .call_method(obj, "onAbTranscribed", "(ILjava/lang/String;F)V", &[which.into(), (&jtxt).into(), secs.into()])
-        .is_ok();
-    if !ok {
-        // A Java exception left pending would break the next call.
-        let _ = env.exception_clear();
-        log::warn!("transcription A/B: the keyboard didn't take side {}", which);
-    }
-    ok
 }
 
 pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {

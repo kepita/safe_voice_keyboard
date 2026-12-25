@@ -1,4 +1,4 @@
-use crate::engine;
+use crate::loader;
 use jni::objects::{JClass, JObject};
 use jni::JNIEnv;
 use std::sync::Arc;
@@ -20,6 +20,6 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_initNative
         .expect("Failed to ref activity");
 
     std::thread::spawn(move || {
-        let _ = engine::ensure_loaded_from_thread(&vm_arc, &activity_ref);
+        let _ = loader::ensure_loaded_from_thread(&vm_arc, &activity_ref);
     });
 }
