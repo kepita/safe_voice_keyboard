@@ -9,6 +9,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -57,19 +60,22 @@ final class ModelImport {
         /**
          * It has a published model's name, but isn't identical to it: most
          * likely a download that broke off or got damaged. Keep it, or
-         * delete it.
+         * delete it; false if that can't be asked (the screen was left).
          */
-        void askToKeep(String name, Runnable keep, Runnable delete);
+        boolean askToKeep(String name, Runnable keep, Runnable delete);
 
         /** It was deleted after that question. */
         void onDeleted();
 
         /**
          * It is in its place. {@code checked}: identical to the published
-         * one.
+         * one. Told too when the screen was left meanwhile.
          */
         void onImported(String name, boolean checked);
     }
+
+    /** The parts being written now, by any screen. */
+    private static final Set<File> writing = Collections.synchronizedSet(new HashSet<>());
 
     private final File folder;
     private final Predicate<String> isModel;
@@ -113,6 +119,7 @@ final class ModelImport {
             return;
         }
         File part = new File(folder, name + PART);
+        writing.add(part);
         screen.onCopying(name, size > 0 ? 0 : -1);
         background.execute(() -> {
             // SHA-256 while copying, to check the file against the published one.
@@ -120,6 +127,8 @@ final class ModelImport {
             main.execute(() -> {
                 screen.onCopied();
                 check(name, part, dest, sha256);
+                // Only now: until it is in its place, it isn't a leftover.
+                writing.remove(part);
             });
         });
     }
@@ -146,10 +155,11 @@ final class ModelImport {
             install(name, part, dest, known != null);
             return;
         }
-        screen.askToKeep(name, () -> install(name, part, dest, false), () -> {
+        Runnable delete = () -> {
             part.delete();
             screen.onDeleted();
-        });
+        };
+        if (!screen.askToKeep(name, () -> install(name, part, dest, false), delete)) delete.run();
     }
 
     private void install(String name, File part, File dest, boolean checked) {
@@ -185,9 +195,22 @@ final class ModelImport {
                 }
             }
             return KnownModels.hex(digest.digest());
-        } catch (IOException | NoSuchAlgorithmException e) {
+        } catch (IOException | RuntimeException | NoSuchAlgorithmException e) {
             Log.e(TAG, "Model import failed", e);
             return null;
+        }
+    }
+
+    /**
+     * Deletes what imports that broke off left in {@code folder} (the app was
+     * closed while it copied): parts of files, up to several GB, that nothing
+     * would ever use.
+     */
+    static void deleteLeftovers(File folder) {
+        File[] parts = folder.listFiles((dir, name) -> name.endsWith(PART));
+        if (parts == null) return;
+        for (File part : parts) {
+            if (!writing.contains(part) && part.delete()) Log.i(TAG, "Deleted what a broken-off import left");
         }
     }
 }

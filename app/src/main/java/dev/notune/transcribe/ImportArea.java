@@ -36,7 +36,7 @@ abstract class ImportArea implements ModelImport.Screen {
         button.setOnClickListener(v -> importer.pick());
     }
 
-    /** The model is in its place. */
+    /** The model is in its place; maybe the screen was left meanwhile ({@link ModelImporter#isGone}). */
     abstract void onImported(String name);
 
     @Override
@@ -75,8 +75,8 @@ abstract class ImportArea implements ModelImport.Screen {
     }
 
     @Override
-    public final void askToKeep(String name, Runnable keep, Runnable delete) {
-        importer.askToKeep(name, keep, delete);
+    public final boolean askToKeep(String name, Runnable keep, Runnable delete) {
+        return importer.askToKeep(name, keep, delete);
     }
 
     @Override
@@ -89,6 +89,7 @@ abstract class ImportArea implements ModelImport.Screen {
     }
 
     private void say(String message) {
+        if (ModelImporter.isGone(activity)) return;
         Snackbar.make(activity.findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG).show();
     }
 }

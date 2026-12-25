@@ -1,6 +1,7 @@
 package dev.notune.transcribe;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -48,6 +49,7 @@ final class ModelImporter {
     }
 
     private final AppCompatActivity activity;
+    private final ModelImport.Screen screen;
     private final ModelImport models;
     private final ActivityResultLauncher<Intent> picker;
 
@@ -58,6 +60,7 @@ final class ModelImporter {
      */
     ModelImporter(AppCompatActivity activity, Kind kind, Predicate<String> isModel, ModelImport.Screen screen) {
         this.activity = activity;
+        this.screen = screen;
         Context app = activity.getApplicationContext();
         File folder = kind.folder(app);
         models = new ModelImport(folder, isModel, size -> hasRoom(app, size, kind.margin), KnownModels::find,
@@ -68,19 +71,27 @@ final class ModelImporter {
                 models.start(picked(app, data.getData()));
             }
         });
+        new Thread(() -> ModelImport.deleteLeftovers(folder), "leftovers-of-import").start();
     }
 
     /** Opens the system's file picker; the import starts once a file is picked. */
     void pick() {
-        // Not only .gguf: most providers don't know that type.
-        picker.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"));
+        try {
+            // Not only .gguf: most providers don't know that type.
+            picker.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"));
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "No file picker", e);
+            screen.onFailed();
+        }
     }
 
     /**
      * Asks whether to keep a file that isn't identical to the published one.
-     * Deleting it is the default.
+     * Deleting it is the default. False if the activity is gone: nothing can
+     * be asked there any more (Android would close the app for trying).
      */
-    void askToKeep(String name, Runnable keep, Runnable delete) {
+    boolean askToKeep(String name, Runnable keep, Runnable delete) {
+        if (isGone(activity)) return false;
         new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.models_checksum_bad_title)
                 .setMessage(activity.getString(R.string.models_checksum_bad_body, name))
@@ -88,6 +99,12 @@ final class ModelImporter {
                 .setNegativeButton(R.string.models_checksum_keep, (d, w) -> keep.run())
                 .setOnCancelListener(d -> delete.run())
                 .show();
+        return true;
+    }
+
+    /** The screen was left (a big file takes a while to copy). */
+    static boolean isGone(Activity activity) {
+        return activity.isFinishing() || activity.isDestroyed();
     }
 
     // --- The file picked --------------------------------------------------------------

@@ -23,7 +23,8 @@ this file is the rules and habits on top.
 6. **Settings** that are a file each go in `AppSettings` (name, default) and in its test's list. A released file name or default never changes: phones and backups have them.
 7. **The keys:** each panel is a class of its own (`SpeakScreen`, `KeyBoard`, `EmojiPanel`…), and `BigKeysView` only shows and hides them. Colours, corners and sizes come from `KeyStyle`, the keys of each layout from `KeyboardLayouts`.
 8. **The home screen and the first start:** each card is a `HomeCard` with a layout file of its own, each step an `OnboardingPage`; `MainActivity` and `OnboardingActivity` only put them together.
-9. **UI text** goes in `res/values/strings.xml` and the translations (7 languages); developer-only text is `translatable="false"`.
+9. **Importing a model** (speech or language, on any screen) goes through `ModelImport`; a screen only says what it shows (`ModelImport.Screen`).
+10. **UI text** goes in `res/values/strings.xml` and the translations (7 languages); developer-only text is `translatable="false"`.
 
 ## Checks before every push
 ```bash

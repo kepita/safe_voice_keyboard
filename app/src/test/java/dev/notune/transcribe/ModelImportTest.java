@@ -2,6 +2,7 @@ package dev.notune.transcribe;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Before;
@@ -34,6 +35,7 @@ public class ModelImportTest {
     /** The question about a file that differs: its answers, or null if none is open. */
     private Runnable keep;
     private Runnable delete;
+    private boolean screenLeft;
     /** Work for the background, run by {@link #copyNow}. */
     private final Queue<Runnable> work = new ArrayDeque<>();
     private long room = Long.MAX_VALUE;
@@ -53,10 +55,12 @@ public class ModelImportTest {
         @Override public void onImported(String name, boolean checked) { told.add(name + (checked ? " checked" : " in")); }
 
         @Override
-        public void askToKeep(String name, Runnable k, Runnable d) {
+        public boolean askToKeep(String name, Runnable k, Runnable d) {
+            if (screenLeft) return false;
             told.add("keep " + name + "?");
             keep = k;
             delete = d;
+            return true;
         }
     };
 
@@ -243,12 +247,51 @@ public class ModelImportTest {
     @Test
     public void itCantBeReadAtAll() {
         List<ModelImportStream> unreadable = Arrays.asList(() -> null,
-                () -> { throw new IOException("gone"); });
+                () -> { throw new IOException("gone"); },
+                () -> { throw new SecurityException("not allowed any more"); });
         for (ModelImportStream s : unreadable) {
             start("mine.gguf", 10, s);
             copyNow();
             told("mine.gguf 0%", "copied", "failed");
             inFolder();
         }
+    }
+
+    // --- Cancelled --------------------------------------------------------------------
+
+    /** Back while it copies: a good model still gets its place… */
+    @Test
+    public void theScreenIsLeftMeanwhile() {
+        start("published.gguf", MODEL);
+        screenLeft = true;
+        copyNow();
+        assertEquals("published.gguf checked", told.get(told.size() - 1));
+        inFolder("published.gguf");
+    }
+
+    /** …and a damaged one goes: there is no screen to ask on. */
+    @Test
+    public void theScreenIsLeftAndTheFileIsDamaged() {
+        start("published.gguf", new byte[]{1, 2, 3});
+        screenLeft = true;
+        copyNow();
+        assertEquals("deleted", told.get(told.size() - 1));
+        assertFalse(told.contains("keep published.gguf?"));
+        inFolder();
+    }
+
+    /** The app was closed while it copied: the part it left goes, a model and a copy still running stay. */
+    @Test
+    public void whatABrokenOffImportLeft() throws IOException {
+        for (String name : new String[]{"big.gguf.part", "good.gguf"}) {
+            Files.write(new File(folder, name).toPath(), MODEL);
+        }
+        start("mine.gguf", MODEL);
+        Files.write(new File(folder, "mine.gguf.part").toPath(), new byte[]{1});
+        ModelImport.deleteLeftovers(folder);
+        inFolder("good.gguf", "mine.gguf.part");
+        copyNow();
+        inFolder("good.gguf", "mine.gguf");
+        ModelImport.deleteLeftovers(new File(folder, "none"));
     }
 }

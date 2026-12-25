@@ -94,11 +94,6 @@ public class LlmActivity extends AppCompatActivity {
                 LlmEngine.use(LlmActivity.this, name);
                 refresh();
             }
-
-            @Override
-            public void onDeleted() {
-                refresh();
-            }
         };
         testButton.setOnClickListener(v -> runTest());
         benchButton = findViewById(R.id.btn_llm_bench);

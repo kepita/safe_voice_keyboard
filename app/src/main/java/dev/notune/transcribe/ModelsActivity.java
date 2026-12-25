@@ -207,9 +207,10 @@ public class ModelsActivity extends AppCompatActivity {
     /**
      * Right after an import: which of your languages it is for (those it may
      * write; ticked where it is now the automatic choice). Skipped when no
-     * language of yours could use it.
+     * language of yours could use it, or when this screen was left.
      */
     private void askLanguagesForImport(String name) {
+        if (ModelImporter.isGone(this)) return;
         Languages.State state = Languages.get(this);
         List<String> codes = new ArrayList<>();
         for (String code : state.languages) {

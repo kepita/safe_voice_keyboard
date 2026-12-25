@@ -151,8 +151,8 @@ final class OnboardingImport extends OnboardingPage {
         }
 
         @Override
-        public void askToKeep(String name, Runnable keep, Runnable delete) {
-            importer.askToKeep(name, keep, delete);
+        public boolean askToKeep(String name, Runnable keep, Runnable delete) {
+            return importer.askToKeep(name, keep, delete);
         }
 
         @Override
