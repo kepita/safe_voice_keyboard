@@ -13,6 +13,7 @@ import java.util.Set;
  */
 final class Onboarding {
 
+    /** In the order they come. */
     enum Step { WELCOME, RESTORE, LANGUAGES, MODEL, LLM, MIC, KEYBOARD, IMPORT, TRY, DONE }
 
     private Onboarding() {}
@@ -45,6 +46,18 @@ final class Onboarding {
         s.add(Step.TRY);
         s.add(Step.DONE);
         return s;
+    }
+
+    /**
+     * Where to carry on when the screen is made anew at {@code at} (the phone
+     * was turned, or Android had closed the app during a download): that
+     * step, or the next one if it is gone (its files are in).
+     */
+    static int carryOn(List<Step> steps, Step at) {
+        for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i).compareTo(at) >= 0) return i;
+        }
+        return steps.size() - 1;
     }
 
     /**
