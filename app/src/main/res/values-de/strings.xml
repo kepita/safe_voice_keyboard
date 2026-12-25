@@ -331,7 +331,10 @@
     <string name="big_keys_emoji">Lieblings-Emojis</string>
     <string name="big_keys_emoji_hint">Tippen, um eines zu ändern.</string>
     <string name="big_keys_emoji_n">Lieblings-Emoji %1$d</string>
+    <string name="tap_select">Ein Wort antippen, um es auszuwählen</string>
+    <string name="tap_select_desc">Tippen Sie auf dem Sprechen-Bildschirm auf ein Wort Ihres Textes, dann auf ein anderes: Alles vom ersten bis zum zweiten wird ausgewählt. Was Sie danach sagen, tritt an seine Stelle.</string>
     <string name="big_speak">Sprechen</string>
+    <string name="big_speak_replaces">ersetzt „%1$s“</string>
     <string name="big_listening">Ich höre…</string>
     <string name="big_tap_to_stop">Tippen zum Beenden</string>
     <string name="big_no_sound">Kein Ton</string>

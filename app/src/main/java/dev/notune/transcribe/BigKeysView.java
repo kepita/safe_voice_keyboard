@@ -418,6 +418,11 @@ final class BigKeysView extends FrameLayout {
         speak.setSpeak(state, note);
     }
 
+    /** What is selected in the text, shortened, or null: the Speak key says that it will be replaced. */
+    void setReplaces(CharSequence text) {
+        speak.setReplaces(text);
+    }
+
     void setSpeakEnabled(boolean enabled) {
         speak.setSpeakEnabled(enabled);
     }

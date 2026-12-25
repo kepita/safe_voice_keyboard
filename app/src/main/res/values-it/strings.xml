@@ -335,7 +335,10 @@
     <string name="big_keys_emoji">Emoji preferite</string>
     <string name="big_keys_emoji_hint">Tocca una per cambiarla.</string>
     <string name="big_keys_emoji_n">Emoji preferita %1$d</string>
+    <string name="tap_select">Tocca una parola per selezionarla</string>
+    <string name="tap_select_desc">Nella schermata Parla, tocca una parola del testo, poi un\'altra: tutto viene selezionato, dalla prima alla seconda. Quello che dici dopo prende il suo posto.</string>
     <string name="big_speak">Parla</string>
+    <string name="big_speak_replaces">sostituisce «%1$s»</string>
     <string name="big_listening">Ascolto…</string>
     <string name="big_tap_to_stop">Tocca per fermare</string>
     <string name="big_no_sound">Nessun suono</string>

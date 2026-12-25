@@ -91,7 +91,7 @@ public class RustInputMethodService extends InputMethodService {
     private final Runnable checkAlreadyClean = this::refreshAlreadyClean;
     // Adds whatever is copied while this keyboard is active to the list.
     private final android.content.ClipboardManager.OnPrimaryClipChangedListener clipListener =
-            this::captureClipboard;
+            this::onCopied;
     // Night flag the current input view was inflated with, so it can be rebuilt
     // if the theme preference changes while this process stays alive.
     private boolean viewIsNight = false;
@@ -130,6 +130,10 @@ public class RustInputMethodService extends InputMethodService {
     private OutcomeTracker outcomes;
     /** Every change to the text goes through it: it keeps them for Undo. */
     private FieldEditor editor;
+    /** On the Speak screen: taps on words select them. */
+    private final TapSelect taps = new TapSelect(SystemClock::uptimeMillis, () -> editor.changedAt(), new TapHost());
+    /** What is selected in the field, shortened, or null: the Speak key says that it will be replaced. */
+    private String selection;
     /** What the keys do to words: Fix on space, the suggestions, learning, "Add to my words?". */
     private WordKeys wordKeys;
     /** The word list, learned words and dictionary of the language on the key. */
@@ -822,6 +826,8 @@ public class RustInputMethodService extends InputMethodService {
             switchLayout(layout, Metrics.SwitchedBy.AUTO);
         }
         if (bigKeys != null) bigKeys.setEnterLabel(bigEnterLabel(info));
+        taps.opened(info.initialSelStart, info.initialSelEnd);
+        readSelection(info.initialSelStart, info.initialSelEnd);
         // A field is focused and the input connection is live again — commit any
         // text that finished transcribing while nothing was focused.
         flushPendingText();
@@ -834,6 +840,7 @@ public class RustInputMethodService extends InputMethodService {
     public void onFinishInput() {
         super.onFinishInput();
         inputActive = false;
+        taps.closed();
         // The field was left: whatever dictations were open there weren't sent from the keyboard.
         outcomes.onLeave();
     }
@@ -943,8 +950,10 @@ public class RustInputMethodService extends InputMethodService {
         if (bigKeys == null) return;
         if (voice.isRecording()) mode = KeyboardLayouts.VOICE;
         dismissPunctuation();
+        boolean back = mode == KeyboardLayouts.VOICE && layoutMode != mode;
         layoutMode = mode;
         bigKeys.show(mode);
+        if (back) taps.shown();
         scheduleSuggestions();
     }
 
@@ -1172,6 +1181,7 @@ public class RustInputMethodService extends InputMethodService {
         silentShown = voice.isSilent(SystemClock.elapsedRealtime());
         SpeakNote under = phase == VoiceState.Phase.IDLE ? note
                 : silentShown ? SpeakNote.of(R.string.ime_mic_busy) : SpeakNote.NONE;
+        bigKeys.setReplaces(selection);
         bigKeys.setSpeak(speakFace(phase), under.in(bigKeys.getResources()));
         // While recording, Big keys' delete key is Cancel.
         bigKeys.setRecording(voice.isRecording());
@@ -1443,6 +1453,12 @@ public class RustInputMethodService extends InputMethodService {
     }
 
     // --- Clipboard, paste, settings -----------------------------------------
+
+    /** Something was copied, in any app. */
+    private void onCopied() {
+        taps.copied();
+        captureClipboard();
+    }
 
     /**
      * Adds the current clipboard text to the clipboard list (sensitive clips
@@ -1990,6 +2006,8 @@ public class RustInputMethodService extends InputMethodService {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
         wordKeys.fixes.selectionChanged(field(), oldSelStart, newSelStart, newSelEnd);
+        taps.moved(newSelStart, newSelEnd);
+        readSelection(newSelStart, newSelEnd);
         // The address being written: its check and endings.
         if (bigKeys != null && FieldKind.isEmailField(getCurrentInputEditorInfo())) bigKeys.refreshEmail();
         // A new sentence (or an emptied field): a capital comes next.
@@ -2003,6 +2021,56 @@ public class RustInputMethodService extends InputMethodService {
         if (cleanedTexts.isEmpty() || mainHandler == null) return;
         mainHandler.removeCallbacks(checkAlreadyClean);
         mainHandler.postDelayed(checkAlreadyClean, 150);
+    }
+
+    /** The app says that its field was tapped. Not every app does, so it only helps ({@link TapSelect#clicked}). */
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onViewClicked(boolean focusChanged) {
+        super.onViewClicked(focusChanged);
+        if (!focusChanged) taps.clicked();
+    }
+
+    /** What {@link TapSelect} asks of the keyboard. */
+    private final class TapHost implements TapSelect.Host {
+        @Override
+        public boolean wanted() {
+            EditorInfo info = getCurrentInputEditorInfo();
+            if (bigKeys == null || layoutMode != KeyboardLayouts.VOICE || !inputActive
+                    || !FieldKind.speaksInPlace(info)
+                    || !AppSettings.isOn(RustInputMethodService.this, AppSettings.Switch.TAP_SELECT)) return false;
+            // With TalkBack the cursor also moves as the text is read.
+            android.view.accessibility.AccessibilityManager am =
+                    getSystemService(android.view.accessibility.AccessibilityManager.class);
+            return am == null || !am.isTouchExplorationEnabled();
+        }
+
+        @Override
+        public boolean idle() {
+            return voice.phase() == VoiceState.Phase.IDLE && !transcriptions.isOpen() && !jobs.isOpen();
+        }
+
+        @Override
+        public TextField field() {
+            return RustInputMethodService.this.field();
+        }
+
+        @Override
+        public void later(Runnable r, long ms) {
+            mainHandler.postDelayed(r, ms);
+        }
+    }
+
+    /** What is selected now: the Speak key says that what you say takes its place. */
+    private void readSelection(int start, int end) {
+        TextField field = start == end || !FieldKind.speaksInPlace(getCurrentInputEditorInfo()) ? null : field();
+        CharSequence text = field == null ? null : field.selected();
+        String before = selection;
+        selection = text == null || text.toString().trim().isEmpty() ? null : TextRules.shorten(text.toString());
+        if (bigKeys != null) bigKeys.setReplaces(selection);
+        // Newer than a message about something before it ("Recording discarded").
+        if (selection != null && !selection.equals(before) && note != SpeakNote.NONE
+                && voice.phase() == VoiceState.Phase.IDLE) say();
     }
 
     /**
@@ -2110,8 +2178,11 @@ public class RustInputMethodService extends InputMethodService {
     // Commits transcribed text into the active input connection.
     /** Inserts a dictation's text; returns how many characters went in. */
     private int commitTranscribedText(TextField field, String committed) {
-        CharSequence before = field.before(1);
-        char last = before != null && before.length() > 0 ? before.charAt(before.length() - 1) : 0;
+        String before = field.textBefore(1);
+        char last = before.isEmpty() ? 0 : before.charAt(0);
+        // Selected text: the dictation takes its place.
+        CharSequence selected = field.selected();
+        String replaced = selected == null ? "" : selected.toString();
         EditorInfo info = getCurrentInputEditorInfo();
         // Spaces before the cursor that go first.
         int drop = 0;
@@ -2142,17 +2213,26 @@ public class RustInputMethodService extends InputMethodService {
             // ("Hello world" + "How are you" = "Hello world how are you"), one
             // that starts a sentence with a capital ("Hello. " + "and then"
             // = "Hello. And then").
-            committed = TextRules.fitSentence(field.textBefore(100), committed,
-                    capitalsField(), this::capitalizedDictionaryWords);
-            if (last != 0 && !Character.isWhitespace(last)) {
-                // Keep the dictation apart from a word right before the cursor
-                // ("hello wor" + "Weather" must not become "hello worWeather").
-                committed = " " + committed;
+            String after = field.textAfter(1);
+            if (replaced.isEmpty()) {
+                committed = TextRules.fitSentence(field.textBefore(100), committed,
+                        capitalsField(), this::capitalizedDictionaryWords);
+            } else {
+                // In the place of some words, a name keeps its capital (Monday → Tuesday), and
+                // no full stop comes where the text had none.
+                committed = TextRules.fitReplaced(field.textBefore(100), replaced, committed, capitalsField(),
+                        this::capitalizedDictionaryWords, this::isName);
+                committed = TextRules.endReplaced(replaced, committed, field.textAfter(8)).trim() + " ";
             }
+            // Apart from a word right before the cursor ("hello wor" + "Weather"
+            // must not become "hello worWeather"), and no second space before what follows.
+            committed = TextRules.apart(before, committed, after, !replaced.isEmpty());
         }
         String learnBefore = field.textBefore(120);
         String text = committed;
         int spaces = drop;
+        // Speaking over words corrects them, as deleting them first would.
+        if (!replaced.isEmpty() && outcomes.isTracking()) outcomes.onDelete(true, false);
         // Followed as a dictation, not counted as an edit of one (OutcomeTracker.start).
         editor.step(field, null, () -> {
             if (spaces > 0) field.deleteBefore(spaces);
@@ -2178,6 +2258,12 @@ public class RustInputMethodService extends InputMethodService {
                 : TextRules.continueSentence(before, reply, this::capitalizedDictionaryWords);
         boolean spaced = before.isEmpty() || Character.isWhitespace(before.charAt(before.length() - 1));
         commitKey(spaced ? text : " " + text, EditHistory.Kind.STEP);
+    }
+
+    /** Whether a word is a name (Tuesday, London), as the word list writes it; null if it can't tell. */
+    private Boolean isName(String word) {
+        WordSuggest list = words.list();
+        return list == null ? null : list.isName(word);
     }
 
     /** Keys of the dictionary's words that start with a capital (Coolblue, Gooiland). */

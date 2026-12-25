@@ -39,6 +39,8 @@ final class AppSettings {
         FINAL_FULL_STOP("final_full_stop", false),
         /** The full stop and comma keys add a space (off: they type a bare mark). */
         SPACE_AFTER_FULL_STOP("full_stop_space_off", true),
+        /** On the Speak screen, a tap on a word selects it ({@link TapSelect}). */
+        TAP_SELECT("tap_select_off", true),
         /** Usage metrics ({@link Metrics}). */
         METRICS("metrics_off", true),
         /** Auto Fix A/B, in developer mode (see {@link LlmEngine#isAbMode}). */

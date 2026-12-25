@@ -90,6 +90,16 @@ final class FieldKind {
         return info != null && !isEmailField(info) && (!plainPunctuationField(info) || isWebAddressField(info));
     }
 
+    /**
+     * A field for text that is spoken and changed in place: tapping its words
+     * selects them ({@link TapSelect}), and the Speak key says what it will
+     * replace. Not an address, a password, numbers, or the dictionary's list
+     * of spellings.
+     */
+    static boolean speaksInPlace(EditorInfo info) {
+        return info != null && !isEmailField(info) && !plainPunctuationField(info) && !isRawDictationField(info);
+    }
+
     /** A field words may be learned from: not an address, a password, numbers, or an incognito field. */
     static boolean learnsWords(EditorInfo info) {
         return info != null && !plainPunctuationField(info) && !isEmailField(info) && !isRawDictationField(info)
