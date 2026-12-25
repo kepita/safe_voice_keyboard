@@ -1,5 +1,5 @@
-use crate::callbacks::deliver_benchmark_result;
-use crate::{engine, loader};
+use crate::callbacks::notify_benchmark;
+use crate::{assets, engine, loader};
 use jni::objects::{JClass, JObject};
 use jni::JNIEnv;
 use std::sync::Arc;
@@ -27,9 +27,7 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_reloadMode
 }
 
 fn reload_main_model(env: JNIEnv, activity: JObject) {
-    android_logger::init_once(
-        android_logger::Config::default().with_max_level(log::LevelFilter::Info),
-    );
+    crate::init_logging();
     let vm = match env.get_java_vm() {
         Ok(vm) => Arc::new(vm),
         Err(_) => return,
@@ -40,7 +38,7 @@ fn reload_main_model(env: JNIEnv, activity: JObject) {
     };
     std::thread::spawn(move || {
         loader::reset();
-        let _ = loader::ensure_loaded_from_thread(&vm, &activity_ref);
+        let _ = loader::ensure_loaded(&vm, &activity_ref);
     });
 }
 
@@ -78,27 +76,19 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_ModelsActivity_benchmar
         };
         let audio_secs = buffer.len() as f32 / 16_000.0;
 
-        if let Err(e) = loader::ensure_loaded_from_thread(&vm, &activity_ref) {
-            deliver_benchmark_result(&mut env, &activity_ref.as_obj(), audio_secs, 0.0, &e);
-            return;
-        }
-        loader::apply_language(false);
-        let engine_arc = match loader::get_engine() {
-            Some(e) => e,
-            None => {
-                deliver_benchmark_result(
-                    &mut env,
-                    &activity_ref.as_obj(),
-                    audio_secs,
-                    0.0,
-                    "model not loaded",
-                );
+        let engine = match loader::ensure_loaded(&vm, &activity_ref) {
+            Ok(engine) => engine,
+            Err(e) => {
+                notify_benchmark(&mut env, activity_ref.as_obj(), audio_secs, 0.0, &e);
                 return;
             }
         };
+        if let Ok(dir) = assets::files_dir(&mut env, activity_ref.as_obj()) {
+            engine::apply_language(&engine, &dir, false);
+        }
 
         let started = std::time::Instant::now();
-        let result = engine::transcribe_shared(&engine_arc, buffer);
+        let result = engine::transcribe_guarded(&engine, buffer);
         let compute_secs = started.elapsed().as_secs_f32();
 
         match result {
@@ -109,16 +99,16 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_ModelsActivity_benchmar
                     compute_secs,
                     text
                 );
-                deliver_benchmark_result(
+                notify_benchmark(
                     &mut env,
-                    &activity_ref.as_obj(),
+                    activity_ref.as_obj(),
                     audio_secs,
                     compute_secs,
                     "",
                 );
             }
             Err(e) => {
-                deliver_benchmark_result(&mut env, &activity_ref.as_obj(), audio_secs, 0.0, &e);
+                notify_benchmark(&mut env, activity_ref.as_obj(), audio_secs, 0.0, &e);
             }
         }
     });

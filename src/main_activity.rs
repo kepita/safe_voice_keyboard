@@ -9,9 +9,7 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_initNative
     _class: JClass,
     activity: JObject,
 ) {
-    android_logger::init_once(
-        android_logger::Config::default().with_max_level(log::LevelFilter::Info),
-    );
+    crate::init_logging();
 
     let vm = env.get_java_vm().expect("Failed to get JavaVM");
     let vm_arc = Arc::new(vm);
@@ -20,6 +18,6 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_MainActivity_initNative
         .expect("Failed to ref activity");
 
     std::thread::spawn(move || {
-        let _ = loader::ensure_loaded_from_thread(&vm_arc, &activity_ref);
+        let _ = loader::ensure_loaded(&vm_arc, &activity_ref);
     });
 }

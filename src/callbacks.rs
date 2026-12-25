@@ -24,10 +24,12 @@ pub fn notify_error(env: &mut JNIEnv, obj: &JObject, what: &str) {
     notify_status(env, obj, Status::Error, &format!("Error: {}", what));
 }
 
+/// How loud the microphone hears you now, 0 to 1.
 pub fn notify_level(env: &mut JNIEnv, obj: &JObject, level: f32) {
     let _ = env.call_method(obj, "onAudioLevel", "(F)V", &[level.into()]);
 }
 
+/// A dictation's text.
 pub fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
     if let Ok(jtxt) = env.new_string(text) {
         let _ = env.call_method(
@@ -56,7 +58,7 @@ pub fn notify_ab(env: &mut JNIEnv, obj: &JObject, which: i32, text: &str, secs: 
 
 /// Reports a finished benchmark run back to `ModelsActivity.onBenchmarkResult`.
 /// `error` is empty on success.
-pub fn deliver_benchmark_result(
+pub fn notify_benchmark(
     env: &mut JNIEnv,
     activity: &JObject,
     audio_secs: f32,

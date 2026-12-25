@@ -18,7 +18,7 @@ val targetAbis = (project.findProperty("targetAbis") as String? ?: "arm64-v8a")
 // - every build of that feature gets the next PATCH (0.4.0, 0.4.1, …).
 // Raise PATCH for each build that goes to the phone. A release is a tag
 // v<this version> on a commit with this version.
-val appVersion = "0.30.18"
+val appVersion = "0.30.19"
 
 val appVersionName: String = appVersion
 
@@ -208,7 +208,7 @@ val cargoNdkBuild by tasks.registering(Exec::class) {
     // baseline armv8-a, losing the dotprod/fp16 kernels its quantized matmuls
     // rely on (several times slower). armv8.2-a+dotprod+fp16 is supported by
     // arm64 phones from ~2018 on; the engine refuses older CPUs with a clear
-    // error at load (see check_cpu_features in src/engine.rs) instead of
+    // error at load (see check_features in src/cpu.rs) instead of
     // crashing mid-inference.
     environment("TRANSCRIBE_CMAKE_ARGS", "-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16")
     // The same CPU level for llama.cpp's copy of ggml (llm/, the on-device

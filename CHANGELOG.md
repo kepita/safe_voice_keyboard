@@ -2,8 +2,8 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.30.18 – 2026-12-25
-_Builds 0.30.0 to 0.30.18._
+## 0.30.19 – 2026-12-25
+_Builds 0.30.0 to 0.30.19._
 - First start: one step per screen, in big type, with Back and a progress bar: what the app is, your languages (the phone's first; each with its letters), the microphone, switching the keyboard on and choosing it (each step comes back to the app), a first dictation with the real keyboard, and three tips. Shown on a fresh install only; *Set up later* skips it.
 - Without a built-in model (F-Droid, test builds): the first start recommends a speech model for your languages, Best version first (Parakeet Ultra Best, 740 MB, for European languages; Parakeet Unified EN Best for English alone; SenseVoice or Whisper beyond), with the others a tap away. Your browser downloads it while you do the microphone and keyboard steps; then you pick the file, and the app copies it and checks it against the published one.
 - The models screen's *Download recommended model* now gets Parakeet Ultra Best (740 MB) instead of Light (486 MB).
@@ -41,6 +41,7 @@ _Builds 0.30.0 to 0.30.18._
   - What an import that broke off left behind (up to several GB) is deleted when a models screen or the first start opens.
   - Turning the phone on the language model screen no longer takes the dot away from the model in use.
   - In the first start, a language model needs 256 MB of free storage besides itself, as on its own screen (it was 64 MB).
+- 0.30.19: the speech engine's code is in parts (loading, settings, processor, calls to the app), with tests for the settings it reads and the number of cores it uses. What that puts right: a dictation is no longer lost ("Error: model not loaded") when the model is loaded again at the moment you stop speaking, such as after importing a model or changing the number of threads.
 
 ## 0.29.0 – 2026-12-22
 - Nemotron 3.5 in *Where to get models* as Best (751 MB, new) and Light (496 MB; the list said 473 MB), like Parakeet Ultra; Best is checked on import and comes before Light. On English and French clips, Best wrote 29 of 36 exactly, Light 26.

@@ -5,6 +5,8 @@ use once_cell::sync::Lazy;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use crate::config;
+
 /// Longest audio passed to the model in one run (60 s). Offline conformer
 /// models use full self-attention, whose cost grows quadratically with input
 /// length — a very long recording would exhaust memory on a phone.
@@ -28,6 +30,9 @@ pub fn next_run_len(samples: &[f32]) -> usize {
     }
 }
 
+/// The engine as everyone holds it: one run at a time.
+pub type SharedEngine = Arc<Mutex<Engine>>;
+
 /// A loaded transcribe.cpp session plus the options applied to every run.
 pub struct Engine {
     session: transcribe_cpp::Session,
@@ -50,8 +55,8 @@ pub struct Engine {
     /// prompt ("Gooiland, Revolut."), or as a vocabulary list.
     context_prompt: bool,
     vocabulary: bool,
-    /// Your words for the language on the key (see [`crate::loader::apply_language`]).
-    pub(crate) words: Vec<String>,
+    /// Your words for the language on the key (see [`apply_language`]).
+    words: Vec<String>,
     /// The language codes the model lists ("fr-FR" for Nemotron, "fr" for Whisper).
     languages: Vec<String>,
 }
@@ -129,7 +134,7 @@ impl Engine {
 
     /// Uses `language` as the hint from the next run on (a new language on
     /// the key). The same hint as before keeps what the model accepted of it.
-    pub(crate) fn set_language(&mut self, language: Option<String>) {
+    fn set_language(&mut self, language: Option<String>) {
         if language != self.requested {
             // In the model's own code: "fr" is "fr-FR" for Nemotron.
             let given = language.as_deref().map(|l| crate::model_kind::model_language(l, &self.languages));
@@ -224,7 +229,7 @@ impl Engine {
 /// [`transcribe_speech`] without the language hint (transcription A/B's
 /// "no hint"): the model guesses the language, as with no language chosen.
 pub fn transcribe_speech_without_hint(
-    engine: &Arc<Mutex<Engine>>,
+    engine: &SharedEngine,
     samples: Vec<f32>,
     lead: Option<&crate::lead::LeadPhrase>,
 ) -> Result<String, String> {
@@ -241,7 +246,7 @@ pub fn transcribe_speech_without_hint(
 
 /// Your dictionary's words for the language on the key, set by the keyboard
 /// before each recording; kept in memory only.
-pub(crate) static WORDS: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
+static WORDS: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
 
 /// The dictionary hint: your words for the language on the key (most recent
 /// first, already capped by the app). Empty: none.
@@ -249,10 +254,15 @@ pub fn set_dictionary_words(words: Vec<String>) {
     *WORDS.lock().unwrap() = words;
 }
 
-/// Transcribes on the shared engine (the keyboard, the benchmark); see
-/// [`transcribe_guarded`].
-pub fn transcribe_shared(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
-    transcribe_guarded(engine, samples)
+/// Gives an engine the current language hint (the language on the key) and,
+/// with `with_words`, your words, right before a transcription. No reload:
+/// both are run options. The benchmark goes without your words, so its
+/// results stay comparable.
+pub fn apply_language(engine: &SharedEngine, files_dir: &Path, with_words: bool) {
+    let language = config::read_language(files_dir);
+    let mut engine = engine.lock().unwrap_or_else(|p| p.into_inner());
+    engine.set_language(language);
+    engine.words = if with_words { WORDS.lock().unwrap().clone() } else { Vec::new() };
 }
 
 /// Longest speech the lead phrase goes before (4 s): models mistake the
@@ -262,12 +272,12 @@ const LEAD_MAX_SAMPLES: usize = 4 * 16_000;
 /// Room kept around the speech when the lead phrase goes before it.
 const LEAD_MARGIN: usize = 16_000 * 3 / 10;
 
-/// [`transcribe_shared`] for a recording: long quiet stretches before and
+/// [`transcribe_guarded`] for a recording: long quiet stretches before and
 /// after the speech are left out (see [`crate::endpoint::speech_range`]).
 /// With a `lead` phrase, a short dictation is transcribed after it and the
 /// phrase taken out again (see [`crate::lead`]).
 pub fn transcribe_speech(
-    engine: &Arc<Mutex<Engine>>,
+    engine: &SharedEngine,
     samples: Vec<f32>,
     lead: Option<&crate::lead::LeadPhrase>,
 ) -> Result<String, String> {
@@ -298,7 +308,7 @@ pub fn transcribe_speech(
             }
         }
     }
-    transcribe_shared(engine, samples)
+    transcribe_guarded(engine, samples)
 }
 
 /// The dictation transcribed after the lead phrase, with the phrase's words
@@ -306,7 +316,7 @@ pub fn transcribe_speech(
 /// didn't work (an error, the phrase not found in the text, or nothing left
 /// after it): the dictation is then transcribed on its own.
 fn transcribe_led(
-    engine: &Arc<Mutex<Engine>>,
+    engine: &SharedEngine,
     speech: &[f32],
     lead: &crate::lead::LeadPhrase,
 ) -> Option<String> {
@@ -337,13 +347,14 @@ fn transcribe_led(
     (found && !text.trim().is_empty()).then_some(text)
 }
 
-/// Runs a transcription on the shared engine. Two layers of hardening keep a
+/// Runs a transcription on the shared engine (the benchmark as it is, a
+/// dictation through [`transcribe_speech`]). Two layers of hardening keep a
 /// single bad run from freezing every later one (the symptom would be an IME
 /// stuck at "Processing" until its process dies, since notify callbacks stop
 /// coming): a panic anywhere in the engine stack is caught and surfaced as a
 /// normal error, and a lock poisoned by an earlier panic is recovered instead
 /// of propagating the poison forever.
-fn transcribe_guarded(engine: &Arc<Mutex<Engine>>, samples: Vec<f32>) -> Result<String, String> {
+pub fn transcribe_guarded(engine: &SharedEngine, samples: Vec<f32>) -> Result<String, String> {
     let audio_secs = samples.len() as f64 / 16_000.0;
     let started = std::time::Instant::now();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

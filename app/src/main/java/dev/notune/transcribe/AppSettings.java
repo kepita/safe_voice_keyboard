@@ -14,7 +14,7 @@ import java.nio.file.Files;
  * once. The only place that knows their names and defaults.
  *
  * <p>The names must never change: phones have these files, backups hold them,
- * and the engine reads four of them ({@code src/engine.rs}, {@code src/ab.rs}).
+ * and the engine reads four of them ({@code src/config.rs}, {@code src/ab.rs}).
  * A renamed setting would go back to its default.
  *
  * <p>Settings kept together in one file have a class of their own:

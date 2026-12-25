@@ -15,3 +15,10 @@ pub mod main_activity;
 pub mod models;
 pub mod status;
 pub mod voice_session;
+
+/// The log, set up by whichever part of the app comes first.
+pub(crate) fn init_logging() {
+    android_logger::init_once(
+        android_logger::Config::default().with_max_level(log::LevelFilter::Info),
+    );
+}

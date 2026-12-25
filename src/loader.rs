@@ -15,18 +15,18 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 
 use jni::objects::{GlobalRef, JObject};
-use jni::JNIEnv;
+use jni::{JNIEnv, JavaVM};
 
 use crate::callbacks::{notify_error, notify_status};
 use crate::config::{self, EngineConfig};
-use crate::engine::{Engine, WORDS};
+use crate::engine::{Engine, SharedEngine};
 use crate::status::Status;
 use crate::{assets, cpu};
 
 /// The engine, the settings it was loaded with, and the load coordination.
 struct EngineState {
     /// The loaded engine, if any.
-    engine: Mutex<Option<Arc<Mutex<Engine>>>>,
+    engine: Mutex<Option<SharedEngine>>,
     /// The settings the loaded engine was built from, and where they live.
     /// Comparing against the files on disk before transcribing makes any
     /// user of the engine pick up a changed model, whichever screen changed
@@ -54,16 +54,13 @@ enum LoadState {
     Loading,
     /// Loading completed successfully
     Done,
-    /// Loading failed
-    Failed(String),
+    /// Loading failed; the next request tries again
+    Failed,
 }
 
-pub fn get_engine() -> Option<Arc<Mutex<Engine>>> {
+/// The loaded engine, whatever settings it was loaded with.
+fn loaded() -> Option<SharedEngine> {
     state().engine.lock().unwrap().clone()
-}
-
-fn is_loaded() -> bool {
-    state().engine.lock().unwrap().is_some()
 }
 
 /// True while a thread is loading the engine.
@@ -71,9 +68,9 @@ pub fn is_loading() -> bool {
     *state().load.0.lock().unwrap() == LoadState::Loading
 }
 
-/// True if the engine is loaded and matches the current settings.
-pub fn is_current() -> bool {
-    is_loaded() && !config_is_stale()
+/// The engine, if it is loaded and matches the current settings.
+pub fn current() -> Option<SharedEngine> {
+    loaded().filter(|_| !config_is_stale())
 }
 
 /// True if the model settings changed since the engine was loaded.
@@ -103,7 +100,7 @@ fn reset_if_stale() {
 }
 
 /// Drops the loaded engine and clears its load state so the next
-/// `ensure_loaded*` call reloads with the current model selection. Waits for
+/// [`ensure_loaded`] reloads with the current model selection. Waits for
 /// an in-flight load to finish first, so a reload can't race a load of the
 /// previous selection. Call from a background thread.
 pub fn reset() {
@@ -118,26 +115,20 @@ pub fn reset() {
     *load = LoadState::Idle;
 }
 
-/// Ensures the engine is loaded; see [`ensure_loaded_from_thread`]. For JNI
-/// entry points that already hold an attached `JNIEnv`.
-pub fn ensure_loaded(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
-    let jvm = Arc::new(env.get_java_vm().map_err(|e| e.to_string())?);
-    let context_ref = env.new_global_ref(context).map_err(|e| e.to_string())?;
-    ensure_loaded_from_thread(&jvm, &context_ref)
-}
-
-/// Ensures the engine is loaded. Safe to call from multiple threads concurrently.
+/// The engine, loaded with the current settings. Safe to call from multiple
+/// threads concurrently.
 ///
 /// - If already loaded, returns immediately.
 /// - If another thread is loading, waits for it to finish.
 /// - If no one is loading, this thread takes ownership of loading.
 /// - If a previous load failed, retries.
 ///
+/// The engine returned is the caller's to use, also when a reload is asked
+/// for right after: looking it up in a second step found none then, and the
+/// dictation was lost.
+///
 /// Reports status via the target's `onStatusUpdate` JNI callback.
-pub fn ensure_loaded_from_thread(
-    jvm: &Arc<jni::JavaVM>,
-    target_ref: &GlobalRef,
-) -> Result<(), String> {
+pub fn ensure_loaded(jvm: &Arc<JavaVM>, target_ref: &GlobalRef) -> Result<SharedEngine, String> {
     let notify = |status: Status, text: &str| {
         if let Ok(mut env) = jvm.attach_current_thread() {
             notify_status(&mut env, target_ref.as_obj(), status, text);
@@ -149,81 +140,67 @@ pub fn ensure_loaded_from_thread(
     }
 
     // Fast path: already loaded
-    if is_loaded() {
+    if let Some(engine) = loaded() {
         notify(Status::Ready, "Ready");
-        return Ok(());
+        return Ok(engine);
     }
 
     let (lock, cvar) = &state().load;
-    let mut state = lock.lock().unwrap();
+    let mut load = lock.lock().unwrap();
+    if *load == LoadState::Loading {
+        // Another thread is loading — wait for it
+        notify(Status::Waiting, "Waiting for model...");
+        while *load == LoadState::Loading {
+            load = cvar.wait(load).unwrap();
+        }
+        if *load == LoadState::Failed {
+            drop(load);
+            let msg = "Model failed to load".to_string();
+            notify(Status::Error, &format!("Error: {}", msg));
+            return Err(msg);
+        }
+    }
 
-    // Re-check under lock
-    if is_loaded() {
+    // Loaded meanwhile. (Not if a reload was asked for right after: then
+    // nobody has loaded it again yet.)
+    if let Some(engine) = loaded() {
+        drop(load);
         notify(Status::Ready, "Ready");
-        return Ok(());
+        return Ok(engine);
     }
 
-    match &*state {
-        LoadState::Loading => {
-            // Another thread is loading — wait for it
-            notify(Status::Waiting, "Waiting for model...");
-            while *state == LoadState::Loading {
-                state = cvar.wait(state).unwrap();
-            }
-            drop(state);
+    // We take ownership of loading (retry on previous failure)
+    *load = LoadState::Loading;
+    drop(load);
 
-            if is_loaded() {
-                notify(Status::Ready, "Ready");
-                Ok(())
-            } else {
-                let msg = "Model failed to load".to_string();
-                notify(Status::Error, &format!("Error: {}", msg));
-                Err(msg)
-            }
+    // A panic must not leave the engine "Loading" forever: every later
+    // request would wait on it and voice input would hang on
+    // "Processing". Turn it into a failed load instead, which the
+    // next request retries.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if let Ok(mut env) = jvm.attach_current_thread() {
+            do_load(&mut env, target_ref.as_obj())
+        } else {
+            Err("Failed to attach JNI thread".to_string())
         }
-        LoadState::Done => {
-            notify(Status::Ready, "Ready");
-            Ok(())
-        }
-        LoadState::Idle | LoadState::Failed(_) => {
-            // We take ownership of loading (retry on previous failure)
-            *state = LoadState::Loading;
-            drop(state);
+    }))
+    .unwrap_or_else(|_| {
+        log::error!("model loading panicked; reporting as error");
+        let msg = "model loading failed unexpectedly, please try again".to_string();
+        notify(Status::Error, &format!("Error: {}", msg));
+        Err(msg)
+    });
 
-            // A panic must not leave the engine "Loading" forever: every later
-            // request would wait on it and voice input would hang on
-            // "Processing". Turn it into a failed load instead, which the
-            // next request retries.
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                if let Ok(mut env) = jvm.attach_current_thread() {
-                    do_load(&mut env, target_ref.as_obj())
-                } else {
-                    Err("Failed to attach JNI thread".to_string())
-                }
-            }))
-            .unwrap_or_else(|_| {
-                log::error!("model loading panicked; reporting as error");
-                let msg = "model loading failed unexpectedly, please try again".to_string();
-                notify(Status::Error, &format!("Error: {}", msg));
-                Err(msg)
-            });
-
-            let mut state = lock.lock().unwrap();
-            match &result {
-                Ok(()) => *state = LoadState::Done,
-                Err(msg) => *state = LoadState::Failed(msg.clone()),
-            }
-            cvar.notify_all();
-            result
-        }
-    }
+    *lock.lock().unwrap() = if result.is_ok() { LoadState::Done } else { LoadState::Failed };
+    cvar.notify_all();
+    result
 }
 
 /// Performs the model load: the selected imported GGUF if any
 /// (falling back to the bundled model on failure), otherwise the bundled
 /// model.
-fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
-    if let Err(msg) = cpu::check_cpu_features() {
+fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<SharedEngine, String> {
+    if let Err(msg) = cpu::check_features() {
         notify_error(env, context, &msg);
         return Err(msg);
     }
@@ -234,9 +211,8 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
         msg
     })?;
     let config = EngineConfig::read(&files_dir);
-    let st = state();
     let language = config::read_language(&files_dir);
-    let threads = config.threads.unwrap_or_else(cpu::performance_core_count);
+    let threads = thread_count(&config);
     let has_builtin = assets::has_builtin_model(env, context);
 
     if let Some(name) = config.active_model.clone() {
@@ -244,10 +220,9 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
         notify_status(env, context, Status::Loading, &format!("Loading model {}...", name));
         match Engine::load(&path, language.clone(), threads) {
             Ok(engine) => {
-                *st.engine.lock().unwrap() = Some(Arc::new(Mutex::new(engine)));
-                *st.loaded_config.lock().unwrap() = Some((files_dir, config));
+                let engine = keep(engine, files_dir, config);
                 notify_status(env, context, Status::Ready, "Ready");
-                return Ok(());
+                return Ok(engine);
             }
             Err(e) => {
                 log::error!("Imported model {} failed to load: {}", path.display(), e);
@@ -287,10 +262,9 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
 
     match Engine::load(&path, language, threads) {
         Ok(engine) => {
-            *st.engine.lock().unwrap() = Some(Arc::new(Mutex::new(engine)));
-            *st.loaded_config.lock().unwrap() = Some((files_dir, config));
+            let engine = keep(engine, files_dir, config);
             notify_status(env, context, Status::Ready, "Ready");
-            Ok(())
+            Ok(engine)
         }
         Err(e) => {
             // Load failed — likely corrupt/incomplete extraction. Invalidate
@@ -303,35 +277,28 @@ fn do_load(env: &mut JNIEnv, context: &JObject) -> Result<(), String> {
     }
 }
 
+/// Keeps a loaded engine for everyone, with the settings it was loaded with.
+fn keep(engine: Engine, files_dir: PathBuf, config: EngineConfig) -> SharedEngine {
+    let engine = Arc::new(Mutex::new(engine));
+    *state().engine.lock().unwrap() = Some(engine.clone());
+    *state().loaded_config.lock().unwrap() = Some((files_dir, config));
+    engine
+}
+
+/// The thread count set in the app, or else what suits this phone's cores.
+fn thread_count(config: &EngineConfig) -> i32 {
+    config.threads.unwrap_or_else(|| {
+        let khz = cpu::core_frequencies();
+        let threads = cpu::inference_threads(&khz);
+        if let Some(fast) = cpu::performance_cores(&khz) {
+            log::info!("cpu clusters {:?} kHz -> {} performance cores -> {} threads", khz, fast, threads);
+        }
+        threads
+    })
+}
+
 /// Loads a model beside the usual engine (transcription A/B's B), with the
-/// current language hint, your words and thread count.
+/// current language hint and thread count.
 pub fn load_other(path: &Path, files_dir: &Path) -> Result<Engine, String> {
-    let threads = EngineConfig::read(files_dir).threads.unwrap_or_else(cpu::performance_core_count);
-    let mut engine = Engine::load(path, config::read_language(files_dir), threads)?;
-    engine.words = WORDS.lock().unwrap().clone();
-    Ok(engine)
-}
-
-/// Gives the loaded engine the current language hint (the language on the
-/// key) and, with `with_words`, your words, right before a transcription.
-/// No reload: both are run options. The benchmark goes without your words,
-/// so its results stay comparable.
-pub fn apply_language(with_words: bool) {
-    let dir = match &*state().loaded_config.lock().unwrap() {
-        Some((dir, _)) => dir.clone(),
-        None => return,
-    };
-    if let Some(engine) = get_engine() {
-        let language = config::read_language(&dir);
-        let mut engine = engine.lock().unwrap_or_else(|p| p.into_inner());
-        engine.set_language(language);
-        engine.words = if with_words { WORDS.lock().unwrap().clone() } else { Vec::new() };
-    }
-}
-
-/// Gives a model beside the usual engine the current language hint and your words.
-pub fn apply_language_to(engine: &Arc<Mutex<Engine>>, files_dir: &Path) {
-    let mut e = engine.lock().unwrap_or_else(|p| p.into_inner());
-    e.set_language(config::read_language(files_dir));
-    e.words = WORDS.lock().unwrap().clone();
+    Engine::load(path, config::read_language(files_dir), thread_count(&EngineConfig::read(files_dir)))
 }
