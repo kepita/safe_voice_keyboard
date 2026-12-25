@@ -271,6 +271,16 @@ final class LlmEngine {
     }
 
     /**
+     * Uses {@code name}, a model just imported, from now on. The one loaded
+     * goes first: it may be an earlier file of the same name.
+     */
+    static void use(Context context, String name) {
+        unload();
+        LlmStore.setSelected(context, name);
+        warmUp(context);
+    }
+
+    /**
      * Loads the selected language model in the background, so a clean-up
      * doesn't wait for it: called when the keyboard opens, when a recording
      * starts, and right after the

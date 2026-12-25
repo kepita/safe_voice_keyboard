@@ -9,11 +9,8 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -42,7 +39,6 @@ import java.util.List;
  */
 public class ModelsActivity extends AppCompatActivity {
     private static final String TAG = "ModelsActivity";
-    /** Keep this much free space beyond the model file itself. */
 
     static {
         try {
@@ -107,10 +103,6 @@ public class ModelsActivity extends AppCompatActivity {
 
     private LinearLayout modelList;
     private TextView statusText;
-    private View importArea;
-    private ProgressBar importBar;
-    private TextView importText;
-    private Button importButton;
     private Button benchButton;
     private TextView benchResultText;
     private boolean benchRunning;
@@ -122,17 +114,16 @@ public class ModelsActivity extends AppCompatActivity {
 
         modelList = findViewById(R.id.model_list);
         statusText = findViewById(R.id.txt_model_status);
-        importArea = findViewById(R.id.import_area);
-        importBar = findViewById(R.id.import_progress);
-        importText = findViewById(R.id.txt_import);
-        importButton = findViewById(R.id.btn_import);
-
-        importButton.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            pickModel.launch(intent);
-        });
+        new ImportArea(this, ModelImporter.Kind.SPEECH, R.id.btn_import, R.id.import_area, R.id.import_progress,
+                R.id.txt_import, R.string.models_import_bad_body) {
+            @Override
+            void onImported(String name) {
+                // Languages on automatic take it if it is the best for them.
+                reloadIfChanged(ModelStore.activeModel(ModelsActivity.this));
+                refreshList();
+                askLanguagesForImport(name);
+            }
+        };
 
         findViewById(R.id.btn_model_links).setOnClickListener(v -> showLinksDialog());
         findViewById(R.id.btn_download_recommended).setOnClickListener(v ->
@@ -216,9 +207,10 @@ public class ModelsActivity extends AppCompatActivity {
     /**
      * Right after an import: which of your languages it is for (those it may
      * write; ticked where it is now the automatic choice). Skipped when no
-     * language of yours could use it.
+     * language of yours could use it, or when this screen was left.
      */
     private void askLanguagesForImport(String name) {
+        if (ModelImporter.isGone(this)) return;
         Languages.State state = Languages.get(this);
         List<String> codes = new ArrayList<>();
         for (String code : state.languages) {
@@ -369,124 +361,6 @@ public class ModelsActivity extends AppCompatActivity {
         } catch (android.content.ActivityNotFoundException e) {
             snackbar(getString(R.string.models_no_browser));
         }
-    }
-
-    // --- Import ------------------------------------------------------------
-
-    /** The system file picker for a .gguf model (see the import button). */
-    private final ActivityResultLauncher<Intent> pickModel = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> onModelPicked(result.getResultCode(), result.getData()));
-
-    private void onModelPicked(int resultCode, Intent data) {
-        if (resultCode != RESULT_OK || data == null) return;
-        Uri uri = data.getData();
-        if (uri == null) return;
-
-        // The display name comes from whichever app provides the file: keep
-        // only its last path component so a name like "../x.gguf" can't
-        // place the copy outside the models folder.
-        String name = ModelImporter.name(this, uri);
-        long size = ModelImporter.size(this, uri);
-
-        if (name == null || !ModelStore.isGguf(name)) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.models_import_bad_title)
-                    .setMessage(R.string.models_import_bad_body)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
-            return;
-        }
-        if (!ModelImporter.hasRoom(this, size)) {
-            snackbar(getString(R.string.models_import_no_space));
-            return;
-        }
-
-        importModel(uri, name, size);
-    }
-
-    private void importModel(Uri uri, String name, long size) {
-        importButton.setEnabled(false);
-        importArea.setVisibility(View.VISIBLE);
-        importBar.setIndeterminate(size <= 0);
-        importBar.setMax(100);
-        importBar.setProgress(0);
-        importText.setText(getString(R.string.models_importing, name));
-
-        // The copy must land directly inside the models folder.
-        File dest = ModelImporter.destination(this, name);
-        if (dest == null) {
-            importButton.setEnabled(true);
-            importArea.setVisibility(View.GONE);
-            snackbar(getString(R.string.models_import_failed));
-            return;
-        }
-        File tmp = new File(dest.getParentFile(), name + ".part");
-
-        new Thread(() -> {
-            // SHA-256 while copying, to check the file against the published one.
-            String hash = ModelImporter.copy(this, uri, tmp, size,
-                    pct -> runOnUiThread(() -> importBar.setProgress(pct)));
-            boolean copied = hash != null;
-            String sha256 = hash;
-            runOnUiThread(() -> {
-                importButton.setEnabled(true);
-                importArea.setVisibility(View.GONE);
-                if (!copied) {
-                    tmp.delete();
-                    snackbar(getString(R.string.models_import_failed));
-                    return;
-                }
-                KnownModels.Known known = KnownModels.find(name);
-                if (known != null && !known.matches(tmp.length(), sha256)) {
-                    confirmChecksumMismatch(this, name,
-                            () -> installImport(tmp, dest, name, false),
-                            tmp::delete);
-                } else {
-                    installImport(tmp, dest, name, known != null);
-                }
-            });
-        }, "model-import").start();
-    }
-
-    /** Moves a finished import into place, then asks which of your languages it is for. */
-    private void installImport(File tmp, File dest, String name, boolean verified) {
-        if (!tmp.renameTo(dest)) {
-            tmp.delete();
-            snackbar(getString(R.string.models_import_failed));
-            return;
-        }
-        snackbar(getString(verified ? R.string.models_import_verified
-                : R.string.models_import_done, name));
-        String before = ModelStore.activeModel(this);
-        // Languages on automatic take it if it is the best for them.
-        reloadIfChanged(before);
-        refreshList();
-        askLanguagesForImport(name);
-    }
-
-    /**
-     * An imported file named like a listed model isn't identical to the
-     * published one: most likely a download that broke off or got damaged.
-     * Deleting it is the default; it can be kept anyway.
-     */
-    static void confirmChecksumMismatch(android.app.Activity activity, String name,
-                                        Runnable keep, Runnable delete) {
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.models_checksum_bad_title)
-                .setMessage(activity.getString(R.string.models_checksum_bad_body, name))
-                .setPositiveButton(R.string.clipboard_delete, (d, w) -> delete.run())
-                .setNegativeButton(R.string.models_checksum_keep, (d, w) -> keep.run())
-                .setOnCancelListener(d -> delete.run())
-                .show();
-    }
-
-    /** The bare file name, or null if it is empty or a hidden/dot name. */
-    static String safeFileName(String name) {
-        if (name == null) return null;
-        String base = new File(name.replace('\\', '/')).getName().trim();
-        if (base.isEmpty() || base.startsWith(".")) return null;
-        return base;
     }
 
     // --- Benchmark ----------------------------------------------------------
