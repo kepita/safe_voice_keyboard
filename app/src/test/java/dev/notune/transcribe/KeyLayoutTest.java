@@ -26,14 +26,14 @@ public class KeyLayoutTest {
 
     @Test
     public void theBoardsRows() {
-        String[][] qwertz = BigKeysView.letterBoard(KeyLayout.QWERTZ);
+        String[][] qwertz = KeyboardLayouts.letterBoard(KeyLayout.QWERTZ);
         assertEquals("z", qwertz[0][5]);
         assertEquals("y", qwertz[2][1]);
         assertTrue(qwertz[2][0].startsWith("{shift}"));
         assertTrue(qwertz[2][qwertz[2].length - 1].startsWith("{back}"));
-        String[][] azerty = BigKeysView.letterBoard(KeyLayout.AZERTY);
+        String[][] azerty = KeyboardLayouts.letterBoard(KeyLayout.AZERTY);
         assertArrayEquals(new String[] {"q", "s", "d", "f", "g", "h", "j", "k", "l", "m"}, azerty[1]);
-        assertEquals(10, BigKeysView.letterBoard(KeyLayout.QWERTY)[0].length);
+        assertEquals(10, KeyboardLayouts.letterBoard(KeyLayout.QWERTY)[0].length);
     }
 
     @Test
