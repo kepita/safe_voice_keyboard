@@ -64,6 +64,24 @@ public class FieldKindTest {
         assertEquals("capitals suggests letters", traits(field(TEXT | CAPS, EditorInfo.IME_ACTION_SEARCH)));
     }
 
+    /** "text · auto-correct · Done · 0x8001": what any one-line field may say. */
+    @Test
+    public void nordPasssFilterOpensOnLetters() {
+        int plain = TEXT | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+        EditorInfo filter = field(plain, EditorInfo.IME_ACTION_DONE);
+        assertEquals(0x8001, filter.inputType);
+        filter.packageName = "com.nordpass.android.app.password.manager";
+        assertEquals("suggests letters", traits(filter));
+        // Its secure notes are spoken.
+        filter.inputType = plain | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+        assertEquals("capitals suggests ", traits(filter));
+        // Elsewhere it may be anything: a name, a title, something for a list.
+        EditorInfo other = field(plain, EditorInfo.IME_ACTION_DONE);
+        assertEquals("capitals suggests ", traits(other));
+        other.packageName = "com.example.lists";
+        assertEquals("capitals suggests ", traits(other));
+    }
+
     @Test
     public void aWebAddressSuggestsWordsButGetsBareMarks() {
         EditorInfo chrome = field(TEXT | InputType.TYPE_TEXT_VARIATION_URI, EditorInfo.IME_ACTION_GO);

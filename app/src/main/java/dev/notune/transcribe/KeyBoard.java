@@ -97,6 +97,11 @@ final class KeyBoard extends View {
     private String[] accents;
     private RectF[] accentRects;
     private int accent = -1;
+    /** The first option was lit when they opened: lifting without sliding types it. */
+    private boolean accentLit;
+    /** The held key's sides. */
+    private float heldLeft;
+    private float heldRight;
     private boolean typedOnPress;
     private final float aim;
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -400,24 +405,55 @@ final class KeyBoard extends View {
     /** The held key's options {@code opts} in a row over it, {@code lit} lit (-1: none). */
     private void openOptions(String[] opts, int lit) {
         RectF key = rects[pressedRow][pressedKey];
-        // A key's width each, narrower when that wouldn't fit (the wide .com key's endings).
-        float cw = Math.min(key.width(), getWidth() / (float) opts.length);
+        float cw = optionWidth(key.left, key.right, getWidth(), opts.length);
         float ch = key.height();
-        float total = cw * opts.length;
         float top = Math.max(0, key.top - ch);
-        // The first option right over the held key, so lifting without
-        // sliding types it; the others run away from the nearer edge.
-        boolean rightwards = key.left + total <= getWidth();
+        float[] lefts = optionLefts(key.left, key.right, getWidth(), opts.length, cw);
         accentRects = new RectF[opts.length];
         for (int i = 0; i < opts.length; i++) {
-            float left = rightwards ? key.left + i * cw : Math.max(0, key.right - (i + 1) * cw);
-            accentRects[i] = new RectF(left, top, left + cw, top + ch);
+            accentRects[i] = new RectF(lefts[i], top, lefts[i] + cw, top + ch);
         }
         accents = opts;
         accent = lit;
+        accentLit = lit == 0;
+        heldLeft = key.left;
+        heldRight = key.right;
         // A buzz says the accents are there.
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         invalidate();
+    }
+
+    /**
+     * How wide each of a held key's {@code n} options is: as the key, or
+     * narrower when they wouldn't fit on the board (the wide .com key's
+     * endings). A little narrower too if that keeps them all on their side of
+     * the key, each where it is known to be (the full stop's marks).
+     */
+    static float optionWidth(float keyLeft, float keyRight, float width, int n) {
+        float w = Math.min(keyRight - keyLeft, width / n);
+        float snug = keyRight / n;
+        return keyLeft + n * w > width && snug < w && snug > w * 0.9f ? snug : w;
+    }
+
+    /**
+     * Where a held key's {@code n} options go in the row over it, each
+     * {@code cw} wide: the first over the key, the others away from the
+     * nearer edge of the board. Those that don't fit on that side go on past
+     * the key's other side, and the row moves over if it must.
+     */
+    static float[] optionLefts(float keyLeft, float keyRight, float width, int n, float cw) {
+        boolean rightwards = keyLeft + n * cw <= width;
+        float first = rightwards ? keyLeft : keyRight - cw;
+        // The first one, and those beside it on the usual side.
+        int beside = rightwards ? n : Math.max(1, Math.min(n, (int) (keyRight / cw + 0.0001f)));
+        float end = first + (n - beside + 1) * cw;
+        float shift = rightwards ? 0 : Math.min(0, width - end);
+        float[] lefts = new float[n];
+        for (int i = 0; i < n; i++) {
+            float steps = rightwards ? i : i < beside ? -i : i - beside + 1;
+            lefts[i] = first + steps * cw + shift;
+        }
+        return lefts;
     }
 
     private void openSettings() {
@@ -443,6 +479,8 @@ final class KeyBoard extends View {
         RectF first = accentRects[0];
         // Anywhere from the row's top to the bottom of the held key counts.
         if (y < first.top - first.height() || y > first.bottom + first.height() * 1.5f) return -1;
+        // Still on the held key itself: its first option, also where narrower ones share its place.
+        if (accentLit && y > first.bottom && x >= heldLeft && x < heldRight) return 0;
         for (int i = 0; i < accentRects.length; i++) {
             if (x >= accentRects[i].left && x < accentRects[i].right) return i;
         }
