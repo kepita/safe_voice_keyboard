@@ -65,6 +65,30 @@ public class OnboardingTest {
         assertEquals(Onboarding.steps(false), Onboarding.steps(false, false, false));
     }
 
+    /** The screen made anew (the phone was turned) stays on its step, whatever the choices made of the steps. */
+    @Test
+    public void carryingOnAtTheSameStep() {
+        for (int k = 0; k < 8; k++) {
+            List<Onboarding.Step> steps = Onboarding.steps((k & 1) != 0, (k & 2) != 0, (k & 4) != 0);
+            for (int i = 0; i < steps.size(); i++) assertEquals(i, Onboarding.carryOn(steps, steps.get(i)));
+        }
+        // The speech model came in at the import step: with nothing left to pick, on to the first dictation.
+        List<Onboarding.Step> done = Onboarding.steps(true, true, false);
+        assertEquals(Onboarding.Step.TRY, done.get(Onboarding.carryOn(done, Onboarding.Step.IMPORT)));
+        // The language model's file is still to come: the import step stays.
+        List<Onboarding.Step> half = Onboarding.steps(true, true, true);
+        assertEquals(Onboarding.Step.IMPORT, half.get(Onboarding.carryOn(half, Onboarding.Step.IMPORT)));
+    }
+
+    /** {@link Onboarding#carryOn} goes by it. */
+    @Test
+    public void theStepsAreListedInTheOrderTheyCome() {
+        for (int k = 0; k < 8; k++) {
+            List<Onboarding.Step> steps = Onboarding.steps((k & 1) != 0, (k & 2) != 0, (k & 4) != 0);
+            for (int i = 1; i < steps.size(); i++) assertTrue(steps.get(i).compareTo(steps.get(i - 1)) > 0);
+        }
+    }
+
     @Test
     public void aSpeechModelIsNotALanguageModel() {
         assertTrue(Onboarding.looksLikeSpeechModel("parakeet-ultra-Q8_0.gguf"));

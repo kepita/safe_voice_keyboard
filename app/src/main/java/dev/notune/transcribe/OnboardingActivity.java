@@ -61,11 +61,11 @@ public class OnboardingActivity extends AppCompatActivity {
         pages.put(Onboarding.Step.DONE, new OnboardingDone(this, state));
         steps = state.steps();
         if (saved != null) {
-            List<Onboarding.Step> before = steps;
             state.load(saved);
             for (OnboardingPage page : pages.values()) page.load(saved);
             steps = state.steps();
-            index = Math.max(0, steps.indexOf(before.get(Math.min(saved.getInt("index"), before.size() - 1))));
+            index = Onboarding.carryOn(steps, Onboarding.Step.valueOf(
+                    saved.getString("step", Onboarding.Step.WELCOME.name())));
         } else if (getIntent().getBooleanExtra(EXTRA_RESTORED, false)) {
             restore.restored();
             index = steps.indexOf(Onboarding.Step.RESTORE);
@@ -91,7 +91,7 @@ public class OnboardingActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putInt("index", index);
+        out.putString("step", step().name());
         state.save(out);
         for (OnboardingPage page : pages.values()) page.save(out);
     }
