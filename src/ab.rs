@@ -15,7 +15,8 @@ use jni::objects::JObject;
 use jni::JNIEnv;
 use once_cell::sync::Lazy;
 
-use crate::engine::{self, Engine};
+use crate::engine::SharedEngine;
+use crate::loader;
 
 const AB_FILE: &str = "ab_transcribe";
 
@@ -26,7 +27,7 @@ pub fn config(files_dir: &Path) -> Option<B> {
 }
 
 /// B's own engine while it is another model: its file (None = bundled) and the engine.
-static B_ENGINE: Lazy<Mutex<Option<(Option<String>, Arc<Mutex<Engine>>)>>> = Lazy::new(|| Mutex::new(None));
+static B_ENGINE: Lazy<Mutex<Option<(Option<String>, SharedEngine)>>> = Lazy::new(|| Mutex::new(None));
 
 /// Frees B's model (the test is off, or B changed).
 pub fn release() {
@@ -37,7 +38,7 @@ pub fn release() {
 
 /// B's engine for `model`, loading it if needed (kept loaded for the next dictations).
 pub fn engine_for(env: &mut JNIEnv, context: &JObject, files_dir: &Path, model: &Option<String>)
-    -> Result<Arc<Mutex<Engine>>, String> {
+    -> Result<SharedEngine, String> {
     {
         let held = B_ENGINE.lock().unwrap();
         if let Some((name, e)) = &*held {
@@ -52,7 +53,7 @@ pub fn engine_for(env: &mut JNIEnv, context: &JObject, files_dir: &Path, model: 
         None => crate::assets::extract_builtin_model(env, context).map_err(|e| e.to_string())?,
     };
     let started = std::time::Instant::now();
-    let e = Arc::new(Mutex::new(engine::load_other(&path, files_dir)?));
+    let e = Arc::new(Mutex::new(loader::load_other(&path, files_dir)?));
     log::info!("transcription A/B: B's model loaded in {:.1}s", started.elapsed().as_secs_f64());
     *B_ENGINE.lock().unwrap() = Some((model.clone(), e.clone()));
     Ok(e)

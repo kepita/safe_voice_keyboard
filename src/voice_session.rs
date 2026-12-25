@@ -4,7 +4,9 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use jni::objects::{GlobalRef, JObject};
 use jni::JNIEnv;
 
-use crate::engine::{self, notify_error, notify_status};
+use crate::callbacks::{notify_ab, notify_error, notify_level, notify_status, notify_text};
+use crate::engine;
+use crate::loader;
 use crate::status::Status;
 
 pub struct SendStream(#[allow(dead_code)] pub cpal::Stream);
@@ -30,13 +32,13 @@ pub struct VoiceSessionState {
 /// which the keyboard shows as busy in the middle of the recording.
 fn preload(state: &VoiceSessionState) {
     preload_b(state);
-    if engine::is_current() || engine::is_loading() {
+    if loader::current().is_some() || loader::is_loading() {
         return;
     }
     let jvm = state.jvm.clone();
     let target_ref = state.target_ref.clone();
     std::thread::spawn(move || {
-        let _ = engine::ensure_loaded_from_thread(&jvm, &target_ref);
+        let _ = loader::ensure_loaded(&jvm, &target_ref);
     });
 }
 
@@ -61,26 +63,9 @@ fn preload_b(state: &VoiceSessionState) {
     });
 }
 
-fn notify_level(env: &mut JNIEnv, obj: &JObject, level: f32) {
-    let _ = env.call_method(obj, "onAudioLevel", "(F)V", &[level.into()]);
-}
-
-fn notify_text(env: &mut JNIEnv, obj: &JObject, text: &str) {
-    if let Ok(jtxt) = env.new_string(text) {
-        let _ = env.call_method(
-            obj,
-            "onTextTranscribed",
-            "(Ljava/lang/String;)V",
-            &[(&jtxt).into()],
-        );
-    }
-}
-
 /// Sets up a session and loads the model in the background.
 pub fn init_session(env: JNIEnv, target: JObject) -> VoiceSessionState {
-    android_logger::init_once(
-        android_logger::Config::default().with_max_level(log::LevelFilter::Info),
-    );
+    crate::init_logging();
 
     let vm = env.get_java_vm().expect("Failed to get JavaVM");
     let vm_arc = Arc::new(vm);
@@ -217,48 +202,49 @@ pub fn stop_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {
 
         // Wait for the engine if it is still loading, or reload it if the
         // model settings changed since it was loaded.
-        if !engine::is_current() {
-            if let Err(_) = engine::ensure_loaded(&mut env, obj) {
-                return;
-            }
+        let engine = match loader::current() {
+            Some(engine) => engine,
+            None => match loader::ensure_loaded(&jvm, &target_ref) {
+                Ok(engine) => engine,
+                // It has said so.
+                Err(_) => return,
+            },
+        };
+
+        let files_dir = crate::assets::files_dir(&mut env, obj).ok();
+        if let Some(dir) = &files_dir {
+            engine::apply_language(&engine, dir, true);
         }
+        // Developer mode's transcription A/B: B as well, on the same audio.
+        let ab = files_dir.as_deref().and_then(crate::ab::config);
+        if ab.is_none() {
+            // Off: B's model, if one was kept, goes.
+            crate::ab::release();
+        }
+        // B gets the same recording after A (a copy only while the test is on).
+        let for_b = if ab.is_some() { Some(buffer.clone()) } else { None };
+        let started = std::time::Instant::now();
+        let res = engine::transcribe_speech(&engine, buffer, lead.as_ref());
+        let secs_a = started.elapsed().as_secs_f32();
 
-        if let Some(eng_arc) = engine::get_engine() {
-            engine::apply_language(true);
-            // Developer mode's transcription A/B: B as well, on the same audio.
-            let files_dir = crate::assets::files_dir(&mut env, obj).ok();
-            let ab = files_dir.as_deref().and_then(crate::ab::config);
-            if ab.is_none() {
-                // Off: B's model, if one was kept, goes.
-                crate::ab::release();
+        match (res, ab) {
+            (Ok(text), None) => {
+                notify_status(&mut env, obj, Status::Ready, "Ready");
+                notify_text(&mut env, obj, &text);
             }
-            // B gets the same recording after A (a copy only while the test is on).
-            let for_b = if ab.is_some() { Some(buffer.clone()) } else { None };
-            let started = std::time::Instant::now();
-            let res = engine::transcribe_speech(&eng_arc, buffer, lead.as_ref());
-            let secs_a = started.elapsed().as_secs_f32();
-
-            match (res, ab) {
-                (Ok(text), None) => {
-                    notify_status(&mut env, obj, Status::Ready, "Ready");
-                    notify_text(&mut env, obj, &text);
+            (Err(e), None) => notify_error(&mut env, obj, &e),
+            (res_a, Some(b)) => {
+                notify_status(&mut env, obj, Status::Ready, "Ready");
+                let text_a = res_a.as_deref().unwrap_or("");
+                if !notify_ab(&mut env, obj, 0, text_a, if res_a.is_ok() { secs_a } else { f32::NAN }) {
+                    // No A/B on this screen (or this build): A's text goes in as usual.
+                    notify_text(&mut env, obj, text_a);
+                    return;
                 }
-                (Err(e), None) => notify_error(&mut env, obj, &e),
-                (res_a, Some(b)) => {
-                    notify_status(&mut env, obj, Status::Ready, "Ready");
-                    let text_a = res_a.as_deref().unwrap_or("");
-                    if !notify_ab(&mut env, obj, 0, text_a, if res_a.is_ok() { secs_a } else { f32::NAN }) {
-                        // No A/B on this screen (or this build): A's text goes in as usual.
-                        notify_text(&mut env, obj, text_a);
-                        return;
-                    }
-                    let (text_b, secs_b) = transcribe_b(&mut env, obj, files_dir.as_deref(), &eng_arc, &b,
-                        for_b.unwrap_or_default(), lead.as_ref());
-                    notify_ab(&mut env, obj, 1, &text_b, secs_b);
-                }
+                let (text_b, secs_b) = transcribe_b(&mut env, obj, files_dir.as_deref(), &engine, &b,
+                    for_b.unwrap_or_default(), lead.as_ref());
+                notify_ab(&mut env, obj, 1, &text_b, secs_b);
             }
-        } else {
-            notify_error(&mut env, obj, "model not loaded");
         }
     });
 }
@@ -269,7 +255,7 @@ fn transcribe_b(
     env: &mut JNIEnv,
     obj: &JObject,
     files_dir: Option<&std::path::Path>,
-    a: &Arc<Mutex<engine::Engine>>,
+    a: &engine::SharedEngine,
     b: &crate::ab::B,
     buffer: Vec<f32>,
     lead: Option<&crate::lead::LeadPhrase>,
@@ -282,7 +268,7 @@ fn transcribe_b(
             let Some(dir) = files_dir else { return (String::new(), f32::NAN) };
             match crate::ab::engine_for(env, obj, dir, model) {
                 Ok(e) => {
-                    engine::apply_language_to(&e, dir);
+                    engine::apply_language(&e, dir, true);
                     (e, lead, true)
                 }
                 Err(err) => {
@@ -306,21 +292,6 @@ fn transcribe_b(
             (String::new(), f32::NAN)
         }
     }
-}
-
-/// One side of transcription A/B: `which` 0 for A, 1 for B, its text and
-/// time (NaN: failed). False when the keyboard didn't take it.
-fn notify_ab(env: &mut JNIEnv, obj: &JObject, which: i32, text: &str, secs: f32) -> bool {
-    let Ok(jtxt) = env.new_string(text) else { return false };
-    let ok = env
-        .call_method(obj, "onAbTranscribed", "(ILjava/lang/String;F)V", &[which.into(), (&jtxt).into(), secs.into()])
-        .is_ok();
-    if !ok {
-        // A Java exception left pending would break the next call.
-        let _ = env.exception_clear();
-        log::warn!("transcription A/B: the keyboard didn't take side {}", which);
-    }
-    ok
 }
 
 pub fn cancel_recording(mut env: JNIEnv, state: &mut VoiceSessionState) {

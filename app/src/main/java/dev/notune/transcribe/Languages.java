@@ -30,7 +30,7 @@ import java.util.Set;
  * <p>Kept in {@code languages.properties} in the app's files: the language
  * codes only, never anything you write. The speech engine reads the key's
  * model and hint from the {@code active_model} and {@code model_language}
- * files, which {@link #apply} writes (see src/engine.rs).
+ * files, which {@link #apply} writes (see src/config.rs).
  */
 final class Languages {
     private static final String TAG = "Languages";
