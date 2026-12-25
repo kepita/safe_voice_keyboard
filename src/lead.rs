@@ -16,10 +16,12 @@ pub struct LeadPhrase {
 }
 
 impl LeadPhrase {
-    /// The phrase, the gap, then the recording.
-    pub fn before(&self, speech: &[f32]) -> Vec<f32> {
+    /// The phrase, the gap, then the recording. `gain` makes the phrase as
+    /// loud as the voice in it: after a louder phrase, the model takes a quiet
+    /// voice for background noise and writes only the phrase.
+    pub fn before(&self, speech: &[f32], gain: f32) -> Vec<f32> {
         let mut out = Vec::with_capacity(self.samples.len() + GAP_SAMPLES + speech.len());
-        out.extend_from_slice(&self.samples);
+        out.extend(self.samples.iter().map(|s| (s * gain).clamp(-1.0, 1.0)));
         out.resize(self.samples.len() + GAP_SAMPLES, 0.0);
         out.extend_from_slice(speech);
         out
@@ -130,6 +132,16 @@ mod tests {
     use super::*;
 
     const EN: &str = "This is a message in English.";
+
+    #[test]
+    fn the_phrase_at_the_voices_loudness() {
+        let lead = LeadPhrase { samples: vec![0.5, -0.5], text: EN.to_string() };
+        let audio = lead.before(&[0.01, 0.02], 0.1);
+        assert_eq!(audio.len(), 2 + GAP_SAMPLES + 2);
+        assert_eq!(&audio[..3], &[0.05, -0.05, 0.0]);
+        assert_eq!(&audio[audio.len() - 2..], &[0.01, 0.02], "the voice stays as it is");
+        assert_eq!(&lead.before(&[], 4.0)[..2], &[1.0, -1.0]);
+    }
 
     #[test]
     fn by_timings_when_the_letters_dont_fit() {

@@ -2,13 +2,16 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.31.0 – 2026-12-25
+## 0.31.1 – 2026-12-25
+_Builds 0.31.0 to 0.31.1._
+
 - On the Speak screen, tap a word of your text to select it, then another one: everything from the first to the second is selected, in either direction. What you say next takes its place; Edit, Fix and Delete work on it too. Another word still moves the end, a tap inside the selection keeps only that word, once more puts the cursor there, and a tap after the text puts the cursor at its end. On by default: *Tap a word to select it* in Settings › Speak screen.
 - The Speak key says what your words will replace (*replaces “Monday at six”*), whatever selected it, and the quick replies make room meanwhile, so none takes its place by mistake.
 - Speaking over selected words leaves no two spaces, no space before a full stop, and no full stop in the middle of the text. A name keeps its capital there (*Monday* → *Tuesday*, but *tomorrow*). A dictation put in before a space doesn't add a second one either.
 - Delete on the Speak screen takes one of the two spaces around the selected words with them.
 - Metrics: speaking over selected words counts as a correction of what was there, as deleting them does.
 - The Speak key no longer says "The @ is missing" in the field after an e-mail address.
+- The phrase before short dictations was still left out, or of no use, in many of them, mostly when you say a word or two again: when you speak more softly than the phrase (Parakeet Ultra then wrote only the phrase, and the dictation was done again without it), and when you wait a few seconds before tapping stop (the tap was heard as speech, which made the dictation longer than 4 seconds). The phrase is now played to the model as loud as your voice, the tap doesn't count, and if nothing comes after the phrase, a second try with more room around your words comes before going without.
 
 ## 0.30.19 – 2026-12-25
 _Builds 0.30.0 to 0.30.19. The last release was 0.24.5: also new since then is all of [0.25 to 0.29](https://github.com/kepita/safe_voice_keyboard/blob/main/CHANGELOG.md#0290--2026-12-22), such as word suggestions in more apps and in the middle of a sentence._

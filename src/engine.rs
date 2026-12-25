@@ -271,6 +271,9 @@ pub fn apply_language(engine: &SharedEngine, files_dir: &Path, with_words: bool)
 const LEAD_MAX_SAMPLES: usize = 4 * 16_000;
 /// Room kept around the speech when the lead phrase goes before it.
 const LEAD_MARGIN: usize = 16_000 * 3 / 10;
+/// The same for a second try, when the model wrote nothing after the phrase:
+/// with more room it hears some of the words it skipped.
+const LEAD_MARGIN_AGAIN: usize = 16_000 * 8 / 10;
 
 /// [`transcribe_guarded`] for a recording: long quiet stretches before and
 /// after the speech are left out (see [`crate::endpoint::speech_range`]).
@@ -299,9 +302,10 @@ pub fn transcribe_speech(
     };
     // Only for a model that ignores the language hint, and only for a short
     // dictation: the speech itself, not the quiet kept around it, counts.
-    let needs_lead = engine.lock().map(|e| e.needs_lead()).unwrap_or(false);
+    let needs_lead = engine.lock().unwrap_or_else(|p| p.into_inner()).needs_lead();
     if let Some(lead) = lead.filter(|_| needs_lead) {
-        if let Some(around) = crate::endpoint::short_speech(&samples, LEAD_MAX_SAMPLES, LEAD_MARGIN) {
+        for margin in [LEAD_MARGIN, LEAD_MARGIN_AGAIN] {
+            let Some(around) = crate::endpoint::short_speech(&samples, LEAD_MAX_SAMPLES, margin) else { break };
             log::info!("lead phrase: {:.1}s of speech", around.len() as f64 / 16_000.0);
             if let Some(text) = transcribe_led(engine, &samples[around], lead) {
                 return Ok(text);
@@ -320,7 +324,7 @@ fn transcribe_led(
     speech: &[f32],
     lead: &crate::lead::LeadPhrase,
 ) -> Option<String> {
-    let audio = lead.before(speech);
+    let audio = lead.before(speech, crate::endpoint::gain_to_match(&lead.samples, speech));
     let started = std::time::Instant::now();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut guard = engine.lock().unwrap_or_else(|poisoned| poisoned.into_inner());

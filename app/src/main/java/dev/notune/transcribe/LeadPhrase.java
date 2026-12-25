@@ -84,7 +84,8 @@ final class LeadPhrase {
         } catch (IOException e) {
             Log.w(TAG, "No lead phrase for " + language, e);
         }
-        loaded.put(language, out);
+        // A read that failed isn't remembered: the next dictation tries again.
+        if (out != null) loaded.put(language, out);
         return out;
     }
 
