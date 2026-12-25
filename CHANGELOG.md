@@ -3,45 +3,53 @@
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
 ## 0.30.19 – 2026-12-25
-_Builds 0.30.0 to 0.30.19._
+_Builds 0.30.0 to 0.30.19. The last release was 0.24.5: also new since then is all of [0.25 to 0.29](https://github.com/kepita/safe_voice_keyboard/blob/main/CHANGELOG.md#0290--2026-12-22), such as word suggestions in more apps and in the middle of a sentence._
+
+**A guided first start**
+
 - First start: one step per screen, in big type, with Back and a progress bar: what the app is, your languages (the phone's first; each with its letters), the microphone, switching the keyboard on and choosing it (each step comes back to the app), a first dictation with the real keyboard, and three tips. Shown on a fresh install only; *Set up later* skips it.
 - Without a built-in model (F-Droid, test builds): the first start recommends a speech model for your languages, Best version first (Parakeet Ultra Best, 740 MB, for European languages; Parakeet Unified EN Best for English alone; SenseVoice or Whisper beyond), with the others a tap away. Your browser downloads it while you do the microphone and keyboard steps; then you pick the file, and the app copies it and checks it against the published one.
-- The models screen's *Download recommended model* now gets Parakeet Ultra Best (740 MB) instead of Light (486 MB).
 - First start: right after the welcome, "Used Safe Voice Keyboard before?": *I'm new here*, or *Bring back my backup*, which shows what the backup holds (when it was made, your languages, My words, Never write, learned words, settings) before changing anything, restores it, and carries on with the steps a backup can't do. A file that isn't a backup changes nothing. Whether the first start is done is no longer in backups, so a new phone always gets its own.
 - First start: an optional step for Auto Fix and voice edit, right after the speech model: what the two keys do, with examples, and the language model recommended for this phone's memory (Gemma 4 E2B from 8 GB, Qwen3.5 2B below; the other one a tap away). Your browser downloads it during the microphone and keyboard steps, and you pick its file at the import step (or add it later). *Try it* and the tips then mention the ✨ and voice edit keys.
+- The first start stays on its step when the phone is turned, or when Android closed the app meanwhile. Near the end, with a model just added, it could jump ahead and skip the first dictation.
+
+**Better**
+
+- The models screen's *Download recommended model* now gets Parakeet Ultra Best (740 MB) instead of Light (486 MB).
 - Language model › Where to get models: the model for this phone's memory comes first, marked *Recommended for this phone (8 GB of memory)*.
 - Language model › Test: the load time no longer says 0 s after a long wait. Opening the page (or the keyboard, to type in the Test box) loads the model in the background; a test tapped meanwhile waited for that load, which wasn't counted. It now counts as loading.
 - The phrase before short dictations is used whenever the speech itself is short: "How are you?" between two pauses of a few seconds made a recording of about 6 s, over the 4 s limit, so the phrase was left out and Parakeet Ultra could write it in another alphabet ("Хаю"). The 4 s now count from the first word to the last, and the phrase is followed by the speech with 0.3 s around it, not seconds of quiet.
-- Nothing new to see in 0.30.5: every build now runs the Rust tests too (`tools/rust-tests.sh`), and the language model's token and text functions have a file of their own, so their tests run without llama.cpp.
-- Nothing new to see in 0.30.6 either: unused code removed, and comments that described another method or an earlier version put right.
-- Nor in 0.30.7: the keyboard's rules on text (sentence capitals, the final full stop), kinds of fields and layouts have classes of their own, with tests for what each kind of field gets.
-- Nor in 0.30.8: the settings' names and defaults are in one place, read and written one way. Yours stay as they are, and so do backups.
-- Nor in 0.30.9: the speech engine tells the keyboard what it is doing with a code, where the keyboard looked for words such as "Waiting" in its messages (while it loaded, an imported model with such a word in its file name made the Speak key look busy).
-- Nor in 0.30.10: every change the keyboard makes to a text goes through one place, which keeps it for Undo. One thing it puts right: in a word's *Also heard as* field, a spelling dictated after a space no longer makes Undo forget the ones before it.
-- Nor in 0.30.11: the word suggestions, the learning of your words and the *Add to my words?* offers have classes of their own, and the tests run those instead of a copy.
-- Nor in 0.30.12: Auto Fix, its A/B test and voice edit do the same steps in one place (ask, check the answer, put it in if the text is unchanged, count it), ready for an A/B test of voice edit.
-- 0.30.13: what the keyboard does with your voice is one state, not eight switches, which fixes five mix-ups between two recordings:
-  - A dictation after a voice edit that recorded nothing (stopped too soon) is typed. It was taken for the instruction, and changed your text.
-  - Asking for the other keyboard during a voice edit no longer switches to it after a later dictation.
-  - With *Auto-start recording* on: a text (or nothing heard) arriving from the last recording no longer makes the Speak key look idle while the new one records.
-  - A dictation made in one app never goes into another, also when a new recording has started there.
-  - A transcription A/B picked while something else is recorded no longer ends that recording's display.
-- 0.30.14: the keyboard says so when a call or another app has the microphone. It showed "Listening…" while nothing was recorded, and then "No speech recognized".
+- The keyboard says so when a call or another app has the microphone. It showed "Listening…" while nothing was recorded, and then "No speech recognized".
   - While recording, 2 seconds without any sound at all turn the Speak key's "Listening…" into "No sound", with the reason. The recording goes on, and so does "Listening…" once the sound is back.
   - A microphone that can't be opened at all (Android 9 and older, mostly) no longer starts a recording.
-- Nothing changes in 0.30.15: the Speak screen, the letters, the suggestions, the emoji, the layout menu and the clipboard list are a class each, and the keys' colours, corners and sizes have one place.
-- 0.30.16: three small fixes on the keys.
-  - A suggestion always gets the text size that fits it. A long word after a short one was cut off ("immédi…"), and a short one after a long one stayed small.
-  - Holding *.com* or the full stop in an e-mail address field shows every choice in a place of its own (*.org*, *.net* and *.be* were on top of each other), and lifting without sliding always types the lit one.
-  - NordPass's filter box opens on the letters, without a capital, as do its other one-line fields.
-- 0.30.17: nothing looks different: every card of the home screen and every step of the first start is a class of its own, and the home screen's layout is a file per card.
-  - The first start stays on its step when the phone is turned, or when Android closed the app meanwhile. Near the end, with a model just added, it could jump ahead and skip the first dictation.
-- 0.30.18: importing a model goes one way, for speech and language models, on their screens and in the first start. What that puts right:
-  - Leaving the screen while a model is copied no longer closes the app when the copy is done. A good model is still added; a damaged one is deleted, as there is no screen left to ask on.
-  - What an import that broke off left behind (up to several GB) is deleted when a models screen or the first start opens.
-  - Turning the phone on the language model screen no longer takes the dot away from the model in use.
-  - In the first start, a language model needs 256 MB of free storage besides itself, as on its own screen (it was 64 MB).
-- 0.30.19: the speech engine's code is in parts (loading, settings, processor, calls to the app), with tests for the settings it reads and the number of cores it uses. What that puts right: a dictation is no longer lost ("Error: model not loaded") when the model is loaded again at the moment you stop speaking, such as after importing a model or changing the number of threads.
+
+**Fixed: dictation**
+
+- A dictation is no longer lost ("Error: model not loaded") when the model is loaded again at the moment you stop speaking, such as after importing a model or changing the number of threads.
+- A dictation after a voice edit that recorded nothing (stopped too soon) is typed. It was taken for the instruction, and changed your text.
+- Asking for the other keyboard during a voice edit no longer switches to it after a later dictation.
+- With *Auto-start recording* on: a text (or nothing heard) arriving from the last recording no longer makes the Speak key look idle while the new one records.
+- A dictation made in one app never goes into another, also when a new recording has started there.
+- A transcription A/B picked while something else is recorded no longer ends that recording's display.
+- The Speak key no longer looks busy because of an imported model with a word such as "Waiting" in its file name.
+- In a word's *Also heard as* field, a spelling dictated after a space no longer makes Undo forget the ones before it.
+
+**Fixed: the keys**
+
+- A suggestion always gets the text size that fits it. A long word after a short one was cut off ("immédi…"), and a short one after a long one stayed small.
+- Holding *.com* or the full stop in an e-mail address field shows every choice in a place of its own (*.org*, *.net* and *.be* were on top of each other), and lifting without sliding always types the lit one.
+- NordPass's filter box opens on the letters, without a capital, as do its other one-line fields.
+
+**Fixed: importing a model**
+
+- Leaving the screen while a model is copied no longer closes the app when the copy is done. A good model is still added; a damaged one is deleted, as there is no screen left to ask on.
+- What an import that broke off left behind (up to several GB) is deleted when a models screen or the first start opens.
+- Turning the phone on the language model screen no longer takes the dot away from the model in use.
+- In the first start, a language model needs 256 MB of free storage besides itself, as on its own screen (it was 64 MB).
+
+**Under the hood**
+
+- The keyboard, its keys, the home screen, the first start, importing models and the speech engine are in smaller parts, most of them with tests of their own, and every build runs the Rust tests too. Settings, backups and learned words stay as they are.
 
 ## 0.29.0 – 2026-12-22
 - Nemotron 3.5 in *Where to get models* as Best (751 MB, new) and Light (496 MB; the list said 473 MB), like Parakeet Ultra; Best is checked on import and comes before Light. On English and French clips, Best wrote 29 of 36 exactly, Light 26.
