@@ -1,124 +1,153 @@
 package dev.notune.transcribe;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.storage.StorageManager;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.function.IntConsumer;
+import java.util.function.Predicate;
 
 /**
- * Copies a speech model the user picked (a .gguf file from the system file
- * picker) into the models folder, with its SHA-256 worked out on the way so
- * it can be checked against the published one ({@link KnownModels}). Used by
- * the models screen and the first start.
+ * The phone's side of importing a model ({@link ModelImport}): the system's
+ * file picker, the file picked there, the free space and the threads. Used by
+ * both models screens ({@link ImportArea}) and the first start
+ * ({@link OnboardingImport}).
  */
 final class ModelImporter {
     private static final String TAG = "ModelImporter";
-    /** Room kept free besides the model itself. */
-    static final long FREE_SPACE_MARGIN = 64L * 1024 * 1024;
 
-    private ModelImporter() {}
+    enum Kind {
+        /** For transcribe.cpp. */
+        SPEECH(64),
+        /** For llama.cpp: Auto Fix and voice edit. */
+        LANGUAGE(256);
 
-    /** The picked file's name as its provider gives it, made safe ({@link ModelsActivity#safeFileName}); null if none. */
-    static String name(Context c, Uri uri) {
-        String name = null;
-        try (Cursor cursor = c.getContentResolver().query(uri, null, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (idx >= 0) name = cursor.getString(idx);
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to query display name", e);
+        /** Room kept free besides the model itself. */
+        private final long margin;
+
+        Kind(int marginMb) {
+            margin = marginMb * 1024L * 1024;
         }
-        // Only the last path component, so "../x.gguf" can't land outside the models folder.
-        return ModelsActivity.safeFileName(name != null ? name : uri.getLastPathSegment());
+
+        File folder(Context c) {
+            return this == SPEECH ? ModelStore.modelsDir(c) : LlmStore.dir(c);
+        }
     }
 
-    /** The picked file's size in bytes, -1 if its provider doesn't say. */
-    static long size(Context c, Uri uri) {
-        try (Cursor cursor = c.getContentResolver().query(uri, null, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                int idx = cursor.getColumnIndex(OpenableColumns.SIZE);
-                if (idx >= 0 && !cursor.isNull(idx)) return cursor.getLong(idx);
+    private final AppCompatActivity activity;
+    private final ModelImport models;
+    private final ActivityResultLauncher<Intent> picker;
+
+    /**
+     * Made while the activity is created (it registers for the picker's answer).
+     *
+     * @param isModel whether a file of this name can be such a model
+     */
+    ModelImporter(AppCompatActivity activity, Kind kind, Predicate<String> isModel, ModelImport.Screen screen) {
+        this.activity = activity;
+        Context app = activity.getApplicationContext();
+        File folder = kind.folder(app);
+        models = new ModelImport(folder, isModel, size -> hasRoom(app, size, kind.margin), KnownModels::find,
+                task -> new Thread(task, "model-import").start(), activity::runOnUiThread, screen);
+        picker = activity.registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            Intent data = result.getData();
+            if (result.getResultCode() == Activity.RESULT_OK && data != null && data.getData() != null) {
+                models.start(picked(app, data.getData()));
             }
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to query size", e);
-        }
-        return -1;
+        });
+    }
+
+    /** Opens the system's file picker; the import starts once a file is picked. */
+    void pick() {
+        // Not only .gguf: most providers don't know that type.
+        picker.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"));
     }
 
     /**
-     * True if there is room for a file of {@code size} bytes (with a margin),
+     * Asks whether to keep a file that isn't identical to the published one.
+     * Deleting it is the default.
+     */
+    void askToKeep(String name, Runnable keep, Runnable delete) {
+        new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.models_checksum_bad_title)
+                .setMessage(activity.getString(R.string.models_checksum_bad_body, name))
+                .setPositiveButton(R.string.clipboard_delete, (d, w) -> delete.run())
+                .setNegativeButton(R.string.models_checksum_keep, (d, w) -> keep.run())
+                .setOnCancelListener(d -> delete.run())
+                .show();
+    }
+
+    // --- The file picked --------------------------------------------------------------
+
+    private static ModelImport.Picked picked(Context app, Uri uri) {
+        return new ModelImport.Picked() {
+            @Override
+            public String name() {
+                String name = null;
+                try (Cursor c = app.getContentResolver().query(uri, null, null, null, null)) {
+                    int column = c != null && c.moveToFirst() ? c.getColumnIndex(OpenableColumns.DISPLAY_NAME) : -1;
+                    if (column >= 0) name = c.getString(column);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Failed to query display name", e);
+                }
+                return safeFileName(name != null ? name : uri.getLastPathSegment());
+            }
+
+            @Override
+            public long size() {
+                try (Cursor c = app.getContentResolver().query(uri, null, null, null, null)) {
+                    int column = c != null && c.moveToFirst() ? c.getColumnIndex(OpenableColumns.SIZE) : -1;
+                    if (column >= 0 && !c.isNull(column)) return c.getLong(column);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Failed to query size", e);
+                }
+                return -1;
+            }
+
+            @Override
+            public InputStream open() throws IOException {
+                return app.getContentResolver().openInputStream(uri);
+            }
+        };
+    }
+
+    /**
+     * The name comes from whichever app provides the file: only its last part
+     * counts, so that "../x.gguf" can't land outside the models' folder. Null
+     * if nothing is left, or a hidden file's name.
+     */
+    static String safeFileName(String name) {
+        if (name == null) return null;
+        String base = new File(name.replace('\\', '/')).getName().trim();
+        return base.isEmpty() || base.startsWith(".") ? null : base;
+    }
+
+    /**
+     * True if there is room for {@code size} bytes and {@code margin} more,
      * counting cache Android would clear. Unknown size or free space: true
      * (a copy that runs out of space still fails cleanly).
      */
-    static boolean hasRoom(Context c, long size) {
+    private static boolean hasRoom(Context app, long size, long margin) {
         if (size <= 0) return true;
         try {
-            StorageManager sm = c.getSystemService(StorageManager.class);
-            return sm.getAllocatableBytes(sm.getUuidForPath(c.getFilesDir())) >= size + FREE_SPACE_MARGIN;
+            StorageManager sm = app.getSystemService(StorageManager.class);
+            return sm.getAllocatableBytes(sm.getUuidForPath(app.getFilesDir())) >= size + margin;
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "Failed to query free space", e);
             return true;
-        }
-    }
-
-    /** Where {@code name} goes in the models folder; null if that would be anywhere else. */
-    static File destination(Context c, String name) {
-        return destination(ModelStore.modelsDir(c), name);
-    }
-
-    /** Where {@code name} goes in {@code dir}; null if that would be anywhere else. */
-    static File destination(File dir, String name) {
-        File dest = new File(dir, name);
-        try {
-            return dir.getCanonicalFile().equals(dest.getCanonicalFile().getParentFile()) ? dest : null;
-        } catch (IOException e) {
-            Log.e(TAG, "Refusing model file name", e);
-            return null;
-        }
-    }
-
-    /**
-     * Copies {@code uri} to {@code tmp}, reporting the percentage done when
-     * the size is known. Returns the copy's SHA-256 in hex, or null if it
-     * failed. Off the main thread.
-     */
-    static String copy(Context c, Uri uri, File tmp, long size, IntConsumer percent) {
-        try (InputStream in = c.getContentResolver().openInputStream(uri);
-             OutputStream out = new FileOutputStream(tmp)) {
-            if (in == null) return null;
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] buf = new byte[1024 * 1024];
-            long copied = 0;
-            int read;
-            int last = -1;
-            while ((read = in.read(buf)) != -1) {
-                out.write(buf, 0, read);
-                digest.update(buf, 0, read);
-                copied += read;
-                if (size > 0) {
-                    int pct = (int) Math.min(100, copied * 100 / size);
-                    if (pct != last) {
-                        last = pct;
-                        percent.accept(pct);
-                    }
-                }
-            }
-            return KnownModels.hex(digest.digest());
-        } catch (IOException | NoSuchAlgorithmException e) {
-            Log.e(TAG, "Model import failed", e);
-            return null;
         }
     }
 }
