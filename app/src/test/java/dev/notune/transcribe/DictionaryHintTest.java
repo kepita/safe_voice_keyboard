@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.Test;
 
-/** The dictionary hint: which of your words a speech model that takes a prompt gets. */
+/** The dictionary hint: which of your words the speech engine gets. */
 public class DictionaryHintTest {
 
     private static Dictionary.Word word(String w, String... languages) {
@@ -33,14 +33,12 @@ public class DictionaryHintTest {
     }
 
     @Test
-    public void keptShort() {
+    public void theNewestThousand() {
         Dictionary.Data d = new Dictionary.Data();
-        for (int i = 0; i < 100; i++) d.words.add(word("Word" + i));
+        for (int i = 0; i < 1200; i++) d.words.add(word("Word" + i));
         List<String> hint = Dictionary.hintWords(d, "fr");
         assertEquals(Dictionary.HINT_WORDS, hint.size());
-        assertEquals("Word99", hint.get(0));
-        Dictionary.Data longOnes = new Dictionary.Data();
-        for (int i = 0; i < 30; i++) longOnes.words.add(word("Supercalifragilistic" + i));
-        assertTrue(String.join(", ", Dictionary.hintWords(longOnes, "fr")).length() <= Dictionary.HINT_CHARS);
+        assertEquals("Word1199", hint.get(0));
+        assertEquals("Word200", hint.get(hint.size() - 1));
     }
 }

@@ -7,7 +7,7 @@ use std::path::Path;
 
 /// Model families whose decoding follows the language hint.
 pub const LANGUAGE_FAMILIES: &[&str] =
-    &["whisper", "canary", "canary_qwen", "cohere", "funasr_nano", "qwen3_asr", "sensevoice", "voxtral"];
+    &["whisper", "canary", "canary_qwen", "cohere", "cohere_v2", "funasr_nano", "qwen3_asr", "sensevoice", "voxtral"];
 
 /// True for a Parakeet model trained with a language prompt (Nemotron 3.5):
 /// its file has the `stt.parakeet.prompt.*` settings, near its start.
@@ -60,6 +60,17 @@ mod tests {
 
     fn list(codes: &[&str]) -> Vec<String> {
         codes.iter().map(|c| c.to_string()).collect()
+    }
+
+    #[test]
+    fn who_needs_the_phrase() {
+        let none = Path::new("no-such-file.gguf");
+        // Cohere Transcribe 2.0 is told its language, so it never gets the phrase.
+        assert!(follows_language("cohere_v2", none) && !needs_lead(true, 14));
+        assert!(follows_language("whisper", none));
+        // Parakeet Ultra guesses it; an English-only Parakeet has nothing to guess.
+        assert!(!follows_language("parakeet", none) && needs_lead(false, 25));
+        assert!(!needs_lead(false, 1));
     }
 
     #[test]

@@ -198,6 +198,8 @@
     <string name="model_desc_parakeet110m">Solo inglés · muy pequeño y rápido, menos preciso</string>
     <string name="model_desc_ultra_best">25 idiomas europeos · el más preciso para ellos; recomendado</string>
     <string name="model_desc_ultra_light">25 idiomas europeos · usa menos memoria, casi la misma precisión</string>
+    <string name="model_desc_cohere">14 idiomas, incl. francés, alemán, neerlandés, japonés · más preciso que Parakeet en dictados largos, pero grande y más lento</string>
+    <string name="model_desc_cohere_nano">14 idiomas, incl. francés, alemán, neerlandés, japonés · pequeño y rápido, casi tan preciso como Parakeet</string>
     <string name="model_desc_nemotron">32 idiomas, incl. chino, japonés, coreano, árabe, hindi · con puntuación</string>
     <string name="model_desc_whisper_turbo">100 idiomas · para idiomas que Parakeet no cubre; lento en móviles</string>
     <string name="model_desc_whisper_small">99 idiomas · compacto, menos preciso</string>

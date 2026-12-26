@@ -52,13 +52,16 @@ pub struct Engine {
     /// the lead phrase).
     multilingual: bool,
     /// How the dictionary's words reach the model, if it takes them: as a
-    /// prompt ("Gooiland, Revolut."), or as a vocabulary list.
+    /// prompt ("Gooiland, Revolut."), or as a vocabulary list (Parakeet: a
+    /// word it has begun to write gets a better chance of being finished so).
     context_prompt: bool,
     vocabulary: bool,
     /// Your words for the language on the key (see [`apply_language`]).
     words: Vec<String>,
     /// The language codes the model lists ("fr-FR" for Nemotron, "fr" for Whisper).
     languages: Vec<String>,
+    /// The model's family ("parakeet", "whisper"…).
+    arch: String,
 }
 
 
@@ -123,6 +126,7 @@ impl Engine {
             vocabulary,
             words: Vec::new(),
             languages,
+            arch,
         })
     }
 
@@ -262,7 +266,7 @@ pub fn apply_language(engine: &SharedEngine, files_dir: &Path, with_words: bool)
     let language = config::read_language(files_dir);
     let mut engine = engine.lock().unwrap_or_else(|p| p.into_inner());
     engine.set_language(language);
-    engine.words = if with_words { WORDS.lock().unwrap().clone() } else { Vec::new() };
+    engine.words = if with_words { crate::words::for_model(&engine.arch, &WORDS.lock().unwrap()) } else { Vec::new() };
 }
 
 /// Longest speech the lead phrase goes before (4 s): models mistake the

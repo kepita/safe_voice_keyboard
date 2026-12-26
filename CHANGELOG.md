@@ -2,6 +2,12 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.32.0 – 2026-12-26
+- Parakeet (the built-in model) now uses the words of your dictionary while it listens, up to the 1000 newest: a name it hears nearly right comes out your way (*Albert Egne* → *Albert Heijn*). Before, only Whisper and a few others could; they still get the 40 newest.
+- The newest speech engine (transcribe.cpp 0.6.0): a model takes less than half the memory of its own, so Android has less reason to close the keyboard, and loads faster. The texts and the speed stay the same.
+- *Where to get models* › *International* has two new models for 14 languages, French, Dutch, English and German among them: *Cohere Transcribe 2* (1.4 GB; about half the word errors of Parakeet in long dictations, but slower) and *Cohere Transcribe 2 Nano* (335 MB; faster, nearly as accurate). They can't use your dictionary's words while listening; the *heard as* spellings still apply.
+- After importing a model, a language you leave unticked no longer gets it anyway when it is the best one installed.
+
 ## 0.31.1 – 2026-12-25
 _Builds 0.31.0 to 0.31.1._
 

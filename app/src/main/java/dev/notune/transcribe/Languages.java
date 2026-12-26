@@ -58,6 +58,8 @@ final class Languages {
             "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it",
             "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"));
     private static final Set<String> SENSEVOICE = new HashSet<>(Arrays.asList("zh", "en", "ja", "ko", "yue"));
+    private static final Set<String> COHERE_2 = new HashSet<>(Arrays.asList(
+            "en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"));
     private static final Set<String> ENGLISH_ONLY = Collections.singleton("en");
 
     private Languages() {}
@@ -216,6 +218,7 @@ final class Languages {
             return ENGLISH_ONLY;
         }
         if (n.contains("sensevoice")) return SENSEVOICE;
+        if (n.contains("cohere-transcribe-2.0")) return COHERE_2;
         return null;
     }
 
@@ -238,15 +241,19 @@ final class Languages {
         if (n.contains("parakeet-tdt-0.6b-v2")) return 2;
         if (n.contains("parakeet-ultra")) return n.contains("q8") ? 3 : 4;
         if (n.equals(BUILTIN)) return 4;
-        if (n.contains("parakeet-tdt-0.6b-v3")) return n.contains("q8") ? 5 : 6;
+        // Cohere Transcribe 2.0: better than Parakeet Ultra in long dictations
+        // only, slower, and it can't take your words; its Nano is a little less
+        // accurate (docs/models.md). So each is used where you choose it.
+        if (n.contains("cohere-transcribe-2.0")) return n.contains("nano") ? 8 : 5;
+        if (n.contains("parakeet-tdt-0.6b-v3")) return n.contains("q8") ? 6 : 7;
         // Best (Q8_0) wrote 29 of 36 English and French clips exactly, Light 26
         // (tools/transcription-bench).
-        if (n.contains("nemotron")) return n.contains("q8") ? 7 : 8;
-        if (n.contains("whisper") && n.contains("large")) return 9;
-        if (n.contains("sensevoice")) return 10;
-        if (n.contains("whisper")) return 11;
-        if (n.contains("parakeet-tdt_ctc-110m")) return 12;
-        return 13;
+        if (n.contains("nemotron")) return n.contains("q8") ? 9 : 10;
+        if (n.contains("whisper") && n.contains("large")) return 11;
+        if (n.contains("sensevoice")) return 12;
+        if (n.contains("whisper")) return 13;
+        if (n.contains("parakeet-tdt_ctc-110m")) return 14;
+        return 15;
     }
 
     /**
@@ -282,6 +289,26 @@ final class Languages {
         if (!fit.isEmpty()) return fit.get(0);
         if (builtin || imported.isEmpty()) return BUILTIN;
         return imported.get(0);
+    }
+
+    /**
+     * After an import: {@code model} is for this language ({@code yes}) or
+     * not. When not, but it would be the automatic choice, the next best one
+     * is chosen for the language instead (with no other, it stays).
+     */
+    static void use(State s, String language, String model, boolean yes, List<String> imported, boolean builtin) {
+        if (yes) {
+            s.models.put(language, model);
+            return;
+        }
+        if (model.equals(s.models.get(language))) s.models.remove(language);
+        if (!model.equals(modelOf(s, language, imported, builtin))) return;
+        for (String other : modelsFor(language, imported, builtin)) {
+            if (!other.equals(model)) {
+                s.models.put(language, other);
+                return;
+            }
+        }
     }
 
     // --- On the phone -------------------------------------------------------------

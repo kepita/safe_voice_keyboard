@@ -1685,8 +1685,8 @@ public class RustInputMethodService extends InputMethodService {
 
     /**
      * Hands the engine your words for the language on the key
-     * ({@link Dictionary#hintWords}): models that take a prompt (Whisper…)
-     * lean towards them. In memory only: the dictionary stays encrypted.
+     * ({@link Dictionary#hintWords}): Parakeet and the models that take a
+     * prompt (Whisper…) lean towards them. In memory only: the dictionary stays encrypted.
      */
     private void sendDictionaryHint() {
         try {

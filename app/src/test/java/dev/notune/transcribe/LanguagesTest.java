@@ -128,6 +128,52 @@ public class LanguagesTest {
     }
 
     @Test
+    public void cohereTranscribe2() {
+        String large = "cohere-transcribe-2.0-Q4_K_M.gguf";
+        String nano = "cohere-transcribe-2.0-nano-Q4_K_M.gguf";
+        // Both write the same 14 languages.
+        for (String m : Arrays.asList(large, nano)) {
+            assertTrue(Languages.knownToCover(m, "nl"));
+            assertTrue(Languages.knownToCover(m, "el"));
+            assertFalse(Languages.mayCover(m, "sv"));
+            assertTrue(KnownModels.find(m) != null);
+            assertTrue(Onboarding.looksLikeSpeechModel(m));
+        }
+        // Used where you choose them: Parakeet Ultra stays the automatic choice.
+        assertEquals(Arrays.asList(ULTRA, "builtin", large, nano, WHISPER),
+                Languages.modelsFor("fr", Arrays.asList(WHISPER, nano, ULTRA, large), true));
+        assertEquals("builtin", Languages.modelsFor("fr", Arrays.asList(nano, large), true).get(0));
+        assertEquals(large, Languages.modelsFor("ja", Arrays.asList(SENSEVOICE, nano, large), true).get(0));
+    }
+
+    @Test
+    public void aLanguageLeftUntickedAfterAnImport() {
+        String large = "cohere-transcribe-2.0-Q4_K_M.gguf";
+        List<String> imported = Arrays.asList(ULTRA, large);
+        Languages.State s = state("fr", "nl", "en");
+        Languages.use(s, "fr", ULTRA, true, imported, true);
+        Languages.use(s, "nl", ULTRA, false, imported, true);
+        assertEquals(ULTRA, Languages.modelOf(s, "fr", imported, true));
+        // It is the best one for Dutch, but wasn't wanted there: the next best.
+        assertEquals("builtin", Languages.modelOf(s, "nl", imported, true));
+        // Not asked about: still automatic.
+        assertEquals(ULTRA, Languages.modelOf(s, "en", imported, true));
+        // Unticked later: no longer for French either.
+        Languages.use(s, "fr", ULTRA, false, imported, true);
+        assertEquals("builtin", Languages.modelOf(s, "fr", imported, true));
+        // Not the automatic choice anyway: the language stays automatic.
+        Languages.State t = state("nl");
+        Languages.use(t, "nl", large, false, Arrays.asList(large), true);
+        assertTrue(t.models.isEmpty());
+        // Ticked: used, though Parakeet is the automatic choice.
+        Languages.use(t, "nl", large, true, Arrays.asList(large), true);
+        assertEquals(large, Languages.modelOf(t, "nl", Arrays.asList(large), true));
+        // The only model there is: it stays.
+        Languages.use(t, "nl", large, false, Arrays.asList(large), false);
+        assertEquals(large, Languages.modelOf(t, "nl", Arrays.asList(large), false));
+    }
+
+    @Test
     public void nemotronBestBeforeLight() {
         String light = "nemotron-3.5-asr-streaming-0.6b-Q4_K_M.gguf";
         String best = "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
