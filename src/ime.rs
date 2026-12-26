@@ -107,7 +107,7 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_
 }
 
 /// The dictionary hint: your words for the language on the key, for the
-/// models that take a prompt or a vocabulary (Whisper…). Set before each
+/// models that take a prompt or a vocabulary (Whisper, Parakeet…). Set before each
 /// recording and when the language changes; held in memory only.
 #[no_mangle]
 pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_setDictionaryHint(
@@ -120,7 +120,8 @@ pub unsafe extern "system" fn Java_dev_notune_transcribe_RustInputMethodService_
         let n = env.get_array_length(&words).unwrap_or(0);
         for i in 0..n {
             let Ok(item) = env.get_object_array_element(&words, i) else { continue };
-            let item = jni::objects::JString::from(item);
+            // Given back at once: of a thousand words they would pile up until the call returns.
+            let item = env.auto_local(jni::objects::JString::from(item));
             let word: Option<String> = env.get_string(&item).ok().map(|w| w.into());
             if let Some(w) = word {
                 out.push(w);

@@ -80,12 +80,16 @@ public class ModelsActivity extends AppCompatActivity {
                     "135 MB", HF + "parakeet-tdt_ctc-110m-gguf/resolve/main/parakeet-tdt_ctc-110m-Q8_0.gguf"),
     };
 
-    /** Models that detect the language by themselves, best first. */
+    /** Models that write several languages: the recommended one first, then by how good they are. */
     private static final ModelLink[] INTERNATIONAL_LINKS = {
             new ModelLink("Parakeet Ultra", R.string.model_tag_best, R.string.model_desc_ultra_best,
                     "740 MB", HF + "parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q8_0.gguf"),
             new ModelLink("Parakeet Ultra", R.string.model_tag_light, R.string.model_desc_ultra_light,
                     "486 MB", HF + "parakeet-ultra-gguf/resolve/main/parakeet-ultra-Q4_K_M.gguf"),
+            new ModelLink("Cohere Transcribe 2", 0, R.string.model_desc_cohere,
+                    "1.4 GB", HF + "cohere-transcribe-2.0-gguf/resolve/main/cohere-transcribe-2.0-Q4_K_M.gguf"),
+            new ModelLink("Cohere Transcribe 2 Nano", 0, R.string.model_desc_cohere_nano,
+                    "335 MB", HF + "cohere-transcribe-2.0-nano-gguf/resolve/main/cohere-transcribe-2.0-nano-Q4_K_M.gguf"),
             new ModelLink("Nemotron 3.5 Streaming 0.6B", R.string.model_tag_best, R.string.model_desc_nemotron,
                     "751 MB", HF + "nemotron-3.5-asr-streaming-0.6b-gguf/resolve/main/nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"),
             new ModelLink("Nemotron 3.5 Streaming 0.6B", R.string.model_tag_light, R.string.model_desc_nemotron,
@@ -231,9 +235,7 @@ public class ModelsActivity extends AppCompatActivity {
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String before = ModelStore.activeModel(this);
                     for (int i = 0; i < codes.size(); i++) {
-                        String code = codes.get(i);
-                        if (checked[i]) state.models.put(code, name);
-                        else if (name.equals(state.models.get(code))) state.models.remove(code);
+                        Languages.use(state, codes.get(i), name, checked[i], imported, builtin);
                     }
                     Languages.save(this, state);
                     reloadIfChanged(before);

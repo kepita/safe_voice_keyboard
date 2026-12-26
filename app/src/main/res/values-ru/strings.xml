@@ -200,6 +200,8 @@
     <string name="model_desc_parakeet110m">Только английский · очень маленькая и быстрая, менее точная</string>
     <string name="model_desc_ultra_best">25 европейских языков · самая точная для них; рекомендуется</string>
     <string name="model_desc_ultra_light">25 европейских языков · меньше памяти, почти та же точность</string>
+    <string name="model_desc_cohere">14 языков, вкл. французский, немецкий, нидерландский, японский · точнее Parakeet в длинных диктовках, но большая и медленнее</string>
+    <string name="model_desc_cohere_nano">14 языков, вкл. французский, немецкий, нидерландский, японский · маленькая и быстрая, почти такая же точная, как Parakeet</string>
     <string name="model_desc_nemotron">32 языка, вкл. китайский, японский, корейский, арабский, хинди · с пунктуацией</string>
     <string name="model_desc_whisper_turbo">100 языков · для языков, которых нет в Parakeet; медленно на телефонах</string>
     <string name="model_desc_whisper_small">99 языков · компактная, менее точная</string>

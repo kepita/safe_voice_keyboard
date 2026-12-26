@@ -15,6 +15,7 @@ pub mod main_activity;
 pub mod models;
 pub mod status;
 pub mod voice_session;
+pub mod words;
 
 /// The log, set up by whichever part of the app comes first.
 pub(crate) fn init_logging() {
