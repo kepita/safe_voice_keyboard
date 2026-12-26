@@ -204,18 +204,21 @@ fn main() {
             let started = Instant::now();
             let mut text = None;
             // As the app: long quiet stretches trimmed, then the phrase before a
-            // short dictation (its speech alone counted), close around the speech.
+            // short dictation (its speech alone counted), as loud as the voice and
+            // close around the speech, then with more room if nothing came of it.
             let kept = &clip.samples[endpoint::speech_range(&clip.samples)];
-            let short = endpoint::short_speech(kept, 4 * 16_000, 16_000 * 3 / 10);
-            if let (true, Some(around)) = (needs_lead, short) {
-                if let Some(l) = leads.get(&clip.language) {
-                    let timed = RunOptions { timestamps: TimestampKind::Word, ..opts.clone() };
-                    if let Ok(t) = session.run(&l.before(&kept[around]), &timed) {
-                        let times: Vec<(i64, i64)> = t.words.iter().map(|w| (w.t0_ms, w.t1_ms)).collect();
-                        let (out, found) = lead::strip(&t.text, &times, l.boundary_ms(), &l.text);
-                        if found && !out.trim().is_empty() {
-                            text = Some(out);
-                        }
+            for margin in [16_000 * 3 / 10, 16_000 * 8 / 10] {
+                let short = endpoint::short_speech(kept, 4 * 16_000, margin);
+                let (true, Some(around), Some(l)) = (needs_lead, short, leads.get(&clip.language)) else { break };
+                let timed = RunOptions { timestamps: TimestampKind::Word, ..opts.clone() };
+                let speech = &kept[around];
+                let gain = endpoint::gain_to_match(&l.samples, speech);
+                if let Ok(t) = session.run(&l.before(speech, gain), &timed) {
+                    let times: Vec<(i64, i64)> = t.words.iter().map(|w| (w.t0_ms, w.t1_ms)).collect();
+                    let (out, found) = lead::strip(&t.text, &times, l.boundary_ms(), &l.text);
+                    if found && !out.trim().is_empty() {
+                        text = Some(out);
+                        break;
                     }
                 }
             }
