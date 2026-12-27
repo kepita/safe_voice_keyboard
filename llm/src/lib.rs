@@ -29,7 +29,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
-use text::{clean_output, common_start, draft};
+use text::{clean_output, common_start, draft, longest_start};
 
 /// Prompt tokens decoded per batch.
 const N_BATCH: usize = 512;
@@ -50,8 +50,14 @@ pub fn set_lookup_params(max_guesses: usize, min_ngram: usize) {
     DRAFT_MIN_N.store(min_ngram.clamp(1, 3), Ordering::SeqCst);
 }
 
-/// Most instruction prefixes kept read (Auto Fix and voice edit).
-const MAX_PREFIXES: usize = 2;
+/// Most instruction prefixes kept read (Auto Fix, voice edit's commands and
+/// its rewriting, and Auto Fix's second instructions in developer mode).
+const MAX_PREFIXES: usize = 4;
+/// Most texts kept read ahead (a voice edit's, for its commands and for a rewrite).
+const MAX_TEXTS: usize = 2;
+/// Prompt tokens read at once when reading a text ahead: few, so that it can
+/// stop soon when the instruction is there.
+const N_AHEAD: usize = 64;
 /// A shorter shared start isn't worth a snapshot.
 const MIN_PREFIX_TOKENS: usize = 16;
 /// Whether read instructions are reused (examples/ can turn it off to compare).
@@ -75,6 +81,9 @@ struct Loaded {
     model: LlamaModel,
     /// Most recently used first; freed with the model.
     prefixes: Vec<Prefix>,
+    /// As much as was read ahead of a request's own text (see [`read_ahead`]),
+    /// the latest first: forgotten after the request.
+    texts: Vec<Prefix>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -136,7 +145,7 @@ pub fn load(path: &str) -> Result<(), String> {
     if let Ok(mut s) = STATS.lock() {
         s.load_secs = secs;
     }
-    *guard = Some(Loaded { path: path.to_string(), model, prefixes: Vec::new() });
+    *guard = Some(Loaded { path: path.to_string(), model, prefixes: Vec::new(), texts: Vec::new() });
     Ok(())
 }
 
@@ -206,13 +215,7 @@ fn read_tokens(
     let mut start = from;
     while start < to {
         let end = (start + N_BATCH).min(to);
-        batch.clear();
-        for (pos, token) in tokens.iter().enumerate().take(end).skip(start) {
-            batch
-                .add(*token, pos as i32, &[0], logits_last && pos == to - 1)
-                .map_err(|e| format!("batch: {e}"))?;
-        }
-        ctx.decode(batch).map_err(|e| format!("decode: {e}"))?;
+        decode_batch(ctx, batch, tokens, start, end, logits_last && end == to)?;
         if CANCEL.load(Ordering::SeqCst) {
             return Err("Cancelled".into());
         }
@@ -221,14 +224,32 @@ fn read_tokens(
     Ok(())
 }
 
+/// Reads `tokens[from..to]` at once; see [`read_tokens`].
+fn decode_batch(
+    ctx: &mut LlamaContext<'_>,
+    batch: &mut LlamaBatch,
+    tokens: &[LlamaToken],
+    from: usize,
+    to: usize,
+    logits_last: bool,
+) -> Result<(), String> {
+    batch.clear();
+    for (pos, token) in tokens.iter().enumerate().take(to).skip(from) {
+        batch
+            .add(*token, pos as i32, &[0], logits_last && pos == to - 1)
+            .map_err(|e| format!("batch: {e}"))?;
+    }
+    ctx.decode(batch).map_err(|e| format!("decode: {e}"))
+}
+
 /// Keeps the model's memory of `tokens[..len]` (already read into `ctx`)
-/// for later requests that start the same way.
-fn save_prefix(ctx: &LlamaContext<'_>, prefixes: &mut Vec<Prefix>, tokens: &[LlamaToken], len: usize) {
+/// for later requests that start the same way, at most `max` of them.
+fn save_prefix(ctx: &LlamaContext<'_>, prefixes: &mut Vec<Prefix>, max: usize, tokens: &[LlamaToken], len: usize) {
     match ctx.state_seq_get(0, LlamaStateSeqFlags::empty()) {
         Ok(state) => {
             prefixes.retain(|p| p.tokens[..] != tokens[..len]);
             prefixes.insert(0, Prefix { tokens: tokens[..len].to_vec(), state });
-            prefixes.truncate(MAX_PREFIXES);
+            prefixes.truncate(max);
         }
         Err(e) => log::warn!("couldn't keep the read instructions: {e}"),
     }
@@ -257,9 +278,65 @@ pub fn prefill(system: &str, threads: i32) -> Result<(), String> {
     let started = Instant::now();
     let mut batch = LlamaBatch::new(N_BATCH, 1);
     read_tokens(&mut ctx, &mut batch, &tokens, 0, len, false)?;
-    save_prefix(&ctx, prefixes, &tokens, len);
+    save_prefix(&ctx, prefixes, MAX_PREFIXES, &tokens, len);
     log::info!("read {len} instruction tokens ahead in {:.2}s", started.elapsed().as_secs_f64());
     Ok(())
+}
+
+/// Reads the start of a request ahead of time: the instructions `system` and
+/// `user`, the part of the message that is known already (the text of a voice
+/// edit, while its instruction is being spoken). The request then only reads
+/// the rest. `nativeCancel` stops it; what it had
+/// read by then still counts.
+pub fn read_ahead(system: &str, user: &str, threads: i32) -> Result<(), String> {
+    let backend = backend()?;
+    CANCEL.store(false, Ordering::SeqCst);
+    // The instructions first, kept for later requests too.
+    prefill(system, threads)?;
+    let mut guard = MODEL.lock().map_err(|_| "model lock poisoned".to_string())?;
+    let loaded = guard.as_mut().ok_or("No language model is loaded")?;
+    let Loaded { model, prefixes, texts, .. } = loaded;
+    let model: &LlamaModel = model;
+
+    // Up to where the message goes on, whatever follows.
+    let vocab = model.vocab();
+    let read = |rest: &str| vocab.tokenize(build_prompt(model, system, &format!("{user}{rest}")).as_bytes(), true, true);
+    let tokens = read(" A");
+    let len = common_start(&tokens, &read(" 7"));
+    if len + 8 >= MAX_CTX {
+        return Err("The text is too long for the language model".into());
+    }
+    let mut ctx = model
+        .new_context(backend, context_params(len + 8, threads))
+        .map_err(|e| format!("Couldn't create the model context: {e}"))?;
+    let started = Instant::now();
+    let kept = longest_start(prefixes.iter().map(|p| &p.tokens[..]), &tokens[..len]);
+    let from = match kept.map(|i| (&prefixes[i], ctx.state_seq_set(&prefixes[i].state, 0))) {
+        Some((p, Ok(()))) => p.tokens.len(),
+        Some((_, Err(e))) => return Err(format!("couldn't restore the read instructions: {e}")),
+        None => 0,
+    };
+    let mut batch = LlamaBatch::new(N_AHEAD, 1);
+    let mut done = from;
+    while done < len && !CANCEL.load(Ordering::SeqCst) {
+        let end = (done + N_AHEAD).min(len);
+        decode_batch(&mut ctx, &mut batch, &tokens, done, end, false)?;
+        done = end;
+    }
+    if done > from {
+        save_prefix(&ctx, texts, MAX_TEXTS, &tokens, done);
+    }
+    log::info!("read {} text tokens ahead in {:.2}s", done - from, started.elapsed().as_secs_f64());
+    Ok(())
+}
+
+/// Forgets the texts read ahead.
+pub fn forget_texts() {
+    if let Ok(mut guard) = MODEL.lock() {
+        if let Some(loaded) = guard.as_mut() {
+            loaded.texts.clear();
+        }
+    }
 }
 
 fn context_params(n_ctx: usize, threads: i32) -> LlamaContextParams {
@@ -311,7 +388,7 @@ pub fn generate(
     let backend = backend()?;
     let mut guard = MODEL.lock().map_err(|_| "model lock poisoned".to_string())?;
     let loaded = guard.as_mut().ok_or("No language model is loaded")?;
-    let Loaded { model, prefixes, .. } = loaded;
+    let Loaded { model, prefixes, texts, .. } = loaded;
     let model: &LlamaModel = model;
 
     let prompt = build_prompt(model, system, user);
@@ -331,23 +408,23 @@ pub fn generate(
     let started = Instant::now();
     let cache = PREFIX_CACHE.load(Ordering::SeqCst);
 
-    // The instructions read before (same tokens at the start): restore the
-    // model's memory of them instead of reading them again.
+    // What was read before (same tokens at the start), the longest there is:
+    // this request's own text, or else the instructions. Restore the model's
+    // memory of it instead of reading it again.
     let mut cached = 0usize;
     if cache {
-        if let Some(i) = prefixes
-            .iter()
-            .position(|p| p.tokens.len() < tokens.len() && tokens.starts_with(&p.tokens))
-        {
-            match ctx.state_seq_set(&prefixes[i].state, 0) {
+        let text = longest_start(texts.iter().map(|p| &p.tokens[..]), &tokens);
+        let kept = if text.is_some() { &mut *texts } else { &mut *prefixes };
+        if let Some(i) = longest_start(kept.iter().map(|p| &p.tokens[..]), &tokens) {
+            match ctx.state_seq_set(&kept[i].state, 0) {
                 Ok(()) => {
-                    cached = prefixes[i].tokens.len();
-                    let p = prefixes.remove(i);
-                    prefixes.insert(0, p);
+                    cached = kept[i].tokens.len();
+                    let p = kept.remove(i);
+                    kept.insert(0, p);
                 }
                 Err(e) => {
-                    log::warn!("couldn't restore the read instructions: {e}");
-                    prefixes.remove(i);
+                    log::warn!("couldn't restore what was read before: {e}");
+                    kept.remove(i);
                     ctx.clear_kv_cache();
                 }
             }
@@ -362,7 +439,7 @@ pub fn generate(
         let shared = shared_start(model, system, &tokens);
         if shared >= MIN_PREFIX_TOKENS {
             read_tokens(&mut ctx, &mut batch, &tokens, 0, shared, false)?;
-            save_prefix(&ctx, prefixes, &tokens, shared);
+            save_prefix(&ctx, prefixes, MAX_PREFIXES, &tokens, shared);
             from = shared;
         }
     }
@@ -584,6 +661,32 @@ pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativePrefill(
     if let Err(e) = result {
         log::warn!("reading the instructions ahead failed: {e}");
     }
+}
+
+/// Reads the start of a request ahead of time (see `read_ahead`). Never
+/// throws: it only saves time later.
+#[no_mangle]
+pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeReadAhead(
+    mut env: JNIEnv,
+    _class: JClass,
+    system: JString,
+    user: JString,
+    threads: jint,
+) {
+    let (Some(system), Some(user)) = (java_string(&mut env, &system), java_string(&mut env, &user)) else {
+        return;
+    };
+    let result = std::panic::catch_unwind(|| read_ahead(&system, &user, threads.max(1)))
+        .unwrap_or_else(|_| Err("The language model crashed".into()));
+    if let Err(e) = result {
+        log::warn!("reading the text ahead failed: {e}");
+    }
+}
+
+/// Forgets the texts read ahead.
+#[no_mangle]
+pub extern "system" fn Java_dev_notune_transcribe_LlmEngine_nativeForgetTexts(_env: JNIEnv, _class: JClass) {
+    forget_texts();
 }
 
 /// Lookup knobs: at most `max_guesses` per step (0 = off) after a match of

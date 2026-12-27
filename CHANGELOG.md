@@ -2,6 +2,11 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.33.0 – 2026-12-27
+- Voice edit is much faster with Gemma 4: the model writes only what changes, not your whole text again, and reads your text while you are still speaking the instruction. On a computer, the wait after you stop talking went from 2.3 to 1.1 s for a text of six sentences and from 4.7 to 1.4 s for one of twelve; a change of the whole text (*make it more formal*) gains least, as all of it is still written again.
+- What you don't mention stays exactly as it was: the model used to lose a sentence now and then while writing the text again. When its answer doesn't fit your text, it writes the whole text as before.
+- With Qwen3.5 2B, which isn't good at the short way, a voice edit gains the reading only.
+
 ## 0.32.0 – 2026-12-26
 - Parakeet (the built-in model) now uses the words of your dictionary while it listens, up to the 1000 newest: a name it hears nearly right comes out your way (*Albert Egne* → *Albert Heijn*). Before, only Whisper and a few others could; they still get the 40 newest.
 - The newest speech engine (transcribe.cpp 0.6.0): a model takes less than half the memory of its own, so Android has less reason to close the keyboard, and loads faster. The texts and the speed stay the same.

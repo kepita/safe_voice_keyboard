@@ -188,6 +188,7 @@ final class Metrics {
             put("tokens", r.answerTokens);
             if (r.answerSecs > 0) put("tok_s", r.answerTokens / r.answerSecs);
             put("dict_fixes", r.dictFixes);
+            if (r.way != null) put("way", r.way);
             return this;
         }
 

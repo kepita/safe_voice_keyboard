@@ -485,6 +485,7 @@ public class RustInputMethodService extends InputMethodService {
      * long) transcription runs.
      */
     private void finishCapture() {
+        LlmEngine.stopReadingSpare();
         stopRecording();
         voice.stop(SystemClock.elapsedRealtime());
         captureEnded();
@@ -679,6 +680,7 @@ public class RustInputMethodService extends InputMethodService {
         wordKeys.fixes.finish(field(), -1);
         // In case it was freed since the keyboard opened (idle for 5 minutes).
         LlmEngine.warmUp(this);
+        if (edit != null) LlmEngine.readAhead(this, edit.original);
         Languages.apply(this);
         modelChanged();
         sendLeadPhrase();

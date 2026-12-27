@@ -107,7 +107,10 @@ final class LlmEngine {
 
     /**
      * Instructions for the voice edit key: apply a spoken instruction to the
-     * field's text. In English, like {@link #DEFAULT_PROMPT}; tested on
+     * field's text and write all of it. For a change of the whole text, and
+     * where commands ({@link EditCommands}) don't do: with a model that
+     * isn't good at them, or when they didn't fit the text. In English, like
+     * {@link #DEFAULT_PROMPT}; tested on
      * Gemma 4 E2B with word replacements, removing or adding sentences,
      * "make it shorter" / "more formal" and French instructions.
      */
@@ -198,6 +201,8 @@ final class LlmEngine {
         final int guessesMade;
         /** Words the user's dictionary fixed in the answer. */
         final int dictFixes;
+        /** How a voice edit was done; null for anything else. */
+        EditWay way;
         /**
          * Time this request waited behind earlier work on the model before it
          * started: mostly a warm-up loading the model and reading the
@@ -232,6 +237,18 @@ final class LlmEngine {
         int readTokens() {
             return promptTokens - keptTokens;
         }
+    }
+
+    /** How a voice edit was done (the metrics' names). */
+    enum EditWay {
+        /** The model answered with what changes ({@link EditCommands}). */
+        COMMANDS,
+        /** It said that the whole text changes, and wrote it. */
+        REWRITE,
+        /** Its commands didn't fit the text: it wrote the whole text. */
+        FALLBACK,
+        /** It isn't asked for commands: it wrote the whole text. */
+        WHOLE
     }
 
     interface Callback {
@@ -298,11 +315,11 @@ final class LlmEngine {
                 File model = LlmStore.selectedFile(app);
                 if (model != null && libraryLoaded()) {
                     nativeLoad(model.getAbsolutePath());
-                    // Two sets are kept, the latest read first: Auto Fix last.
-                    // In A/B mode, B's instructions take voice edit's place.
-                    nativePrefill(withDictionary(app,
-                            isAbMode(app) ? promptB(app) : editPrompt(app), null), threads());
+                    // The one used most first: a request may be waiting for it.
                     nativePrefill(withDictionary(app, prompt(app), null), threads());
+                    nativePrefill(withDictionary(app,
+                            usesCommands(app) ? EditCommands.PROMPT : editPrompt(app), null), threads());
+                    if (isAbMode(app)) nativePrefill(withDictionary(app, promptB(app), null), threads());
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "Language model warm-up failed", t);
@@ -310,6 +327,62 @@ final class LlmEngine {
             MAIN.removeCallbacks(UNLOAD);
             MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
         });
+    }
+
+    /** A rewrite's text may be read ahead now: no edit has been asked for yet. */
+    private static volatile boolean spareWanted;
+    /** It is being read. */
+    private static volatile boolean readingSpare;
+
+    /**
+     * A voice edit of {@code text} began: reads the text while its
+     * instruction is being spoken, so that the edit only waits for what the
+     * model writes. Then, if there is time, also for writing the whole text,
+     * which only some edits need: {@link #stopReadingSpare} ends that.
+     */
+    static void readAhead(Context context, String text) {
+        if (!LlmStore.hasModel(context)) return;
+        Context app = context.getApplicationContext();
+        MAIN.removeCallbacks(UNLOAD);
+        spareWanted = true;
+        WORKER.execute(() -> {
+            try {
+                File model = LlmStore.selectedFile(app);
+                if (model != null && libraryLoaded()) {
+                    nativeLoad(model.getAbsolutePath());
+                    boolean commands = usesCommands(app);
+                    if (commands) {
+                        nativeReadAhead(withDictionary(app, EditCommands.PROMPT, text),
+                                new EditCommands(text).start(), threads());
+                    }
+                    readingSpare = commands;
+                    if (!commands || spareWanted) {
+                        nativeReadAhead(withDictionary(app, editPrompt(app), text), wholeStart(text), threads());
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Reading the text ahead failed", t);
+            }
+            readingSpare = false;
+            MAIN.removeCallbacks(UNLOAD);
+            MAIN.postDelayed(UNLOAD, IDLE_UNLOAD_MS);
+        });
+    }
+
+    /** The instruction is spoken: nothing that only some edits need is read any more. */
+    static void stopReadingSpare() {
+        spareWanted = false;
+        if (readingSpare) cancel();
+    }
+
+    /** The selected model answers voice edits with commands ({@link EditCommands}); not with instructions of your own. */
+    private static boolean usesCommands(Context context) {
+        return EditCommands.suits(LlmStore.selected(context)) && EDIT_PROMPT.equals(editPrompt(context));
+    }
+
+    /** The message for a voice edit that writes the whole text, up to its instruction. */
+    private static String wholeStart(String text) {
+        return "Text:\n" + text + "\n\nInstruction:";
     }
 
     /**
@@ -355,26 +428,63 @@ final class LlmEngine {
             return spoken != null ? isPlausibleEdit(text, answer) : !echoesInstructions(system, text, answer);
         }
 
-        /**
-         * Runs it, on the worker. A voice edit gets the text first and the
-         * instruction last: the model follows it best there.
-         */
+        /** Runs it, on the worker. */
         private Result run(Context context) throws Exception {
-            String system;
-            Result result;
-            if (spoken == null) {
-                String own = instructions.apply(context);
-                system = withDictionary(context, own, text);
-                result = runCleanup(context, text, true, own);
-            } else {
-                system = withDictionary(context, instructions.apply(context), text + "\n" + spoken);
-                result = runPrompt(context, system, "Text:\n" + text + "\n\nInstruction: " + spoken,
+            if (spoken != null) return runEdit(context);
+            String own = instructions.apply(context);
+            Result result = runCleanup(context, text, true, own);
+            return accepts(withDictionary(context, own, text), result.text) ? result : unused(result, nativeStats());
+        }
+
+        /**
+         * A voice edit: with commands, if the model is good at them, else (or
+         * when they are no use) by writing the whole text. Either way it gets
+         * the text first, which may have been read ahead ({@link #readAhead}),
+         * and the instruction last: the model follows it best there.
+         */
+        private Result runEdit(Context context) throws Exception {
+            EditWay way = EditWay.WHOLE;
+            double[] before = null;
+            try {
+                if (usesCommands(context)) {
+                    EditCommands commands = new EditCommands(text);
+                    String answer = runPrompt(context,
+                            withDictionary(context, EditCommands.PROMPT, text + "\n" + spoken),
+                            commands.message(spoken), COMMAND_TOKENS, false).text;
+                    before = nativeStats();
+                    int[] fixes = {0};
+                    // An answer cut off at its limit may end in half a sentence.
+                    boolean cutOff = before == null || before[3] >= COMMAND_TOKENS;
+                    String edited = cutOff ? null : commands.apply(answer, words -> {
+                        Dictionary.Fixed fixed = Dictionary.apply(context, words, Dictionary.languageNow(context));
+                        fixes[0] += fixed.fixes;
+                        return fixed.text;
+                    });
+                    if (isPlausibleEdit(text, edited)) {
+                        Result result = new Result(edited, before, fixes[0]);
+                        result.way = EditWay.COMMANDS;
+                        return result;
+                    }
+                    way = EditCommands.isRewrite(answer) ? EditWay.REWRITE : EditWay.FALLBACK;
+                }
+                Result whole = runPrompt(context,
+                        withDictionary(context, instructions.apply(context), text + "\n" + spoken),
+                        wholeStart(text) + " " + spoken,
                         Math.max(64, Math.min(1500, text.length() / 2 + 128)), true);
+                double[] all = both(before, nativeStats());
+                Result result = accepts(null, whole.text) ? new Result(whole.text, all, whole.dictFixes)
+                        : unused(whole, all);
+                result.way = way;
+                return result;
+            } finally {
+                nativeForgetTexts();
             }
-            if (accepts(system, result.text)) return result;
+        }
+
+        /** An answer that isn't used; its times still count. */
+        private static Result unused(Result result, double[] stats) {
             Log.w(TAG, "An answer that isn't used");
-            // Its times still count.
-            return new Result(null, nativeStats(), result.dictFixes);
+            return new Result(null, stats, result.dictFixes);
         }
     }
 
@@ -397,6 +507,7 @@ final class LlmEngine {
         AtomicBoolean stop = new AtomicBoolean(false);
         AtomicBoolean done = new AtomicBoolean(false);
         MAIN.removeCallbacks(UNLOAD);
+        stopReadingSpare();
         WORKER.execute(() -> {
             for (int i = 0; i < requests.length && !stop.get(); i++) {
                 Result result = null;
@@ -422,6 +533,17 @@ final class LlmEngine {
             stop.set(true);
             if (!done.get()) cancel();
         };
+    }
+
+    /** Most tokens of commands: an edit that needs more is one of the whole text. */
+    private static final int COMMAND_TOKENS = 256;
+
+    /** The numbers of two runs together ({@code a} may be null: one). */
+    static double[] both(double[] a, double[] b) {
+        if (a == null || b == null) return b;
+        double[] sum = new double[b.length];
+        for (int i = 0; i < b.length; i++) sum[i] = a[i] + b[i];
+        return sum;
     }
 
     /** The model's time for a request, without loading the model: reading plus writing. */
@@ -799,6 +921,10 @@ final class LlmEngine {
                                                 int threads);
 
     private static native void nativePrefill(String system, int threads);
+
+    private static native void nativeReadAhead(String system, String user, int threads);
+
+    private static native void nativeForgetTexts();
 
     private static native void nativeSetLookup(int maxGuesses, int minMatch);
 
