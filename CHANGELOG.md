@@ -2,6 +2,17 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
+## 0.34.1 – 2026-12-28
+_Builds 0.34.0 to 0.34.1._
+
+- A layout for the phone held sideways. The keyboard squeezed its six rows in there, as flat strips without their names, over 56 % of the screen; now the same keys lie in three rows, nearly square, over 45 %. Speak stays in the middle, Undo and the layout key are under the left thumb, Delete and Send under the right one, and the full stop is next to the comma, both under ! and ?. It follows the *Keyboard height* setting; tablets and open foldables keep the usual layouts.
+- Sideways, the letters are in two halves, one under each thumb, with the suggested words between them (your first quick replies where there is nothing to suggest at the start of a sentence). Numbers and symbols share one board with all their keys, and the letters, the numbers and the emoji have a Speak key.
+- In an e-mail address field sideways, your addresses are between the letters, those that start with what you type, then the endings (*@gmail.com*…), and the bottom row has @ - _ . .com .fr.
+- Sideways you always see the app you write in: Android could put a full-screen text box over it.
+- Turning the phone keeps the layout you were on (the letters stay the letters).
+- Changing language in an e-mail address field no longer loses the e-mail keys.
+- *Ajouter* (Add) no longer breaks in two when the keyboard offers to add a word over the letters.
+
 ## 0.33.0 – 2026-12-27
 - Voice edit is much faster with Gemma 4: the model writes only what changes, not your whole text again, and reads your text while you are still speaking the instruction. On a computer, the wait after you stop talking went from 2.3 to 1.1 s for a text of six sentences and from 4.7 to 1.4 s for one of twelve; a change of the whole text (*make it more formal*) gains least, as all of it is still written again.
 - What you don't mention stays exactly as it was: the model used to lose a sentence now and then while writing the text again. When its answer doesn't fit your text, it writes the whole text as before.

@@ -36,7 +36,14 @@ final class ClipboardPanel extends LinearLayout {
         super(ctx);
         this.host = host;
         this.style = style;
-        setOrientation(VERTICAL);
+        // Sideways the list keeps the whole height: its keys go beside it.
+        LinearLayout copies = this;
+        setOrientation(style.sideways ? HORIZONTAL : VERTICAL);
+        if (style.sideways) {
+            copies = new LinearLayout(ctx);
+            copies.setOrientation(VERTICAL);
+            addView(copies, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f));
+        }
         setBackgroundColor(style.background());
         setClickable(true);
         setVisibility(GONE);
@@ -45,18 +52,18 @@ final class ClipboardPanel extends LinearLayout {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTextColor(style.quietText());
         title.setPadding(style.px(4), 0, 0, style.px(6));
-        addView(title);
+        copies.addView(title);
         ScrollView scroll = new ScrollView(ctx);
         list = new LinearLayout(ctx);
         list.setOrientation(VERTICAL);
         scroll.addView(list);
-        addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        copies.addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
         empty = new TextView(ctx);
         empty.setText(R.string.big_clip_empty);
         empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         empty.setGravity(Gravity.CENTER);
         empty.setTextColor(style.quietText());
-        addView(empty, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        copies.addView(empty, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
 
         // Back, and Clear all (asked first, with the number of copies).
         TextView back = style.textKey(ctx.getString(R.string.big_clip_back), Tone.REPLY, style.cell * 0.32f, false);
@@ -77,9 +84,23 @@ final class ClipboardPanel extends LinearLayout {
         confirmBar.setVisibility(GONE);
     }
 
-    /** Two keys side by side along the bottom, the first {@code width} times as wide as the second. */
+    /**
+     * Two keys side by side along the bottom, the first {@code width} times as
+     * wide as the second; sideways, one under the other beside the list.
+     */
     private LinearLayout addBar(View first, float width, View second) {
         LinearLayout row = new LinearLayout(getContext());
+        if (style.sideways) {
+            row.setOrientation(VERTICAL);
+            row.addView(first, new LayoutParams(LayoutParams.MATCH_PARENT, 0, width));
+            LayoutParams under = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
+            under.topMargin = style.px(KeyStyle.GAP);
+            row.addView(second, under);
+            LayoutParams beside = new LayoutParams(Math.round(style.cell * 2.8f), LayoutParams.MATCH_PARENT);
+            beside.setMarginStart(style.px(KeyStyle.GAP));
+            addView(row, beside);
+            return row;
+        }
         row.addView(first, new LayoutParams(0, LayoutParams.MATCH_PARENT, width));
         LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
         lp.setMarginStart(style.px(KeyStyle.GAP));

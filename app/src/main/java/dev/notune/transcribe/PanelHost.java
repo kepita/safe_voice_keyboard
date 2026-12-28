@@ -25,6 +25,9 @@ interface PanelHost {
     /** The corner key held: every layout to pick from, and another keyboard. */
     void openMenu();
 
+    /** The letters' held key shows its options (accents…), or no longer: they may need the words' room. */
+    void optionsShown(boolean on);
+
     /** Makes {@code key} a delete key: a tap for a letter, held word by word. */
     void bindDelete(KeyView key);
 

@@ -18,15 +18,20 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import dev.notune.transcribe.KeyStyle.Tone;
+import dev.notune.transcribe.SpeakPlaces.Key;
+import dev.notune.transcribe.SpeakPlaces.Place;
+import dev.notune.transcribe.SpeakPlaces.TopRight;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * The Speak screen: a 6 × 6 grid of equal cells with quick replies (or word
- * suggestions, or addresses in an e-mail field), favourite emoji, Speak, Read,
- * paste, clipboard, undo, redo, Fix, Edit, punctuation, delete, a space bar
+ * The Speak screen: a grid of equal cells ({@link SpeakPlaces}: 6 × 6, or
+ * 13 × 3 on a phone held sideways) with quick replies (or word suggestions, or
+ * addresses in an e-mail field), favourite emoji, Speak, Read, paste, clipboard, undo, redo, Fix, Edit, punctuation, delete, a space bar
  * and send.
  */
 @SuppressLint("ViewConstructor")
@@ -46,10 +51,7 @@ final class SpeakScreen extends FrameLayout {
     private static final long EDITED_SHOWN_MS = 3200;
     private static final long FLASH_MS = 1800;
 
-    /** What is in the 6th reply's place (see {@link #placeTopRight}). */
-    private enum TopRight { READ, LANGUAGE_AND_READ, SUGGESTION_AND_READ }
-
-    /** The height of its two top rows, in pixels: what is asked there covers them. */
+    /** The height of the replies' two rows (one, sideways), in pixels: what is asked there covers them. */
     final int topRowsHeight;
 
     private final BigKeysView.Host host;
@@ -58,6 +60,9 @@ final class SpeakScreen extends FrameLayout {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Grid grid;
 
+    /** Before {@link #place} says otherwise. */
+    private static final Place NOWHERE = new Place(0, 0, 1, 1);
+    private final Map<Key, View> keys = new EnumMap<>(Key.class);
     /** The quick reply keys and their replies; in e-mail mode, the addresses they show. */
     private final List<TextView> replyKeys = new ArrayList<>();
     private final String[] replies;
@@ -88,6 +93,7 @@ final class SpeakScreen extends FrameLayout {
     /** The language key: the language on it ("FR"); a tap for the next one, held for another keyboard. */
     private final TextView languageKey;
     private boolean languageOffered;
+    /** What is in the 6th reply's place (see {@link #placeTopRight}). */
     private TopRight topRight;
     /** The Read key's voice: the phone's text-to-speech, in the keys' language. */
     private final ReadAloud reader;
@@ -116,7 +122,8 @@ final class SpeakScreen extends FrameLayout {
         this.around = around;
         this.style = style;
         float cell = style.cell;
-        grid = new Grid(ctx, style.px(KeyStyle.GAP));
+        grid = new Grid(ctx, style.px(KeyStyle.GAP), SpeakPlaces.columns(style.sideways),
+                SpeakPlaces.rows(style.sideways));
         addView(grid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // Five quick replies: the 6th's place holds the language key and Read.
@@ -126,7 +133,7 @@ final class SpeakScreen extends FrameLayout {
             TextView key = style.textKey(replies[i], Tone.REPLY, cell * 0.34f, true);
             key.setOnClickListener(v -> tapReply(index));
             key.setOnLongClickListener(v -> suggesting && askToHide(index));
-            grid.add(key, (i % 3) * 2, i / 3, 2, 1);
+            add(key, SpeakPlaces.REPLIES[i]);
             replyKeys.add(key);
         }
 
@@ -147,9 +154,9 @@ final class SpeakScreen extends FrameLayout {
             return true;
         });
         languageKey.setVisibility(GONE);
-        grid.add(languageKey, 4, 1, 1, 1);
+        add(languageKey, Key.LANGUAGE);
 
-        fixKey = tool(R.drawable.ic_llm, R.string.big_fix, 4, 3, () -> {
+        fixKey = tool(R.drawable.ic_llm, R.string.big_fix, Key.FIX, () -> {
             around.stopRead();
             host.autoFix();
         });
@@ -161,25 +168,24 @@ final class SpeakScreen extends FrameLayout {
             int index = i;
             TextView key = style.textKey(emoji[i], Tone.TYPE, cell * 0.46f, false);
             key.setOnClickListener(v -> tapEmoji(index));
-            grid.add(key, i % 2, 2 + i / 2, 1, 1);
+            add(key, SpeakPlaces.EMOJI[i]);
             emojiKeys.add(key);
         }
 
-        sayKey = new KeyView(ctx, style, cell * 0.26f);
+        sayKey = new KeyView(ctx, style, cell * (style.sideways ? 0.36f : 0.26f));
         sayKey.setOnClickListener(v -> {
             around.keyUsed();
             around.stopRead();
             editedUntil = 0;
             host.speakKey();
         });
-        grid.add(sayKey, 2, 2, 2, 2);
+        add(sayKey, Key.SPEAK);
 
-        tool(R.drawable.ic_paste, R.string.big_paste, 5, 2, host::paste);
+        tool(R.drawable.ic_paste, R.string.big_paste, Key.PASTE, host::paste);
 
         clipKey = style.toolKey(R.drawable.ic_clipboard_history, R.string.big_clipboard);
         clipKey.setOnClickListener(v -> around.openClipboard());
-        // Down into Auto Fix's cell while there's no language model.
-        grid.add(clipKey, 4, 2, 1, 2);
+        add(clipKey, Key.CLIPBOARD);
 
         reader = new ReadAloud(ctx, locale(), host::ic, new ReadAloud.Listener() {
             @Override
@@ -193,7 +199,7 @@ final class SpeakScreen extends FrameLayout {
                 flashReadKey(text);
             }
         });
-        readKey = tool(R.drawable.ic_read_aloud, R.string.big_read, 5, 1, reader::toggle);
+        readKey = tool(R.drawable.ic_read_aloud, R.string.big_read, Key.READ, reader::toggle);
 
         // Without the language key, mid-sentence: a 6th suggestion beside Read.
         sixthKey = style.textKey("", Tone.TYPE, cell * 0.30f, true);
@@ -203,28 +209,28 @@ final class SpeakScreen extends FrameLayout {
             pickSuggestion(5);
         });
         sixthKey.setOnLongClickListener(v -> askToHide(5));
-        grid.add(sixthKey, 4, 1, 1, 1);
-        placeTopRight();
+        add(sixthKey, Key.SIXTH);
 
-        tool(R.drawable.ic_select_all, R.string.big_select_all, 5, 3, () -> {
+        tool(R.drawable.ic_select_all, R.string.big_select_all, Key.SELECT_ALL, () -> {
             around.stopRead();
             host.selectAll();
         }).setContentDescription(ctx.getString(R.string.ime_select_all));
-        tool(R.drawable.ic_undo, R.string.big_undo, 0, 4, () -> host.undoRedo(false));
-        tool(R.drawable.ic_redo, R.string.big_redo, 1, 4, () -> host.undoRedo(true));
+        tool(R.drawable.ic_undo, R.string.big_undo, Key.UNDO, () -> host.undoRedo(false));
+        tool(R.drawable.ic_redo, R.string.big_redo, Key.REDO, () -> host.undoRedo(true));
 
-        editKey = tool(R.drawable.ic_voice_edit, R.string.big_edit, 4, 4, () -> {
+        editKey = tool(R.drawable.ic_voice_edit, R.string.big_edit, Key.EDIT, () -> {
             around.stopRead();
             editedUntil = 0;
             host.voiceEditKey();
         });
+        editKey.setVisibility(INVISIBLE);
 
-        questionKey = markKey("?", 3, 4);
-        exclaimKey = markKey("!", 2, 4);
+        questionKey = markKey("?", Key.QUESTION);
+        exclaimKey = markKey("!", Key.EXCLAIM);
 
         deleteKey = style.toolKey(R.drawable.ic_backspace, R.string.big_delete);
         around.bindDelete(deleteKey);
-        grid.add(deleteKey, 5, 4, 1, 1);
+        add(deleteKey, Key.DELETE);
 
         nextKey = style.toolKey(R.drawable.ic_layout_cycle, 0);
         style.paint(nextKey, Tone.REPLY);
@@ -234,7 +240,7 @@ final class SpeakScreen extends FrameLayout {
             around.openMenu();
             return true;
         });
-        grid.add(nextKey, 0, 5, 1, 1);
+        add(nextKey, Key.NEXT);
 
         TextView space = style.spaceKey();
         space.setOnLongClickListener(v -> {
@@ -243,16 +249,19 @@ final class SpeakScreen extends FrameLayout {
             return true;
         });
         space.setOnClickListener(v -> tapSpace());
-        grid.add(space, 2, 5, 2, 1);
+        add(space, Key.SPACE);
 
-        markKey(",", 1, 5);
-        markKey(".", 4, 5);
+        markKey(",", Key.COMMA);
+        markKey(".", Key.DOT);
 
-        sendKey = tool(R.drawable.ic_enter, R.string.big_send, 5, 5, host::pressEnter);
+        sendKey = tool(R.drawable.ic_enter, R.string.big_send, Key.SEND, host::pressEnter);
         style.paint(sendKey, Tone.MAIN);
+        placeTopRight();
 
-        topRowsHeight = Math.round(2 * cell + KeyStyle.GAP * style.dp);
-        question = new HideQuestion(ctx, host, style, true, () -> { });
+        // Sideways, the replies are one row.
+        topRowsHeight = Math.round(style.sideways ? cell : 2 * cell + KeyStyle.GAP * style.dp);
+        question = new HideQuestion(ctx, host, style,
+                style.sideways ? HideQuestion.Shape.ROW_OVER_KEYS : HideQuestion.Shape.TALL, () -> { });
         addView(question, new LayoutParams(LayoutParams.MATCH_PARENT, topRowsHeight, Gravity.TOP));
         refreshSpeak();
     }
@@ -263,18 +272,31 @@ final class SpeakScreen extends FrameLayout {
 
     // --- Its keys ---------------------------------------------------------------------
 
-    /** A key with an icon, in one cell. */
-    private KeyView tool(int icon, int label, int col, int row, Runnable tap) {
+    /** Adds a key; {@link #place} says where it goes. */
+    private void add(View key, Key name) {
+        keys.put(name, key);
+        grid.addView(key, new Grid.Cell(NOWHERE));
+    }
+
+    /** Puts every key in its place, for what shows now. */
+    private void place() {
+        for (Map.Entry<Key, Place> p : SpeakPlaces.of(style.sideways, topRight, fixOffered).entrySet()) {
+            grid.move(keys.get(p.getKey()), p.getValue());
+        }
+    }
+
+    /** A key with an icon over its name. */
+    private KeyView tool(int icon, int label, Key name, Runnable tap) {
         KeyView key = style.toolKey(icon, label);
         key.setOnClickListener(v -> {
             around.keyUsed();
             tap.run();
         });
-        grid.add(key, col, row, 1, 1);
+        add(key, name);
         return key;
     }
 
-    private KeyView markKey(String mark, int col, int row) {
+    private KeyView markKey(String mark, Key name) {
         KeyView key = new KeyView(getContext(), style, style.cell * 0.5f);
         key.set(0, mark, null);
         key.label.setTypeface(Typeface.DEFAULT_BOLD);
@@ -298,7 +320,7 @@ final class SpeakScreen extends FrameLayout {
                 return true;
             });
         }
-        grid.add(key, col, row, 1, 1);
+        add(key, name);
         return key;
     }
 
@@ -452,7 +474,7 @@ final class SpeakScreen extends FrameLayout {
     }
 
     /** "jean.dupont" over a smaller "@gmail.com". */
-    private static CharSequence twoSizes(String address) {
+    static CharSequence twoSizes(String address) {
         int at = address.indexOf('@');
         if (at < 0) return address;
         SpannableStringBuilder s = new SpannableStringBuilder(address.substring(0, at));
@@ -486,8 +508,7 @@ final class SpeakScreen extends FrameLayout {
         topRight = now;
         sixthKey.setVisibility(now == TopRight.SUGGESTION_AND_READ ? VISIBLE : GONE);
         languageKey.setVisibility(now == TopRight.LANGUAGE_AND_READ ? VISIBLE : GONE);
-        boolean narrow = now != TopRight.READ;
-        grid.move(readKey, narrow ? 5 : 4, 1, narrow ? 1 : 2, 1);
+        place();
     }
 
     // --- The Speak key ----------------------------------------------------------------
@@ -610,7 +631,7 @@ final class SpeakScreen extends FrameLayout {
         if (fixOffered != available) {
             fixOffered = available;
             fixKey.setVisibility(available ? VISIBLE : GONE);
-            grid.move(clipKey, 4, 2, 1, available ? 1 : 2);
+            place();
         }
         fixKey.setBusy(busy);
         fixKey.setEnabled(enabled);
@@ -692,36 +713,36 @@ final class SpeakScreen extends FrameLayout {
         handler.removeCallbacksAndMessages(null);
     }
 
-    /** Six equal columns and rows; each key covers whole cells. */
+    /** Equal columns and rows ({@link SpeakPlaces}); each key covers one or more cells. */
     private static final class Grid extends ViewGroup {
         private final int gap;
+        private final int columns;
+        private final int rows;
 
-        Grid(Context c, int gap) {
+        Grid(Context c, int gap, int columns, int rows) {
             super(c);
             this.gap = gap;
-        }
-
-        void add(View v, int col, int row, int cols, int rows) {
-            addView(v, new Cell(col, row, cols, rows));
+            this.columns = columns;
+            this.rows = rows;
         }
 
         /** Moves a key to another place or size. */
-        void move(View v, int col, int row, int cols, int rows) {
+        void move(View v, Place to) {
             Cell c = (Cell) v.getLayoutParams();
-            if (c.col == col && c.row == row && c.cols == cols && c.rows == rows) return;
-            v.setLayoutParams(new Cell(col, row, cols, rows));
+            if (c.at.col == to.col && c.at.row == to.row && c.at.cols == to.cols && c.at.rows == to.rows) return;
+            v.setLayoutParams(new Cell(to));
         }
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             int w = MeasureSpec.getSize(widthSpec);
             int h = MeasureSpec.getSize(heightSpec);
-            float cw = (w - 5f * gap) / 6f;
-            float ch = (h - 5f * gap) / 6f;
+            float cw = (w - (columns - 1f) * gap) / columns;
+            float ch = (h - (rows - 1f) * gap) / rows;
             for (int i = 0; i < getChildCount(); i++) {
                 View v = getChildAt(i);
                 if (v.getVisibility() == GONE) continue;
-                Cell c = (Cell) v.getLayoutParams();
+                Place c = ((Cell) v.getLayoutParams()).at;
                 v.measure(MeasureSpec.makeMeasureSpec(Math.round(cw * c.cols + gap * (c.cols - 1)), MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(Math.round(ch * c.rows + gap * (c.rows - 1)), MeasureSpec.EXACTLY));
             }
@@ -730,14 +751,14 @@ final class SpeakScreen extends FrameLayout {
 
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            float cw = (r - l - 5f * gap) / 6f;
-            float ch = (b - t - 5f * gap) / 6f;
+            float cw = (r - l - (columns - 1f) * gap) / columns;
+            float ch = (b - t - (rows - 1f) * gap) / rows;
             boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             for (int i = 0; i < getChildCount(); i++) {
                 View v = getChildAt(i);
                 if (v.getVisibility() == GONE) continue;
-                Cell c = (Cell) v.getLayoutParams();
-                int col = rtl ? 6 - c.col - c.cols : c.col;
+                Place c = ((Cell) v.getLayoutParams()).at;
+                float col = rtl ? columns - c.col - c.cols : c.col;
                 int x = Math.round(col * (cw + gap));
                 int y = Math.round(c.row * (ch + gap));
                 v.layout(x, y, x + v.getMeasuredWidth(), y + v.getMeasuredHeight());
@@ -745,17 +766,11 @@ final class SpeakScreen extends FrameLayout {
         }
 
         private static final class Cell extends ViewGroup.LayoutParams {
-            final int col;
-            final int row;
-            final int cols;
-            final int rows;
+            final Place at;
 
-            Cell(int col, int row, int cols, int rows) {
+            Cell(Place at) {
                 super(MATCH_PARENT, MATCH_PARENT);
-                this.col = col;
-                this.row = row;
-                this.cols = cols;
-                this.rows = rows;
+                this.at = at;
             }
         }
     }

@@ -10,9 +10,9 @@ import android.widget.TextView;
 import dev.notune.transcribe.KeyStyle.Tone;
 
 /**
- * "Don't suggest «word»?", with Remove and Keep: a suggestion was held. In
- * one row over the letters, in the suggestions' place; in two ({@code tall})
- * over the Speak screen's reply keys.
+ * "Don't suggest «word»?", with Remove and Keep: a suggestion was held. It
+ * shows in the suggestions' place over the letters, or over the Speak
+ * screen's reply keys ({@link Shape}).
  */
 @SuppressLint("ViewConstructor")
 final class HideQuestion extends LinearLayout {
@@ -21,8 +21,19 @@ final class HideQuestion extends LinearLayout {
     /** The word it asks about; null while closed. */
     private String word;
 
-    HideQuestion(Context ctx, BigKeysView.Host host, KeyStyle style, boolean tall, Runnable onClose) {
+    /** How it is laid out, for where it shows. */
+    enum Shape {
+        /** The question over its two answers, covering keys. */
+        TALL,
+        /** All in one row, in the place of keys that make room. */
+        ROW,
+        /** The same, covering keys. */
+        ROW_OVER_KEYS
+    }
+
+    HideQuestion(Context ctx, BigKeysView.Host host, KeyStyle style, Shape shape, Runnable onClose) {
         super(ctx);
+        boolean tall = shape == Shape.TALL;
         this.onClose = onClose;
         setOrientation(tall ? VERTICAL : HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
@@ -38,12 +49,14 @@ final class HideQuestion extends LinearLayout {
         });
         TextView keep = style.textKey(ctx.getString(R.string.suggest_hide_keep), Tone.TYPE, textPx, false);
         keep.setOnClickListener(v -> close());
-        if (tall) {
+        if (shape != Shape.ROW) {
             setBackground(style.shape(Tone.TOOL, KeyStyle.ROUND_TILE));
-            int p = style.px(10);
-            setPadding(p, p, p, p);
             setClickable(true);
-            question.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        }
+        if (tall) {
+            int p = style.px(style.sideways ? 6 : 10);
+            setPadding(p, p, p, p);
+            question.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.sideways ? 15 : 20);
             question.setGravity(Gravity.CENTER);
             addView(question, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
             LinearLayout answers = new LinearLayout(ctx);
