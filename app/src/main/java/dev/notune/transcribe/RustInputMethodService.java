@@ -192,10 +192,16 @@ public class RustInputMethodService extends InputMethodService {
             // keep that size, cutting off the bottom row; lay out again once the
             // padding changes so the window grows to fit it.
             view.setOnApplyWindowInsetsListener((v, insets) -> {
-                int paddingBottom = v.getPaddingTop() + WindowInsetsCompat.toWindowInsetsCompat(insets, v)
-                        .getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
-                if (v.getPaddingBottom() != paddingBottom) {
-                    v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), paddingBottom);
+                WindowInsetsCompat all = WindowInsetsCompat.toWindowInsetsCompat(insets, v);
+                int pad = v.getPaddingTop();
+                int bottom = pad + all.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                // Sideways, the camera's cutout or the bar is at a side.
+                androidx.core.graphics.Insets sides = all.getInsets(WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+                int left = pad + sides.left;
+                int right = pad + sides.right;
+                if (v.getPaddingBottom() != bottom || v.getPaddingLeft() != left || v.getPaddingRight() != right) {
+                    v.setPadding(left, pad, right, bottom);
                     v.post(v::requestLayout);
                 }
                 return insets;
@@ -205,6 +211,7 @@ public class RustInputMethodService extends InputMethodService {
             setUpBigKeys((LinearLayout) view, night);
             setUpFixStrip((LinearLayout) view);
             showLayout(layoutMode);
+            showClipOffers();
 
             updateUiState();
             // A rebuilt view (theme change) during a recording keeps showing it.
@@ -812,22 +819,19 @@ public class RustInputMethodService extends InputMethodService {
             mainHandler.removeCallbacks(checkAlreadyClean);
             mainHandler.post(checkAlreadyClean);
         }
-        // An e-mail address field: addresses, @ . .com and the endings strip.
-        if (bigKeys != null) bigKeys.setEmailMode(FieldKind.isEmailField(info));
-        // A phone number field: + in the number pad's comma place.
-        if (bigKeys != null) bigKeys.setPhoneMode(FieldKind.isPhoneField(info));
+        showField(info);
         // Number and phone fields start on the number pad; fields that ask
         // for letters (the dictionary's), search and filter boxes (an app
         // list, a contact list), web addresses and passwords on letters;
-        // others on voice.
-        if (!restarting && !voice.isRecording()) {
+        // others on voice. The field the phone was turned in stays as it was:
+        // the app opens it anew.
+        if (!restarting && !voice.isRecording() && !turnedIn(info)) {
             int layout = FieldKind.opensOnNumbers(info) ? KeyboardLayouts.NUMBERS
                     : FieldKind.opensOnLetters(info) ? KeyboardLayouts.LETTERS
                     : !BigKeysPrefs.startOnSpeak(this) ? KeyboardLayouts.LETTERS
                     : KeyboardLayouts.VOICE;
             switchLayout(layout, Metrics.SwitchedBy.AUTO);
         }
-        if (bigKeys != null) bigKeys.setEnterLabel(bigEnterLabel(info));
         taps.opened(info.initialSelStart, info.initialSelEnd);
         readSelection(info.initialSelStart, info.initialSelEnd);
         // A field is focused and the input connection is live again — commit any
@@ -836,6 +840,34 @@ public class RustInputMethodService extends InputMethodService {
         // Whatever was copied while another keyboard was in use is only
         // readable now that this one is active: add it to the list.
         captureClipboard();
+    }
+
+    /** Always the app and the keys: sideways, Android would show its own full-screen text box instead. */
+    @Override
+    public boolean onEvaluateFullscreenMode() {
+        return false;
+    }
+
+    /** The field shown when the phone was turned (or the screen changed some other way), and when. */
+    private EditorInfo turnedField;
+    private long turnedAt;
+    /** An app opens its field again within this long after a turn. */
+    private static final long TURN_MS = 3000;
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration config) {
+        turnedField = windowVisible ? getCurrentInputEditorInfo() : null;
+        turnedAt = SystemClock.elapsedRealtime();
+        super.onConfigurationChanged(config);
+    }
+
+    /** Whether {@code info} is the field the phone was just turned in. */
+    private boolean turnedIn(EditorInfo info) {
+        EditorInfo before = turnedField;
+        turnedField = null;
+        return before != null && info != null && SystemClock.elapsedRealtime() - turnedAt < TURN_MS
+                && java.util.Objects.equals(before.packageName, info.packageName)
+                && before.fieldId == info.fieldId && before.inputType == info.inputType;
     }
 
     @Override
@@ -950,6 +982,7 @@ public class RustInputMethodService extends InputMethodService {
      */
     private void showLayout(int mode) {
         if (bigKeys == null) return;
+        mode = KeyboardLayouts.shown(mode, bigKeys.isSideways());
         if (voice.isRecording()) mode = KeyboardLayouts.VOICE;
         dismissPunctuation();
         boolean back = mode == KeyboardLayouts.VOICE && layoutMode != mode;
@@ -1167,13 +1200,27 @@ public class RustInputMethodService extends InputMethodService {
         int pad = Math.round(6 * dp);
         root.setPadding(pad, pad, pad, pad);
         int screen = getResources().getDisplayMetrics().heightPixels;
-        float share = BigKeysPrefs.heightPercent(this) / 100f;
-        int height = Math.round(Math.max(screen * share - 2 * pad, 220 * dp));
-        bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysLanguage, height);
-        bigKeys.setEnterLabel(bigEnterLabel(getCurrentInputEditorInfo()));
+        int percent = BigKeysPrefs.heightPercent(this);
+        android.content.res.Configuration config = getResources().getConfiguration();
+        boolean sideways = Sideways.is(config.screenWidthDp, config.screenHeightDp);
+        int height = Math.round(sideways ? Sideways.height(screen / dp, percent) * dp - 2 * pad
+                : Math.max(screen * percent / 100f - 2 * pad, 220 * dp));
+        layoutMode = KeyboardLayouts.shown(layoutMode, sideways);
+        bigKeys = new BigKeysView(keys, new BigKeysHost(), bigKeysLanguage, height, sideways);
+        showField(getCurrentInputEditorInfo());
         root.addView(bigKeys);
         // Auto Fix A/B (developer mode) shows over the Speak screen.
         abPanel = new AbPanel(bigKeys.abPanelView(), bigKeys.abPanelContent(), true, abListener);
+    }
+
+    /** The keys as the field wants them: an e-mail address, a phone number, Send or Enter. */
+    private void showField(EditorInfo info) {
+        if (bigKeys == null) return;
+        // An e-mail address field: addresses, @ . .com and the endings strip.
+        bigKeys.setEmailMode(FieldKind.isEmailField(info));
+        // A phone number field: + in the number pad's comma place.
+        bigKeys.setPhoneMode(FieldKind.isPhoneField(info));
+        bigKeys.setEnterLabel(bigEnterLabel(info));
     }
 
     /** What the Big keys show: the Speak and Edit keys' states, the language key. */
@@ -1393,6 +1440,20 @@ public class RustInputMethodService extends InputMethodService {
         @Override
         public void openSettings() {
             RustInputMethodService.this.openSettings();
+        }
+
+        @Override
+        public void speakFromKeys() {
+            RustInputMethodService.this.switchLayout(KeyboardLayouts.VOICE);
+            onSpeakKey();
+        }
+
+        @Override
+        public boolean repliesFit() {
+            TextField field = field();
+            if (field == null || !FieldKind.suggestsWords(getCurrentInputEditorInfo())) return false;
+            CharSequence selected = field.selected();
+            return (selected == null || selected.length() == 0) && TextRules.atSentenceStart(field.textBefore(200));
         }
 
         @Override

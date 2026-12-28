@@ -160,6 +160,35 @@ final class FixOfferStrip extends LinearLayout {
         LayoutParams np = row ? new LayoutParams(Math.round(84 * dp), h) : new LayoutParams(0, h, 1f);
         np.setMarginStart(Math.round((row ? 6 : 10) * dp));
         noButton.setLayoutParams(np);
+        // In a row they are narrow: "Ajouter" broke in two.
+        styleButtons(row ? 16 : 18, row ? 4 : 14);
+    }
+
+    /** Sideways, between the letters' two halves: the text over two small buttons. */
+    void setColumn() {
+        if (!big) return;
+        setOrientation(VERTICAL);
+        int p = Math.round(6 * dp);
+        setPadding(p, p, p, p);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        text.setMaxLines(4);
+        text.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        buttons.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        int h = Math.round(40 * dp);
+        addButton.setLayoutParams(new LayoutParams(0, h, 1f));
+        LayoutParams np = new LayoutParams(0, h, 1f);
+        np.setMarginStart(p);
+        noButton.setLayoutParams(np);
+        styleButtons(13, 0);
+    }
+
+    /** The two answers' text size, in sp, and the room on its sides, in dp. */
+    private void styleButtons(int sp, int side) {
+        for (View b : new View[]{addButton, noButton}) {
+            ((TextView) b).setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+            int p = Math.round(side * dp);
+            b.setPadding(p, 0, p, 0);
+        }
     }
 
     @Override

@@ -36,10 +36,22 @@ public class KeyboardLayoutsTest {
     @Test
     public void theCornerKeyGoesRoundAllFive() {
         List<Integer> seen = new ArrayList<>();
-        for (int l = VOICE, i = 0; i < 5; i++, l = KeyboardLayouts.next(l)) seen.add(l);
+        for (int l = VOICE, i = 0; i < 5; i++, l = KeyboardLayouts.next(l, false)) seen.add(l);
         assertEquals(Arrays.asList(VOICE, LETTERS, NUMBERS, SYMBOLS, EMOJI), seen);
-        assertEquals(VOICE, KeyboardLayouts.next(EMOJI));
-        assertEquals("an unknown one goes back to Speak", VOICE, KeyboardLayouts.next(99));
+        assertEquals(VOICE, KeyboardLayouts.next(EMOJI, false));
+        assertEquals("an unknown one goes back to Speak", VOICE, KeyboardLayouts.next(99, false));
+    }
+
+    /** Sideways the symbols are on the numbers' board: four to go round. */
+    @Test
+    public void sidewaysItGoesRoundFour() {
+        List<Integer> seen = new ArrayList<>();
+        for (int l = VOICE, i = 0; i < 4; i++, l = KeyboardLayouts.next(l, true)) seen.add(l);
+        assertEquals(Arrays.asList(VOICE, LETTERS, NUMBERS, EMOJI), seen);
+        assertEquals(VOICE, KeyboardLayouts.next(EMOJI, true));
+        assertEquals("turned while on the symbols", NUMBERS, KeyboardLayouts.shown(SYMBOLS, true));
+        for (int l : new int[]{VOICE, LETTERS, NUMBERS, EMOJI}) assertEquals(l, KeyboardLayouts.shown(l, true));
+        assertEquals(SYMBOLS, KeyboardLayouts.shown(SYMBOLS, false));
     }
 
     @Test
@@ -54,7 +66,9 @@ public class KeyboardLayoutsTest {
         String[][] letters = KeyboardLayouts.letterBoard(KeyLayout.QWERTY);
         for (String[][] board : new String[][][]{letters, KeyboardLayouts.emailBoard(letters),
                 KeyboardLayouts.numberPad(false, false), KeyboardLayouts.numberPad(true, true),
-                KeyboardLayouts.symbols(0), KeyboardLayouts.symbols(1)}) {
+                KeyboardLayouts.symbols(0), KeyboardLayouts.symbols(1),
+                KeyboardLayouts.sideLetters(KeyLayout.AZERTY, false), KeyboardLayouts.sideLetters(KeyLayout.QWERTY, true),
+                KeyboardLayouts.sideNumbers(0, false), KeyboardLayouts.sideNumbers(1, true)}) {
             List<String> bottom = keys(new String[][]{board[board.length - 1]});
             assertEquals(K_NEXT, bottom.get(0));
             assertEquals(K_ENTER, bottom.get(bottom.size() - 1));
@@ -98,5 +112,68 @@ public class KeyboardLayoutsTest {
         both.retainAll(second);
         both.removeIf(k -> k.startsWith("{") && k.length() > 1);
         assertEquals("nor on both", new ArrayList<>(), both);
+    }
+
+    // --- A phone held sideways ------------------------------------------------------------
+
+    /** The widths of a row's keys ("a@1.0"; 1 when it has none). */
+    private static float[] widths(String[] row) {
+        float[] out = new float[row.length];
+        for (int i = 0; i < row.length; i++) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^.+@([\\d.]+)$").matcher(row[i]);
+            out[i] = m.matches() ? Float.parseFloat(m.group(1)) : 1f;
+        }
+        return out;
+    }
+
+    /** The two halves are as wide in every row, so the middle is one column. */
+    @Test
+    public void theLettersInTwoHalves() {
+        for (KeyLayout layout : KeyLayout.values()) {
+            for (boolean email : new boolean[]{false, true}) {
+                String[][] board = KeyboardLayouts.sideLetters(layout, email);
+                assertEquals(4, board.length);
+                for (int r = 0; r < 4; r++) {
+                    List<String> row = keys(new String[][]{board[r]});
+                    int middle = row.indexOf(r < 3 ? KeyboardLayouts.K_HOLE : KeyboardLayouts.K_SPEAK);
+                    float[] w = widths(board[r]);
+                    float left = 0;
+                    float right = 0;
+                    for (int i = 0; i < middle; i++) left += w[i];
+                    for (int i = middle + 1; i < w.length; i++) right += w[i];
+                    assertEquals(layout + " row " + r, KeyboardLayouts.HALF, left, 0.001f);
+                    assertEquals(layout + " row " + r, KeyboardLayouts.HALF, right, 0.001f);
+                    assertEquals(KeyboardLayouts.MIDDLE, w[middle], 0.001f);
+                }
+                List<String> all = keys(board);
+                for (String row : layout.rows) for (char c : row.toCharArray()) {
+                    assertEquals(layout + " " + c, 1, all.stream().filter(String.valueOf(c)::equals).count());
+                }
+            }
+        }
+        assertEquals(Arrays.asList(K_NEXT, "@", "-", "_", KeyboardLayouts.K_SPEAK, ".", ".com", ".fr", K_ENTER),
+                keys(new String[][]{KeyboardLayouts.sideLetters(KeyLayout.QWERTY, true)[3]}));
+    }
+
+    /** Every digit, symbol and mark of the three upright boards, none of them twice. */
+    @Test
+    public void numbersAndSymbolsShareABoardWithNothingLost() {
+        List<String> first = keys(KeyboardLayouts.sideNumbers(0, false));
+        List<String> second = keys(KeyboardLayouts.sideNumbers(1, false));
+        List<String> upright = keys(KeyboardLayouts.numberPad(false, false));
+        upright.addAll(keys(KeyboardLayouts.numberPad(true, false)));
+        upright.addAll(keys(KeyboardLayouts.symbols(0)));
+        upright.addAll(keys(KeyboardLayouts.symbols(1)));
+        for (String k : upright) assertTrue(k, first.contains(k) || second.contains(k));
+        for (int d = 0; d < 10; d++) {
+            assertEquals("the digits stay where they are", first.indexOf("" + d), second.indexOf("" + d));
+            assertTrue(first.contains("" + d));
+        }
+        List<String> paste = keys(KeyboardLayouts.sideNumbers(0, true));
+        assertEquals("in the space key's place", first.indexOf(K_SPACE), paste.indexOf(K_PASTE));
+        // The one + that is a symbol, and the one of the phone's dial pad.
+        List<String> symbols = new ArrayList<>(first);
+        symbols.removeIf(k -> k.startsWith("{") && k.length() > 1);
+        assertEquals(symbols.size() - 1, new HashSet<>(symbols).size());
     }
 }

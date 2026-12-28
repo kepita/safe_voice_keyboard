@@ -62,4 +62,18 @@ public class KeyBoardTest {
         at = check(379, 530, n);
         assertTrue(at[1] < at[0] && at[n - 1] > at[0]);
     }
+
+    /** On the letters of a phone held sideways, the lit option (the number) is as wide as its key: lifting types it. */
+    @Test
+    public void sidewaysTheNumberCoversItsKey() {
+        float unit = W / (2 * KeyboardLayouts.HALF + KeyboardLayouts.MIDDLE);
+        // The most options there are: a, with its number, itself and five accents.
+        int n = KeyboardLayouts.ACCENTS.get("a").length + 2;
+        for (int i = 0; i < 10; i++) {
+            float left = (i < 5 ? i : i + KeyboardLayouts.MIDDLE) * unit;
+            float[] at = check(left, left + unit, n);
+            assertEquals(left, at[0], 0.01f);
+            assertEquals(unit, KeyBoard.optionWidth(left, left + unit, W, n), 0.01f);
+        }
+    }
 }

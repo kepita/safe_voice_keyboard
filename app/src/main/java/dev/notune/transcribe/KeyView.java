@@ -36,7 +36,7 @@ final class KeyView extends LinearLayout {
         this.maxLabelPx = maxLabelPx;
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
-        int p = Math.round(4 * dp);
+        int p = Math.round((style.sideways ? 2 : 4) * dp);
         setPadding(p, p, p, p);
         setClickable(true);
         setFocusable(true);
@@ -71,7 +71,7 @@ final class KeyView extends LinearLayout {
         if (iconRes != 0) icon.setImageDrawable(AppCompatResources.getDrawable(getContext(), iconRes));
         icon.setVisibility(iconRes != 0 && spinner.getVisibility() != VISIBLE ? VISIBLE : GONE);
         icon.setTag(iconRes);
-        label.setText(text);
+        label.setText(breakable(text));
         label.setVisibility(text == null || text.length() == 0 ? GONE : VISIBLE);
         note.setText(noteText);
         note.setVisibility(noteText == null || noteText.length() == 0 ? GONE : VISIBLE);
@@ -79,8 +79,14 @@ final class KeyView extends LinearLayout {
         requestLayout();
     }
 
+    /** Sideways the keys are narrow: "Presse-papiers" may go on two lines, after its hyphen. */
+    private CharSequence breakable(CharSequence text) {
+        return style.sideways && text != null && text.length() > 2
+                ? text.toString().replace("-", "-" + FitTextView.BREAK) : text;
+    }
+
     void setLabel(CharSequence text) {
-        label.setText(text);
+        label.setText(breakable(text));
         label.setVisibility(text == null || text.length() == 0 ? GONE : VISIBLE);
         setContentDescription(text);
         requestLayout();
@@ -168,14 +174,15 @@ final class KeyView extends LinearLayout {
         int w = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
         int h = MeasureSpec.getSize(heightSpec) - getPaddingTop() - getPaddingBottom();
         // The icon takes about a third of a small key, less of a tall one.
-        int iconPx = Math.round(Math.min(32 * dp, Math.max(18 * dp, h * 0.32f)));
+        // Sideways there is room for a bigger one.
+        int iconPx = Math.round(Math.min(32 * dp, Math.max(18 * dp, h * (style.sideways ? 0.46f : 0.32f))));
         sizeIcon(icon, iconPx);
         sizeIcon(spinner, iconPx);
         boolean hasIcon = icon.getVisibility() == VISIBLE || spinner.getVisibility() == VISIBLE;
         boolean hasNote = note.getVisibility() == VISIBLE;
         int room = h - (hasIcon ? iconPx : 0) - Math.round(4 * dp);
         float labelMax = Math.min(maxLabelPx, (hasNote ? room * 0.45f : room) / 1.25f);
-        float min = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9,
+        float min = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, style.sideways ? 8 : 9,
                 getResources().getDisplayMetrics());
         float size = FitTextView.fitSize(label.getText(), label.getPaint(), w,
                 hasNote ? (int) (room * 0.55f) : room, Math.max(min, labelMax), min, 2);

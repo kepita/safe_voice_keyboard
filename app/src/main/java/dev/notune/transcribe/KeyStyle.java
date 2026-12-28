@@ -68,15 +68,19 @@ final class KeyStyle {
     static final int GAP = 6;
 
     final float dp;
-    /** The height of a key of the Speak screen (a sixth of the keyboard): the text sizes follow it. */
+    /** The height of a key of the Speak screen (a sixth of the keyboard, or a third): the text sizes follow it. */
     final float cell;
+    /** The phone is held sideways ({@link Sideways}): every panel is wide and low. */
+    final boolean sideways;
     private final Context ctx;
 
     /** For a keyboard {@code height} pixels tall. */
-    KeyStyle(Context ctx, int height) {
+    KeyStyle(Context ctx, int height, boolean sideways) {
         this.ctx = ctx;
+        this.sideways = sideways;
         dp = ctx.getResources().getDisplayMetrics().density;
-        cell = (height - 5 * GAP * dp) / 6f;
+        int rows = SpeakPlaces.rows(sideways);
+        cell = (height - (rows - 1) * GAP * dp) / rows;
     }
 
     /** {@code dps} in whole pixels. */

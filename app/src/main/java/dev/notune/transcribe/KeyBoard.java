@@ -1,13 +1,16 @@
 package dev.notune.transcribe;
 
 import static dev.notune.transcribe.KeyboardLayouts.DOT_COM;
+import static dev.notune.transcribe.KeyboardLayouts.DOT_FR;
 import static dev.notune.transcribe.KeyboardLayouts.K_BACK;
 import static dev.notune.transcribe.KeyboardLayouts.K_ENTER;
+import static dev.notune.transcribe.KeyboardLayouts.K_HOLE;
 import static dev.notune.transcribe.KeyboardLayouts.K_NEXT;
 import static dev.notune.transcribe.KeyboardLayouts.K_PAGE;
 import static dev.notune.transcribe.KeyboardLayouts.K_PASTE;
 import static dev.notune.transcribe.KeyboardLayouts.K_SHIFT;
 import static dev.notune.transcribe.KeyboardLayouts.K_SPACE;
+import static dev.notune.transcribe.KeyboardLayouts.K_SPEAK;
 import static dev.notune.transcribe.KeyboardLayouts.LETTERS;
 import static dev.notune.transcribe.KeyboardLayouts.NUMBERS;
 
@@ -60,6 +63,8 @@ final class KeyBoard extends View {
     private static final String DIGITS = "1234567890";
     /** Held on the number pad, 0 gives + (as on a phone's dial pad). */
     private static final String PLUS = "+";
+    /** A finger this far off the keys, in dp, still means the nearest one. */
+    private static final int HOLE_REACH = 14;
     /** "key@width": a width only when a number follows the @, so the @ key itself survives. */
     private static final Pattern KEY_WIDTH = Pattern.compile("^(.+)@([\\d.]+)$");
 
@@ -73,7 +78,7 @@ final class KeyBoard extends View {
     private final boolean liftToType;
     /** Held delete: one more word this often (Settings › Keyboard). */
     private final long deleteRepeat;
-    private final String[][] letterRows;
+    private final KeyLayout letters;
     /** The layout shown: this board's (letters, numbers, symbols), or another, which hides it. */
     private int layout = KeyboardLayouts.VOICE;
     /** The symbols page shown: 0 (everyday) or 1 (more). */
@@ -125,14 +130,14 @@ final class KeyBoard extends View {
     /** The corner key held: the layout menu, and the finger's lift does nothing. */
     private final Runnable layoutMenu = this::openLayoutMenu;
 
-    /** @param letterRows the letters of the keys' language ({@link KeyboardLayouts#letterBoard}) */
-    KeyBoard(Context c, BigKeysView.Host host, PanelHost around, KeyStyle style, String[][] letterRows) {
+    /** @param letters the letters of the keys' language */
+    KeyBoard(Context c, BigKeysView.Host host, PanelHost around, KeyStyle style, KeyLayout letters) {
         super(c);
         this.host = host;
         this.around = around;
         this.style = style;
-        this.letterRows = letterRows;
-        rows = letterRows;
+        this.letters = letters;
+        rows = letterBoard();
         dp = style.dp;
         locale = getResources().getConfiguration().getLocales().get(0);
         liftToType = BigKeysPrefs.liftToType(c);
@@ -178,7 +183,8 @@ final class KeyBoard extends View {
 
     /** The keys of the layout shown, as the field and the page want them; shift goes off. */
     private void refreshRows() {
-        if (layout == LETTERS) rows = email ? KeyboardLayouts.emailBoard(letterRows) : letterRows;
+        if (layout == LETTERS) rows = letterBoard();
+        else if (layout == NUMBERS && style.sideways) rows = KeyboardLayouts.sideNumbers(symbolPage, pasteOffer != null);
         else if (layout == NUMBERS) rows = KeyboardLayouts.numberPad(phone, pasteOffer != null);
         else rows = KeyboardLayouts.symbols(symbolPage);
         shift = false;
@@ -186,6 +192,12 @@ final class KeyBoard extends View {
         cancel();
         layoutKeys();
         invalidate();
+    }
+
+    private String[][] letterBoard() {
+        if (style.sideways) return KeyboardLayouts.sideLetters(letters, email);
+        String[][] board = KeyboardLayouts.letterBoard(letters);
+        return email ? KeyboardLayouts.emailBoard(board) : board;
     }
 
     /** Letters: shift set by the text before the cursor (caps lock stays as it is). */
@@ -203,6 +215,7 @@ final class KeyBoard extends View {
         handler.removeCallbacks(pasteHeld);
         pressedRow = -1;
         pressedKey = -1;
+        if (accents != null) around.optionsShown(false);
         accents = null;
         accent = -1;
         invalidate();
@@ -258,10 +271,20 @@ final class KeyBoard extends View {
         float rowH = getHeight() / (float) rects.length;
         int r = Math.max(0, Math.min(rects.length - 1, (int) ((y - aim) / rowH)));
         for (int k = 0; k < rects[r].length; k++) {
-            if (rects[r][k].contains(x, rects[r][k].centerY())) return new int[] {r, k};
+            if (!rects[r][k].contains(x, rects[r][k].centerY())) continue;
+            return K_HOLE.equals(values[r][k]) ? besideHole(r, k, x) : new int[] {r, k};
         }
         // Past the edge: the nearest key of the row.
         return new int[] {r, x < getWidth() / 2f ? 0 : rects[r].length - 1};
+    }
+
+    /** Just off a key, in the room beside it: that key. Further off: none. */
+    private int[] besideHole(int r, int k, float x) {
+        RectF hole = rects[r][k];
+        boolean leftSide = x < hole.centerX();
+        if ((leftSide ? x - hole.left : hole.right - x) > HOLE_REACH * dp) return null;
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        return new int[] {r, leftSide != rtl ? k - 1 : k + 1};
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -278,10 +301,10 @@ final class KeyBoard extends View {
                     // As on the Speak screen: a tap is a letter (on lift), held is word by word.
                     wordsDeleted = false;
                     handler.postDelayed(repeat, DeleteHold.WORD_MS);
-                } else if (!liftToType && !v.equals(K_NEXT) && !v.equals(K_PASTE)
+                } else if (!liftToType && !v.equals(K_NEXT) && !v.equals(K_PASTE) && !v.equals(K_SPEAK)
                         && !(layout == LETTERS && (v.equals(".") || v.equals(DOT_COM)))) {
-                    // (The corner key, the letters' full stop and .com go on lift
-                    // even here: held, they open the menu, the punctuation and
+                    // (The Speak key, the corner key, the letters' full stop and .com
+                    // go on lift even here: held, they open the menu, the punctuation and
                     // the endings.)
                     typedOnPress = true;
                     act(v);
@@ -418,9 +441,20 @@ final class KeyBoard extends View {
         accentLit = lit == 0;
         heldLeft = key.left;
         heldRight = key.right;
+        around.optionsShown(true);
         // A buzz says the accents are there.
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         invalidate();
+    }
+
+    /** Where a bubble over {@code key} may go: sideways, the letters' own half, beside the words over the board. */
+    private RectF half(RectF key) {
+        RectF all = new RectF(0, 0, getWidth(), getHeight());
+        if (!style.sideways || layout != LETTERS) return all;
+        float side = getWidth() * KeyboardLayouts.HALF / (2 * KeyboardLayouts.HALF + KeyboardLayouts.MIDDLE);
+        if (key.centerX() < all.centerX()) all.right = side;
+        else all.left = all.right - side;
+        return all;
     }
 
     /**
@@ -520,12 +554,15 @@ final class KeyBoard extends View {
             case K_ENTER:
                 host.pressEnter();
                 break;
+            case K_SPEAK:
+                host.speakFromKeys();
+                break;
             case K_BACK:
                 host.deleteBackward();
                 break;
             default:
                 if (layout == LETTERS && (v.equals(",") || v.equals("."))) host.punctuation(v);
-                else if (DOT_COM.equals(v) || "@".equals(v)) host.type(v);
+                else if (DOT_COM.equals(v) || DOT_FR.equals(v) || "@".equals(v)) host.type(v);
                 else typeLetter(v);
                 break;
         }
@@ -550,6 +587,7 @@ final class KeyBoard extends View {
             case K_ENTER: return null;
             case K_BACK: return null;
             case K_SHIFT: return null;
+            case K_SPEAK: return null;
             default: return shift && layout == LETTERS ? v.toUpperCase(locale) : v;
         }
     }
@@ -558,6 +596,7 @@ final class KeyBoard extends View {
         switch (v) {
             case K_BACK: return R.drawable.ic_backspace;
             case K_ENTER: return R.drawable.ic_enter;
+            case K_SPEAK: return R.drawable.ic_mic;
             case K_SHIFT: return capsLock ? R.drawable.ic_shift_lock
                     : shift ? R.drawable.ic_shift_on : R.drawable.ic_shift;
             default: return 0;
@@ -570,9 +609,12 @@ final class KeyBoard extends View {
         float inset = 2.5f * dp;
         float radius = KeyStyle.ROUND_SMALL * dp;
         float rowH = getHeight() / (float) rects.length;
+        // Sideways the keys are low: what is on them takes more of their height.
+        float big = style.sideways ? 1.25f : 1f;
         for (int r = 0; r < rects.length; r++) {
             for (int k = 0; k < rects[r].length; k++) {
                 String v = values[r][k];
+                if (K_HOLE.equals(v)) continue;
                 boolean pressed = r == pressedRow && k == pressedKey;
                 Tone tone = tone(v, pressed);
                 int fg = style.text(tone);
@@ -582,11 +624,11 @@ final class KeyBoard extends View {
                 canvas.drawRoundRect(tmp, radius, radius, fill);
                 int ic = icon(v);
                 if (ic != 0) {
-                    drawIcon(canvas, ic, tmp, fg, Math.min(rowH * 0.36f, 34 * dp));
+                    drawIcon(canvas, ic, tmp, fg, Math.min(rowH * 0.36f * big, 34 * dp));
                 } else {
                     String l = label(v);
-                    float max = v.length() == 1 ? Math.min(rowH * 0.42f, tmp.width() * 0.62f)
-                            : Math.min(rowH * 0.26f, 22 * dp);
+                    float max = v.length() == 1 ? Math.min(rowH * 0.42f * big, tmp.width() * 0.62f)
+                            : Math.min(rowH * 0.26f * big, 22 * dp);
                     drawText(canvas, l, tmp, fg, max);
                 }
                 int hintColor = pressed ? fg : style.quietText();
@@ -609,7 +651,7 @@ final class KeyBoard extends View {
 
     private Tone tone(String v, boolean pressed) {
         if (pressed) return Tone.PRESSED;
-        if (v.equals(K_ENTER)) return Tone.MAIN;
+        if (v.equals(K_ENTER) || v.equals(K_SPEAK)) return Tone.MAIN;
         if (v.equals(K_NEXT) || v.equals(K_PAGE) || v.equals(K_PASTE) || (v.equals(K_SHIFT) && shift)) {
             return Tone.REPLY;
         }
@@ -633,10 +675,12 @@ final class KeyBoard extends View {
 
     /** A top-row letter's number on the letters layout (1 to 0), or null. */
     private String digitFor(int r, int k) {
-        if (layout != LETTERS || r != 0 || values == null || k >= DIGITS.length()) return null;
+        if (layout != LETTERS || r != 0 || values == null) return null;
         String v = values[r][k];
         if (v.length() != 1 || !Character.isLetter(v.charAt(0))) return null;
-        return String.valueOf(DIGITS.charAt(k));
+        // Sideways, the room for the words is in between.
+        if (style.sideways && k > KeyboardLayouts.HALF) k--;
+        return k < DIGITS.length() ? String.valueOf(DIGITS.charAt(k)) : null;
     }
 
     /** The number pad's 0: held, it gives + . */
@@ -676,7 +720,8 @@ final class KeyBoard extends View {
         RectF key = rects[pressedRow][pressedKey];
         float bw = Math.max(key.width() * 1.3f, 60 * dp);
         float bh = key.height() * 1.05f;
-        float left = Math.max(0, Math.min(getWidth() - bw, key.centerX() - bw / 2f));
+        RectF room = K_SPEAK.equals(v) ? new RectF(0, 0, getWidth(), 0) : half(key);
+        float left = Math.max(room.left, Math.min(room.right - bw, key.centerX() - bw / 2f));
         float top = Math.max(0, key.top - bh * 0.85f);
         tmp.set(left, top, left + bw, top + bh);
         fill.setColor(style.key(Tone.PRESSED));

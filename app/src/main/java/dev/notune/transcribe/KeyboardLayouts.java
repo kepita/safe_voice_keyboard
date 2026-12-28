@@ -1,6 +1,9 @@
 package dev.notune.transcribe;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,9 +32,15 @@ final class KeyboardLayouts {
     static final String K_NEXT = "{next}";
     /** The symbols' other page. */
     static final String K_PAGE = "{page}";
+    /** On the boards of a phone held sideways: the Speak screen, recording at once. */
+    static final String K_SPEAK = "{speak}";
+    /** No key: room between two groups of keys, or for the words in the middle of the letters. */
+    static final String K_HOLE = "{hole}";
 
     /** The e-mail letters' ending key: held, .fr .nl .be .org .net. */
     static final String DOT_COM = ".com";
+    /** Beside it when the phone is held sideways. */
+    static final String DOT_FR = ".fr";
     /** In an e-mail address field, the letters' bottom row: @ . .com in place of comma and space. */
     static final String[] EMAIL_BOTTOM_ROW = {K_NEXT + "@1.5", "@", ".", DOT_COM + "@1.6", K_ENTER + "@1.5"};
     /** 1 to 9 in a 3 × 3 block like a dial pad, 0 under 8; delete, space and send down the right. */
@@ -106,12 +115,103 @@ final class KeyboardLayouts {
         return page == 0 ? SYMBOL_ROWS : SYMBOL_ROWS_2;
     }
 
-    /** The layout the corner key goes to: round all five, the Speak screen first. */
-    static int next(int layout) {
+    // --- The same on a phone held sideways ------------------------------------------------
+
+    /** How wide each half of the letters is there, and the words between them, in letters. */
+    static final float HALF = 5f;
+    static final float MIDDLE = 2.8f;
+
+    /** Digits and symbols on one board: the symbols, the everyday ones first, beside the number pad. */
+    private static final String[][][] SIDE_SYMBOLS = {
+            {{"@", "#", "€", "$", "%", "&", "*"}, {"-", "+", "=", "/", ":", ";", "_"},
+                    {"(", ")", "\"", "'", "!", "?", "…"}},
+            {{"[", "]", "{", "}", "<", ">", "\\"}, {"|", "~", "^", "`", "£", "¥", "§"},
+                    {"«", "»", "¿", "¡", "×", "÷", "°"}},
+    };
+
+    /**
+     * The letters in two halves, one under each thumb, with room between them
+     * for the words ({@link #K_HOLE}, three rows of it) over a Speak key. In
+     * an e-mail address field, @ - _ . .com .fr take the bottom row.
+     */
+    static String[][] sideLetters(KeyLayout layout, boolean email) {
+        String[][] board = new String[4][];
+        for (int r = 0; r < 3; r++) {
+            String row = layout.rows[r];
+            boolean third = r == 2;
+            int half = third ? 4 : 5;
+            List<String> left = new ArrayList<>();
+            List<String> right = new ArrayList<>();
+            if (third) left.add(K_SHIFT + "@1.4");
+            for (int k = 0; k < row.length(); k++) (k < half ? left : right).add(row.charAt(k) + "@1");
+            if (third) right.add(K_BACK + "@1.4");
+            board[r] = halves(left, K_HOLE, right);
+        }
+        board[3] = email
+                ? halves(Arrays.asList(K_NEXT + "@1.4", "@@1", "-@1", "_@1"), K_SPEAK,
+                        Arrays.asList(".@1", DOT_COM + "@1.6", DOT_FR + "@1.2", K_ENTER + "@1.4"))
+                : halves(Arrays.asList(K_NEXT + "@1.4", ",@1", K_SPACE + "@2.6"), K_SPEAK,
+                        Arrays.asList(K_SPACE + "@2.6", ".@1", K_ENTER + "@1.4"));
+        return board;
+    }
+
+    /** A row of two halves, each its keys ("key@width") stretched to {@link #HALF}, and {@code middle} between them. */
+    private static String[] halves(List<String> left, String middle, List<String> right) {
+        List<String> row = new ArrayList<>(stretched(left));
+        row.add(middle + "@" + MIDDLE);
+        row.addAll(stretched(right));
+        return row.toArray(new String[0]);
+    }
+
+    private static List<String> stretched(List<String> keys) {
+        float total = 0;
+        for (String k : keys) total += width(k);
+        List<String> out = new ArrayList<>();
+        for (String k : keys) out.add(k.substring(0, k.lastIndexOf('@')) + "@" + HALF * width(k) / total);
+        return out;
+    }
+
+    private static float width(String key) {
+        return Float.parseFloat(key.substring(key.lastIndexOf('@') + 1));
+    }
+
+    /**
+     * Numbers and symbols on one board: the symbols of {@code page} (0, the
+     * everyday ones, or 1) on the left, the digits on the right in the same
+     * place on both. {@code paste}: the space key pastes a copied code.
+     */
+    static String[][] sideNumbers(int page, boolean paste) {
+        String[] ends = {K_BACK, paste ? K_PASTE : K_SPACE, ","};
+        String[][] board = new String[4][];
+        for (int r = 0; r < 3; r++) {
+            List<String> row = new ArrayList<>(Arrays.asList(SIDE_SYMBOLS[page][r]));
+            row.add(K_HOLE + "@0.2");
+            for (int d = 1; d <= 3; d++) row.add(String.valueOf(3 * r + d));
+            row.add(K_HOLE + "@0.1");
+            row.add(ends[r] + "@1.5");
+            board[r] = row.toArray(new String[0]);
+        }
+        board[3] = new String[]{K_NEXT + "@1.75", K_PAGE + "@1.75", K_SPEAK + "@3.5", K_HOLE + "@0.2",
+                "+", "0", ".", K_HOLE + "@0.1", K_ENTER + "@1.5"};
+        return board;
+    }
+
+    /** The layout that shows for {@code layout}: sideways, the symbols are on the numbers' board. */
+    static int shown(int layout, boolean sideways) {
+        return sideways && layout == SYMBOLS ? NUMBERS : layout;
+    }
+
+    // --- Which one comes next ---------------------------------------------------------------
+
+    /**
+     * The layout the corner key goes to: round all five (four sideways, where
+     * the symbols are with the numbers), the Speak screen first.
+     */
+    static int next(int layout, boolean sideways) {
         switch (layout) {
             case VOICE: return LETTERS;
             case LETTERS: return NUMBERS;
-            case NUMBERS: return SYMBOLS;
+            case NUMBERS: return sideways ? EMOJI : SYMBOLS;
             case SYMBOLS: return EMOJI;
             default: return VOICE;
         }

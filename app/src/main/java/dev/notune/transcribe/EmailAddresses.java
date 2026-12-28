@@ -140,11 +140,25 @@ final class EmailAddresses {
      * The address being written: the text before the cursor back to the
      * last space, comma or semicolon (recipients are separated by them).
      */
-    static Check check(CharSequence before) {
-        if (before == null) return Check.NONE;
+    static String typed(CharSequence before) {
+        if (before == null) return "";
         String s = before.toString();
-        int start = Math.max(s.lastIndexOf(','), Math.max(s.lastIndexOf(';'), lastSpace(s))) + 1;
-        String a = s.substring(start).trim();
+        return s.substring(Math.max(s.lastIndexOf(','), Math.max(s.lastIndexOf(';'), lastSpace(s))) + 1);
+    }
+
+    /** Those of {@code addresses} that start with what is {@code typed} and go on: all of them for nothing yet. */
+    static List<String> startingWith(List<String> addresses, String typed) {
+        String t = typed.toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        for (String a : addresses) {
+            if (a.length() > t.length() && a.toLowerCase(Locale.ROOT).startsWith(t)) out.add(a);
+        }
+        return out;
+    }
+
+    /** What there is to say of the address before the cursor. */
+    static Check check(CharSequence before) {
+        String a = typed(before);
         if (a.isEmpty()) return Check.NONE;
         if (a.indexOf('@') < 0) return Check.NO_AT;
         return isComplete(a) ? Check.OK : Check.NO_END;

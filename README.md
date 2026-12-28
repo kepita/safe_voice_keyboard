@@ -12,7 +12,7 @@ Safe Voice Keyboard is a fork of [Offline Voice Input](https://github.com/notune
 - **Tap and say it again:** tap a word, or the first and last of several, and what you say next takes their place. [More](docs/keyboard.md#tapping-words-to-select-them)
 - **Auto Fix and Voice Edit:** an optional language model, also fully offline, fixes punctuation and slips in a dictation, and changes the text when you say how ("replace Monday with Tuesday", "make it more formal"). [More](docs/language-model.md)
 - **Personal dictionary:** your own spellings and words never to write, applied to every transcription; the keyboard offers to add a word when you fix it. [More](docs/dictionary.md)
-- **A keyboard for big fingers and shaky hands:** a big Speak key, quick replies, Read aloud, tall letters that type when the finger lifts, and word suggestions that learn on the phone only. [More](docs/keyboard.md)
+- **A keyboard for big fingers and shaky hands:** a big Speak key, quick replies, Read aloud, tall letters that type when the finger lifts, and word suggestions that learn on the phone only; held sideways, a wide layout with half the letters under each thumb. [More](docs/keyboard.md)
 
 ## Set up
 

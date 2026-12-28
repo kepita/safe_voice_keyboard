@@ -20,7 +20,8 @@ import java.util.Objects;
  * symbols, and the emoji ({@link EmojiPanel}). One key, always in the
  * bottom-left corner, goes round the layouts; held, it lists them
  * ({@link LayoutMenu}). Over them come the {@link SuggestionBar} or the
- * {@link EmailEndings}, the {@link ClipboardPanel}, and the A/B panel.
+ * {@link EmailEndings}, the {@link ClipboardPanel}, and the A/B panel. On a
+ * phone held sideways ({@link Sideways}) each of them has a wide, low shape.
  *
  * <p>This view only shows and hides those, and passes on to them what the
  * keyboard service says. The service does the typing, recording and editing
@@ -47,6 +48,8 @@ final class BigKeysView extends FrameLayout {
         /** , . ? ! with the usual spacing (and the French space before ? !). */
         void punctuation(String mark);
         void speakKey();
+        /** The Speak key of another layout: the Speak screen, recording at once. */
+        void speakFromKeys();
         void voiceEditKey();
         /** The language key: your next language. */
         void switchLanguage();
@@ -87,9 +90,13 @@ final class BigKeysView extends FrameLayout {
         void hideSuggestion(String word);
         /** True where a letter typed now starts the text or a sentence (and the field takes capitals). */
         boolean autoCapital();
+        /** True where a quick reply fits: a sentence starts here, in a field for words, with nothing selected. */
+        boolean repliesFit();
     }
 
     private final Host host;
+    private final String language;
+    private final int height;
     private final KeyStyle style;
     private final long deleteRepeat;
     private final SpeakScreen speak;
@@ -117,11 +124,14 @@ final class BigKeysView extends FrameLayout {
      * @param language the language on the language key: its own quick replies
      * @param height  the whole keyboard's height in pixels (Normal or
      *                Large): every layout has the same.
+     * @param sideways the phone is held sideways ({@link Sideways})
      */
-    BigKeysView(Context ctx, Host host, String language, int height) {
+    BigKeysView(Context ctx, Host host, String language, int height, boolean sideways) {
         super(ctx);
         this.host = host;
-        style = new KeyStyle(ctx, height);
+        this.language = language;
+        this.height = height;
+        style = new KeyStyle(ctx, height, sideways);
         deleteRepeat = BigKeysPrefs.deleteRepeatMs(ctx);
         setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
         PanelHost around = new Around();
@@ -129,7 +139,7 @@ final class BigKeysView extends FrameLayout {
         // Each over the ones before it.
         speak = new SpeakScreen(ctx, host, around, style, language);
         addPanel(speak, LayoutParams.MATCH_PARENT);
-        board = new KeyBoard(ctx, host, around, style, KeyboardLayouts.letterBoard(Languages.layout(ctx, language)));
+        board = new KeyBoard(ctx, host, around, style, Languages.layout(ctx, language));
         addPanel(board, LayoutParams.MATCH_PARENT);
         endings = new EmailEndings(ctx, host, around, style);
         addPanel(endings, style.px(EmailEndings.HEIGHT));
@@ -163,7 +173,8 @@ final class BigKeysView extends FrameLayout {
     // --- Which panel shows ------------------------------------------------------------
 
     /** Shows a layout ({@link KeyboardLayouts}): the Speak screen for an unknown one. */
-    void show(int mode) {
+    void show(int wanted) {
+        int mode = KeyboardLayouts.shown(wanted, style.sideways);
         boolean voice = mode != KeyboardLayouts.EMOJI && !KeyboardLayouts.isBoard(mode);
         layout = voice ? KeyboardLayouts.VOICE : mode;
         if (!voice) {
@@ -183,7 +194,8 @@ final class BigKeysView extends FrameLayout {
     /**
      * Over the letters: the e-mail endings in e-mail mode, else the word
      * suggestions while there are some. The board makes room for them, so the
-     * keyboard keeps its height.
+     * keyboard keeps its height. Sideways they have their room already,
+     * between the letters' two halves ({@link #onMeasure}).
      */
     private void placeOverBoard() {
         boolean letters = layout == KeyboardLayouts.LETTERS;
@@ -193,6 +205,7 @@ final class BigKeysView extends FrameLayout {
                 && offerStrip.getVisibility() == VISIBLE;
         endings.setVisibility(showEndings ? VISIBLE : GONE);
         suggestions.setVisibility(showSuggestions ? VISIBLE : GONE);
+        if (style.sideways) return;
         int room = showEndings ? EmailEndings.HEIGHT : showSuggestions || offer ? SuggestionBar.HEIGHT : 0;
         LayoutParams lp = (LayoutParams) board.getLayoutParams();
         if (lp.topMargin == style.px(room)) return;
@@ -200,10 +213,35 @@ final class BigKeysView extends FrameLayout {
         board.setLayoutParams(lp);
     }
 
+    /** Sideways: what goes between the letters' two halves is as wide as their middle, three rows high. */
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        if (style.sideways) {
+            int width = Math.round(MeasureSpec.getSize(widthSpec) * KeyboardLayouts.MIDDLE
+                    / (2 * KeyboardLayouts.HALF + KeyboardLayouts.MIDDLE));
+            size(endings, width, height * 3 / 4);
+            size(suggestions, width, height * 3 / 4);
+            if (offerStrip != null) {
+                if (layout == KeyboardLayouts.VOICE) size(offerStrip, LayoutParams.MATCH_PARENT, speak.topRowsHeight);
+                // No room for it on the numbers and the emoji: it waits.
+                else size(offerStrip, width, layout == KeyboardLayouts.LETTERS ? height * 3 / 4 : 0);
+            }
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    private static void size(View v, int width, int height) {
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        lp.width = width;
+        lp.height = height;
+        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+    }
+
     /**
      * The "Add to my words?" strip lives over the keys: over the Speak
      * screen's two top rows, or as one row in the suggestion bar's place
      * over the boards (which make room for it). The keyboard never grows.
+     * Sideways: over the replies' one row, or between the letters' halves.
      */
     void setOfferStrip(FixOfferStrip strip) {
         offerStrip = strip;
@@ -213,7 +251,12 @@ final class BigKeysView extends FrameLayout {
     }
 
     private void placeOffer() {
-        if (offerStrip != null) {
+        if (offerStrip != null && style.sideways) {
+            if (layout == KeyboardLayouts.VOICE) offerStrip.setRow(true);
+            else offerStrip.setColumn();
+            offerStrip.bringToFront();
+            requestLayout();
+        } else if (offerStrip != null) {
             boolean voice = layout == KeyboardLayouts.VOICE;
             offerStrip.setRow(!voice);
             LayoutParams lp = (LayoutParams) offerStrip.getLayoutParams();
@@ -225,6 +268,10 @@ final class BigKeysView extends FrameLayout {
             offerStrip.bringToFront();
         }
         placeOverBoard();
+    }
+
+    boolean isSideways() {
+        return style.sideways;
     }
 
     boolean isClipboardShown() {
@@ -254,7 +301,7 @@ final class BigKeysView extends FrameLayout {
     }
 
     private String nextLabel() {
-        return LayoutMenu.shortName(getResources(), KeyboardLayouts.next(layout));
+        return LayoutMenu.shortName(getResources(), KeyboardLayouts.next(layout, style.sideways));
     }
 
     /** What the panels ask of each other. */
@@ -281,7 +328,7 @@ final class BigKeysView extends FrameLayout {
         @Override
         public void nextLayout() {
             keyUsed();
-            host.switchLayout(KeyboardLayouts.next(layout));
+            host.switchLayout(KeyboardLayouts.next(layout, style.sideways));
         }
 
         @Override
@@ -296,6 +343,13 @@ final class BigKeysView extends FrameLayout {
             board.cancel();
             menu.open(layout);
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        }
+
+        @Override
+        public void optionsShown(boolean on) {
+            if (!style.sideways) return;
+            // The words between the letters' halves are over the board.
+            for (View v : new View[]{suggestions, endings, offerStrip}) if (v != null) v.setAlpha(on ? 0f : 1f);
         }
 
         @Override
@@ -336,6 +390,7 @@ final class BigKeysView extends FrameLayout {
      */
     void setEmailMode(boolean on) {
         email = on;
+        if (on) endings.loadAddresses();
         speak.setEmailMode(on, clipEmail, clipEmailLabel);
         board.setEmailMode(on);
         placeOverBoard();
@@ -394,10 +449,14 @@ final class BigKeysView extends FrameLayout {
     /**
      * The word suggestions for what's being typed on the letters, best first
      * ({@code fixes}: those that fix a slip, marked with a line under them).
-     * An empty list hides the bar.
+     * An empty list hides the bar; sideways, the quick replies have its place
+     * where a sentence starts.
      */
     void setSuggestions(List<String> words, List<Boolean> fixes) {
         suggestions.set(words, fixes);
+        if (style.sideways && words.isEmpty() && layout == KeyboardLayouts.LETTERS && host.repliesFit()) {
+            suggestions.setReplies(BigKeysPrefs.replies(getContext(), language));
+        }
         placeOverBoard();
     }
 

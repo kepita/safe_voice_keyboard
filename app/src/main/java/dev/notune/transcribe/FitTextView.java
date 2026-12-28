@@ -12,6 +12,8 @@ import androidx.appcompat.widget.AppCompatTextView;
 /** A text key whose text shrinks to fit (long phrases, other languages). */
 @SuppressLint("ViewConstructor")
 final class FitTextView extends AppCompatTextView {
+    /** Where a word may go on to the next line: a space with no width. */
+    static final String BREAK = "\u200B";
     private final float maxPx;
     private final int lines;
 
@@ -55,7 +57,7 @@ final class FitTextView extends AppCompatTextView {
         for (float size = maxPx; size > minPx; size -= 1f) {
             p.setTextSize(size);
             boolean wordsFit = true;
-            for (String w : text.toString().split("\\s+")) {
+            for (String w : text.toString().split("[\\s" + BREAK + "]+")) {
                 if (p.measureText(w) > width) {
                     wordsFit = false;
                     break;

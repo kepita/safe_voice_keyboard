@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -22,6 +23,7 @@ final class LayoutMenu extends LinearLayout {
 
     private final BigKeysView.Host host;
     private final KeyStyle style;
+    /** By {@link #LAYOUTS}; null for the symbols sideways, where they are on the numbers' board. */
     private final TextView[] tiles = new TextView[LAYOUTS.length];
 
     LayoutMenu(Context ctx, BigKeysView.Host host, KeyStyle style) {
@@ -38,37 +40,55 @@ final class LayoutMenu extends LinearLayout {
         title.setTextColor(style.quietText());
         title.setPadding(style.px(4), 0, 0, style.px(4));
         addView(title);
-        int gap = style.px(4);
-        for (int row = 0; row < tiles.length / 2; row++) {
-            LinearLayout line = new LinearLayout(ctx);
-            for (int col = 0; col < 2; col++) {
-                int i = row * 2 + col;
-                String icon = LAYOUTS[i] == KeyboardLayouts.VOICE ? "🎤"
-                        : LAYOUTS[i] == OTHER_KEYBOARD ? "⌨" : shortName(getResources(), LAYOUTS[i]);
-                TextView tile = style.textKey(icon + "\n" + ctx.getString(NAMES[i]), Tone.TYPE,
-                        style.cell * 0.36f, true);
-                tile.setTypeface(Typeface.DEFAULT_BOLD);
-                tile.setOnClickListener(v -> pick(LAYOUTS[i]));
-                LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
-                if (col > 0) lp.setMarginStart(gap);
-                line.addView(tile, lp);
-                tiles[i] = tile;
-            }
-            LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
-            if (row > 0) lp.topMargin = gap;
-            addView(line, lp);
+        for (int i = 0; i < tiles.length; i++) {
+            if (KeyboardLayouts.shown(LAYOUTS[i], style.sideways) == LAYOUTS[i]) tiles[i] = tile(LAYOUTS[i], NAMES[i]);
         }
         TextView cancel = style.textKey(ctx.getString(R.string.layout_menu_cancel), Tone.TOOL,
                 style.cell * 0.32f, false);
         cancel.setOnClickListener(v -> close());
+        int gap = style.px(4);
+        if (style.sideways) {
+            // Five to choose from, and Cancel, in two rows of three.
+            addRow(gap, 0, tiles[0], tiles[1], tiles[2]);
+            addRow(gap, gap, tiles[4], tiles[5], cancel);
+            return;
+        }
+        addRow(gap, 0, tiles[0], tiles[1]);
+        addRow(gap, gap, tiles[2], tiles[3]);
+        addRow(gap, gap, tiles[4], tiles[5]);
         LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, Math.round(style.cell * 0.85f));
         lp.topMargin = gap;
         addView(cancel, lp);
     }
 
+    private TextView tile(int layout, int name) {
+        String icon = layout == KeyboardLayouts.VOICE ? "🎤" : layout == OTHER_KEYBOARD ? "⌨"
+                : shortName(getResources(), layout);
+        if (style.sideways && layout == KeyboardLayouts.NUMBERS) {
+            icon += " " + shortName(getResources(), KeyboardLayouts.SYMBOLS);
+        }
+        TextView tile = style.textKey(icon + "\n" + getContext().getString(name), Tone.TYPE, style.cell * 0.36f, true);
+        tile.setTypeface(Typeface.DEFAULT_BOLD);
+        tile.setOnClickListener(v -> pick(layout));
+        return tile;
+    }
+
+    private void addRow(int gap, int top, View... keys) {
+        LinearLayout line = new LinearLayout(getContext());
+        for (int i = 0; i < keys.length; i++) {
+            LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
+            if (i > 0) lp.setMarginStart(gap);
+            line.addView(keys[i], lp);
+        }
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
+        lp.topMargin = top;
+        addView(line, lp);
+    }
+
     /** Opens it, with the layout shown now lit. */
     void open(int current) {
         for (int i = 0; i < tiles.length; i++) {
+            if (tiles[i] == null) continue;
             boolean lit = LAYOUTS[i] == current;
             style.paint(tiles[i], lit ? Tone.REPLY : LAYOUTS[i] == OTHER_KEYBOARD ? Tone.OTHER : Tone.TYPE,
                     KeyStyle.ROUND_TILE);

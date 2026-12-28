@@ -12,11 +12,16 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import dev.notune.transcribe.KeyStyle.Tone;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * Word suggestions over the letters: three keys, the best in the middle.
- * Held, one asks whether to stop suggesting that word.
+ * Word suggestions over the letters: three keys, the best in the middle. On a
+ * phone held sideways they are one under the other between the letters' two
+ * halves, the best on top, and hold the quick replies where a sentence starts
+ * and there is nothing to suggest. Held, a suggestion asks whether to stop
+ * suggesting that word.
  */
 @SuppressLint("ViewConstructor")
 final class SuggestionBar extends LinearLayout {
@@ -27,33 +32,44 @@ final class SuggestionBar extends LinearLayout {
     private final KeyStyle style;
     private final TextView[] keys = new TextView[3];
     private final List<String> words = new ArrayList<>();
+    /** The keys hold quick replies, not suggestions. */
+    private boolean replies;
     private final HideQuestion question;
 
     SuggestionBar(Context ctx, BigKeysView.Host host, KeyStyle style) {
         super(ctx);
         this.style = style;
         setVisibility(GONE);
+        boolean column = style.sideways;
         int gap = style.px(GAP);
-        setPadding(gap, 0, gap, gap);
+        if (column) setOrientation(VERTICAL);
+        else setPadding(gap, 0, gap, gap);
         for (int i = 0; i < keys.length; i++) {
-            int index = indexIn(i);
-            TextView key = style.textKey("", Tone.TYPE, 22 * style.dp, false);
+            int index = column ? i : indexIn(i);
+            TextView key = style.textKey("", Tone.TYPE, (column ? 19 : 22) * style.dp, false);
             key.setOnClickListener(v -> {
-                if (index < words.size()) host.pickSuggestion(words.get(index));
+                if (index >= words.size()) return;
+                if (replies) host.insertReply(words.get(index));
+                else host.pickSuggestion(words.get(index));
             });
             key.setOnLongClickListener(v -> {
-                if (index >= words.size()) return false;
+                if (replies || index >= words.size()) return false;
                 ask(words.get(index));
                 return true;
             });
             nameHold(key, true);
-            LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
-            if (i > 0) lp.setMarginStart(gap);
+            LayoutParams lp = column ? new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
+                    : new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
+            // As far apart as the letters beside them.
+            if (column) lp.setMargins(gap / 2, gap / 2, gap / 2, gap / 2);
+            else if (i > 0) lp.setMarginStart(gap);
             addView(key, lp);
             keys[i] = key;
         }
-        question = new HideQuestion(ctx, host, style, false, () -> showKeys(true));
-        addView(question, new LayoutParams(0, LayoutParams.MATCH_PARENT, 3f));
+        question = new HideQuestion(ctx, host, style, column ? HideQuestion.Shape.TALL : HideQuestion.Shape.ROW,
+                () -> showKeys(true));
+        addView(question, column ? new LayoutParams(LayoutParams.MATCH_PARENT, 0, 3f)
+                : new LayoutParams(0, LayoutParams.MATCH_PARENT, 3f));
     }
 
     /** The best suggestion goes in the middle key, the next two on its sides. */
@@ -65,9 +81,22 @@ final class SuggestionBar extends LinearLayout {
     void set(List<String> words, List<Boolean> fixes) {
         // Typing on: the question about a word no longer shown goes away.
         if (question.isOpen() && !words.equals(this.words)) question.close();
+        replies = false;
         this.words.clear();
         this.words.addAll(words);
-        for (int i = 0; i < keys.length; i++) put(keys[i], words, fixes, indexIn(i), style, KeyStyle.ROUND_KEY);
+        for (int i = 0; i < keys.length; i++) {
+            put(keys[i], words, fixes, style.sideways ? i : indexIn(i), style, KeyStyle.ROUND_KEY);
+        }
+    }
+
+    /** Quick replies in the suggestions' place (sideways). */
+    void setReplies(String[] all) {
+        set(Arrays.asList(all).subList(0, Math.min(keys.length, all.length)), Collections.emptyList());
+        replies = true;
+        for (TextView key : keys) {
+            style.paint(key, Tone.REPLY, KeyStyle.ROUND_KEY);
+            key.setContentDescription(key.getText());
+        }
     }
 
     boolean isEmpty() {
