@@ -95,4 +95,14 @@ public class SpeakPlacesTest {
         at(p, Key.DELETE, 12, 1, 1, 1);
         at(p, Key.SEND, 12, 2, 1, 1);
     }
+
+    @Test
+    public void sidewaysTheFullStopIsNextToTheComma() {
+        for (boolean model : new boolean[]{false, true}) {
+            Map<Key, Place> p = SpeakPlaces.of(true, TopRight.LANGUAGE_AND_READ, model);
+            at(p, Key.COMMA, 8, 2, 1, 1);
+            at(p, Key.DOT, 9, 2, 1, 1);
+            at(p, Key.SPACE, 10, 2, 2, 1);
+        }
+    }
 }

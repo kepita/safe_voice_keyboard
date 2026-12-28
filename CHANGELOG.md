@@ -2,8 +2,10 @@
 
 What changed in each version, newest first. A feature's test builds are grouped under its last version. Earlier versions (`0.2.3-ultra.N`, then `0.2.3-svk.N`): see the merged pull requests up to #54.
 
-## 0.34.0 – 2026-12-28
-- A layout for the phone held sideways. The keyboard squeezed its six rows in there, as flat strips without their names, over 56 % of the screen; now the same keys lie in three rows, nearly square, over 45 %. Speak stays in the middle, Undo and the layout key are under the left thumb, Delete and Send under the right one. It follows the *Keyboard height* setting; tablets and open foldables keep the usual layouts.
+## 0.34.1 – 2026-12-28
+_Builds 0.34.0 to 0.34.1._
+
+- A layout for the phone held sideways. The keyboard squeezed its six rows in there, as flat strips without their names, over 56 % of the screen; now the same keys lie in three rows, nearly square, over 45 %. Speak stays in the middle, Undo and the layout key are under the left thumb, Delete and Send under the right one, and the full stop is next to the comma, both under ! and ?. It follows the *Keyboard height* setting; tablets and open foldables keep the usual layouts.
 - Sideways, the letters are in two halves, one under each thumb, with the suggested words between them (your first quick replies where there is nothing to suggest at the start of a sentence). Numbers and symbols share one board with all their keys, and the letters, the numbers and the emoji have a Speak key.
 - In an e-mail address field sideways, your addresses are between the letters, those that start with what you type, then the endings (*@gmail.com*…), and the bottom row has @ - _ . .com .fr.
 - Sideways you always see the app you write in: Android could put a full-screen text box over it.

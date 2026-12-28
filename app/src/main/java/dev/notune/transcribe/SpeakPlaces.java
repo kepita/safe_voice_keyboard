@@ -102,9 +102,10 @@ final class SpeakPlaces {
             put(p, Key.FIX, 11, 1, 1, 1);
         }
         put(p, Key.DELETE, 12, 1, 1, 1);
+        // The four marks together: , . under ! ?
         put(p, Key.COMMA, 8, 2, 1, 1);
-        put(p, Key.SPACE, 9, 2, 2, 1);
-        put(p, Key.DOT, 11, 2, 1, 1);
+        put(p, Key.DOT, 9, 2, 1, 1);
+        put(p, Key.SPACE, 10, 2, 2, 1);
         put(p, Key.SEND, 12, 2, 1, 1);
     }
 

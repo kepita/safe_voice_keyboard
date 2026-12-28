@@ -8,7 +8,7 @@ The keyboard is made for big fingers and shaky hands. It opens on the **Speak sc
 
 ## The phone held sideways
 
-There the screen is wide and low, so the same keys lie in **three rows** instead of six, over a little less than half of the screen: the quick replies, the language key and Read at the top; Undo, Redo, Clipboard, Paste and Select all on the left of **Speak**, with the layout key and your emoji under them; ! ? Edit, Fix and Delete on its right, with the comma, the space bar, the full stop and Send under them. Settings › Keyboard › *Keyboard height* makes it taller or lower too. Tablets and open foldables have the height for the usual layouts and keep them.
+There the screen is wide and low, so the same keys lie in **three rows** instead of six, over a little less than half of the screen: the quick replies, the language key and Read at the top; Undo, Redo, Clipboard, Paste and Select all on the left of **Speak**, with the layout key and your emoji under them; ! ? Edit, Fix and Delete on its right, with the comma, the full stop, the space bar and Send under them. Settings › Keyboard › *Keyboard height* makes it taller or lower too. Tablets and open foldables have the height for the usual layouts and keep them.
 
 - **Letters:** two halves, one under each thumb. The suggested words are between them, the best on top; where a sentence starts and there is nothing to suggest, your first three quick replies are there. Under them, a Speak key goes to the Speak screen and records at once.
 - **123 and @#€** are one board: the symbols on the left (the 1/2 key shows the others), the digits always in the same place on the right.
