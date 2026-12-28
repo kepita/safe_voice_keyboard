@@ -8,6 +8,16 @@ pub fn common_start<T: PartialEq>(a: &[T], b: &[T]) -> usize {
     a.iter().zip(b).take_while(|(x, y)| x == y).count()
 }
 
+/// Which of `starts` is the longest that `tokens` begin with (and go on
+/// after), or None.
+pub fn longest_start<'a, T: PartialEq + 'a>(starts: impl Iterator<Item = &'a [T]>, tokens: &[T]) -> Option<usize> {
+    starts
+        .enumerate()
+        .filter(|(_, s)| s.len() < tokens.len() && tokens.starts_with(s))
+        .max_by_key(|(_, s)| s.len())
+        .map(|(i, _)| i)
+}
+
 /// Prompt lookup: guesses the next tokens by finding the most recent earlier
 /// occurrence of the last 3 (else 2, else 1) tokens in `history` (prompt +
 /// answer so far) and proposing what followed it. A clean-up mostly copies
@@ -54,7 +64,7 @@ pub fn clean_output(raw: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_output, common_start, draft};
+    use super::{clean_output, common_start, draft, longest_start};
 
     fn t(ids: &[i32]) -> Vec<i32> {
         ids.to_vec()
@@ -93,5 +103,17 @@ mod tests {
         assert_eq!(clean_output("Text<|im_end|>"), "Text");
         assert_eq!(clean_output("<think>never closed"), "");
         assert_eq!(clean_output("Done.<pad><pad>"), "Done.");
+    }
+
+    #[test]
+    fn the_longest_start_read_before() {
+        // The instructions (1 2), them with this text (1 2 3 4), and with another (1 2 9).
+        let read = [t(&[1, 2]), t(&[1, 2, 3, 4]), t(&[1, 2, 9])];
+        let starts = || read.iter().map(|r| &r[..]);
+        assert_eq!(longest_start(starts(), &t(&[1, 2, 3, 4, 5])), Some(1));
+        assert_eq!(longest_start(starts(), &t(&[1, 2, 7])), Some(0));
+        // Nothing left to read would leave nothing to answer from.
+        assert_eq!(longest_start(starts(), &t(&[1, 2, 3, 4])), Some(0));
+        assert_eq!(longest_start(starts(), &t(&[5, 6])), None);
     }
 }

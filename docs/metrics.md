@@ -4,7 +4,7 @@ To measure how well the keyboard works, it counts how each step goes, and whethe
 
 - **Transcription**: each dictation is inserted, nothing heard, cancelled or failed; then success means it was kept. Kept: length (characters and words), recording time, wait for the text, and how many words the dictionary fixed.
 - **Auto Fix**: each tap is applied, unchanged, nothing to fix, too long, failed, rejected (the answer looked wrong) or left out because the text changed meanwhile; success means the fixed text was kept. Kept: length, the model's time (load, read, write) and writing speed (tokens/s).
-- **Voice edit**: the same, plus the instruction's word count and recording time, and which voice edit it was on that text; success means the **first** voice edit on a text was enough (kept).
+- **Voice edit**: the same, plus the instruction's word count and recording time, which voice edit it was on that text, and how the model did it (`way`: `commands`, `rewrite` for a change of the whole text, `fallback` when its commands didn't fit the text, or `whole` when it isn't asked for commands); success means the **first** voice edit on a text was enough (kept).
 - **Switches**: each time the keyboard changes what it shows (voice, letters, numbers, symbols, emoji, the clipboard list) or hands over to another keyboard, with where it came from and whether a key was tapped or it switched by itself (a number field, a new field, a recording starting). Which other keyboard is never kept.
 
 Each event also keeps the edits the keyboard made afterwards (typing, deleting, undo, paste, Auto Fix, voice edit), the speech model, the app version and build, and the date. It never keeps any text, nor which app you were in.
