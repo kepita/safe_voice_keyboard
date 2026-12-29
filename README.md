@@ -1,25 +1,71 @@
-# Safe Voice Keyboard (Android)
+# Safe Voice Keyboard
 
-An offline, privacy-focused speech-to-text keyboard for Android, built with Rust. Your speech is transcribed entirely on-device and typed into any app with its own big-key keyboard. Nothing leaves your phone.
+**The Android keyboard for people who keep hitting the wrong key.** Speak your message, or type it on big keys. It works without internet, so it can't send your words to anyone.
 
-Safe Voice Keyboard is a fork of [Offline Voice Input](https://github.com/notune/android_transcribe_app) by notune. Download it from this repository's [releases](https://github.com/kepita/safe_voice_keyboard/releases); what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+- 🎤 **Speak first.** The keyboard opens on one big Speak key. Tap, talk, tap: the text is in your message.
+- 👆 **Forgiving keys.** Tall letters that type when the finger *lifts*: land on the wrong one, slide to the right one, let go.
+- 🔒 **Private because it can't be otherwise.** The app has no internet permission. No account, no ads, no subscription.
 
-## Features
+Free and open source, for Android 8 and later on phones from about 2018.
 
-- **A state-of-the-art speech model, running on the phone:** [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), a further-trained NVIDIA Parakeet TDT 0.6B v3, is built in. You can import any other [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) GGUF model (Whisper, Nemotron streaming, Canary, more Parakeet variants…) and give each of your languages its own model (an English-only one for English, say). Every model runs on the phone, through transcribe.cpp (ggml) in a Rust core. [More](docs/models.md)
-- **100 languages:** the built-in model covers 25 European languages (Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Swedish, Russian, Ukrainian); Whisper large-v3 turbo covers 100, Nemotron 32 including Chinese, Japanese, Korean, Arabic and Hindi. Choose the languages you speak: a language key switches between them, each with its own model and letters, and short dictations start with a phrase in their language so the model doesn't mistake it. [More](docs/models.md#your-languages)
-- **100% offline and private:** no internet permission, personal files encrypted on the phone, usage metrics that stay on the phone. [More](docs/privacy.md) · [Metrics](docs/metrics.md)
-- **Tap and say it again:** tap a word, or the first and last of several, and what you say next takes their place. [More](docs/keyboard.md#tapping-words-to-select-them)
-- **Auto Fix and Voice Edit:** an optional language model, also fully offline, fixes punctuation and slips in a dictation, and changes the text when you say how ("replace Monday with Tuesday", "make it more formal"). [More](docs/language-model.md)
-- **Personal dictionary:** your own spellings and words never to write, applied to every transcription; the keyboard offers to add a word when you fix it. [More](docs/dictionary.md)
-- **A keyboard for big fingers and shaky hands:** a big Speak key, quick replies, Read aloud, tall letters that type when the finger lifts, and word suggestions that learn on the phone only; held sideways, a wide layout with half the letters under each thumb. [More](docs/keyboard.md)
+## Is it for you, or for someone you help?
 
-## Set up
+It is made for someone who gave up on typing: big fingers, small keys, reading glasses in the other room. Often the person installing it is a son or daughter. It takes one visit:
 
-1. Open **Safe Voice Keyboard**. The first start takes you through it, one step per screen, in big type: whether you used it before (a backup from your other phone brings back your languages, words and settings), your languages, the microphone, switching the keyboard on in your phone's settings and choosing it, then a first dictation to try it. It also offers, optionally, the language model for Auto Fix and voice edit (Gemma 4 E2B on phones with 8 GB of memory or more, Qwen3.5 2B below), downloaded while you do the other steps. Without a built-in speech model (the F-Droid build), it also recommends one for your languages (the most accurate version: Parakeet Ultra Best, 740 MB, for European languages), has your browser download it while you do the other steps, then imports and checks the file. *Set up later* skips it; the home screen's **Enable keyboard** card does the same steps.
-2. In any app, the keyboard opens when you write (or switch to it from your keyboard switcher) and you tap **Speak**.
+1. Install the app on their phone and open it. The first start goes one step per screen, in big type: languages, microphone, switching the keyboard on, a first dictation.
+2. Together, change the five quick replies to what they really send (*On my way*, *I'll call you*, *Bisous*) and pick their four emoji.
+3. Send one real message before you leave.
 
-By default the recording keeps running even if you switch apps or the keyboard closes (turn off *Record in background* in settings if you don't want that); the text is inserted when you come back. See [the keyboard](docs/keyboard.md) for everything it does.
+Android shows a warning when any keyboard is switched on, saying it may collect what you type. This one has no internet permission, so it has no way to send it.
+
+## What it does
+
+| | |
+|---|---|
+| **Speak** | Dictation on the phone itself, in 25 European languages out of the box, up to 100 with [other models](docs/models.md). Each of your languages can have its own |
+| **Quick replies** | *Yes*, *No*, *Thanks*… and favourite emoji, one tap each |
+| **Big letters, numbers, symbols, emoji** | AZERTY, QWERTY or QWERTZ for each language. One corner key goes round the layouts |
+| **Read** | Says the message aloud before it is sent |
+| **Say it again** | Tap a wrong word, speak, and the new words take its place |
+| **Undo** | Steps back through every change, dictations included |
+| **Word suggestions** | In English and French; they learn on the phone only |
+| **Edit by voice** *(optional)* | "Replace Monday with Tuesday", with a [language model](docs/language-model.md) that also runs on the phone. It can fix punctuation and slips too |
+
+The keyboard's own words are in English, French, German, Spanish, Italian, Portuguese and Russian. Everything it does: [the keyboard](docs/keyboard.md).
+
+## Install
+
+| | Who it's for | Speech model |
+|---|---|---|
+| **Google Play** *(planned)* | Anyone, and any phone you set up for someone else | Included |
+| **[GitHub releases](https://github.com/kepita/safe_voice_keyboard/releases)**, or Obtainium | People who install apps themselves | Included in the standard APK (about 460 MB) |
+| **F-Droid** *(planned)* | People who want everything built from source | Downloaded in your browser, then imported |
+
+## First start
+
+The first start takes you through it, one step per screen: whether you used the app before (a backup from your other phone brings back your languages, words and settings), your languages, the microphone, switching the keyboard on and choosing it, then a first dictation. It also offers the optional language model (Gemma 4 E2B on phones with 8 GB of memory or more, Qwen3.5 2B below), which your browser downloads while you do the other steps. Without a built-in speech model, it recommends one for your languages and has your browser download it in the same way.
+
+*Set up later* skips it; the home screen's **Enable keyboard** card does the same steps.
+
+If you switch apps while recording, the recording goes on and the text is inserted when you come back. Turn off *Record in background* in the settings if you don't want that.
+
+## Private, and you can check it
+
+The app asks Android for the microphone, and for the right to keep recording if you leave the app mid-sentence. That is the whole list:
+
+```bash
+aapt2 dump permissions safe_voice_keyboard.apk
+# RECORD_AUDIO, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE
+# (and Android's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, internal to the app)
+```
+
+Without `INTERNET`, Android blocks every connection, whatever the code tries. A build that gains a network permission fails. What is kept on the phone, and the one feature that uses another app (Read): [privacy policy](PRIVACY.md). The checks behind it: [privacy and security](docs/privacy.md).
+
+## For developers
+
+A Java keyboard with a Rust speech core on [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (ggml). The built-in model is [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), a further-trained NVIDIA Parakeet TDT 0.6B v3; any other transcribe.cpp GGUF model can be imported (Whisper, Nemotron, Canary…).
+
+[The keyboard](docs/keyboard.md) · [Speech models](docs/models.md) · [Language model](docs/language-model.md) · [Dictionary](docs/dictionary.md) · [Export and import](docs/export-import.md) · [Metrics](docs/metrics.md) · [Development](docs/development.md) · [Changelog](CHANGELOG.md)
 
 ## Building
 
@@ -33,6 +79,8 @@ The app has two build flavors: `standard` (GitHub releases, Google Play) bundles
 ```
 
 ## Acknowledgments
+
+Safe Voice Keyboard is a fork of [Offline Voice Input](https://github.com/notune/android_transcribe_app) by notune, which made the offline speech part possible.
 
 - **Speech Model:** [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by moondream, a further-trained [Parakeet TDT 0.6b v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (same 25 European languages, more accurate).
     - GGUF conversion by [handy-computer](https://huggingface.co/handy-computer/parakeet-ultra-gguf).
